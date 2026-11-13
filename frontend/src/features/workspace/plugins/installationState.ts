@@ -19,6 +19,31 @@ export function replaceRetiredInstallations(value: unknown, replacements: Readon
   }
   return [...merged.values()];
 }
+/**
+ * A plugin that gains a dependency must not break the installations that predate it: the stored
+ * list is from before the dependency existed, so pull in anything the catalog can run rather than
+ * failing to load. New dependencies arrive enabled, which is what a fresh install would give.
+ */
+export function addMissingDependencies(value: unknown, catalog: PluginManifest[]): unknown {
+  if (!Array.isArray(value)) return value;
+  const available = new Map(catalog.map(manifest => [manifest.id, manifest]));
+  const present = new Set(value.map(record => (record && typeof record.id === 'string' ? record.id : '')));
+  const added: { id: string; enabled: boolean }[] = [];
+  const include = (id: string) => {
+    if (present.has(id)) return;
+    const manifest = available.get(id);
+    // Leave an unknown or non-runnable id alone, so validation still reports it.
+    if (!manifest || !isRunnable(manifest)) return;
+    present.add(id);
+    added.push({ id, enabled: true });
+    for (const dependency of manifest.dependencies ?? []) include(dependency);
+  };
+  for (const record of value) {
+    if (!record || typeof record.id !== 'string') continue;
+    for (const dependency of available.get(record.id)?.dependencies ?? []) include(dependency);
+  }
+  return added.length ? [...value, ...added] : value;
+}
 export function validateInstallations(value: unknown, catalog: PluginManifest[]): InstalledRecord[] {
   if (!Array.isArray(value) || value.some(record => !record || typeof record.id !== 'string' || typeof record.enabled !== 'boolean')
     || new Set(value.map(record => record.id)).size !== value.length) throw new Error('Invalid plugin installation settings');
@@ -47,7 +72,7 @@ export function installationStorage(client: PluginStateClient | undefined, catal
       const record = client?.get('installed');
       if (!record || record.deleted) return defaults;
       if (record.schemaId !== INSTALLATION_SCHEMA || record.schemaVersion !== 1) throw new Error('Unsupported plugin settings version');
-      return validateInstallations(replaceRetiredInstallations(record.value), catalog);
+      return validateInstallations(addMissingDependencies(replaceRetiredInstallations(record.value), catalog), catalog);
     },
     save: async records => {
       if (!client || client.status === 'closed') throw new Error('Sign in and load the settings cache before changing plugins.');
@@ -62,7 +87,7 @@ export async function importWorkspacePreferences(client: PluginStateClient, stor
   const installedKey = storage.getItem('modulo-plugins-installed') !== null ? 'modulo-plugins-installed' : 'modulo-plugins';
   await importLegacyState(client, storage, installedKey, 'installed', INSTALLATION_SCHEMA, raw => {
     const records = installedKey === 'modulo-plugins' && Array.isArray(raw) ? raw.map(id => ({ id, enabled: true })) : raw;
-    return validateInstallations(replaceRetiredInstallations(records), catalog).map(record => ({ ...record }));
+    return validateInstallations(addMissingDependencies(replaceRetiredInstallations(records), catalog), catalog).map(record => ({ ...record }));
   });
   if (installedKey === 'modulo-plugins-installed' && storage.getItem('modulo-plugins') === oldFlat) storage.removeItem('modulo-plugins');
   const raw = storage.getItem('modulo-hub-tabs');

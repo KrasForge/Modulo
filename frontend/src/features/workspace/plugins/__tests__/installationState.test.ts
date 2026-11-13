@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, vi } from 'vitest';
 import { PluginRuntime } from '../runtime';
-import { installationStorage, importWorkspacePreferences, validateInstallations } from '../installationState';
+import { addMissingDependencies, installationStorage, importWorkspacePreferences, validateInstallations } from '../installationState';
 import { PluginStateClient, type StateRecord, type StateTransport } from '../../../../services/pluginStateClient';
 import type { PluginManifest } from '../types';
 const catalog: PluginManifest[] = [
@@ -62,6 +62,22 @@ describe('account installation preferences', () => {
     await expect(importWorkspacePreferences(client, localStorage, catalog)).rejects.toThrow('differ');
     expect(client.get('tab.productivity')?.value).toBe('planner'); expect(localStorage.getItem('modulo-hub-tabs')).not.toBeNull();
   });
+  it('repairs an installation that predates a new dependency instead of failing to load', async () => {
+    // 'outline' gained a dependency on 'notes' after this list was stored.
+    const stored = [{ id: 'outline', enabled: true }];
+    expect(() => validateInstallations(stored, catalog)).toThrow('Missing dependency');
+    const repaired = addMissingDependencies(stored, catalog) as { id: string; enabled: boolean }[];
+    expect(repaired.map(record => record.id)).toEqual(['outline', 'notes']);
+    expect(repaired[1].enabled).toBe(true);
+    expect(validateInstallations(repaired, catalog)).toHaveLength(2);
+    // An id the catalog cannot run is still the validator's problem to report.
+    expect(addMissingDependencies([{ id: 'nope', enabled: true }], catalog)).toEqual([{ id: 'nope', enabled: true }]);
+    const { client, records } = await setup();
+    await client.set('installed', stored, 'modulo.workspace.installations', 1); await client.synchronize();
+    expect(installationStorage(client, catalog).load().map(record => record.id)).toEqual(['outline', 'notes']);
+    expect(records.get('installed')).toBeDefined();
+  });
+
   it('rejects actions on a disposed account runtime', async () => {
     const { client } = await setup(); const runtime = new PluginRuntime(catalog, undefined, installationStorage(client, catalog));
     await runtime.dispose(); await expect(runtime.install('outline')).rejects.toThrow('closed'); expect(client.get('installed')).toBeUndefined();
