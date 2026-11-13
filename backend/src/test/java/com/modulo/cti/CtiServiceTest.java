@@ -55,6 +55,10 @@ class CtiServiceTest {
     cti.link(owner, new CtiService.RelationshipInput(from, to, type, null, null, null, null, null), "manual");
   }
 
+  JsonNode text(String ref) {
+    return json.getNodeFactory().textNode(ref);
+  }
+
   static String code(Runnable action) {
     return assertThrows(ResponseStatusException.class, action::run).getReason();
   }
@@ -112,6 +116,52 @@ class CtiServiceTest {
     assertEquals("CTI_UNRESOLVED_REFERENCE", code(() -> cti.ingest(1, new CtiService.IngestBatch(null, List.of(),
         List.of(new CtiService.IngestRelationship(json.valueToTree(Map.of("kind", "actor", "key", "nobody")), json.getNodeFactory().textNode("w"), "uses", null, null, null, null, null)), null))));
     assertEquals(List.of("updated", "created"), ((List<?>) cti.changes(1, null, actor, 50).get("items")).stream().map(c -> ((Map<?, ?>) c).get("action")).toList());
+  }
+
+  @Test
+  void transactionsLinkWalletsSurfaceExchangeTouchpointsAndKeepTasksOutOfLeadQueues() {
+    var batch = new CtiService.IngestBatch("migration", List.of(
+        new CtiService.IngestObject("payer", "identity", null, null, null, null, null,
+            attrs("identityType", "wallet", "value", "ASTyfSima1", "chain", "solana"), null, null, null),
+        new CtiService.IngestObject("payee", "identity", null, null, null, null, null,
+            attrs("identityType", "wallet", "value", "RKJMRL8eWVpx1", "chain", "solana"), null, null, null),
+        new CtiService.IngestObject("seed", "transaction", null, "confirmed", null, 90, "Seed funding from a custodian.",
+            attrs("chain", "solana", "txid", "5xSeedFunding", "movement", "exchange-withdrawal",
+                "amount", "12", "asset", "SOL", "counterparty", "MEXC"), null, null, null),
+        new CtiService.IngestObject("hop", "transaction", null, "confirmed", null, null, null,
+            attrs("chain", "solana", "txid", "5xOnwardHop", "movement", "transfer"), null, null, null),
+        new CtiService.IngestObject("victims", "victim", "Harvested target pool", "exposed", null, null, null,
+            attrs("redacted", true, "affected", 142365), null, null, null),
+        new CtiService.IngestObject("task", "lead", "Task T25: send the notification", "open", null, null, null,
+            attrs("number", "T25", "leadType", "task"), null, null, null),
+        new CtiService.IngestObject("lead", "lead", "Lead 163: new C2 host", "open", null, null, null,
+            attrs("number", "163"), null, null, null)),
+        List.of(new CtiService.IngestRelationship(text("seed"), text("payer"), "transfers-from", null, null, null, null, null),
+            new CtiService.IngestRelationship(text("seed"), text("payee"), "transfers-to", null, null, null, null, null)),
+        null);
+    cti.ingest(1, batch);
+
+    // The dedupe key is the chain and the transaction id, so re-reporting a transfer is a no-op.
+    var again = cti.ingest(1, batch);
+    assertEquals(0, again.get("created"));
+
+    // An aggregate victim keeps its scale as a number, so it can be counted rather than read.
+    assertEquals(142365, jdbc.queryForObject(
+        "SELECT (attributes->>'affected')::int FROM cti_objects WHERE owner_id = 1 AND kind = 'victim'", Integer.class));
+
+    var views = (Map<?, ?>) cti.summary(1).get("views");
+    // The withdrawal is where the money met a custodian; the onward hop is not.
+    assertEquals(1L, ((Map<?, ?>) views.get("exchange-touchpoints")).get("total"));
+    // One end of the onward hop is unrecorded, so it cannot be followed yet.
+    assertEquals(1L, ((Map<?, ?>) views.get("unlinked-transactions")).get("total"));
+    // A task is a lead row, but it must not crowd the investigation queue.
+    assertEquals(1L, ((Map<?, ?>) views.get("open-leads")).get("total"));
+    assertEquals(1L, ((Map<?, ?>) views.get("open-tasks")).get("total"));
+
+    // Transactions bridge wallets in fact, so they belong in the graph without the workflow toggle.
+    var graph = cti.graph(1, null, 2, 50, false);
+    assertTrue(((List<?>) graph.get("nodes")).stream()
+        .anyMatch(node -> "transaction".equals(((Map<?, ?>) node).get("kind"))));
   }
 
   @Test

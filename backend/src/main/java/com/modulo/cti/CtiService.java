@@ -77,9 +77,19 @@ public class CtiService {
               + " AND ((ax.source_id = aw.id AND ax.type IN ('attributed-to','part-of'))"
               + " OR (ax.target_id = aw.id AND ax.type IN ('controls','uses'))))"),
           Map.entry("open-leads",
-          "o.kind = 'lead' AND o.status <> 'closed'"),
+          "o.kind = 'lead' AND o.status <> 'closed' AND coalesce(o.attributes->>'leadType', 'investigation') <> 'task'"),
           Map.entry("stale-leads",
-          "o.kind = 'lead' AND o.status <> 'closed' AND o.updated_at < now() - interval '14 days'"),
+          "o.kind = 'lead' AND o.status <> 'closed' AND coalesce(o.attributes->>'leadType', 'investigation') <> 'task'"
+              + " AND o.updated_at < now() - interval '14 days'"),
+          Map.entry("open-tasks",
+          "o.kind = 'lead' AND o.status <> 'closed' AND o.attributes->>'leadType' = 'task'"),
+          // Where operator money touches a custodian is the strongest real-world lever a case has.
+          Map.entry("exchange-touchpoints",
+          "o.kind = 'transaction' AND o.attributes->>'movement' IN ('exchange-deposit','exchange-withdrawal')"),
+          // A transfer whose ends are not recorded cannot be followed; these need their wallets linked.
+          Map.entry("unlinked-transactions",
+          "o.kind = 'transaction' AND NOT EXISTS (SELECT 1 FROM cti_relationships tr WHERE tr.owner_id = o.owner_id"
+              + " AND tr.source_id = o.id AND tr.type IN ('transfers-from','transfers-to'))"),
           Map.entry("expiring-indicators",
           "o.kind = 'indicator' AND o.status = 'active' AND o.attributes->>'validUntil' IS NOT NULL"
               + " AND (o.attributes->>'validUntil')::date <= current_date + 14"),
@@ -638,7 +648,7 @@ public class CtiService {
   public Map<String, Object> graph(long owner, UUID focus, int depth, int limit, boolean includeWorkflow) {
     if (depth < 1 || depth > 3 || limit < 1 || limit > 1000) throw bad("CTI_INVALID_GRAPH_REQUEST");
     // Without workflow records, leads/watches never act as bridges that connect unrelated clusters.
-    String knowledge = includeWorkflow ? "TRUE" : "n.kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim')";
+    String knowledge = includeWorkflow ? "TRUE" : "n.kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim','transaction')";
     List<Map<String, Object>> nodes;
     if (focus != null) {
       head(owner, focus);
@@ -709,7 +719,8 @@ public class CtiService {
     out.put("relationships", jdbc.queryForObject("SELECT count(*) FROM cti_relationships WHERE owner_id = ?", Long.class, owner));
     Map<String, Object> views = new LinkedHashMap<>();
     for (String view : List.of("live-c2", "open-leads", "stale-leads", "unattributed-identities", "expiring-indicators",
-        "decayed-indicators", "unhealthy-watches", "unnotified-victims"))
+        "decayed-indicators", "unhealthy-watches", "unnotified-victims", "open-tasks", "exchange-touchpoints",
+        "unlinked-transactions"))
       views.put(view, list(owner, null, view, null, null, null, null, 0, 10));
     out.put("views", views);
     out.put("recentChanges", changes(owner, Instant.now().minusSeconds(7 * 86400).toString(), null, 25));

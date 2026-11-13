@@ -255,6 +255,7 @@ const RUNNABLE: Record<string, Runnable> = {
   'cti-leads': ctiObject('lead'),
   'cti-watches': ctiObject('watch'),
   'cti-enrichment': ctiObject('enrichment'),
+  'cti-transactions': ctiObject('transaction', [CTI_IDENTITIES_PLUGIN_ID]),
   [CTI_DISCLOSURES_PLUGIN_ID]: { load: () => import('./builtins/ctiDisclosuresPlugin') },
   [CTI_DASHBOARD_PLUGIN_ID]: {
     dependencies: CTI_PLUGIN_IDS.filter((id) => id !== CTI_DASHBOARD_PLUGIN_ID),

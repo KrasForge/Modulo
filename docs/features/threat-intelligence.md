@@ -27,6 +27,7 @@ appear under **Work → Threat Intelligence**.
 | `cti-leads` | Leads with number, priority, next step, outcome | never exported |
 | `cti-watches` | Recurring watches and their last run | never exported |
 | `cti-enrichment` | Log of every OSINT lookup | never exported |
+| `cti-transactions` | On-chain value movement: chain, transaction id, amount, asset, counterparty, linked to the wallet at each end | never exported |
 | `cti-disclosures` | Vendor, registrar and law-enforcement reports and takedown requests | `report` in a capsule |
 | `cti-dashboard` | Dashboard, **Graph**, **ATT&CK**, **STIX / MISP / CSV** and **TAXII** views; installs every CTI plugin | — |
 
@@ -84,6 +85,7 @@ type may connect:
 | `indicates` | indicator → actor, campaign, malware, infrastructure, identity |
 | `based-on` | indicator → infrastructure, malware, identity |
 | `part-of` | any knowledge kind → campaign |
+| `transfers-from`, `transfers-to` | transaction → identity (the wallet at each end) |
 | `concerns` | lead, watch, disclosure → anything |
 | `enriches` | enrichment → anything |
 | `related-to` | anything → anything |
@@ -142,9 +144,28 @@ queues:
 | `decayed-indicators` | Active indicators whose score has decayed below 20 |
 | `unhealthy-watches` | Watches marked failing, or active ones that have not reported for 2 days |
 | `unnotified-victims` | Victims not marked notified |
+| `open-tasks` | Leads marked as a task that are not closed |
+| `exchange-touchpoints` | Transfers into or out of a custodian |
+| `unlinked-transactions` | Transactions with neither end linked to a wallet |
 
 **Leads** link with `concerns` to every record they are about, so a lead's detail
-page is "everything about lead 153".
+page is "everything about lead 153". A lead whose `leadType` is `task` is an action rather than
+a question: it is kept out of the *Open leads* and *Stale leads* queues and listed under *Open
+tasks* instead, and `taskRef` names the record in whatever task plugin owns the work.
+
+**Money flow.** A transaction records one value movement: its `chain` and `txid` form the dedupe
+key, and `transfers-from` / `transfers-to` link the wallet identities at each end, so a funding
+chain is a path through the graph rather than a paragraph. `movement` says what the transfer was
+(`funding`, `sweep`, `swap`, `bridge`, `exchange-deposit`, `exchange-withdrawal`, …) and
+`counterparty` names the exchange, bridge or mixer when one is known. Transactions are drawn in
+the graph without the workflow toggle, because a transfer is a real link between two wallets
+rather than analyst bookkeeping; they are never exported, because STIX 2.1 has no object for a
+value transfer. Two queues watch the trail: *Exchange touchpoints* lists the transfers where
+operator money met a custodian, which is where a real-world identity can be sought, and
+*Unlinked transactions* lists transfers whose ends were never recorded, which cannot be followed.
+
+An **aggregate victim** — a harvested address pool, a set of infected repositories — carries its
+size in `affected`, so a scale can be counted and sorted instead of read out of a description.
 
 **Enrichment.** Every knowledge record has an *Enrichment* panel listing prior
 lookups. *Log lookup* records the provider, query, summary and result URL as an
@@ -436,6 +457,9 @@ Storage is the `cti_objects`, `cti_relationships` and `cti_changes` tables
 plus `cti_notes`, `cti_sightings`, `cti_taxii_collections`, `cti_taxii_tokens`
 and `cti_taxii_feeds`
 ([`V30__Cti_inference_sightings_notes_taxii.sql`](../../backend/src/main/resources/db/postgresql/V30__Cti_inference_sightings_notes_taxii.sql)).
+The kind list is a database constraint, so adding a kind takes a migration even though the rest
+of the vocabulary is data-driven: `transaction` was added by
+[`V31__Cti_transactions.sql`](../../backend/src/main/resources/db/postgresql/V31__Cti_transactions.sql).
 The implementation is in
 [`backend/src/main/java/com/modulo/cti/`](../../backend/src/main/java/com/modulo/cti/)
 and [`frontend/src/features/cti/`](../../frontend/src/features/cti/).

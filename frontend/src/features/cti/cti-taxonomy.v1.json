@@ -399,6 +399,10 @@
           "type": "text",
           "label": "Contact channel (never exported)",
           "private": true
+        },
+        "affected": {
+          "type": "number",
+          "label": "People or assets affected"
         }
       }
     },
@@ -440,6 +444,18 @@
         "due": {
           "type": "date",
           "label": "Due"
+        },
+        "leadType": {
+          "type": "select",
+          "label": "Kind",
+          "options": [
+            "investigation",
+            "task"
+          ]
+        },
+        "taskRef": {
+          "type": "text",
+          "label": "Linked task record"
         }
       }
     },
@@ -613,6 +629,89 @@
           "readOnly": true
         }
       }
+    },
+    "transaction": {
+      "plugin": "cti-transactions",
+      "title": "Transactions & money flow",
+      "singular": "transaction",
+      "group": "workflow",
+      "stixType": null,
+      "naturalKey": "chain:txid",
+      "statuses": [
+        "confirmed",
+        "pending",
+        "failed",
+        "unknown"
+      ],
+      "attributes": {
+        "chain": {
+          "type": "select",
+          "label": "Chain",
+          "required": true,
+          "options": [
+            "ethereum",
+            "bsc",
+            "tron",
+            "solana",
+            "bitcoin",
+            "aptos",
+            "arbitrum",
+            "base",
+            "polygon",
+            "bittensor",
+            "other"
+          ]
+        },
+        "txid": {
+          "type": "text",
+          "label": "Transaction ID",
+          "required": true,
+          "observable": true
+        },
+        "movement": {
+          "type": "select",
+          "label": "Movement",
+          "options": [
+            "transfer",
+            "funding",
+            "sweep",
+            "swap",
+            "bridge",
+            "exchange-deposit",
+            "exchange-withdrawal",
+            "contract-call",
+            "other"
+          ]
+        },
+        "fromAddress": {
+          "type": "text",
+          "label": "From address"
+        },
+        "toAddress": {
+          "type": "text",
+          "label": "To address"
+        },
+        "amount": {
+          "type": "text",
+          "label": "Amount"
+        },
+        "asset": {
+          "type": "text",
+          "label": "Asset"
+        },
+        "valueUsd": {
+          "type": "number",
+          "label": "Value (USD)"
+        },
+        "blockTime": {
+          "type": "datetime",
+          "label": "Block time"
+        },
+        "counterparty": {
+          "type": "text",
+          "label": "Counterparty (exchange, bridge, mixer)"
+        }
+      }
     }
   },
   "relationships": {
@@ -634,7 +733,8 @@
         "identity",
         "infrastructure",
         "malware",
-        "actor"
+        "actor",
+        "transaction"
       ],
       "to": [
         "actor",
@@ -750,7 +850,8 @@
         "infrastructure",
         "malware",
         "indicator",
-        "victim"
+        "victim",
+        "transaction"
       ],
       "to": [
         "campaign"
@@ -780,6 +881,22 @@
       ],
       "to": [
         "*"
+      ]
+    },
+    "transfers-from": {
+      "from": [
+        "transaction"
+      ],
+      "to": [
+        "identity"
+      ]
+    },
+    "transfers-to": {
+      "from": [
+        "transaction"
+      ],
+      "to": [
+        "identity"
       ]
     }
   }

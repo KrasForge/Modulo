@@ -260,6 +260,14 @@ public final class CtiValues {
         return attributes.path("provider").asText("") + " · " + attributes.path("query").asText("");
       case "malware":
         return attributes.path("sha256").asText(attributes.path("family").asText(""));
+      case "transaction":
+        {
+          // Transaction ids are long, so the name carries a readable prefix; the full id is
+          // in the attributes and is what the dedupe key is built from.
+          String id = attributes.path("txid").asText("");
+          String shortId = id.length() > 18 ? id.substring(0, 14) + "\u2026" : id;
+          return attributes.path("chain").asText("") + " \u00b7 " + shortId;
+        }
       default:
         return attributes.path("value").asText("");
     }
