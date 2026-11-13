@@ -13,6 +13,11 @@ from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
+# A bulk ingest of up to 1,000 objects runs inference server-side before it answers, so the
+# default has to clear that; MODULO_HTTP_TIMEOUT raises it further for very large batches.
+TIMEOUT = max(5, int(os.environ.get("MODULO_HTTP_TIMEOUT", "60")))
+
+
 class ModuloError(RuntimeError):
     """A request failed without exposing the access token."""
 
@@ -28,7 +33,10 @@ class ModuloClient:
         parsed = urlsplit(self.base_url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in ("", "/"):
             raise ModuloError("MODULO_BASE_URL must be an HTTP(S) origin without credentials or a path")
-        if parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+        # RFC 6761 reserves .localhost for loopback, so a name like modulo.localhost never
+        # leaves the machine and plain HTTP to it is as safe as to localhost itself.
+        loopback = parsed.hostname in ("localhost", "127.0.0.1", "::1") or parsed.hostname.endswith(".localhost")
+        if parsed.scheme == "http" and not loopback:
             raise ModuloError("Use HTTPS when MODULO_BASE_URL is not localhost")
         self.token = token
         self.opener = build_opener(_NoRedirects())
@@ -82,7 +90,7 @@ class ModuloClient:
             request = Request(self.base_url + "/auth/realms/modulo/protocol/openid-connect/token",
                               data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
             try:
-                with self.opener.open(request, timeout=15) as response:
+                with self.opener.open(request, timeout=TIMEOUT) as response:
                     renewed = json.load(response)
             except HTTPError as error:
                 with error:
@@ -121,7 +129,7 @@ class ModuloClient:
                 headers["Content-Type"] = "application/json"
             request = Request(self.base_url + path, data=data, headers=headers, method=method)
             try:
-                with self.opener.open(request, timeout=15) as response:
+                with self.opener.open(request, timeout=TIMEOUT) as response:
                     payload = response.read()
                     return json.loads(payload) if payload else None
             except HTTPError as error:
