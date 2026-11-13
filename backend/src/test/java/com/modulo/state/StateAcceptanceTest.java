@@ -208,8 +208,9 @@ class StateAcceptanceTest {
         json.readTree(request(second, 2, "GET", "", null, null).body()).get("records").toString());
     assertEquals(
         401, requestToken(second, token(1, true), "GET", "/shared", null, null).statusCode());
+    // Clients without a replay queue (the Modulo MCP) send no generation header; that stays allowed.
     assertEquals(
-        428, request(first, 1, "PUT", "/new", write(0, "missing-generation"), null).statusCode());
+        200, request(first, 1, "PUT", "/new", write(0, "missing-generation"), null).statusCode());
     jdbc.update("UPDATE plugin_state_storage SET generation=gen_random_uuid()");
     var rejected = request(first, 1, "PUT", "/shared", write(1, "old-history"), epoch);
     assertEquals(412, rejected.statusCode());

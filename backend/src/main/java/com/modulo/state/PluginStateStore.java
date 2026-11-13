@@ -156,8 +156,10 @@ public class PluginStateStore {
 
   private void checkGeneration() {
     if (!generationRequired) return; // Trusted in-process mutations do not replay browser queues.
-    if (expectedGeneration == null)
-      throw error(HttpStatus.PRECONDITION_REQUIRED, "STATE_STORAGE_GENERATION_REQUIRED");
+    // Clients without a browser replay queue (the Modulo MCP, scripts) send no generation header.
+    // They cannot replay a stale queue after a restore, so a missing header stays compatible;
+    // a header that names an old generation is still rejected below.
+    if (expectedGeneration == null) return;
     String current =
         jdbc.queryForObject(
             "SELECT generation::text FROM plugin_state_storage WHERE singleton=1 FOR SHARE",
