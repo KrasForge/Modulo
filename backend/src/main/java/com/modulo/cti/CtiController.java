@@ -105,7 +105,7 @@ public class CtiController {
       @RequestParam(required = false) UUID focus,
       @RequestParam(defaultValue = "2") int depth,
       @RequestParam(defaultValue = "300") int limit,
-      @RequestParam(defaultValue = "adversaries") String scope) {
+      @RequestParam(defaultValue = "actor,campaign,malware") String scope) {
     return cti.graph(users.requireUserId(), focus, depth, limit, scope);
   }
 

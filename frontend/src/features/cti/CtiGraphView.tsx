@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Crosshair, Network, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Crosshair, Maximize2, Minus, Network, Plus, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Badge, Button, cn } from '@/ui';
 import { EmptyPanel, FilterChips, ListRow, ListRows, Panel, SearchInput, ViewShell } from '../workspace/viewkit';
 import type { WorkspaceViewProps } from '../workspace/plugins/types';
-import { GRAPH_SCOPES, KINDS, TAXONOMY, ctiApi, type CtiObject, type Graph, type GraphNode, type GraphScope } from './ctiApi';
+import { KINDS, TAXONOMY, ctiApi, type CtiObject, type CtiKind, type Graph, type GraphNode } from './ctiApi';
 import { KIND_COLORS, KIND_ICONS, attributeSummary, kindView } from './kinds';
-import { forceLayout } from './graphLayout';
+import { CtiGraphCanvas } from './CtiGraphCanvas';
 
-const WIDTH = 960;
-const HEIGHT = 640;
+const ADVERSARY_KINDS: CtiKind[] = ['actor', 'campaign', 'malware'];
 const DEPTHS = [{ value: '1', label: '1 hop' }, { value: '2', label: '2 hops' }, { value: '3', label: '3 hops' }] as const;
 
 /** The CTI knowledge graph: a focus record and its typed neighbourhood, or the most recent overview. */
@@ -17,7 +16,8 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
   const [params, setParams] = useSearchParams();
   const focus = params.get('focus') ?? '';
   const [depth, setDepth] = useState<(typeof DEPTHS)[number]['value']>('2');
-  const [scope, setScope] = useState<GraphScope>('adversaries');
+  const [kinds, setKinds] = useState<CtiKind[]>(ADVERSARY_KINDS);
+  const controls = useRef<{ zoomBy: (factor: number) => void; fit: () => void } | null>(null);
   const [graph, setGraph] = useState<Graph>();
   const [selected, setSelected] = useState<GraphNode>();
   const [error, setError] = useState<string>();
@@ -29,12 +29,12 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
   useEffect(() => {
     let live = true;
     setBusy(true); setError(undefined);
-    ctiApi.graph({ focus: focus || undefined, depth: Number(depth), limit: focus ? 300 : 150, scope })
+    ctiApi.graph({ focus: focus || undefined, depth: Number(depth), limit: focus ? 300 : 150, scope: kinds.join(',') })
       .then(next => { if (live) { setGraph(next); setSelected(next.nodes.find(node => node.id === focus)); } })
       .catch(reason => { if (live) setError(reason instanceof Error ? reason.message : String(reason)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [focus, depth, scope, revision]);
+  }, [focus, depth, kinds, revision]);
 
   useEffect(() => {
     if (!q.trim()) { setResults([]); return; }
@@ -43,9 +43,7 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
     return () => { live = false; window.clearTimeout(timer); };
   }, [q]);
 
-  const positions = useMemo(() => graph ? forceLayout(graph.nodes.map(node => node.id), graph.edges, WIDTH, HEIGHT, { focus: focus || graph.seed || undefined }) : new Map(),
-    [graph, focus]);
-  const setFocus = (id: string) => { const next = new URLSearchParams(params); if (id) next.set('focus', id); else next.delete('focus'); setParams(next); setQ(''); };
+  const setFocus = useCallback((id: string) => { setParams(current => { const next = new URLSearchParams(current); if (id) next.set('focus', id); else next.delete('focus'); return next; }); setQ(''); }, [setParams]);
   const kindsShown = graph ? KINDS.filter(kind => graph.nodes.some(node => node.kind === kind)) : [];
 
   return (
@@ -58,7 +56,23 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
       toolbar={<>
         <SearchInput value={q} onChange={setQ} placeholder="Focus on a record…" label="Find a record to focus" />
         <FilterChips label="Depth" value={depth} onChange={setDepth} options={DEPTHS} />
-        <FilterChips label="Show" value={scope} onChange={setScope} options={GRAPH_SCOPES} />
+        <fieldset className="flex flex-wrap items-center gap-1.5">
+          <legend className="sr-only">Categories in the graph</legend>
+          <span className="text-[13px] text-muted-foreground">Show</span>
+          {KINDS.map(kind => {
+            const on = kinds.includes(kind);
+            return (
+              <Button key={kind} type="button" size="sm" variant={on ? 'secondary' : 'ghost'} aria-pressed={on}
+                className={cn('h-7 gap-1.5 px-2 text-[12px]', !on && 'text-muted-foreground')}
+                onClick={() => setKinds(current => current.includes(kind) ? (current.length > 1 ? current.filter(value => value !== kind) : current) : [...current, kind])}>
+                <span className="inline-block size-2 rounded-full" style={{ background: KIND_COLORS[kind] }} />{TAXONOMY.kinds[kind].title}
+              </Button>
+            );
+          })}
+          <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[12px] underline" onClick={() => setKinds(kinds.length === KINDS.length ? ADVERSARY_KINDS : [...KINDS])}>
+            {kinds.length === KINDS.length ? 'Adversaries only' : 'Everything'}
+          </Button>
+        </fieldset>
       </>}>
       {results.length > 0 && (
         <Panel title="Focus on" className="mb-4" bodyClassName="p-0">
@@ -70,47 +84,15 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
         <EmptyPanel icon={Network} title="The graph is empty" description="Create actors, identities and infrastructure and link them, or ingest a watch's findings." size="page" />
       ) : graph && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="overflow-hidden rounded-lg border border-border bg-surface-1">
-            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="CTI knowledge graph" className="h-auto w-full touch-pan-y">
-              <defs>
-                <marker id="cti-arrow" viewBox="0 0 10 10" refX="18" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--muted-foreground))" />
-                </marker>
-              </defs>
-              {graph.edges.map(edge => {
-                const a = positions.get(edge.sourceId); const b = positions.get(edge.targetId);
-                if (!a || !b) return null;
-                const highlighted = selected && (edge.sourceId === selected.id || edge.targetId === selected.id);
-                return (
-                  <g key={edge.id}>
-                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="hsl(var(--muted-foreground))" strokeOpacity={highlighted ? 0.9 : 0.35} strokeWidth={highlighted ? 2 : 1}
-                      strokeDasharray={edge.inferredBy ? '5 4' : undefined} markerEnd="url(#cti-arrow)"><title>{edge.inferredBy ? `${edge.type} (inferred: ${edge.inferredBy})` : edge.type}</title></line>
-                    {highlighted && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 4} textAnchor="middle" className="fill-muted-foreground font-mono text-[11px]">{edge.type}</text>}
-                  </g>
-                );
-              })}
-              {graph.nodes.map(node => {
-                const point = positions.get(node.id);
-                if (!point) return null;
-                const isFocus = node.id === focus;
-                return (
-                  <g key={node.id} transform={`translate(${point.x},${point.y})`} className="cursor-pointer" role="button" tabIndex={0}
-                    aria-label={`${TAXONOMY.kinds[node.kind].singular} ${node.name}`}
-                    onClick={() => setSelected(node)} onDoubleClick={() => setFocus(node.id)}
-                    onKeyDown={event => { if (event.key === 'Enter') setSelected(node); }}>
-                    {(() => {
-                      const shape = { fill: KIND_COLORS[node.kind], fillOpacity: node.status === 'dead' || node.status === 'retired' ? 0.35 : 0.9,
-                        stroke: selected?.id === node.id ? 'hsl(var(--ring))' : 'hsl(var(--background))', strokeWidth: selected?.id === node.id ? 3 : 1.5 };
-                      const r = isFocus ? 12 : 8;
-                      // Malware is drawn as a square so it never reads as an actor in themes where their hues are close.
-                      return node.kind === 'malware' ? <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={2} {...shape} /> : <circle r={r} {...shape} />;
-                    })()}
-                    {/* Labels near the right edge grow leftwards so they are never clipped. */}
-                    <text x={point.x > WIDTH * 0.72 ? -14 : 14} y={4} textAnchor={point.x > WIDTH * 0.72 ? 'end' : 'start'} className={cn('fill-foreground text-[12px]', isFocus && 'font-semibold')}>{node.name.length > 32 ? `${node.name.slice(0, 31)}…` : node.name}</text>
-                  </g>
-                );
-              })}
-            </svg>
+          <div className="relative overflow-hidden rounded-lg border border-border bg-surface-1">
+            <CtiGraphCanvas graph={graph} focus={focus} selectedId={selected?.id} controls={controls}
+              onSelect={setSelected} onFocus={setFocus} />
+            <div className="absolute right-2 top-2 flex flex-col gap-1">
+              <Button variant="outline" size="icon-sm" aria-label="Zoom in" onClick={() => controls.current?.zoomBy(1.3)}><Plus /></Button>
+              <Button variant="outline" size="icon-sm" aria-label="Zoom out" onClick={() => controls.current?.zoomBy(1 / 1.3)}><Minus /></Button>
+              <Button variant="outline" size="icon-sm" aria-label="Fit to view" onClick={() => controls.current?.fit()}><Maximize2 /></Button>
+            </div>
+            <p className="pointer-events-none absolute bottom-2 left-3 text-[11px] text-muted-foreground">Scroll to zoom · drag to pan · drag a record to pin it · double-click to re-centre</p>
           </div>
           <div className="space-y-4">
             {selected ? (

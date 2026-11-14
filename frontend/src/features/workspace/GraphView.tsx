@@ -14,6 +14,7 @@ import { Maximize2, Minus, Plus } from 'lucide-react';
 import { Button, Card, EmptyState, Separator, Tooltip, TooltipContent, TooltipTrigger } from '@/ui';
 import type { CoreNote, CoreLink } from '@modulo/core';
 import { createGraphViewInput } from './graphViewModel';
+import { createTokenPalette } from './canvasPalette';
 import { relativeTime } from './workspaceUtils';
 
 interface GNode extends SimulationNodeDatum {
@@ -39,35 +40,6 @@ interface GraphLayoutSnapshot {
 const MIN_K = 0.3;
 const MAX_K = 3.5;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-
-/**
- * Resolves design tokens (HSL channel CSS variables on <html>) into canvas
- * paint strings, cached per token/alpha until `invalidate()` (theme change).
- */
-function createTokenPalette() {
-  let cache = new Map<string, string>();
-  let font: string | null = null;
-  return {
-    color(token: string, alpha?: number): string {
-      const key = alpha == null ? token : `${token}/${alpha}`;
-      let v = cache.get(key);
-      if (!v) {
-        const channels = getComputedStyle(document.documentElement).getPropertyValue(token).trim() || '0 0% 50%';
-        v = alpha == null ? `hsl(${channels})` : `hsl(${channels} / ${alpha})`;
-        cache.set(key, v);
-      }
-      return v;
-    },
-    fontFamily(): string {
-      if (!font) font = getComputedStyle(document.body).fontFamily || 'sans-serif';
-      return font;
-    },
-    invalidate() {
-      cache = new Map();
-      font = null;
-    },
-  };
-}
 
 interface GraphViewProps {
   notes: CoreNote[];

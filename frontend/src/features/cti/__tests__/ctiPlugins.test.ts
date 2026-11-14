@@ -20,6 +20,7 @@ describe('CTI pack plugins', () => {
       ['', 'cti-dashboard'], ['', 'cti-graph'], ['', 'cti-attack'],
       ['Adversaries', 'cti-actors'], ['Adversaries', 'cti-campaigns'], ['Adversaries', 'cti-malware'],
       ['Observables', 'cti-identities'], ['Observables', 'cti-infrastructure'], ['Observables', 'cti-indicators'],
+      ['Observables', 'cti-transactions'],
       ['Investigation', 'cti-leads'], ['Investigation', 'cti-watches'], ['Investigation', 'cti-enrichment'],
       ['Victims & disclosure', 'cti-victims'], ['Victims & disclosure', 'cti-disclosures'],
       ['Exchange', 'cti-exchange'], ['Exchange', 'cti-taxii'],

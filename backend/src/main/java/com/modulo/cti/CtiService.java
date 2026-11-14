@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -650,12 +651,20 @@ public class CtiService {
     // Scope decides what the picture is of. Adversaries is the default because those kinds are
     // densely linked to each other, so the graph reads as a map; widen it to follow a thread out
     // into observables, and widen again to let leads and watches bridge unrelated clusters.
-    String kinds = switch (scope == null || scope.isBlank() ? "adversaries" : scope) {
-      case "adversaries" -> "kind IN ('actor','campaign','malware')";
-      case "knowledge" -> "kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim','transaction')";
-      case "all" -> "";
-      default -> throw bad("CTI_INVALID_GRAPH_SCOPE");
-    };
+    // `scope` is a comma-separated list of kinds, so the view can offer one selector per
+    // category instead of a few fixed presets. Empty means every kind.
+    String kinds = "";
+    if (scope != null && !scope.isBlank() && !"all".equals(scope)) {
+      List<String> chosen = new ArrayList<>();
+      for (String part : scope.split(",")) {
+        String kind = part.trim();
+        if (kind.isEmpty()) continue;
+        if (!taxonomy.hasKind(kind)) throw bad("CTI_UNKNOWN_KIND");
+        if (!chosen.contains(kind)) chosen.add(kind);
+      }
+      if (chosen.isEmpty()) throw bad("CTI_INVALID_GRAPH_REQUEST");
+      kinds = "kind IN (" + chosen.stream().map(kind -> "'" + kind + "'").collect(Collectors.joining(",")) + ")";
+    }
     String knowledge = kinds.isEmpty() ? "TRUE" : "n." + kinds;
     // An overview picked by recency is a bag of unrelated records: on a migrated case that is
     // 150 nodes and a handful of edges, which draws as dust rather than a graph. Seed instead

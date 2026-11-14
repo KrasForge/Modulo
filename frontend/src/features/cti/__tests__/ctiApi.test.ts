@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { KINDS, TAXONOMY, allowedRelationships, cleanAttributes, defang, outgoingTypes, refang, targetKinds } from '../ctiApi';
-import { forceLayout } from '../graphLayout';
 import { attributeSummary, kindView } from '../kinds';
 import { CTI_RUNBOOKS } from '../runbooks';
 import { parseSteps } from '../../workspace/workspaceTools/runbooks';
@@ -41,23 +40,5 @@ describe('CTI taxonomy helpers', () => {
 
   it('ships runbooks that Executable Runbooks can parse', () => {
     for (const runbook of CTI_RUNBOOKS) expect(parseSteps(runbook.markdown).length).toBeGreaterThanOrEqual(5);
-  });
-});
-
-describe('CTI graph layout', () => {
-  const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
-  const edges = [{ sourceId: 'a', targetId: 'b' }, { sourceId: 'b', targetId: 'c' }, { sourceId: 'd', targetId: 'e' }, { sourceId: 'x', targetId: 'a' }];
-  it('is deterministic, in bounds, and pins the focus at the centre', () => {
-    const first = forceLayout(ids, edges, 800, 600, { focus: 'a' });
-    const second = forceLayout(ids, edges, 800, 600, { focus: 'a' });
-    expect([...first.entries()]).toEqual([...second.entries()]);
-    expect(first.get('a')).toEqual({ x: 400, y: 300 });
-    for (const point of first.values()) {
-      expect(point.x).toBeGreaterThanOrEqual(24); expect(point.x).toBeLessThanOrEqual(776);
-      expect(point.y).toBeGreaterThanOrEqual(24); expect(point.y).toBeLessThanOrEqual(576);
-    }
-    const distance = (p: string, q: string) => Math.hypot(first.get(p)!.x - first.get(q)!.x, first.get(p)!.y - first.get(q)!.y);
-    expect(distance('d', 'e')).toBeLessThan(distance('d', 'c'));
-    expect(forceLayout([], [], 10, 10).size).toBe(0);
   });
 });
