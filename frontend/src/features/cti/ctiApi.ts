@@ -210,7 +210,7 @@ export interface Summary {
 
 export interface GraphNode { id: string; kind: CtiKind; name: string; status: string; tlp: Tlp; confidence: number | null; depth: number }
 export interface GraphEdge { id: string; sourceId: string; targetId: string; type: string; confidence: number | null; inferredBy?: string | null }
-export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; focus: string; projection: string }
+export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; focus: string; seed: string; projection: string }
 
 export interface ObjectInput {
   kind: CtiKind;
@@ -314,7 +314,7 @@ function asSummary(value: unknown): Summary {
 }
 function asGraph(value: unknown): Graph {
   const raw = record(value);
-  return { nodes: array<GraphNode>(raw.nodes), edges: array<GraphEdge>(raw.edges), focus: String(raw.focus ?? ''), projection: String(raw.projection ?? 'postgres-only') };
+  return { nodes: array<GraphNode>(raw.nodes), edges: array<GraphEdge>(raw.edges), focus: String(raw.focus ?? ''), seed: String(raw.seed ?? ''), projection: String(raw.projection ?? 'postgres-only') };
 }
 function asDetail(value: unknown): CtiDetail {
   const raw = record(value);

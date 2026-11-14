@@ -650,15 +650,30 @@ public class CtiService {
     // Scope decides what the picture is of. Adversaries is the default because those kinds are
     // densely linked to each other, so the graph reads as a map; widen it to follow a thread out
     // into observables, and widen again to let leads and watches bridge unrelated clusters.
-    String knowledge = switch (scope == null || scope.isBlank() ? "adversaries" : scope) {
-      case "adversaries" -> "n.kind IN ('actor','campaign','malware')";
-      case "knowledge" -> "n.kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim','transaction')";
-      case "all" -> "TRUE";
+    String kinds = switch (scope == null || scope.isBlank() ? "adversaries" : scope) {
+      case "adversaries" -> "kind IN ('actor','campaign','malware')";
+      case "knowledge" -> "kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim','transaction')";
+      case "all" -> "";
       default -> throw bad("CTI_INVALID_GRAPH_SCOPE");
     };
+    String knowledge = kinds.isEmpty() ? "TRUE" : "n." + kinds;
+    // An overview picked by recency is a bag of unrelated records: on a migrated case that is
+    // 150 nodes and a handful of edges, which draws as dust rather than a graph. Seed instead
+    // from the most connected record in scope and walk out from it, so the default view is the
+    // largest cluster the case actually has.
+    UUID seed = null;
+    if (focus == null) {
+      List<Map<String, Object>> top = jdbc.queryForList(
+          "SELECT o.id, count(*) AS degree FROM cti_objects o JOIN cti_relationships r ON r.owner_id = o.owner_id"
+              + " AND (r.source_id = o.id OR r.target_id = o.id) WHERE o.owner_id = ?"
+              + (kinds.isEmpty() ? "" : " AND o." + kinds)
+              + " GROUP BY o.id ORDER BY degree DESC, o.id LIMIT 1", owner);
+      if (!top.isEmpty()) seed = (UUID) top.get(0).get("id");
+    }
+    UUID walkFrom = focus != null ? focus : seed;
     List<Map<String, Object>> nodes;
-    if (focus != null) {
-      head(owner, focus);
+    if (walkFrom != null) {
+      if (focus != null) head(owner, focus);
       nodes = jdbc.queryForList(
           "WITH RECURSIVE walk(id, depth) AS (SELECT ?::uuid, 0 UNION"
               + " SELECT n.id, w.depth + 1 FROM walk w JOIN cti_relationships r ON r.owner_id = ?"
@@ -667,7 +682,7 @@ public class CtiService {
               + " WHERE w.depth < ? AND " + knowledge + "), reached AS (SELECT id, min(depth) AS depth FROM walk GROUP BY id)"
               + " SELECT o.id, o.kind, o.name, o.status, o.tlp, o.confidence, reached.depth FROM reached JOIN cti_objects o"
               + " ON o.owner_id = ? AND o.id = reached.id ORDER BY reached.depth, o.updated_at DESC LIMIT ?",
-          focus, owner, depth, owner, limit);
+          walkFrom, owner, depth, owner, limit);
     } else {
       nodes = jdbc.queryForList(
           "SELECT n.id, n.kind, n.name, n.status, n.tlp, n.confidence, 0 AS depth FROM cti_objects n WHERE n.owner_id = ?"
@@ -680,6 +695,7 @@ public class CtiService {
             + " WHERE owner_id = ? AND source_id = ANY(CAST(? AS uuid[])) AND target_id = ANY(CAST(? AS uuid[])) LIMIT 5000",
         owner, ids, ids);
     return Map.of("nodes", nodes, "edges", edges, "focus", focus == null ? "" : focus.toString(),
+        "seed", seed == null ? "" : seed.toString(),
         "projection", graph.isAvailable() ? "neo4j" : "postgres-only");
   }
 

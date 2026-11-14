@@ -43,14 +43,14 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
     return () => { live = false; window.clearTimeout(timer); };
   }, [q]);
 
-  const positions = useMemo(() => graph ? forceLayout(graph.nodes.map(node => node.id), graph.edges, WIDTH, HEIGHT, { focus: focus || undefined }) : new Map(),
+  const positions = useMemo(() => graph ? forceLayout(graph.nodes.map(node => node.id), graph.edges, WIDTH, HEIGHT, { focus: focus || graph.seed || undefined }) : new Map(),
     [graph, focus]);
   const setFocus = (id: string) => { const next = new URLSearchParams(params); if (id) next.set('focus', id); else next.delete('focus'); setParams(next); setQ(''); };
   const kindsShown = graph ? KINDS.filter(kind => graph.nodes.some(node => node.kind === kind)) : [];
 
   return (
     <ViewShell title="CTI Graph" icon={Network}
-      subtitle={graph ? `${graph.nodes.length} records · ${graph.edges.length} relationships · ${graph.projection === 'neo4j' ? 'Neo4j projection active' : 'read from Postgres'}` : 'Typed STIX-style relationships between actors, identities, infrastructure, malware and indicators.'}
+      subtitle={graph ? `${graph.nodes.length} records · ${graph.edges.length} relationships${!focus && graph.seed ? ` · largest cluster, around ${graph.nodes.find(node => node.id === graph.seed)?.name ?? 'the most connected record'}` : ''} · ${graph.projection === 'neo4j' ? 'Neo4j projection active' : 'read from Postgres'}` : 'Typed STIX-style relationships between actors, identities, infrastructure, malware and indicators.'}
       actions={<>
         {focus && <Button variant="outline" onClick={() => setFocus('')}>Overview</Button>}
         <Button variant="ghost" size="icon" aria-label="Refresh" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshCw /></Button>
