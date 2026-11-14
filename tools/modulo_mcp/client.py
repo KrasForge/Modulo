@@ -266,10 +266,10 @@ class ModuloClient:
 
     # ── CTI knowledge base (/api/cti) ────────────────────────────────────────
     CTI_KINDS = ("actor", "identity", "infrastructure", "malware", "indicator", "campaign", "victim",
-                 "lead", "watch", "enrichment", "disclosure", "transaction")
+                 "lead", "task", "watch", "enrichment", "disclosure", "transaction")
     CTI_VIEWS = ("live-c2", "open-leads", "stale-leads", "unattributed-identities", "expiring-indicators",
                  "decayed-indicators", "unhealthy-watches", "unnotified-victims", "open-tasks",
-                 "exchange-touchpoints", "unlinked-transactions")
+                 "overdue-tasks", "exchange-touchpoints", "unlinked-transactions")
 
     def cti_search(self, query: str | None = None, kind: str | None = None, view: str | None = None,
                    limit: int = 25) -> dict[str, Any]:

@@ -22,6 +22,7 @@ describe('CTI pack plugins', () => {
       ['Observables', 'cti-identities'], ['Observables', 'cti-infrastructure'], ['Observables', 'cti-indicators'],
       ['Observables', 'cti-transactions'],
       ['Investigation', 'cti-leads'], ['Investigation', 'cti-watches'], ['Investigation', 'cti-enrichment'],
+      ['Investigation', 'cti-tasks'],
       ['Victims & disclosure', 'cti-victims'], ['Victims & disclosure', 'cti-disclosures'],
       ['Exchange', 'cti-exchange'], ['Exchange', 'cti-taxii'],
     ]);

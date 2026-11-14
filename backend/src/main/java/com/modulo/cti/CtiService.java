@@ -78,12 +78,14 @@ public class CtiService {
               + " AND ((ax.source_id = aw.id AND ax.type IN ('attributed-to','part-of'))"
               + " OR (ax.target_id = aw.id AND ax.type IN ('controls','uses'))))"),
           Map.entry("open-leads",
-          "o.kind = 'lead' AND o.status <> 'closed' AND coalesce(o.attributes->>'leadType', 'investigation') <> 'task'"),
+          "o.kind = 'lead' AND o.status <> 'closed'"),
           Map.entry("stale-leads",
-          "o.kind = 'lead' AND o.status <> 'closed' AND coalesce(o.attributes->>'leadType', 'investigation') <> 'task'"
-              + " AND o.updated_at < now() - interval '14 days'"),
+          "o.kind = 'lead' AND o.status <> 'closed' AND o.updated_at < now() - interval '14 days'"),
           Map.entry("open-tasks",
-          "o.kind = 'lead' AND o.status <> 'closed' AND o.attributes->>'leadType' = 'task'"),
+          "o.kind = 'task' AND o.status <> 'closed'"),
+          Map.entry("overdue-tasks",
+          "o.kind = 'task' AND o.status <> 'closed' AND o.attributes->>'due' IS NOT NULL"
+              + " AND (o.attributes->>'due')::date < current_date"),
           // Where operator money touches a custodian is the strongest real-world lever a case has.
           Map.entry("exchange-touchpoints",
           "o.kind = 'transaction' AND o.attributes->>'movement' IN ('exchange-deposit','exchange-withdrawal')"),
@@ -751,8 +753,8 @@ public class CtiService {
     out.put("relationships", jdbc.queryForObject("SELECT count(*) FROM cti_relationships WHERE owner_id = ?", Long.class, owner));
     Map<String, Object> views = new LinkedHashMap<>();
     for (String view : List.of("live-c2", "open-leads", "stale-leads", "unattributed-identities", "expiring-indicators",
-        "decayed-indicators", "unhealthy-watches", "unnotified-victims", "open-tasks", "exchange-touchpoints",
-        "unlinked-transactions"))
+        "decayed-indicators", "unhealthy-watches", "unnotified-victims", "open-tasks", "overdue-tasks",
+        "exchange-touchpoints", "unlinked-transactions"))
       views.put(view, list(owner, null, view, null, null, null, null, 0, 10));
     out.put("views", views);
     out.put("recentChanges", changes(owner, Instant.now().minusSeconds(7 * 86400).toString(), null, 25));

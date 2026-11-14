@@ -132,8 +132,8 @@ class CtiServiceTest {
             attrs("chain", "solana", "txid", "5xOnwardHop", "movement", "transfer"), null, null, null),
         new CtiService.IngestObject("victims", "victim", "Harvested target pool", "exposed", null, null, null,
             attrs("redacted", true, "affected", 142365), null, null, null),
-        new CtiService.IngestObject("task", "lead", "Task T25: send the notification", "open", null, null, null,
-            attrs("number", "T25", "leadType", "task"), null, null, null),
+        new CtiService.IngestObject("task", "task", "Task T25: send the notification", "open", null, null, null,
+            attrs("number", "T25"), null, null, null),
         new CtiService.IngestObject("lead", "lead", "Lead 163: new C2 host", "open", null, null, null,
             attrs("number", "163"), null, null, null)),
         List.of(new CtiService.IngestRelationship(text("seed"), text("payer"), "transfers-from", null, null, null, null, null),
@@ -154,7 +154,7 @@ class CtiServiceTest {
     assertEquals(1L, ((Map<?, ?>) views.get("exchange-touchpoints")).get("total"));
     // One end of the onward hop is unrecorded, so it cannot be followed yet.
     assertEquals(1L, ((Map<?, ?>) views.get("unlinked-transactions")).get("total"));
-    // A task is a lead row, but it must not crowd the investigation queue.
+    // A task is its own kind now, so it never crowds the investigation queue.
     assertEquals(1L, ((Map<?, ?>) views.get("open-leads")).get("total"));
     assertEquals(1L, ((Map<?, ?>) views.get("open-tasks")).get("total"));
 

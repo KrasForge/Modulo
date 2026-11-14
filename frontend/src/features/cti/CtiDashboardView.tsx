@@ -13,7 +13,7 @@ const WINDOWS = [
   { value: '30', label: '30 days' },
 ] as const;
 
-const PANELS: SavedView[] = ['live-c2', 'open-leads', 'unattributed-identities', 'stale-leads', 'unhealthy-watches', 'expiring-indicators', 'decayed-indicators', 'unnotified-victims', 'open-tasks', 'exchange-touchpoints', 'unlinked-transactions'];
+const PANELS: SavedView[] = ['live-c2', 'open-leads', 'unattributed-identities', 'stale-leads', 'unhealthy-watches', 'expiring-indicators', 'decayed-indicators', 'unnotified-victims', 'open-tasks', 'overdue-tasks', 'exchange-touchpoints', 'unlinked-transactions'];
 // Same order as the sidebar: adversaries, observables, victims.
 const KNOWLEDGE: CtiKind[] = ['actor', 'campaign', 'malware', 'identity', 'infrastructure', 'indicator', 'victim'];
 

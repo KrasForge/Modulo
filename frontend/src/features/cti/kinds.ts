@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bug, Crosshair, Eye, FileWarning, Fingerprint, Flag, Megaphone, Network, Search, ShieldAlert, UserX, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Bug, CheckSquare, Crosshair, Eye, FileWarning, Fingerprint, Flag, Megaphone, Network, Search, ShieldAlert, UserX, type LucideIcon } from 'lucide-react';
 import { TAXONOMY, type CtiKind } from './ctiApi';
 
 export const KIND_ICONS: Record<CtiKind, LucideIcon> = {
@@ -14,6 +14,7 @@ export const KIND_ICONS: Record<CtiKind, LucideIcon> = {
   enrichment: FileWarning,
   disclosure: Megaphone,
   transaction: ArrowLeftRight,
+  task: CheckSquare,
 };
 
 /** Graph colours: one hue per kind, all from the theme's chart tokens. */
@@ -30,6 +31,7 @@ export const KIND_COLORS: Record<CtiKind, string> = {
   enrichment: 'hsl(var(--muted-foreground))',
   disclosure: 'hsl(var(--muted-foreground))',
   transaction: 'hsl(var(--chart-4, var(--warning)))',
+  task: 'hsl(var(--muted-foreground))',
 };
 
 /** Workspace route of the plugin view that owns a kind. */
@@ -51,6 +53,7 @@ export function attributeSummary(kind: CtiKind, attributes: Record<string, unkno
     case 'enrichment': return pick('provider', 'resultSummary').join(' · ');
     case 'disclosure': return pick('recipient', 'disclosureType', 'reference').join(' · ');
     case 'transaction': return pick('chain', 'movement', 'amount', 'asset', 'counterparty').join(' · ');
+    case 'task': return pick('number', 'priority', 'nextStep', 'due').join(' · ');
     default: return '';
   }
 }

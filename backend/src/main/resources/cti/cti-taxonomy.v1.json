@@ -444,18 +444,6 @@
         "due": {
           "type": "date",
           "label": "Due"
-        },
-        "leadType": {
-          "type": "select",
-          "label": "Kind",
-          "options": [
-            "investigation",
-            "task"
-          ]
-        },
-        "taskRef": {
-          "type": "text",
-          "label": "Linked task record"
         }
       }
     },
@@ -712,6 +700,56 @@
           "label": "Counterparty (exchange, bridge, mixer)"
         }
       }
+    },
+    "task": {
+      "plugin": "cti-tasks",
+      "title": "Tasks",
+      "singular": "task",
+      "group": "workflow",
+      "stixType": null,
+      "naturalKey": "name",
+      "statuses": [
+        "open",
+        "in-progress",
+        "blocked",
+        "closed"
+      ],
+      "attributes": {
+        "number": {
+          "type": "text",
+          "label": "Task number"
+        },
+        "priority": {
+          "type": "select",
+          "label": "Priority",
+          "options": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ]
+        },
+        "nextStep": {
+          "type": "text",
+          "label": "Next step"
+        },
+        "outcome": {
+          "type": "text",
+          "label": "Outcome"
+        },
+        "due": {
+          "type": "date",
+          "label": "Due"
+        },
+        "owner": {
+          "type": "text",
+          "label": "Owner"
+        },
+        "taskRef": {
+          "type": "text",
+          "label": "Linked task record"
+        }
+      }
     }
   },
   "relationships": {
@@ -861,7 +899,8 @@
       "from": [
         "lead",
         "watch",
-        "disclosure"
+        "disclosure",
+        "task"
       ],
       "to": [
         "*"

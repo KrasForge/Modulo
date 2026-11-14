@@ -22,6 +22,7 @@ const PLACEMENT: Record<CtiKind, { order: number; subsection: string }> = {
   indicator: { order: 32, subsection: CTI_SUBSECTIONS.observables },
   transaction: { order: 33, subsection: CTI_SUBSECTIONS.observables },
   lead: { order: 40, subsection: CTI_SUBSECTIONS.investigation },
+  task: { order: 43, subsection: CTI_SUBSECTIONS.investigation },
   watch: { order: 41, subsection: CTI_SUBSECTIONS.investigation },
   enrichment: { order: 42, subsection: CTI_SUBSECTIONS.investigation },
   victim: { order: 50, subsection: CTI_SUBSECTIONS.disclosure },
@@ -31,7 +32,7 @@ const PLACEMENT: Record<CtiKind, { order: number; subsection: string }> = {
 const SHORT: Record<CtiKind, string> = {
   actor: 'Actors', identity: 'Identities', infrastructure: 'Infrastructure', malware: 'Malware', indicator: 'Indicators',
   campaign: 'Campaigns', victim: 'Victims', lead: 'Leads', watch: 'Watches', enrichment: 'Enrichment', disclosure: 'Disclosures',
-  transaction: 'Transactions',
+  transaction: 'Transactions', task: 'Tasks',
 };
 
 export function ctiObjectPlugin(kind: CtiKind, extra?: Parameters<typeof CtiObjectsView>[0]['extraPanel']): PluginModule {

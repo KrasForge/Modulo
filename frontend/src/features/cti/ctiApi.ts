@@ -8,7 +8,7 @@ import { authenticatedRequest } from '../../services/authenticatedRequest';
 export type Tlp = 'clear' | 'green' | 'amber' | 'amber+strict' | 'red';
 export type CtiKind =
   | 'actor' | 'identity' | 'infrastructure' | 'malware' | 'indicator' | 'campaign' | 'victim'
-  | 'lead' | 'watch' | 'enrichment' | 'disclosure' | 'transaction';
+  | 'lead' | 'task' | 'watch' | 'enrichment' | 'disclosure' | 'transaction';
 export type AttributeType = 'text' | 'url' | 'select' | 'boolean' | 'number' | 'date' | 'datetime' | 'list';
 
 export interface AttributeSpec {
@@ -175,7 +175,7 @@ export interface Page<T> { items: T[]; total: number; page: number; limit: numbe
 export type SavedView =
   | 'live-c2' | 'open-leads' | 'stale-leads' | 'unattributed-identities'
   | 'expiring-indicators' | 'decayed-indicators' | 'unhealthy-watches' | 'unnotified-victims'
-  | 'open-tasks' | 'exchange-touchpoints' | 'unlinked-transactions';
+  | 'open-tasks' | 'overdue-tasks' | 'exchange-touchpoints' | 'unlinked-transactions';
 
 export const SAVED_VIEWS: Record<SavedView, { label: string; kind: CtiKind; description: string }> = {
   'live-c2': { label: 'Live C2', kind: 'infrastructure', description: 'Live C2, blob hosts and dead drops.' },
@@ -186,7 +186,8 @@ export const SAVED_VIEWS: Record<SavedView, { label: string; kind: CtiKind; desc
   'decayed-indicators': { label: 'Decayed indicators', kind: 'indicator', description: 'Active indicators whose score has decayed below 20 for lack of sightings.' },
   'unhealthy-watches': { label: 'Unhealthy watches', kind: 'watch', description: 'Watches that are failing or have not reported for 2 days.' },
   'unnotified-victims': { label: 'Unnotified victims', kind: 'victim', description: 'Victims not yet notified.' },
-  'open-tasks': { label: 'Open tasks', kind: 'lead', description: 'Leads marked as a task that are not closed.' },
+  'open-tasks': { label: 'Open tasks', kind: 'task', description: 'Tasks that are not closed.' },
+  'overdue-tasks': { label: 'Overdue tasks', kind: 'task', description: 'Open tasks whose due date has passed.' },
   'exchange-touchpoints': { label: 'Exchange touchpoints', kind: 'transaction', description: 'Transfers into or out of a custodian, where a real-world identity can be sought.' },
   'unlinked-transactions': { label: 'Unlinked transactions', kind: 'transaction', description: 'Transactions with neither end linked to a wallet, so the flow cannot be followed.' },
 };

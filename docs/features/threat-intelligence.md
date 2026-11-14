@@ -27,6 +27,7 @@ appear under **Work → Threat Intelligence**.
 | `cti-leads` | Leads with number, priority, next step, outcome | never exported |
 | `cti-watches` | Recurring watches and their last run | never exported |
 | `cti-enrichment` | Log of every OSINT lookup | never exported |
+| `cti-tasks` | What the investigation has to do: notifications, submissions and decisions, with a number, priority, owner and due date | never exported |
 | `cti-transactions` | On-chain value movement: chain, transaction id, amount, asset, counterparty, linked to the wallet at each end | never exported |
 | `cti-disclosures` | Vendor, registrar and law-enforcement reports and takedown requests | `report` in a capsule |
 | `cti-dashboard` | Dashboard, **Graph**, **ATT&CK**, **STIX / MISP / CSV** and **TAXII** views; installs every CTI plugin | — |
@@ -144,14 +145,17 @@ queues:
 | `decayed-indicators` | Active indicators whose score has decayed below 20 |
 | `unhealthy-watches` | Watches marked failing, or active ones that have not reported for 2 days |
 | `unnotified-victims` | Victims not marked notified |
-| `open-tasks` | Leads marked as a task that are not closed |
+| `open-tasks` | Tasks that are not closed |
+| `overdue-tasks` | Open tasks whose due date has passed |
 | `exchange-touchpoints` | Transfers into or out of a custodian |
 | `unlinked-transactions` | Transactions with neither end linked to a wallet |
 
 **Leads** link with `concerns` to every record they are about, so a lead's detail
-page is "everything about lead 153". A lead whose `leadType` is `task` is an action rather than
-a question: it is kept out of the *Open leads* and *Stale leads* queues and listed under *Open
-tasks* instead, and `taskRef` names the record in whatever task plugin owns the work.
+page is "everything about lead 153". A **task** is a separate kind, because an action and an
+open question are different work: tasks have their own tab, their own counts and their own
+queues (*Open tasks*, *Overdue tasks*), carry a number, priority, owner and due date, and link
+with `concerns` to the records they are about. `taskRef` names the record in whatever task
+plugin owns the work.
 
 **Money flow.** A transaction records one value movement: its `chain` and `txid` form the dedupe
 key, and `transfers-from` / `transfers-to` link the wallet identities at each end, so a funding
@@ -459,7 +463,9 @@ and `cti_taxii_feeds`
 ([`V30__Cti_inference_sightings_notes_taxii.sql`](../../backend/src/main/resources/db/postgresql/V30__Cti_inference_sightings_notes_taxii.sql)).
 The kind list is a database constraint, so adding a kind takes a migration even though the rest
 of the vocabulary is data-driven: `transaction` was added by
-[`V31__Cti_transactions.sql`](../../backend/src/main/resources/db/postgresql/V31__Cti_transactions.sql).
+[`V31__Cti_transactions.sql`](../../backend/src/main/resources/db/postgresql/V31__Cti_transactions.sql),
+and `task` by [`V32__Cti_tasks.sql`](../../backend/src/main/resources/db/postgresql/V32__Cti_tasks.sql), which also
+converts the leads that carried a `leadType` flag.
 The implementation is in
 [`backend/src/main/java/com/modulo/cti/`](../../backend/src/main/java/com/modulo/cti/)
 and [`frontend/src/features/cti/`](../../frontend/src/features/cti/).
