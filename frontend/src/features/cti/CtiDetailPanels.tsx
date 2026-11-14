@@ -52,7 +52,7 @@ export function NotesPanel({ object, reload }: { object: CtiDetail; reload: Relo
   return (
     <Panel title={`Notes & opinions (${object.notes.length})`} icon={MessageSquareText} description="Analyst comments and STIX opinions linked to this record. Exported with it when their TLP allows.">
       {object.notes.length > 0 && (
-        <ul className="mb-4 space-y-3">
+        <ul className="mb-4 max-h-96 space-y-3 overflow-y-auto overscroll-contain pr-1">
           {object.notes.map(note => (
             <li key={note.id} className="rounded-md border border-border p-3">
               <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -108,7 +108,7 @@ export function SightingsPanel({ object, reload }: { object: CtiDetail; reload: 
         : 'When and where this was observed. Each sighting also widens the record’s seen window.'}
       actions={isIndicator ? <Badge className={cn('font-mono', scoreTone(object.score))} title="Indicator score">score {object.score ?? '–'}</Badge> : undefined}>
       {object.sightings.length > 0 && (
-        <ul className="mb-4 space-y-1 text-[13px]">
+        <ul className="mb-4 max-h-72 space-y-1 overflow-y-auto overscroll-contain pr-1 text-[13px]">
           {object.sightings.map(sighting => (
             <li key={sighting.id} className="flex flex-wrap items-center gap-x-2">
               <span className="font-medium">{sighting.count}×</span>
@@ -215,7 +215,7 @@ export function HistoryPanel({ history }: { history: CtiChange[] }) {
   return (
     <Panel title="History" icon={History} description="Append-only change journal for this record, with old and new values.">
       {history.length === 0 ? <p className="text-[13px] text-muted-foreground">No history.</p> : (
-        <ol className="space-y-2">{history.map(change => <ChangeLine key={change.seq} change={change} />)}</ol>
+        <ol className="max-h-96 space-y-2 overflow-y-auto overscroll-contain pr-1">{history.map(change => <ChangeLine key={change.seq} change={change} />)}</ol>
       )}
     </Panel>
   );
