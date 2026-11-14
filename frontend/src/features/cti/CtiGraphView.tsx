@@ -62,7 +62,7 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
       </>}>
       {results.length > 0 && (
         <Panel title="Focus on" className="mb-4" bodyClassName="p-0">
-          <ListRows>{results.map(result => <ListRow key={result.id} title={result.name} detail={`${TAXONOMY.kinds[result.kind].singular} · ${attributeSummary(result.kind, result.attributes)}`} onOpen={() => setFocus(result.id)} openLabel={`Focus on ${result.name}`} />)}</ListRows>
+          <ListRows className="max-h-72 overflow-y-auto overscroll-contain">{results.map(result => <ListRow key={result.id} title={result.name} detail={`${TAXONOMY.kinds[result.kind].singular} · ${attributeSummary(result.kind, result.attributes)}`} onOpen={() => setFocus(result.id)} openLabel={`Focus on ${result.name}`} />)}</ListRows>
         </Panel>
       )}
       {error && <p role="alert" className="mb-4 rounded-md border border-destructive/40 px-3 py-2 text-[13px] text-destructive">{error}</p>}
@@ -119,7 +119,7 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
                   <Button size="sm" onClick={() => navigateView(`${kindView(selected.kind)}?object=${encodeURIComponent(selected.id)}`)}>Open record</Button>
                   {selected.id !== focus && <Button size="sm" variant="outline" onClick={() => setFocus(selected.id)}><Crosshair /> Focus here</Button>}
                 </div>
-                <ul className="mt-3 space-y-1 text-[13px]">
+                <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto overscroll-contain text-[13px]">
                   {graph.edges.filter(edge => edge.sourceId === selected.id || edge.targetId === selected.id).map(edge => {
                     const other = graph.nodes.find(node => node.id === (edge.sourceId === selected.id ? edge.targetId : edge.sourceId));
                     return other && <li key={edge.id}><span className="font-mono text-xs text-muted-foreground">{edge.sourceId === selected.id ? edge.type : `← ${edge.type}`}{edge.inferredBy ? ' (inferred)' : ''}</span> <button type="button" className="underline" onClick={() => setSelected(other)}>{other.name}</button></li>;

@@ -141,7 +141,7 @@ export function CtiObjectsView({ kind, extraPanel, ...props }: CtiObjectsViewPro
               onReset={q || status || tlp || view !== 'all' ? () => { setQ(''); setStatus(''); setTlp(''); setView('all'); } : undefined} />
           ) : (
             <Panel title={view === 'all' ? 'Records' : SAVED_VIEWS[view as SavedView].label} description={view === 'all' ? undefined : SAVED_VIEWS[view as SavedView].description} bodyClassName="p-0">
-              <ListRows>
+              <ListRows className="max-h-[min(60vh,34rem)] overflow-y-auto overscroll-contain">
                 {items.map(item => (
                   <ListRow key={item.id} title={item.name} detail={attributeSummary(kind, item.attributes) || item.naturalKey}
                     onOpen={() => { setCreating(false); setSelected(item.id); }}
@@ -249,7 +249,7 @@ function ObjectDetail({ id, kind, extraPanel: Extra, onClose, onChanged, onDelet
             {[...groups.entries()].map(([type, rels]) => (
               <div key={type}>
                 <h4 className="mb-1 font-mono text-xs text-muted-foreground">{type}</h4>
-                <ListRows>
+                <ListRows className="max-h-80 overflow-y-auto overscroll-contain">
                   {rels.map(rel => (
                     <ListRow key={rel.id} title={rel.other.name} leading={(() => { const KindIcon = KIND_ICONS[rel.other.kind]; return <KindIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />; })()}
                       detail={[TAXONOMY.kinds[rel.other.kind].singular, rel.inferredBy ? INFERENCE_RULES[rel.inferredBy] ?? `Inferred (${rel.inferredBy})` : rel.description, rel.confidence !== null ? `confidence ${rel.confidence}` : ''].filter(Boolean).join(' · ')}
@@ -294,7 +294,7 @@ function ObjectSearch({ kinds, exclude, onPick, label }: { kinds: CtiKind[]; exc
         {kinds.length > 1 && <Choice label="Kind" value={kind} onChange={value => setKind(value as CtiKind)} options={kinds.map(value => ({ value, label: TAXONOMY.kinds[value].singular }))} layout="stacked" className="w-44" />}
         <SearchInput value={q} onChange={setQ} placeholder={`Find a ${TAXONOMY.kinds[kind]?.singular ?? 'record'}…`} label={label} />
       </div>
-      <ListRows>
+      <ListRows className="max-h-72 overflow-y-auto overscroll-contain">
         {results.map(result => <ListRow key={result.id} title={result.name} detail={attributeSummary(result.kind, result.attributes)} onOpen={() => onPick(result)} openLabel={`${label}: ${result.name}`} meta={<TlpBadge tlp={result.tlp} />} />)}
       </ListRows>
     </div>
