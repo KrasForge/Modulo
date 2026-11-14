@@ -172,6 +172,13 @@ export interface CtiDetail extends CtiObject {
 
 export interface Page<T> { items: T[]; total: number; page: number; limit: number; hasMore: boolean }
 
+/** What the graph is a picture of. Adversaries are densely linked, so that is the default. */
+export type GraphScope = 'adversaries' | 'knowledge' | 'all';
+export const GRAPH_SCOPES: { value: GraphScope; label: string }[] = [
+  { value: 'adversaries', label: 'Adversaries' },
+  { value: 'knowledge', label: 'All evidence' },
+  { value: 'all', label: '+ investigation' },
+];
 export type SavedView =
   | 'live-c2' | 'open-leads' | 'stale-leads' | 'unattributed-identities'
   | 'expiring-indicators' | 'decayed-indicators' | 'unhealthy-watches' | 'unnotified-victims'
@@ -331,7 +338,7 @@ export const ctiApi = {
   link: (input: { sourceId: string; targetId: string; type: string; confidence?: number | null; description?: string }) =>
     request<{ id: string; created: boolean }>('/relationships', { body: input }),
   unlink: (id: string) => request<{ deleted: boolean }>(`/relationships/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  graph: async (params: { focus?: string; depth?: number; limit?: number; workflow?: boolean }) => asGraph(await request<unknown>(`/graph${query(params)}`)),
+  graph: async (params: { focus?: string; depth?: number; limit?: number; scope?: GraphScope }) => asGraph(await request<unknown>(`/graph${query(params)}`)),
   reproject: () => request<{ projected: boolean; projection: string }>('/graph/reproject', { body: {} }),
   changes: async (params: { since?: string; object?: string; limit?: number }) => asChanges(await request<unknown>(`/changes${query(params)}`)),
   exportStix: (tlp: Tlp, victims: boolean) => request<Record<string, unknown>>(`/export/stix${query({ tlp, victims })}`),

@@ -159,7 +159,7 @@ class CtiServiceTest {
     assertEquals(1L, ((Map<?, ?>) views.get("open-tasks")).get("total"));
 
     // Transactions bridge wallets in fact, so they belong in the graph without the workflow toggle.
-    var graph = cti.graph(1, null, 2, 50, false);
+    var graph = cti.graph(1, null, 2, 50, "knowledge");
     assertTrue(((List<?>) graph.get("nodes")).stream()
         .anyMatch(node -> "transaction".equals(((Map<?, ?>) node).get("kind"))));
   }
@@ -187,11 +187,11 @@ class CtiServiceTest {
     UUID lead = create(1, "lead", "Lead 153", "amber", attrs("number", "153", "priority", "P1"));
     link(1, lead, loner, "concerns");
     link(1, lead, infra, "concerns");
-    var graph = cti.graph(1, b, 3, 100, false);
+    var graph = cti.graph(1, b, 3, 100, "knowledge");
     Set<Object> nodes = new HashSet<>(((List<?>) graph.get("nodes")).stream().map(n -> ((Map<?, ?>) n).get("id")).toList());
     assertEquals(Set.of(b, a, actor, infra), nodes);
     assertEquals(4, ((List<?>) graph.get("edges")).size(), "three explicit edges plus the inferred 0xed123 attribution");
-    var leadGraph = cti.graph(1, lead, 1, 100, true);
+    var leadGraph = cti.graph(1, lead, 1, 100, "all");
     assertEquals(3, ((List<?>) leadGraph.get("nodes")).size());
     var detail = cti.detail(1, lead);
     assertEquals(2, ((List<?>) detail.get("relationships")).size());

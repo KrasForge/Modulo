@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Crosshair, Network, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, Checkbox, Label, cn } from '@/ui';
+import { Badge, Button, cn } from '@/ui';
 import { EmptyPanel, FilterChips, ListRow, ListRows, Panel, SearchInput, ViewShell } from '../workspace/viewkit';
 import type { WorkspaceViewProps } from '../workspace/plugins/types';
-import { KINDS, TAXONOMY, ctiApi, type CtiObject, type Graph, type GraphNode } from './ctiApi';
+import { GRAPH_SCOPES, KINDS, TAXONOMY, ctiApi, type CtiObject, type Graph, type GraphNode, type GraphScope } from './ctiApi';
 import { KIND_COLORS, KIND_ICONS, attributeSummary, kindView } from './kinds';
 import { forceLayout } from './graphLayout';
 
@@ -17,7 +17,7 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
   const [params, setParams] = useSearchParams();
   const focus = params.get('focus') ?? '';
   const [depth, setDepth] = useState<(typeof DEPTHS)[number]['value']>('2');
-  const [workflow, setWorkflow] = useState(false);
+  const [scope, setScope] = useState<GraphScope>('adversaries');
   const [graph, setGraph] = useState<Graph>();
   const [selected, setSelected] = useState<GraphNode>();
   const [error, setError] = useState<string>();
@@ -29,12 +29,12 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
   useEffect(() => {
     let live = true;
     setBusy(true); setError(undefined);
-    ctiApi.graph({ focus: focus || undefined, depth: Number(depth), limit: focus ? 300 : 150, workflow })
+    ctiApi.graph({ focus: focus || undefined, depth: Number(depth), limit: focus ? 300 : 150, scope })
       .then(next => { if (live) { setGraph(next); setSelected(next.nodes.find(node => node.id === focus)); } })
       .catch(reason => { if (live) setError(reason instanceof Error ? reason.message : String(reason)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [focus, depth, workflow, revision]);
+  }, [focus, depth, scope, revision]);
 
   useEffect(() => {
     if (!q.trim()) { setResults([]); return; }
@@ -58,7 +58,7 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
       toolbar={<>
         <SearchInput value={q} onChange={setQ} placeholder="Focus on a record…" label="Find a record to focus" />
         <FilterChips label="Depth" value={depth} onChange={setDepth} options={DEPTHS} />
-        <div className="flex items-center gap-2"><Checkbox id="cti-graph-workflow" checked={workflow} onCheckedChange={checked => setWorkflow(checked === true)} /><Label htmlFor="cti-graph-workflow" className="text-[13px]">Include leads, watches and enrichment</Label></div>
+        <FilterChips label="Show" value={scope} onChange={setScope} options={GRAPH_SCOPES} />
       </>}>
       {results.length > 0 && (
         <Panel title="Focus on" className="mb-4" bodyClassName="p-0">

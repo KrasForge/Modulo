@@ -645,10 +645,17 @@ public class CtiService {
   }
 
   /** Neighbourhood (focus + depth) or recent-overview subgraph, read from Postgres. */
-  public Map<String, Object> graph(long owner, UUID focus, int depth, int limit, boolean includeWorkflow) {
+  public Map<String, Object> graph(long owner, UUID focus, int depth, int limit, String scope) {
     if (depth < 1 || depth > 3 || limit < 1 || limit > 1000) throw bad("CTI_INVALID_GRAPH_REQUEST");
-    // Without workflow records, leads/watches never act as bridges that connect unrelated clusters.
-    String knowledge = includeWorkflow ? "TRUE" : "n.kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim','transaction')";
+    // Scope decides what the picture is of. Adversaries is the default because those kinds are
+    // densely linked to each other, so the graph reads as a map; widen it to follow a thread out
+    // into observables, and widen again to let leads and watches bridge unrelated clusters.
+    String knowledge = switch (scope == null || scope.isBlank() ? "adversaries" : scope) {
+      case "adversaries" -> "n.kind IN ('actor','campaign','malware')";
+      case "knowledge" -> "n.kind IN ('actor','identity','infrastructure','malware','indicator','campaign','victim','transaction')";
+      case "all" -> "TRUE";
+      default -> throw bad("CTI_INVALID_GRAPH_SCOPE");
+    };
     List<Map<String, Object>> nodes;
     if (focus != null) {
       head(owner, focus);

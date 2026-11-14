@@ -105,8 +105,8 @@ public class CtiController {
       @RequestParam(required = false) UUID focus,
       @RequestParam(defaultValue = "2") int depth,
       @RequestParam(defaultValue = "300") int limit,
-      @RequestParam(defaultValue = "false") boolean workflow) {
-    return cti.graph(users.requireUserId(), focus, depth, limit, workflow);
+      @RequestParam(defaultValue = "adversaries") String scope) {
+    return cti.graph(users.requireUserId(), focus, depth, limit, scope);
   }
 
   @PostMapping("/graph/reproject")
