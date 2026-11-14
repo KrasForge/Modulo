@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 import { createTokenPalette, clampZoom } from '../workspace/canvasPalette';
+import { clusterHue, convexHull, detectCommunities, padHull } from './graphClusters';
 import { KIND_COLORS } from './kinds';
 import type { Graph, GraphNode } from './ctiApi';
 
@@ -77,11 +78,48 @@ export function CtiGraphCanvas({ graph, focus, selectedId, onSelect, onFocus, co
     let fitted = false;
     const radius = (node: CNode) => 5 + Math.min(7, Math.sqrt(node.degree) * 2);
 
+    // Which records mostly talk to each other. The physics below is built around this, so a
+    // cluster pulls itself together and drifts clear of the others instead of everything
+    // settling into one even mesh where no grouping is visible.
+    const community = detectCommunities(
+      nodes.map(node => ({ id: node.id })),
+      links.map(link => ({ source: (link.source as CNode).id, target: (link.target as CNode).id })));
+    const sizes = new Map<number, number>();
+    for (const value of community.values()) sizes.set(value, (sizes.get(value) ?? 0) + 1);
+    const sameCluster = (link: CLink) => community.get((link.source as CNode).id) === community.get((link.target as CNode).id);
+
+    /** Draws each community towards its own centre of mass, which is what separates the groups. */
+    function clusterForce(alpha: number) {
+      const sumX = new Map<number, number>();
+      const sumY = new Map<number, number>();
+      const count = new Map<number, number>();
+      for (const node of nodes) {
+        const group = community.get(node.id)!;
+        sumX.set(group, (sumX.get(group) ?? 0) + (node.x ?? 0));
+        sumY.set(group, (sumY.get(group) ?? 0) + (node.y ?? 0));
+        count.set(group, (count.get(group) ?? 0) + 1);
+      }
+      const pull = 0.22 * alpha;
+      for (const node of nodes) {
+        const group = community.get(node.id)!;
+        const members = count.get(group)!;
+        if (members < 2) continue;
+        node.vx = (node.vx ?? 0) + ((sumX.get(group)! / members) - (node.x ?? 0)) * pull;
+        node.vy = (node.vy ?? 0) + ((sumY.get(group)! / members) - (node.y ?? 0)) * pull;
+      }
+    }
+
     const sim: Simulation<CNode, CLink> = forceSimulation(nodes)
-      .force('link', forceLink<CNode, CLink>(links).id(node => node.id).distance(70).strength(0.35))
-      .force('charge', forceManyBody<CNode>().strength(-260).distanceMax(600))
-      .force('collide', forceCollide<CNode>().radius(node => radius(node) + 10))
-      .force('centre', forceCenter(0, 0))
+      // An edge inside a cluster is a spring; an edge between clusters is a thread, so the
+      // groups stay joined without being dragged into each other.
+      .force('link', forceLink<CNode, CLink>(links).id(node => node.id)
+        .distance(link => (sameCluster(link) ? 46 : 190))
+        .strength(link => (sameCluster(link) ? 0.9 : 0.04)))
+      .force('charge', forceManyBody<CNode>().strength(-210).distanceMax(700))
+      .force('collide', forceCollide<CNode>().radius(node => radius(node) + 9))
+      .force('cluster', clusterForce)
+      // Weak, so it only stops the whole picture drifting off; the clusters space themselves.
+      .force('centre', forceCenter(0, 0).strength(0.04))
       .on('tick', () => { if (!fitted && sim.alpha() < 0.35) { fitted = true; fit(); } draw(); });
 
     const toWorld = (mx: number, my: number) => ({ x: (mx - view.x) / view.k, y: (my - view.y) / view.k });
@@ -107,14 +145,38 @@ export function CtiGraphCanvas({ graph, focus, selectedId, onSelect, onFocus, co
       ctx.translate(view.x, view.y);
       ctx.scale(view.k, view.k);
 
+      // A soft region behind each group, so a forming cluster is visible as a shape rather than
+      // something you have to infer from edge density.
+      for (const [group, size] of sizes) {
+        if (size < 3) continue;
+        const members = nodes.filter(node => community.get(node.id) === group && node.x != null && node.y != null)
+          .map(node => ({ x: node.x as number, y: node.y as number }));
+        const hull = padHull(convexHull(members), 26);
+        if (hull.length < 3) continue;
+        const hue = clusterHue(group);
+        ctx.beginPath();
+        ctx.moveTo(hull[0].x, hull[0].y);
+        for (const point of hull.slice(1)) ctx.lineTo(point.x, point.y);
+        ctx.closePath();
+        ctx.fillStyle = `hsl(${hue} 65% 55% / ${hover ? 0.05 : 0.09})`;
+        ctx.strokeStyle = `hsl(${hue} 65% 60% / ${hover ? 0.12 : 0.28})`;
+        ctx.lineWidth = 1.5 / view.k;
+        ctx.fill();
+        ctx.stroke();
+      }
+
       for (const link of links) {
         const a = link.source as CNode;
         const b = link.target as CNode;
         if (a.x == null || b.x == null) continue;
         const active = !hover || a.id === hover || b.id === hover;
+        const bridge = !sameCluster(link);
         ctx.beginPath();
-        ctx.strokeStyle = palette.color('--border-strong', active ? 0.75 : 0.12);
-        ctx.lineWidth = (active && hover ? 1.8 : 1.1) / view.k;
+        // A link between two clusters is the interesting one, so it is drawn to be seen.
+        ctx.strokeStyle = bridge
+          ? palette.color('--foreground', active ? 0.5 : 0.1)
+          : palette.color('--border-strong', active ? 0.75 : 0.12);
+        ctx.lineWidth = (bridge ? 2 : active && hover ? 1.8 : 1.1) / view.k;
         ctx.setLineDash(link.inferred ? [5 / view.k, 4 / view.k] : []);
         ctx.moveTo(a.x, a.y ?? 0);
         ctx.lineTo(b.x ?? 0, b.y ?? 0);
