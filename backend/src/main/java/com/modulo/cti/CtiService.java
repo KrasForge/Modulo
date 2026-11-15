@@ -324,8 +324,30 @@ public class CtiService {
               Map.of("mergedInto", targetId.toString()), "manual");
           infer(owner, "inference", new ArrayList<>());
         });
-    reproject(owner);
+    // Update the graph projection incrementally. A full reproject() here would load every object and
+    // relationship of the owner into memory on each merge, which exhausts the heap on a large estate.
+    projectMerge(owner, sourceId, targetId);
     return object(owner, targetId);
+  }
+
+  /**
+   * Mirrors a completed merge into the graph projection without rebuilding it: the duplicate's node is
+   * detached and deleted, the survivor's node is refreshed, and the survivor's current edges (including
+   * the ones the merge re-pointed) are upserted. Work is bounded by the survivor's degree.
+   */
+  private void projectMerge(long owner, UUID sourceId, UUID targetId) {
+    if (!graph.isAvailable()) return;
+    graph.deleteObject(owner, sourceId);
+    Map<String, Object> survivor = jdbc.queryForMap(
+        "SELECT kind, name, tlp, status FROM cti_objects WHERE owner_id = ? AND id = ?", owner, targetId);
+    graph.upsertObject(owner, targetId, (String) survivor.get("kind"), (String) survivor.get("name"),
+        (String) survivor.get("tlp"), (String) survivor.get("status"));
+    for (var edge : jdbc.queryForList(
+        "SELECT id, source_id, target_id, type FROM cti_relationships"
+            + " WHERE owner_id = ? AND inferred_by IS NULL AND (source_id = ? OR target_id = ?)",
+        owner, targetId, targetId))
+      graph.upsertRelationship(owner, (UUID) edge.get("id"), (UUID) edge.get("source_id"),
+          (UUID) edge.get("target_id"), (String) edge.get("type"));
   }
 
   // ------------------------------------------------------------------ relationships

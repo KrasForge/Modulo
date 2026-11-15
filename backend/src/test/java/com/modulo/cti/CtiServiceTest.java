@@ -51,6 +51,10 @@ class CtiServiceTest {
     return (UUID) cti.create(owner, new CtiService.ObjectInput(kind, name, null, tlp, null, null, attributes, null, null, null, null), "manual").get("id");
   }
 
+  UUID labelled(long owner, String kind, String name, String tlp, ObjectNode attributes, List<String> labels) {
+    return (UUID) cti.create(owner, new CtiService.ObjectInput(kind, name, null, tlp, null, null, attributes, labels, null, null, null), "manual").get("id");
+  }
+
   void link(long owner, UUID from, UUID to, String type) {
     cti.link(owner, new CtiService.RelationshipInput(from, to, type, null, null, null, null, null), "manual");
   }
@@ -238,6 +242,30 @@ class CtiServiceTest {
 
   @Test
   @SuppressWarnings("unchecked")
+  void stixExportDefaultsToIocOnlyAndHonoursDoNotBlock() {
+    UUID actor = create(1, "actor", "TronzitVeca", "green", attrs("aliases", List.of("Tr1030109")));
+    UUID operator = labelled(1, "infrastructure", "operator c2", "green",
+        attrs("infraKind", "c2", "value", "203.0.113.7"), List.of("ioc"));
+    UUID thirdParty = create(1, "infrastructure", "a service the case merely mentions", "green",
+        attrs("infraKind", "domain", "value", "legit.example.com"));
+    UUID sharedDrop = labelled(1, "infrastructure", "shared paste service abused as a drop", "green",
+        attrs("infraKind", "dead-drop", "value", "paste.example.org"), List.of("ioc", "do-not-block"));
+    link(1, operator, actor, "attributed-to");
+    link(1, thirdParty, actor, "related-to");
+    link(1, sharedDrop, actor, "attributed-to");
+
+    String iocOnly = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("green", false, null)));
+    assertTrue(iocOnly.contains("203.0.113.7"), "an IOC-labelled observable is shared");
+    assertFalse(iocOnly.contains("legit.example.com"), "a record that is not an IOC stays out by default");
+    assertFalse(iocOnly.contains("paste.example.org"), "a do-not-block shared service stays out of a feed");
+    assertTrue(iocOnly.contains("TronzitVeca"), "actors are kept as context, they carry no observable");
+
+    String everything = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("green", false, null, false)));
+    assertTrue(everything.contains("legit.example.com"), "ioc=false still exports the full estate");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
   void stixExportAppliesTlpCeilingRedactsVictimsAndRoundTrips() {
     UUID actor = create(1, "actor", "TronzitVeca", "green", attrs("aliases", List.of("Tr1030109"), "ttps", List.of("T1195.002")));
     UUID wallet = create(1, "identity", null, "green", attrs("identityType", "wallet", "value", "TXYZwallet1", "chain", "tron"));
@@ -251,7 +279,7 @@ class CtiServiceTest {
     link(1, actor, victim, "targets");
     link(1, actor, malware, "uses");
 
-    Map<String, Object> bundle = exports.stix(1, new CtiExportService.Options("green", false, null));
+    Map<String, Object> bundle = exports.stix(1, new CtiExportService.Options("green", false, null, false));
     String text = exports.canonicalJson(bundle);
     assertFalse(text.contains("198.51.100.9"), "red objects stay out of a green export");
     assertFalse(text.contains("Alice"), "victims are excluded unless requested");
@@ -262,14 +290,14 @@ class CtiServiceTest {
     var indicator = objects.stream().filter(o -> "indicator".equals(o.get("type"))).findFirst().orElseThrow();
     assertEquals("[domain-name:value = 'evil.example.ink']", indicator.get("pattern"));
     assertEquals(List.of(CtiExportService.TLP_MARKINGS.get("clear")), indicator.get("object_marking_refs"));
-    assertEquals(bundle.get("id"), exports.stix(1, new CtiExportService.Options("green", false, null)).get("id"), "bundle ids are deterministic");
+    assertEquals(bundle.get("id"), exports.stix(1, new CtiExportService.Options("green", false, null, false)).get("id"), "bundle ids are deterministic");
 
-    String withVictims = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("green", true, null)));
+    String withVictims = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("green", true, null, false)));
     assertTrue(withVictims.contains("Redacted victim"));
     assertFalse(withVictims.contains("Alice"));
     assertFalse(withVictims.contains("alice@example.org"), "private contact channels are never exported");
 
-    Map<String, Object> misp = exports.misp(1, new CtiExportService.Options("green", true, null), "Share");
+    Map<String, Object> misp = exports.misp(1, new CtiExportService.Options("green", true, null, false), "Share");
     String mispText = exports.canonicalJson(misp);
     assertTrue(mispText.contains("\"type\":\"domain\""));
     assertTrue(mispText.contains("misp-galaxy:threat-actor=\\\"TronzitVeca\\\""));

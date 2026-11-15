@@ -201,7 +201,10 @@ public class CtiTaxiiService {
   public List<Map<String, Object>> collectionObjects(Principal principal) {
     @SuppressWarnings("unchecked")
     List<Map<String, Object>> objects = (List<Map<String, Object>>) exports.stix(principal.owner(),
-        new CtiExportService.Options(principal.tlpCeiling(), principal.includeVictims(), null)).get("objects");
+        // iocOnly = false keeps what subscribed TAXII collections already serve. Narrowing a live feed to
+        // IOC-labelled records only is an outward-facing change and is left as an explicit decision; the
+        // /export/stix and /export/misp endpoints default to IOC-only instead.
+        new CtiExportService.Options(principal.tlpCeiling(), principal.includeVictims(), null, false)).get("objects");
     List<Map<String, Object>> sorted = new ArrayList<>(objects);
     sorted.sort(Comparator.comparing((Map<String, Object> o) -> dateAdded(o)).thenComparing(o -> (String) o.get("id")));
     return sorted;

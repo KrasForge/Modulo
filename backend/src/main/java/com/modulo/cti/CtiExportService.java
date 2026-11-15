@@ -57,9 +57,14 @@ public class CtiExportService {
     this.canonical = json.copy().configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
   }
 
-  public record Options(String tlpCeiling, boolean includeVictims, Set<UUID> scope) {
+  public record Options(String tlpCeiling, boolean includeVictims, Set<UUID> scope, boolean iocOnly) {
     public Options {
       tlpCeiling = CtiTaxonomy.tlp(tlpCeiling == null ? "green" : tlpCeiling);
+    }
+
+    /** Legacy four-field form: IOC-only filtering on, which is the safe default for a sharing export. */
+    public Options(String tlpCeiling, boolean includeVictims, Set<UUID> scope) {
+      this(tlpCeiling, includeVictims, scope, true);
     }
   }
 
@@ -80,6 +85,7 @@ public class CtiExportService {
       if ("victim".equals(kind) && !options.includeVictims()) continue;
       if (CtiTaxonomy.tlpRank((String) object.get("tlp")) > ceiling) continue;
       if (options.scope() != null && !options.scope().contains((UUID) object.get("id"))) continue;
+      if (options.iocOnly() && !shareableIoc(object, kind)) continue;
       objects.add(object);
       kept.add((UUID) object.get("id"));
     }
@@ -93,6 +99,27 @@ public class CtiExportService {
     List<Map<String, Object>> sightings = new ArrayList<>();
     for (var sighting : cti.sightings(owner, null)) if (kept.contains((UUID) sighting.get("objectId"))) sightings.add(sighting);
     return new Selection(objects, relationships, notes, sightings);
+  }
+
+  /**
+   * Whether an object may go into an IOC-only sharing export. Actors and campaigns are kept as context:
+   * they never become observables, and without them the relationships in the bundle lose their meaning.
+   * Everything else must be labelled {@code ioc}. Two labels veto a record even when it is an IOC:
+   * {@code do-not-block} (a legitimate shared service abused as a drop, real in context but a blocking
+   * hazard in a feed) and {@code ruled-out}. An indicator must also still be active and detection-worthy.
+   */
+  private static boolean shareableIoc(Map<String, Object> object, String kind) {
+    List<String> labels = CtiService.strings((JsonNode) object.get("labels"));
+    if (labels.contains("do-not-block") || labels.contains("ruled-out")) return false;
+    if ("actor".equals(kind) || "campaign".equals(kind)) return true;
+    if (!labels.contains("ioc")) return false;
+    if ("indicator".equals(kind)) {
+      if (!"active".equals(object.get("status"))) return false;
+      JsonNode attributes = (JsonNode) object.get("attributes");
+      JsonNode toIds = attributes == null ? null : attributes.get("toIds");
+      return toIds == null || toIds.asBoolean(true);
+    }
+    return true;
   }
 
   // ------------------------------------------------------------------ STIX export
@@ -543,7 +570,10 @@ public class CtiExportService {
         if (CtiTaxonomy.KNOWLEDGE_KINDS.contains((String) other.get("kind"))) scope.add((UUID) other.get("id"));
       }
     }
-    Selection selection = select(owner, new Options(ceiling, victims, scope));
+    // A disclosure capsule keeps its non-IOC context on purpose: the recipient of a registrar or host
+    // report needs the surrounding evidence, and the bundle is already scoped to that disclosure and
+    // reviewed before sending. Passing iocOnly = false keeps the capsule contract unchanged.
+    Selection selection = select(owner, new Options(ceiling, victims, scope, false));
     Map<String, Object> report = sdo("report", disclosure);
     report.remove("x_modulo_status");
     report.put("report_types", List.of("threat-report"));
@@ -576,7 +606,7 @@ public class CtiExportService {
   // ------------------------------------------------------------------ MISP export
 
   public Map<String, Object> misp(long owner, Options options, String info) {
-    Selection selection = select(owner, new Options(options.tlpCeiling(), false, options.scope()));
+    Selection selection = select(owner, new Options(options.tlpCeiling(), false, options.scope(), options.iocOnly()));
     List<Map<String, Object>> attributes = new ArrayList<>();
     List<Map<String, Object>> tags = new ArrayList<>(List.of(Map.of("name", "tlp:" + options.tlpCeiling())));
     for (var object : selection.objects()) {

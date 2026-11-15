@@ -189,9 +189,11 @@ class CtiAnalysisTest {
     assertEquals("203.0.113.7", CtiService.strings((JsonNode) sightings.get(0).get("observed")).get(0));
     assertEquals("CTI_NOT_SIGHTABLE", code(() -> cti.addSighting(1, create("lead", "L", attrs()), input, "manual")));
 
-    String bundle = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("amber", false, null)));
+    // iocOnly = false: this test's fixtures are not IOC-labelled, and what it asserts is the sighting and
+    // score round-trip, not the sharing filter (which stixExportDefaultsToIocOnly... covers).
+    String bundle = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("amber", false, null, false)));
     assertTrue(bundle.contains("\"type\":\"sighting\"") && bundle.contains("\"count\":3") && bundle.contains("\"x_modulo_score\""));
-    var imported = exports.importStix(2, json.valueToTree(exports.stix(1, new CtiExportService.Options("amber", false, null))));
+    var imported = exports.importStix(2, json.valueToTree(exports.stix(1, new CtiExportService.Options("amber", false, null, false))));
     assertEquals(2, imported.get("sightingsRecorded"));
   }
 
@@ -238,7 +240,9 @@ class CtiAnalysisTest {
     var usage = (Map<String, List<Map<String, Object>>>) cti.attackUsage(1).get("usage");
     assertEquals(2, usage.get("T1059.007").size());
     assertEquals(malware, usage.get("T1059.007").get(0).get("id"));
-    String bundle = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("amber", false, null)));
+    // iocOnly = false: this test's fixtures are not IOC-labelled, and what it asserts is the sighting and
+    // score round-trip, not the sharing filter (which stixExportDefaultsToIocOnly... covers).
+    String bundle = exports.canonicalJson(exports.stix(1, new CtiExportService.Options("amber", false, null, false)));
     assertTrue(bundle.contains("\"name\":\"Command and Scripting Interpreter: JavaScript\""));
     assertTrue(bundle.contains("\"phase_name\":\"execution\""));
   }

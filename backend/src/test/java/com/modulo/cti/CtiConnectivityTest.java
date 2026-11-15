@@ -229,7 +229,9 @@ class CtiConnectivityTest {
     // The "remote" server is owner 2's collection, served through the same export.
     create(2, "actor", "Remote actor", "green", attrs());
     create(2, "indicator", null, "green", attrs("indicatorType", "domain", "value", "remote.example.ink"));
-    List<Object> objects = new ArrayList<>((List<?>) exports.stix(2, new CtiExportService.Options("green", false, null)).get("objects"));
+    // iocOnly = false: this builds the partner feed's payload, and the test is about paging, cursors and
+    // sealed credentials rather than the sharing filter, so it wants the full fixture estate.
+    List<Object> objects = new ArrayList<>((List<?>) exports.stix(2, new CtiExportService.Options("green", false, null, false)).get("objects"));
     // An unmarked object takes the feed's default TLP.
     ObjectNode unmarked = json.createObjectNode().put("type", "threat-actor").put("spec_version", "2.1")
         .put("id", "threat-actor--" + UUID.randomUUID()).put("created", "2026-11-02T00:00:00.000Z").put("modified", "2026-11-02T00:00:00.000Z")

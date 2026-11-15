@@ -126,16 +126,20 @@ public class CtiController {
   public Object stix(
       @RequestParam(defaultValue = "green") String tlp,
       @RequestParam(defaultValue = "false") boolean victims,
-      @RequestParam(required = false) List<UUID> scope) {
-    return exports.stix(users.requireUserId(), new CtiExportService.Options(tlp, victims, scope == null ? null : new HashSet<>(scope)));
+      @RequestParam(required = false) List<UUID> scope,
+      @RequestParam(defaultValue = "true") boolean ioc) {
+    return exports.stix(users.requireUserId(),
+        new CtiExportService.Options(tlp, victims, scope == null ? null : new HashSet<>(scope), ioc));
   }
 
   @GetMapping("/export/misp")
   public Object misp(
       @RequestParam(defaultValue = "green") String tlp,
       @RequestParam(required = false) String info,
-      @RequestParam(required = false) List<UUID> scope) {
-    return exports.misp(users.requireUserId(), new CtiExportService.Options(tlp, false, scope == null ? null : new HashSet<>(scope)), info);
+      @RequestParam(required = false) List<UUID> scope,
+      @RequestParam(defaultValue = "true") boolean ioc) {
+    return exports.misp(users.requireUserId(),
+        new CtiExportService.Options(tlp, false, scope == null ? null : new HashSet<>(scope), ioc), info);
   }
 
   @PostMapping("/import/stix")
