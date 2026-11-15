@@ -532,6 +532,11 @@
       "gitlab",
       "blockchain-explorer",
       "search-engine",
+      "malwarebazaar",
+      "rdap",
+      "epieos",
+      "hibp",
+      "hudson-rock",
       "other"
      ]
     },
@@ -952,7 +957,8 @@
     "lead",
     "watch",
     "disclosure",
-    "task"
+    "task",
+    "finding"
    ],
    "to": [
     "*"
