@@ -627,9 +627,11 @@ public class CtiService {
     if (page < 0 || limit < 1 || limit > 200) throw bad("CTI_INVALID_PAGE");
     StringBuilder where = new StringBuilder(" WHERE o.owner_id = ?");
     List<Object> args = new ArrayList<>(List.of(owner));
+    String kindId = null;
     if (kind != null && !kind.isBlank()) {
       where.append(" AND o.kind = ?");
-      args.add(taxonomy.kind(kind).id());
+      kindId = taxonomy.kind(kind).id();
+      args.add(kindId);
     }
     if (view != null && !view.isBlank()) {
       String predicate = VIEWS.get(view);
@@ -655,8 +657,14 @@ public class CtiService {
       args.add(text(List.of(label.toLowerCase(Locale.ROOT))));
     }
     long total = jdbc.queryForObject("SELECT count(*) FROM" + SCORED_FROM + where, Long.class, args.toArray());
-    String order = view != null && view.endsWith("leads")
-        ? " ORDER BY coalesce(o.attributes->>'priority', 'P9'), o.updated_at DESC, o.id"
+    // Leads and tasks are numbered, so they read best newest-number first (lead 162 above lead 7,
+    // task T22 above task T3). The first run of digits is used, so "T10" and "5b" sort as 10 and 5,
+    // and a record without a number falls to the end.
+    boolean numbered = "lead".equals(kindId) || "task".equals(kindId)
+        || (view != null && (view.endsWith("leads") || view.endsWith("tasks")));
+    String order = numbered
+        ? " ORDER BY nullif(substring(o.attributes->>'number' from '[0-9]+'), '')::bigint DESC NULLS LAST,"
+            + " o.updated_at DESC, o.id"
         : "decayed-indicators".equals(view) ? " ORDER BY " + SCORE + ", o.updated_at DESC, o.id"
         : " ORDER BY o.updated_at DESC, o.id";
     List<Object> pageArgs = new ArrayList<>(args);
