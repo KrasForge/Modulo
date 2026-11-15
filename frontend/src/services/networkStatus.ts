@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, ApiError } from './api';
 
 export interface NetworkStatus {
   online: boolean;
@@ -21,6 +21,8 @@ class NetworkStatusService {
   private listeners: ((status: NetworkStatus) => void)[] = [];
   private currentStatus: NetworkStatus | null = null;
   private pollingInterval: number | null = null;
+  /** Guards the console against one message per tick while a failure persists. */
+  private reportedFailure = false;
 
   /**
    * Start monitoring network status
@@ -89,14 +91,26 @@ class NetworkStatusService {
     try {
       const response = await api.get('/network/status');
       const status = response as NetworkStatus;
-      
+      this.reportedFailure = false;
+
       // Update current status and notify listeners
       this.updateStatus(status);
-      
+
       return status;
     } catch (error) {
-      console.error('Failed to check network status:', error);
-      
+      // The endpoint only exists when `app.offline.database.enabled` is true, and that is a
+      // deployment decision that cannot change without a backend restart. Polling it every five
+      // seconds for the life of the session gains nothing, so a 404 ends the polling for good and
+      // the browser's own signal takes over. Any other failure is treated as transient: keep
+      // polling, but report it once per run of failures instead of on every tick.
+      if (error instanceof ApiError && error.status === 404) {
+        this.stopMonitoring();
+        console.info('Server-side network status is not enabled here; using the browser signal.');
+      } else if (!this.reportedFailure) {
+        this.reportedFailure = true;
+        console.error('Failed to check network status:', error);
+      }
+
       // Fallback to browser navigator status
       const fallbackStatus: NetworkStatus = {
         online: navigator.onLine,
@@ -148,8 +162,8 @@ class NetworkStatusService {
    */
   async getSyncStatus(): Promise<SyncStatus> {
     try {
-      const response = await api.get('/network/sync/status');
-      return response.data;
+      // `api.get` resolves to the parsed body itself, not an axios-style envelope.
+      return await api.get('/network/sync/status') as SyncStatus;
     } catch (error) {
       console.error('Failed to get sync status:', error);
       throw error;

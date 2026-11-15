@@ -41,6 +41,23 @@ describe('CtiObjectsView', () => {
     expect(screen.getAllByText(/created/).length).toBeGreaterThan(0);
   });
 
+  it('shows known fields and folds the empty ones behind a toggle', async () => {
+    render(<MemoryRouter><CtiObjectsView {...props} kind="actor" /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open TronzitVeca' }));
+    await screen.findByText('apollo1030109');
+    // The one known field is shown; none of the empty ones is printed as "Not set".
+    expect(screen.getByText('Tr1030109')).toBeTruthy();
+    expect(screen.queryByText('Not set')).toBeNull();
+    // Every empty field is counted and named on the toggle, first and last seen included.
+    const toggle = screen.getByRole('button', { name: /Show \d+ empty fields/ });
+    expect(toggle.textContent).toMatch(/First seen/);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(screen.getAllByText('Not set').length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide empty fields' }));
+    expect(screen.queryByText('Not set')).toBeNull();
+  });
+
   it('creates a record with cleaned attributes and shows classified errors', async () => {
     render(<MemoryRouter><CtiObjectsView {...props} kind="actor" /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: /New threat actor/ }));

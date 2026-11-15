@@ -195,6 +195,7 @@ function ObjectDetail({ id, kind, extraPanel: Extra, onClose, onChanged, onDelet
 }) {
   const [object, setObject] = useState<CtiDetail>();
   const [editing, setEditing] = useState(false);
+  const [showEmpty, setShowEmpty] = useState(false);
   const action = useAction();
   const navigate = useNavigate();
   const { run } = action;
@@ -210,6 +211,16 @@ function ObjectDetail({ id, kind, extraPanel: Extra, onClose, onChanged, onDelet
   if (editing) return <ObjectEditor kind={object.kind} existing={object} onCancel={() => setEditing(false)}
     onSaved={async () => { setEditing(false); await reload(); await onChanged(); }} />;
 
+  // Known facts first; empty ones are counted and folded away (see the toggle below the grid).
+  const facts = [
+    ...Object.entries(spec.attributes).map(([key, attribute]) => ({
+      key, label: attribute.label, value: formatValue(attribute, object.attributes[key]), wide: attribute.type === 'list' || key === 'value' })),
+    { key: '__firstSeen', label: 'First seen', value: object.firstSeen ? new Date(object.firstSeen).toLocaleDateString() : undefined, wide: false },
+    { key: '__lastSeen', label: 'Last seen', value: object.lastSeen ? new Date(object.lastSeen).toLocaleDateString() : undefined, wide: false },
+  ];
+  const known = facts.filter(fact => fact.value !== undefined);
+  const empty = facts.filter(fact => fact.value === undefined);
+
   const open = (target: { id: string; kind: CtiKind }) => navigate(`/app/${kindView(target.kind)}?object=${encodeURIComponent(target.id)}`);
   const groups = new Map<string, typeof object.relationships>();
   for (const rel of object.relationships) {
@@ -218,7 +229,12 @@ function ObjectDetail({ id, kind, extraPanel: Extra, onClose, onChanged, onDelet
   }
 
   return (
-    <div className="space-y-4">
+    // The detail column is its own scroll region beside the record list, which is capped the same
+    // way. Without this the eight stacked panels grow without limit and the only way down is the
+    // window scrollbar, which moves the list and the detail together — so capping the lists inside
+    // each panel changed nothing a reader could see. Phone shows one column at a time and scrolls
+    // as a page, so the cap applies from `lg` up.
+    <div className="space-y-4 lg:max-h-[min(82vh,60rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
       <Panel title={<span className="flex min-w-0 items-center gap-2"><Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Back to list" onClick={onClose}><ArrowLeft /></Button><span className="truncate">{object.name}</span></span>}
         description={<span className="flex flex-wrap items-center gap-1.5"><TlpBadge tlp={object.tlp} /><Badge variant="outline">{object.status}</Badge>{object.confidence !== null && <Badge variant="secondary">confidence {object.confidence}</Badge>}{object.kind === 'indicator' && object.score !== undefined && object.score !== null && <Badge className={cn('font-mono', scoreTone(object.score))} title={`Decaying score; half-life ${object.halfLifeDays} days`}>score {object.score}</Badge>}{object.labels.map(label => <Badge key={label} variant="secondary">#{label}</Badge>)}</span>}
         actions={<>
@@ -229,15 +245,22 @@ function ObjectDetail({ id, kind, extraPanel: Extra, onClose, onChanged, onDelet
         </>}>
         {action.alert}
         <FactGrid>
-          {Object.entries(spec.attributes).map(([key, attribute]) => (
-            <Fact key={key} label={attribute.label} value={formatValue(attribute, object.attributes[key])} wide={attribute.type === 'list' || key === 'value'} />
-          ))}
-          <Fact label="First seen" value={object.firstSeen ? new Date(object.firstSeen).toLocaleDateString() : undefined} />
-          <Fact label="Last seen" value={object.lastSeen ? new Date(object.lastSeen).toLocaleDateString() : undefined} />
+          {known.map(fact => <Fact key={fact.key} label={fact.label} value={fact.value} wide={fact.wide} />)}
+          {showEmpty && empty.map(fact => <Fact key={fact.key} label={fact.label} value={undefined} wide={fact.wide} />)}
           <Fact label="Dedupe key" value={<code className="break-all">{object.naturalKey}</code>} wide />
           <Fact label="Source" value={object.source} />
           <Fact label="Updated" value={`${relativeAge(object.updatedAt)} · revision ${object.revision}`} />
         </FactGrid>
+        {empty.length > 0 && (
+          // Most kinds define fields that only some records can have (an actor's sophistication, a
+          // disclosure's capsule hash), so a wall of "Not set" buries what is known. Empty fields stay
+          // one click away: they are the gaps worth filling, and Edit still lists every field.
+          <Button variant="ghost" size="sm" className="mt-1 h-7 px-2 text-xs text-muted-foreground" aria-expanded={showEmpty}
+            onClick={() => setShowEmpty(value => !value)}>
+            {showEmpty ? 'Hide empty fields' : `Show ${empty.length} empty field${empty.length === 1 ? '' : 's'}`}
+            <span className="ml-1 truncate">{showEmpty ? '' : `(${empty.map(fact => fact.label).join(', ')})`}</span>
+          </Button>
+        )}
         {object.description && <p className="mt-3 whitespace-pre-wrap text-[13px]">{object.description}</p>}
       </Panel>
 
