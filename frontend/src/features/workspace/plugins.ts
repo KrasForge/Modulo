@@ -14,6 +14,7 @@ import {
   FileWarning as CtiEnrichmentIcon,
   Megaphone as CtiDisclosureIcon,
   CheckSquare as CtiTaskIcon,
+  Lightbulb as CtiFindingIcon,
   ArrowLeftRight as CtiTransactionIcon,
   Radar as CtiDashboardIcon,
 } from 'lucide-react';
@@ -209,12 +210,13 @@ export const CTI_ENRICHMENT_PLUGIN_ID = 'cti-enrichment';
 export const CTI_DISCLOSURES_PLUGIN_ID = 'cti-disclosures';
 export const CTI_TRANSACTIONS_PLUGIN_ID = 'cti-transactions';
 export const CTI_TASKS_PLUGIN_ID = 'cti-tasks';
+export const CTI_FINDINGS_PLUGIN_ID = 'cti-findings';
 export const CTI_DASHBOARD_PLUGIN_ID = 'cti-dashboard';
 export const CTI_PLUGIN_IDS = [
   CTI_ACTORS_PLUGIN_ID, CTI_IDENTITIES_PLUGIN_ID, CTI_INFRASTRUCTURE_PLUGIN_ID, CTI_MALWARE_PLUGIN_ID,
   CTI_INDICATORS_PLUGIN_ID, CTI_CAMPAIGNS_PLUGIN_ID, CTI_VICTIMS_PLUGIN_ID, CTI_LEADS_PLUGIN_ID,
   CTI_WATCHES_PLUGIN_ID, CTI_ENRICHMENT_PLUGIN_ID, CTI_DISCLOSURES_PLUGIN_ID, CTI_TRANSACTIONS_PLUGIN_ID,
-  CTI_TASKS_PLUGIN_ID,
+  CTI_TASKS_PLUGIN_ID, CTI_FINDINGS_PLUGIN_ID,
   CTI_DASHBOARD_PLUGIN_ID,
 ] as const;
 export const WEALTH_BALANCE_PLUGIN_ID = 'wealth-balance-sheet';
@@ -483,6 +485,7 @@ export const PLUGINS: PluginInfo[] = [
   { id: CTI_WATCHES_PLUGIN_ID, name: 'CTI Watches', desc: 'Identity, wallet, domain, certificate-transparency and dead-drop watches whose cron runs feed the graph through the ingest API.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiWatchIcon },
   { id: CTI_ENRICHMENT_PLUGIN_ID, name: 'CTI Enrichment Log', desc: 'Every OSINT lookup attached to the record it enriched — provenance, and no repeated work.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiEnrichmentIcon },
   { id: CTI_TRANSACTIONS_PLUGIN_ID, name: 'CTI Transactions', desc: 'On-chain value movement as records you can follow: each transfer links the wallets at both ends, so funding chains, sweeps and exchange touchpoints are queryable instead of buried in notes.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiTransactionIcon },
+  { id: CTI_FINDINGS_PLUGIN_ID, name: 'CTI Findings', desc: 'What the investigation concluded, as records rather than prose: assessments that rest on several objects at once, methods and techniques that generalise past this case, negative results worth not repeating, and corrections that withdraw an earlier reading so it is not re-derived. Each one carries its confidence, the lead it came from and the evidence behind it.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiFindingIcon },
   { id: CTI_TASKS_PLUGIN_ID, name: 'CTI Tasks', desc: 'What the investigation has to do, apart from what it still has to answer: notifications to send, submissions to file, decisions waiting on someone, each linked to the records it concerns.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiTaskIcon },
   { id: CTI_DISCLOSURES_PLUGIN_ID, name: 'CTI Disclosures', desc: 'Vendor and law-enforcement reports and takedown requests, exported as TLP-capped STIX capsules with a SHA-256 receipt.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiDisclosureIcon },
   { id: CTI_DASHBOARD_PLUGIN_ID, name: 'CTI Dashboard, Graph & Exchange', desc: 'Live C2, open and stale leads, unattributed identities, what changed, the knowledge graph, runbooks and STIX 2.1 / MISP exchange.', category: 'security', subcategory: 'Threat Intelligence', downloads: '0', rating: 'New', icon: CtiDashboardIcon },

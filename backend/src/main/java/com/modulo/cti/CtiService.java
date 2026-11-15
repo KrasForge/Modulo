@@ -86,6 +86,12 @@ public class CtiService {
           Map.entry("overdue-tasks",
           "o.kind = 'task' AND o.status <> 'closed' AND o.attributes->>'due' IS NOT NULL"
               + " AND (o.attributes->>'due')::date < current_date"),
+          // A withdrawn reading has to stay findable, or the next round re-derives it.
+          Map.entry("withdrawn-findings",
+          "o.kind = 'finding' AND o.status IN ('withdrawn', 'superseded')"),
+          // Methods and TTPs that generalise past this case are the reusable part of the work.
+          Map.entry("reusable-findings",
+          "o.kind = 'finding' AND o.status = 'current' AND o.attributes->>'reusable' = 'true'"),
           // Where operator money touches a custodian is the strongest real-world lever a case has.
           Map.entry("exchange-touchpoints",
           "o.kind = 'transaction' AND o.attributes->>'movement' IN ('exchange-deposit','exchange-withdrawal')"),
@@ -776,7 +782,7 @@ public class CtiService {
     Map<String, Object> views = new LinkedHashMap<>();
     for (String view : List.of("live-c2", "open-leads", "stale-leads", "unattributed-identities", "expiring-indicators",
         "decayed-indicators", "unhealthy-watches", "unnotified-victims", "open-tasks", "overdue-tasks",
-        "exchange-touchpoints", "unlinked-transactions"))
+        "exchange-touchpoints", "unlinked-transactions", "withdrawn-findings", "reusable-findings"))
       views.put(view, list(owner, null, view, null, null, null, null, 0, 10));
     out.put("views", views);
     out.put("recentChanges", changes(owner, Instant.now().minusSeconds(7 * 86400).toString(), null, 25));
