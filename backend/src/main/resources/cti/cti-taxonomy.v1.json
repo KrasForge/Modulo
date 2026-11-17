@@ -416,6 +416,7 @@
     "open",
     "in-progress",
     "blocked",
+    "parked",
     "closed"
    ],
    "attributes": {
