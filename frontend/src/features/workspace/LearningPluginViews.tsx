@@ -7,6 +7,7 @@ import { lifeStoreKey, type LifeRecord } from './lifeStore';
 import { useRemoveLifeOsRelations } from './useLifeOsRelations';
 import { CrossPluginLinks } from './CrossPluginLinks';
 import { useLearningCollection } from './useLearningCollection';
+import { SkillTreeMap } from './SkillTreeMap';
 import { decisionIsDue, logSkillPractice, newLearningRecord, reviewDecision, skillBlockers, skillPrerequisites, validateDecision, validateSkill } from './learningTools';
 import { Choice, ChoiceInline, ConfirmDelete, EmptyPanel, Fact, FactGrid, Field, ListRow, ListRows, RecordSheet, SearchInput, StatusBadge, ViewShell } from './viewkit';
 
@@ -128,45 +129,6 @@ export function DecisionJournalView(workspace: WorkspaceViewProps) {
   </ViewShell>;
 }
 
-/** Each column is a prerequisite depth; shared prerequisites remain one node. */
-function SkillMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen: (id: string) => void }) {
-  const byId = new Map(skills.map((skill) => [skill.id, skill]));
-  const depths = new Map<string, number>();
-  const depth = (id: string, path = new Set<string>()): number => {
-    if (path.has(id) || !byId.has(id)) return 0;
-    if (depths.has(id)) return depths.get(id)!;
-    const nextPath = new Set([...path, id]);
-    const prerequisites = skillPrerequisites(byId.get(id)!);
-    const value = prerequisites.length ? 1 + Math.max(...prerequisites.map((parent) => depth(parent, nextPath))) : 0;
-    depths.set(id, value);
-    return value;
-  };
-  const rows = new Map<number, number>();
-  const nodes = skills.map((skill) => {
-    const column = depth(skill.id);
-    const row = rows.get(column) || 0;
-    rows.set(column, row + 1);
-    return { skill, x: column * 240 + 12, y: row * 96 + 12 };
-  });
-  const width = Math.max(240, ...nodes.map((node) => node.x + 228));
-  const height = Math.max(108, ...nodes.map((node) => node.y + 96));
-  return <div className="max-h-[420px] overflow-auto border-y border-border" aria-label="Skill prerequisite map">
-    <div className="relative" style={{ width, height }}>
-      <svg width={width} height={height} className="pointer-events-none absolute inset-0" aria-hidden="true">
-        {nodes.flatMap((node) => skillPrerequisites(node.skill).map((id) => {
-          const parent = nodes.find((item) => item.skill.id === id);
-          if (!parent) return null;
-          return <path key={`${id}-${node.skill.id}`} d={`M${parent.x + 204},${parent.y + 36} C${parent.x + 224},${parent.y + 36} ${node.x - 20},${node.y + 36} ${node.x},${node.y + 36}`} fill="none" className="stroke-border-strong" strokeWidth={2} />;
-        }))}
-      </svg>
-      {nodes.map(({ skill, x, y }) => <button key={skill.id} type="button" aria-label={`Open skill ${skill.title}`} onClick={() => onOpen(skill.id)}
-        className="absolute flex h-[72px] w-[204px] flex-col justify-center rounded-md border border-border bg-surface px-3 text-left hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ left: x, top: y }}>
-        <span className="block w-full truncate text-sm font-medium">{skill.title}</span><span className="text-xs text-muted-foreground">{skillBlockers(skill, skills).length ? 'Prerequisites pending' : skill.status} · {skill.category}</span>
-      </button>)}
-    </div>
-  </div>;
-}
-
 export function SkillTreeView(workspace: WorkspaceViewProps) {
   const { data, commit, error, setError } = useLearningCollection(SKILL_TREE_PLUGIN_ID);
   const removeRelations = useRemoveLifeOsRelations();
@@ -212,7 +174,7 @@ export function SkillTreeView(workspace: WorkspaceViewProps) {
     toolbar={<><SearchInput value={query} onChange={setQuery} label="Search skills" /><ChoiceInline label="Skill layout" value={layout} onChange={setLayout} options={['Map', 'List']} /></>}>
     {error && !draft && !practicing && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
     {records.length === 0 ? <EmptyPanel title={data.records.length ? 'No matching skills' : 'Start your skill tree'} description="Add a skill, define mastery, and connect its prerequisites." onReset={data.records.length ? () => setQuery('') : undefined} action={!data.records.length ? <Button onClick={start}>New skill</Button> : undefined} />
-      : layout === 'Map' && !query ? <SkillMap skills={data.records} onOpen={setSelectedId} />
+      : layout === 'Map' && !query ? <SkillTreeMap skills={data.records} onOpen={setSelectedId} />
         : <ListRows>{records.map((skill) => <ListRow key={skill.id} title={skill.title} detail={`${skill.category} · ${skill.values.practiceMinutes || 0} minutes practiced · ${skillBlockers(skill, data.records).length} prerequisites pending`} onOpen={() => setSelectedId(skill.id)} meta={<StatusBadge status={skill.status} completedStatuses={['Mastered']} />} />)}</ListRows>}
     <RecordSheet record={selected} title={selected?.title || 'Skill'} subtitle="Prerequisites, practice, and evidence" onClose={() => setSelectedId(null)} actions={selected && <>
       <Button size="sm" variant="outline" onClick={() => { setError(''); setDraft(selected); setSelectedId(null); }}>Edit</Button>
