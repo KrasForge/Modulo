@@ -105,6 +105,15 @@ class CalDavServiceTest {
           if (ifMatch != null && !ifMatch.equals("\"e" + versions.get(path) + "\"")) status = 412;
           else { files.remove(path); status = 204; }
         }
+        case "MOVE" -> {
+          String destination = java.net.URI.create(exchange.getRequestHeaders().getFirst("Destination")).getPath();
+          requests.set(requests.size() - 1, requests.get(requests.size() - 1) + " dest=" + destination
+              + " overwrite=" + exchange.getRequestHeaders().getFirst("Overwrite"));
+          if (!files.containsKey(path)) status = 404;
+          else if (ifMatch != null && !ifMatch.equals("\"e" + versions.get(path) + "\"")) status = 412;
+          else if (files.containsKey(destination)) status = 412;
+          else { files.put(destination, files.remove(path)); versions.put(destination, 1); status = 201; }
+        }
         default -> status = 405;
       }
       byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
@@ -260,6 +269,50 @@ class CalDavServiceTest {
     caldav.delete(base + "/ik/appts/dentist.ics", "\"e1\"");
     assertThat(files).doesNotContainKey("/ik/appts/dentist.ics");
     assertThat(requests.get(requests.size() - 1)).contains("DELETE /ik/appts/dentist.ics match=\"e1\"");
+  }
+
+  @Test
+  void editingOneOccurrenceCreatesAnExceptionAndLeavesTheSeries() {
+    Map<String, String> result = caldav.saveInstance(Map.of("href", base + "/ik/blocks/morning.ics", "etag", "\"e1\"",
+        "recurrenceId", "2026-11-24T08:30:00+01:00", "startsAt", "2026-11-24T07:00", "endsAt", "2026-11-24T09:15",
+        "description", "[ ] Gym\n[x] Breakfast", "timezone", "Europe/Berlin"));
+    assertThat(result).containsEntry("mode", "created").containsEntry("etag", "\"e2\"");
+    String ics = files.get("/ik/blocks/morning.ics");
+    assertThat(ics).contains("RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR")
+        .contains("DTSTART;TZID=Europe/Berlin:20260512T083000")
+        .contains("RECURRENCE-ID;TZID=Europe/Berlin:20261124T083000")
+        .contains("DTSTART;TZID=Europe/Berlin:20261124T070000").contains("DTEND;TZID=Europe/Berlin:20261124T091500")
+        .contains("DESCRIPTION:[ ] Gym\\n[x] Breakfast")
+        .contains("RECURRENCE-ID;TZID=Europe/Berlin:20260519T083000");
+    // The exception is a full copy (summary kept), without recurrence rules of its own.
+    String exception = ics.substring(ics.indexOf("RECURRENCE-ID;TZID=Europe/Berlin:20261124T083000"));
+    assertThat(exception.substring(0, exception.indexOf("END:VEVENT"))).contains("SUMMARY:Morning").doesNotContain("RRULE")
+        .doesNotContain("EXDATE");
+    assertThat(Ics.events(Ics.unfold(ics))).hasSize(3);
+  }
+
+  @Test
+  void editingAnOccurrenceTwiceUpdatesTheSameException() {
+    caldav.saveInstance(Map.of("href", base + "/ik/blocks/morning.ics", "recurrenceId", "2026-05-19T08:30:00+02:00",
+        "title", "Morning (late)", "timezone", "Europe/Berlin"));
+    String ics = files.get("/ik/blocks/morning.ics");
+    assertThat(Ics.events(Ics.unfold(ics))).hasSize(2);
+    assertThat(ics).contains("SUMMARY:Morning (late)").contains("DTSTART;TZID=Europe/Berlin:20260519T090000");
+    assertThat(reason(() -> caldav.saveInstance(Map.of("href", base + "/ik/appts/dentist.ics",
+        "recurrenceId", "2026-11-24T10:00:00+01:00")))).isEqualTo("CALDAV_NOT_A_SERIES");
+  }
+
+  @Test
+  void movesAnEventToAnotherCalendarWithoutOverwriting() {
+    Map<String, String> moved = caldav.move(base + "/ik/appts/dentist.ics", "\"e1\"", base + "/ik/blocks/");
+    assertThat(moved).containsEntry("href", base + "/ik/blocks/dentist.ics");
+    assertThat(files).containsKey("/ik/blocks/dentist.ics").doesNotContainKey("/ik/appts/dentist.ics");
+    assertThat(requests.get(requests.size() - 1)).contains("MOVE /ik/appts/dentist.ics match=\"e1\"")
+        .contains("dest=/ik/blocks/dentist.ics overwrite=F");
+    files.put("/ik/appts/dentist.ics", SINGLE);
+    versions.put("/ik/appts/dentist.ics", 1);
+    assertThat(reason(() -> caldav.move(base + "/ik/appts/dentist.ics", null, base + "/ik/blocks/"))).isEqualTo("CALDAV_CONFLICT");
+    assertThat(reason(() -> caldav.move(base + "/ik/appts/dentist.ics", null, base + "/ik/appts/"))).isEqualTo("CALDAV_SAME_CALENDAR");
   }
 
   @Test

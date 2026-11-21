@@ -22,7 +22,7 @@ export function findDailyNote(notes: CoreNote[], date: string): CoreNote | undef
 }
 
 export function dailyTemplate(date: string): string {
-  return `## Plan — ${date}
+  return `## Plan: ${date}
 
 - [ ]
 

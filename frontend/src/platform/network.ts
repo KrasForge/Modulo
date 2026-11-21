@@ -54,6 +54,8 @@ const MESSAGES: Record<string, string> = {
   CALDAV_END_BEFORE_START: 'The end must be after the start.',
   CALDAV_WINDOW_INVALID: 'The sync window is invalid.',
   CALDAV_FOREIGN_ORIGIN: 'The calendar pointed to a different server; Modulo refused it.',
+  CALDAV_SAME_CALENDAR: 'The event is already in that calendar.',
+  RECURRENCEID_REQUIRED: 'This occurrence could not be identified; sync and try again.',
   TITLE_REQUIRED: 'Enter a title.',
   STARTSAT_INVALID: 'The start date or time is invalid.',
   ENDSAT_INVALID: 'The end date or time is invalid.',
@@ -131,6 +133,11 @@ export const caldavServer = {
   remove: (href: string, etag?: string) => post<{ deleted: string }>('/caldav/events/delete', { href, etag }),
   retimeSeries: (options: { href: string; etag?: string; start: string; end: string; from?: string; timezone?: string }) =>
     post<{ href: string; uid: string; mode: 'split' | 'in-place' }>('/caldav/series/retime', options),
+  /** Change one occurrence of a series (times, title, description); the rest of the series is untouched. */
+  saveInstance: (options: { href: string; etag?: string; recurrenceId: string; startsAt?: string; endsAt?: string; title?: string; description?: string; timezone?: string }) =>
+    post<{ href: string; uid: string; etag: string; mode: 'created' | 'updated' }>('/caldav/instances', options),
+  /** Move an event to another calendar on the same server. */
+  move: (href: string, calendarUrl: string, etag?: string) => post<{ href: string; etag: string }>('/caldav/events/move', { href, etag, calendarUrl }),
 };
 
 /** One stateless web-watch check per item on the server; the caller stores the returned state. */

@@ -8,10 +8,11 @@ import type { WorkspaceViewProps } from './plugins/types';
 import {
   DAY_BLOCKS,
   dayBlockPlanOf,
-  replaceDayBlockPlan,
   type DayBlockId,
   type DayBlockPlan,
 } from './dayBlocks';
+import { useDayBlockEditor } from './dayBlockEditor';
+import { DayBlockTimeEditor } from './DayBlockTimeEditor';
 import {
   addDays,
   carryOverBlock,
@@ -81,7 +82,9 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
 
   const selectedNote = useMemo(() => findDailyNote(data.notes, anchor), [data.notes, anchor]);
   const selectedBody = selectedNote?.markdownContent ?? selectedNote?.content ?? '';
-  const blockPlan = useMemo(() => dayBlockPlanOf(selectedBody), [selectedBody]);
+  // Items from the day's note, times from the time-block calendar (or the note); both views share this.
+  const blockEditor = useDayBlockEditor(data, anchor, (message) => toast({ variant: 'destructive', title: 'Calendar not updated', description: message }));
+  const blockPlan = blockEditor.plan;
   const previous = addDays(anchor, -1);
   const previousNote = useMemo(() => findDailyNote(data.notes, previous), [data.notes, previous]);
   const carryable = useMemo(
@@ -125,17 +128,8 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     if (note) onOpenNote(note.id);
   };
 
-  const saveBlockPlan = async (nextPlan: DayBlockPlan) => {
-    const note = await ensureNote(anchor);
-    if (!note) return;
-    const body = note.markdownContent ?? note.content ?? dailyTemplate(anchor);
-    const next = replaceDayBlockPlan(body, nextPlan);
-    await data.updateNote(note.id, { content: next, markdownContent: next });
-  };
-
   const updateBlock = (blockId: DayBlockId, update: (items: DayBlockPlan[DayBlockId]) => DayBlockPlan[DayBlockId]) => {
-    const next = { ...blockPlan, [blockId]: update([...blockPlan[blockId]]) };
-    void saveBlockPlan(next);
+    void blockEditor.setItems(blockId, update([...blockPlan[blockId]]));
   };
 
   const addBlockItem = (blockId: DayBlockId) => {
@@ -268,7 +262,12 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                   <header className="border-b border-border/70 px-3 py-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <h3 className="text-sm font-medium">{block.label}</h3>
-                      <span className="font-mono text-xs text-muted-foreground">{block.start}–{block.end}</span>
+                      <DayBlockTimeEditor
+                        start={blockEditor.times[block.id].start}
+                        end={blockEditor.times[block.id].end}
+                        synced={Boolean(blockEditor.occurrences[block.id])}
+                        onSave={(start, end) => blockEditor.setTime(block.id, start, end)}
+                      />
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{block.taskTypes}</p>
                   </header>

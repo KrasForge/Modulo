@@ -15,9 +15,12 @@ import {
 } from '@/ui';
 import { caldavServer, capabilityMessage, checkWatchesOnServer, desktopServices as nativeDesktop, networkServices, runPdfOnServer, type CaldavCalendar } from '@/platform';
 import { findDayBlockMismatches, localTime } from './caldavDayBlocks';
+import { CALDAV_ZONE, recordInstance, useDayBlockEditor, useSelfHostedSetting } from './dayBlockEditor';
+import { DayBlockTimeEditor } from './DayBlockTimeEditor';
+import { DAY_BLOCKS } from './dayBlocks';
+import type { WorkspaceViewProps } from './plugins/types';
 import { newLifeId, type LifeRecord } from './lifeStore';
 import { useLifeCollection } from './useLifeCollection';
-import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { EmptyPanel, Field, StatusBadge } from './viewkit';
 import {
   CALDAV_SYNC_PLUGIN_ID, DOCUMENT_INBOX_PLUGIN_ID, FEEDS_READING_PLUGIN_ID, MANAGED_FILES_PLUGIN_ID,
@@ -25,28 +28,9 @@ import {
   type SelfHostedToolDefinition,
 } from './selfHostedTools';
 
-type Settings = Record<string, string>;
 type Persist = ReturnType<typeof useLifeCollection>[1];
-const SETTINGS_KEY = 'modulo-self-hosted-settings-v1';
+const useSetting = useSelfHostedSetting;
 
-function parseSettings(value: unknown): Settings {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value as Record<string, unknown>).flatMap(([key, raw]) =>
-    typeof raw === 'string' ? [[key, raw]] : []));
-}
-function useSetting(key: string, initial = ''): [string, (value: string) => void] {
-  const [settings, setSettings] = useServerWorkspaceStore(
-    'self-hosted-settings',
-    'settings',
-    'modulo.workspace.self-hosted.settings',
-    {},
-    parseSettings,
-    SETTINGS_KEY,
-    'Self-hosted tool settings',
-  );
-  const update = (next: string) => { setSettings((current) => ({ ...current, [key]: next })); };
-  return [settings[key] || initial, update];
-}
 function makeRecord(definition: SelfHostedToolDefinition, title: string, category: string, values: Record<string, string>, update: Partial<LifeRecord> = {}): LifeRecord {
   return { id: newLifeId('record'), title, status: definition.config.statuses[0], category, recurrence: 'Once', favorite: false, tags: [], values, checklist: [], log: [], ...update };
 }
@@ -63,11 +47,11 @@ function removeOne(persist: Persist, id: string) {
 function titleFromPath(value: string) { return value.split(/[\\/]/).pop() || value; }
 function host(value: string) { try { return new URL(value).hostname; } catch { return value; } }
 function formatDate(value?: string) {
-  if (!value) return '—'; const date = new Date(value); if (Number.isNaN(date.getTime())) return value;
+  if (!value) return '-'; const date = new Date(value); if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: value.includes('T') ? '2-digit' : undefined, minute: value.includes('T') ? '2-digit' : undefined }).format(date);
 }
 function formatSize(value: string) {
-  const bytes = Number(value); if (!Number.isFinite(bytes)) return value || '—';
+  const bytes = Number(value); if (!Number.isFinite(bytes)) return value || '-';
   if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`; return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
@@ -81,14 +65,14 @@ function ServiceDialog({ open, onOpenChange, title, description, children, actio
 function RowActions({ children }: { children: ReactNode }) { return <div className="flex shrink-0 items-center gap-1">{children}</div>; }
 function IconButton({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: ReactNode; disabled?: boolean }) { return <Button size="icon-sm" variant="ghost" aria-label={label} title={label} onClick={onClick} disabled={disabled}>{children}</Button>; }
 
-export function SelfHostedToolView({ definition }: { definition: SelfHostedToolDefinition }) {
+export function SelfHostedToolView({ definition, workspace }: { definition: SelfHostedToolDefinition; workspace?: WorkspaceViewProps }) {
   if (definition.pluginId === FEEDS_READING_PLUGIN_ID) return <FeedsWorkspace definition={definition}/>;
   if (definition.pluginId === WEB_ARCHIVE_PLUGIN_ID) return <ArchiveWorkspace definition={definition}/>;
   if (definition.pluginId === WEB_WATCH_PLUGIN_ID) return <WatchWorkspace definition={definition}/>;
   if (definition.pluginId === DOCUMENT_INBOX_PLUGIN_ID) return <DocumentWorkspace definition={definition}/>;
   if (definition.pluginId === PDF_TOOLKIT_PLUGIN_ID) return <PdfWorkspace definition={definition}/>;
   if (definition.pluginId === MANAGED_FILES_PLUGIN_ID) return <FilesWorkspace definition={definition}/>;
-  if (definition.pluginId === CALDAV_SYNC_PLUGIN_ID) return <CaldavWorkspace definition={definition}/>;
+  if (definition.pluginId === CALDAV_SYNC_PLUGIN_ID) return <CaldavWorkspace definition={definition} workspace={workspace}/>;
   return <NtfyWorkspace definition={definition}/>;
 }
 
@@ -173,21 +157,44 @@ function FilesWorkspace({ definition }: { definition: SelfHostedToolDefinition }
   return <AppFrame icon={FolderOpen} title="Managed Files" meta={root ? titleFromPath(root) : 'No folder selected'} actions={<><Button size="sm" variant="outline" onClick={() => void choose()}><FolderSearch/>Choose folder</Button><Button size="sm" onClick={() => void index()} disabled={!root || busy}>{busy ? <Loader2 className="animate-spin"/> : <RefreshCw/>}Index</Button></>}><div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4"><div className="relative w-80"><Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Search files" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter by filename" className="pl-8"/></div><span className="truncate text-xs text-muted-foreground">{root}</span></div><Notice>{notice}</Notice><ScrollArea className="min-h-0 flex-1">{visible.length ? <Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead className="w-28">Kind</TableHead><TableHead className="w-28 text-right">Size</TableHead><TableHead className="w-44">Modified</TableHead><TableHead className="w-12"/></TableRow></TableHeader><TableBody>{visible.map((item) => <TableRow key={item.id} className="cursor-pointer" onDoubleClick={() => void nativeDesktop()?.managedFiles.open(item.values.location)}><TableCell><div className="flex items-center gap-2"><FileText className="size-4 text-muted-foreground"/><span className="max-w-xl truncate font-medium">{item.title}</span></div></TableCell><TableCell className="text-xs text-muted-foreground">{item.category}</TableCell><TableCell className="text-right text-xs tabular-nums text-muted-foreground">{formatSize(item.values.size)}</TableCell><TableCell className="text-xs text-muted-foreground">{formatDate(item.values.modifiedAt)}</TableCell><TableCell><IconButton label="Open file" onClick={() => void nativeDesktop()?.managedFiles.open(item.values.location)}><ExternalLink/></IconButton></TableCell></TableRow>)}</TableBody></Table> : <EmptyPanel icon={FolderOpen} title="No indexed files" description="Choose a folder, then index it. Modulo ignores symlinks and never changes the source files."/>}</ScrollArea></AppFrame>;
 }
 
-type CaldavDraft = { href?: string; etag?: string; calendarUrl: string; title: string; date: string; start: string; end: string; allDay: boolean; location: string; description: string };
-const CALDAV_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+type CaldavDraft = { href?: string; etag?: string; calendarUrl: string; originalCalendarUrl?: string; title: string; date: string; start: string; end: string; allDay: boolean; location: string; description: string };
 function todayIso() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; }
 function addDays(day: string, days: number) { const date = new Date(`${day}T12:00:00`); date.setDate(date.getDate() + days); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
-function emptyDraft(calendarUrl: string): CaldavDraft { return { calendarUrl, title: '', date: todayIso(), start: '09:00', end: '10:00', allDay: false, location: '', description: '' }; }
+function emptyDraft(calendarUrl: string, date = todayIso()): CaldavDraft { return { calendarUrl, title: '', date, start: '09:00', end: '10:00', allDay: false, location: '', description: '' }; }
 function draftOf(item: LifeRecord): CaldavDraft {
   const v = item.values; const allDay = v.allDay === 'true';
-  return { href: v.href, etag: v.etag, calendarUrl: v.calendarUrl, title: item.title, date: (v.startsAt || '').slice(0, 10), start: localTime(v.startsAt || '') ?? '09:00', end: localTime(v.endsAt || '') ?? '10:00', allDay, location: v.location || '', description: v.description || '' };
+  return { href: v.href, etag: v.etag, calendarUrl: v.calendarUrl, originalCalendarUrl: v.calendarUrl, title: item.title, date: (v.startsAt || '').slice(0, 10), start: localTime(v.startsAt || '') ?? '09:00', end: localTime(v.endsAt || '') ?? '10:00', allDay, location: v.location || '', description: v.description || '' };
+}
+const ALL_CALENDARS = 'all';
+
+/** The day's eight blocks, the same board as in the Planner (items in the daily note, times and items mirrored to the calendar). */
+function CaldavDayBlocks({ workspace, onError }: { workspace?: WorkspaceViewProps; onError: (message: string) => void }) {
+  const [day, setDay] = useState(todayIso()); const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const editor = useDayBlockEditor(workspace?.data, day, onError);
+  if (!workspace) return <EmptyPanel icon={CalendarDays} title="Day blocks need the workspace" description="Open this tool from the workspace to edit day blocks."/>;
+  const add = (blockId: (typeof DAY_BLOCKS)[number]['id']) => { const text = drafts[blockId]?.trim(); if (!text) return; void editor.setItems(blockId, [...editor.plan[blockId], { text, done: false }]); setDrafts((current) => ({ ...current, [blockId]: '' })); };
+  return <ScrollArea className="min-h-0 flex-1"><div className="mx-auto max-w-4xl px-5 py-4">
+    <div className="mb-3 flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">‹</Button><Input type="date" value={day} onChange={(event) => event.target.value && setDay(event.target.value)} className="h-8 w-40"/><Button size="sm" variant="outline" onClick={() => setDay(addDays(day, 1))} aria-label="Next day">›</Button>{day !== todayIso() && <Button size="sm" variant="ghost" onClick={() => setDay(todayIso())}>Today</Button>}<span className="ml-auto text-xs text-muted-foreground">{formatDate(day)}</span></div>
+    <div className="grid gap-3 md:grid-cols-2">{DAY_BLOCKS.map((block) => { const items = editor.plan[block.id]; const occurrence = editor.occurrences[block.id]; return <section key={block.id} className="rounded-md border border-border">
+      <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/70 px-3 py-2"><div><h3 className="text-sm font-medium">{block.label}</h3><p className="text-xs text-muted-foreground">{occurrence ? `In ${occurrence.calendarName}` : 'Not in the calendar on this day'}</p></div>
+        <DayBlockTimeEditor start={editor.times[block.id].start} end={editor.times[block.id].end} synced={Boolean(occurrence)} onSave={(start, end) => editor.setTime(block.id, start, end)}/></header>
+      <div className="flex flex-col gap-1.5 p-3">{items.map((item, index) => <div key={`${item.text}-${index}`} className="flex min-w-0 items-center gap-2">
+        <input type="checkbox" checked={item.done} aria-label={`Mark ${item.text} ${item.done ? 'open' : 'done'}`} onChange={(event) => void editor.setItems(block.id, items.map((entry, i) => i === index ? { ...entry, done: event.target.checked } : entry))}/>
+        <span className={cn('min-w-0 flex-1 truncate text-sm', item.done && 'text-muted-foreground line-through')}>{item.text}</span>
+        <button type="button" className="text-muted-foreground hover:text-foreground" aria-label={`Delete ${item.text}`} onClick={() => void editor.setItems(block.id, items.filter((_, i) => i !== index))}><Trash2 className="size-3.5"/></button></div>)}
+        <form className="flex gap-1.5" onSubmit={(event) => { event.preventDefault(); add(block.id); }}><Input value={drafts[block.id] ?? ''} onChange={(event) => setDrafts((current) => ({ ...current, [block.id]: event.target.value }))} placeholder="Add an item" className="h-8" aria-label={`Add an item to ${block.label}`}/><Button size="sm" variant="outline" type="submit" disabled={!drafts[block.id]?.trim()}>Add</Button></form>
+      </div></section>; })}</div>
+    <p className="mt-3 text-xs text-muted-foreground">Items are kept in the day’s note and copied into that day’s block in the calendar. Changing a time affects this day only.</p>
+  </div></ScrollArea>;
 }
 
-function CaldavWorkspace({ definition }: { definition: SelfHostedToolDefinition }) {
+function CaldavWorkspace({ definition, workspace }: { definition: SelfHostedToolDefinition; workspace?: WorkspaceViewProps }) {
   const [data, persist] = useLifeCollection(definition.pluginId); const [url, setUrl] = useSetting('caldavUrl', 'http://127.0.0.1:5232/');
+  const [blocksCalendar, setBlocksCalendar] = useSetting('caldavBlocksCalendar', '');
   const [connection, setConnection] = useState(false); const [username, setUsername] = useState(''); const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState(''); const [error, setError] = useState(false);
   const [calendars, setCalendars] = useState<CaldavCalendar[]>([]); const [draft, setDraft] = useState<CaldavDraft | null>(null); const [confirmDelete, setConfirmDelete] = useState(false);
+  const [filter, setFilter] = useState(ALL_CALENDARS); const [mode, setMode] = useState<'agenda' | 'blocks'>('agenda');
   const fail = (failure: unknown, fallback: string) => { setError(true); setNotice(failure instanceof Error ? failure.message : fallback); };
   const sync = useCallback(async (message?: string) => {
     setBusy(true); setError(false);
@@ -197,7 +204,7 @@ function CaldavWorkspace({ definition }: { definition: SelfHostedToolDefinition 
       const records = result.events.map((item) => makeRecord(definition, item.title, 'Event', {
         remoteId: item.remoteId, uid: item.uid, calendarUrl: item.calendarUrl, calendarName: item.calendarName, calendarColor: item.calendarColor,
         href: item.href, etag: item.etag, location: item.location, description: item.description, startsAt: item.startsAt, endsAt: item.endsAt,
-        allDay: item.allDay, recurring: item.recurring, writable: item.writable, lastSynced: syncedAt,
+        allDay: item.allDay, recurring: item.recurring, recurrenceId: item.recurrenceId, writable: item.writable, lastSynced: syncedAt,
       }, { status: 'Synced', date: item.startsAt.slice(0, 10) || undefined, endDate: item.endsAt.slice(0, 10) || undefined }));
       // The agenda mirrors the calendars for the window; nothing is kept that the server no longer has.
       persist((current) => ({ ...current, records }));
@@ -216,7 +223,8 @@ function CaldavWorkspace({ definition }: { definition: SelfHostedToolDefinition 
     return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [calendars, data.records]);
   const writable = knownCalendars.filter((calendar) => calendar.writable);
-  const mismatches = useMemo(() => findDayBlockMismatches(data.records.map((item) => ({ title: item.title, startsAt: item.values.startsAt || '', endsAt: item.values.endsAt || '', recurring: item.values.recurring || 'false', href: item.values.href || '', etag: item.values.etag || '', calendarName: item.values.calendarName || '' })), todayIso()), [data.records]);
+  const blocksCalendarName = knownCalendars.find((calendar) => calendar.url === blocksCalendar)?.name;
+  const mismatches = useMemo(() => findDayBlockMismatches(data.records.map(recordInstance), todayIso(), blocksCalendar || undefined), [data.records, blocksCalendar]);
   const align = async () => {
     setBusy(true); setError(false); let moved = 0;
     try { for (const mismatch of mismatches) { await caldavServer.retimeSeries({ href: mismatch.href, etag: mismatch.etag, start: mismatch.target.start, end: mismatch.target.end, from: todayIso(), timezone: CALDAV_ZONE }); moved += 1; } }
@@ -228,8 +236,12 @@ function CaldavWorkspace({ definition }: { definition: SelfHostedToolDefinition 
     try {
       const startsAt = draft.allDay ? draft.date : `${draft.date}T${draft.start}`;
       const endsAt = draft.allDay ? addDays(draft.date, 1) : `${draft.end <= draft.start ? addDays(draft.date, 1) : draft.date}T${draft.end}`;
-      await caldavServer.save({ href: draft.href, etag: draft.etag, calendarUrl: draft.calendarUrl, title: draft.title, startsAt, endsAt, location: draft.location, description: draft.description, timezone: CALDAV_ZONE });
-      const created = !draft.href; setDraft(null); setBusy(false); await sync(created ? `“${draft.title}” added to the calendar.` : `“${draft.title}” updated.`);
+      const saved = await caldavServer.save({ href: draft.href, etag: draft.etag, calendarUrl: draft.originalCalendarUrl ?? draft.calendarUrl, title: draft.title, startsAt, endsAt, location: draft.location, description: draft.description, timezone: CALDAV_ZONE });
+      const moving = Boolean(draft.href && draft.originalCalendarUrl && draft.calendarUrl !== draft.originalCalendarUrl);
+      if (moving) await caldavServer.move(saved.href, draft.calendarUrl, saved.etag || undefined);
+      const target = knownCalendars.find((calendar) => calendar.url === draft.calendarUrl)?.name ?? 'the calendar';
+      const message = !draft.href ? `“${draft.title}” added to ${target}.` : moving ? `“${draft.title}” saved and moved to ${target}.` : `“${draft.title}” updated.`;
+      setDraft(null); setBusy(false); await sync(message);
     } catch (failure) { fail(failure, 'Saving the event failed.'); setBusy(false); }
   };
   const remove = async () => {
@@ -238,29 +250,36 @@ function CaldavWorkspace({ definition }: { definition: SelfHostedToolDefinition 
     catch (failure) { fail(failure, 'Deleting the event failed.'); setBusy(false); }
   };
   const open = (item: LifeRecord) => {
-    if (item.values.recurring === 'true') { setError(false); setNotice(`“${item.title}” is part of a recurring series. Edit series in your calendar app; Modulo only moves day-block times.`); return; }
+    if (item.values.recurring === 'true') { setError(false); setNotice(`“${item.title}” repeats. Change one day’s times and items under Day blocks; edit the series itself in your calendar app.`); return; }
     if (item.values.writable === 'false') { setError(false); setNotice(`“${item.title}” is in a calendar this account may not write to.`); return; }
     setConfirmDelete(false); setDraft(draftOf(item));
   };
-  const groups = useMemo(() => Object.entries([...data.records].sort((a, b) => (a.values.startsAt || a.date || '').localeCompare(b.values.startsAt || b.date || '')).reduce<Record<string, LifeRecord[]>>((result, item) => { const key = item.date || 'Unscheduled'; (result[key] ||= []).push(item); return result; }, {})), [data.records]);
-  return <AppFrame icon={CalendarDays} title="CalDAV Agenda" meta={`${data.records.length} events · ${knownCalendars.length} calendars`} actions={<>
+  const visible = useMemo(() => filter === ALL_CALENDARS ? data.records : data.records.filter((item) => item.values.calendarUrl === filter), [data.records, filter]);
+  const groups = useMemo(() => Object.entries([...visible].sort((a, b) => (a.values.startsAt || a.date || '').localeCompare(b.values.startsAt || b.date || '')).reduce<Record<string, LifeRecord[]>>((result, item) => { const key = item.date || 'Unscheduled'; (result[key] ||= []).push(item); return result; }, {})), [visible]);
+  const newEventCalendar = (filter !== ALL_CALENDARS && writable.some((calendar) => calendar.url === filter) ? filter : writable[0]?.url) ?? '';
+  return <AppFrame icon={CalendarDays} title="CalDAV Agenda" meta={`${visible.length} events · ${knownCalendars.length} calendars`} actions={<>
+    <div className="flex rounded-md border border-border p-0.5" role="group" aria-label="View"><Button size="sm" variant={mode === 'agenda' ? 'secondary' : 'ghost'} className="h-7" onClick={() => setMode('agenda')}>Agenda</Button><Button size="sm" variant={mode === 'blocks' ? 'secondary' : 'ghost'} className="h-7" onClick={() => setMode('blocks')}>Day blocks</Button></div>
+    {mode === 'agenda' && <Select value={filter} onValueChange={setFilter}><SelectTrigger className="h-8 w-48" aria-label="Calendar"><SelectValue/></SelectTrigger><SelectContent><SelectItem value={ALL_CALENDARS}>All calendars</SelectItem>{knownCalendars.map((calendar) => <SelectItem key={calendar.url} value={calendar.url}>{calendar.name}</SelectItem>)}</SelectContent></Select>}
     <Button size="sm" variant="outline" onClick={() => setConnection(true)}><Settings2/>Connection</Button>
-    <Button size="sm" variant="outline" disabled={busy || !writable.length} onClick={() => { setConfirmDelete(false); setDraft(emptyDraft(writable[0]?.url ?? '')); }}><FilePlus2/>New event</Button>
+    {mode === 'agenda' && <Button size="sm" variant="outline" disabled={busy || !writable.length} onClick={() => { setConfirmDelete(false); setDraft(emptyDraft(newEventCalendar)); }}><FilePlus2/>New event</Button>}
     <Button size="sm" onClick={() => void sync()} disabled={busy}>{busy ? <Loader2 className="animate-spin"/> : <RefreshCw/>}Sync</Button></>}>
     <Notice error={error}>{notice}</Notice>
     {mismatches.length > 0 && <div className="border-b border-border bg-muted/40 px-4 py-2 text-xs"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{mismatches.length} day {mismatches.length === 1 ? 'block differs' : 'blocks differ'} from Modulo:</span>{mismatches.map((m) => <span key={m.href} className="text-muted-foreground">{m.title} {m.current.start}–{m.current.end} → {m.target.start}–{m.target.end}</span>)}<Button size="sm" className="ml-auto" disabled={busy} onClick={() => void align()}><Clock3/>Align to Modulo</Button></div></div>}
+    {mode === 'blocks' ? <CaldavDayBlocks workspace={workspace} onError={(message) => { setError(true); setNotice(message); }}/> :
     <ScrollArea className="min-h-0 flex-1">{groups.length ? <div className="mx-auto max-w-4xl px-5 py-4">{groups.map(([date, items]) => <section key={date} className="mb-5"><h2 className="mb-2 border-b border-border pb-2 text-xs font-medium text-muted-foreground">{date === 'Unscheduled' ? date : formatDate(date)}</h2><div className="divide-y divide-border">{items.map((item) => <button type="button" key={item.id} onClick={() => open(item)} className="flex w-full items-start gap-3 py-3 text-left hover:bg-muted/40">
       <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.values.calendarColor || 'var(--muted-foreground)' }}/>
       <div className="w-24 shrink-0 text-xs tabular-nums text-muted-foreground">{item.values.allDay === 'true' || !item.values.startsAt?.includes('T') ? 'All day' : `${localTime(item.values.startsAt) ?? ''}–${localTime(item.values.endsAt || '') ?? ''}`}</div>
-      <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.values.calendarName}{item.values.location ? ` · ${item.values.location}` : ''}</p>{item.values.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.values.description}</p>}</div>
-      {item.values.recurring === 'true' ? <Badge variant="outline">Repeats</Badge> : <StatusBadge status={item.status} completedStatuses={definition.config.completedStatuses}/>}</button>)}</div></section>)}</div> : <EmptyPanel icon={CalendarDays} title="Agenda is empty" description="Connect a Radicale principal (e.g. …/ik/) or a single CalDAV calendar, then synchronize."/>}</ScrollArea>
+      <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.values.calendarName}{item.values.location ? ` · ${item.values.location}` : ''}</p>{item.values.description && <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-muted-foreground">{item.values.description}</p>}</div>
+      {item.values.recurring === 'true' ? <Badge variant="outline">Repeats</Badge> : <StatusBadge status={item.status} completedStatuses={definition.config.completedStatuses}/>}</button>)}</div></section>)}</div> : <EmptyPanel icon={CalendarDays} title={filter === ALL_CALENDARS ? 'Agenda is empty' : 'No events in this calendar'} description="Connect a Radicale principal (for example …/ik/) or a single CalDAV calendar, then synchronize."/>}</ScrollArea>}
     <ServiceDialog open={connection} onOpenChange={setConnection} title="CalDAV connection" description="A principal URL (…/user/) syncs every calendar below it; a calendar URL syncs just that one. Credentials are stored encrypted on the Modulo server." action={() => void connect()} actionLabel="Save and sync" busy={busy}>
       <Field label="Calendar or principal URL"><Input value={url} onChange={(event) => setUrl(event.target.value)}/></Field>
       <Field label="Username"><Input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="unchanged"/></Field>
       <Field label="Password"><Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="unchanged"/></Field>
+      <Field label="Day blocks calendar"><Select value={blocksCalendar || 'auto'} onValueChange={(value) => setBlocksCalendar(value === 'auto' ? '' : value)}><SelectTrigger aria-label="Day blocks calendar"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="auto">Automatic (named “Time Blocks”)</SelectItem>{knownCalendars.map((calendar) => <SelectItem key={calendar.url} value={calendar.url}>{calendar.name}</SelectItem>)}</SelectContent></Select></Field>
+      {blocksCalendarName && <p className="px-1 text-xs text-muted-foreground">Day blocks are read from and written to {blocksCalendarName}.</p>}
     </ServiceDialog>
-    {draft && <ServiceDialog open onOpenChange={(value) => { if (!value) setDraft(null); }} title={draft.href ? 'Edit event' : 'New event'} description="Saved straight to the CalDAV calendar." action={() => void save()} actionLabel={draft.href ? 'Save' : 'Add'} busy={busy}>
-      <Field label="Calendar"><Select value={draft.calendarUrl} onValueChange={(value) => setDraft({ ...draft, calendarUrl: value })} disabled={Boolean(draft.href)}><SelectTrigger><SelectValue placeholder="Calendar"/></SelectTrigger><SelectContent>{writable.map((calendar) => <SelectItem key={calendar.url} value={calendar.url}>{calendar.name}</SelectItem>)}</SelectContent></Select></Field>
+    {draft && <ServiceDialog open onOpenChange={(value) => { if (!value) setDraft(null); }} title={draft.href ? 'Edit event' : 'New event'} description={draft.href ? 'Saved straight to the calendar. Pick another calendar to move the event there.' : 'Saved straight to the calendar.'} action={() => void save()} actionLabel={draft.href ? 'Save' : 'Add'} busy={busy}>
+      <Field label="Calendar"><Select value={draft.calendarUrl} onValueChange={(value) => setDraft({ ...draft, calendarUrl: value })}><SelectTrigger aria-label="Calendar"><SelectValue placeholder="Calendar"/></SelectTrigger><SelectContent>{writable.map((calendar) => <SelectItem key={calendar.url} value={calendar.url}>{calendar.name}</SelectItem>)}</SelectContent></Select></Field>
       <Field label="Title"><Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })}/></Field>
       <Field label="Date"><Input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })}/></Field>
       <Field label="All day"><input type="checkbox" checked={draft.allDay} onChange={(event) => setDraft({ ...draft, allDay: event.target.checked })} aria-label="All day"/></Field>

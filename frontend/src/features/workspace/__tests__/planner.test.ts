@@ -57,8 +57,8 @@ describe('Notion day blocks', () => {
   it('uses the eight canonical block labels and times in new daily notes', () => {
     const template = dailyTemplate('2026-09-03');
     expect(DAY_BLOCKS).toHaveLength(8);
-    expect(template).toContain('### Block 1 — Sleep (23:00–06:15)');
-    expect(template).toContain('### Block 8 — Wind-down (20:30–23:00)');
+    expect(template).toContain('### Block 1: Sleep (23:00–06:15)');
+    expect(template).toContain('### Block 8: Wind-down (20:30–23:00)');
   });
 
   it('round-trips block checklist items without replacing other note sections', () => {

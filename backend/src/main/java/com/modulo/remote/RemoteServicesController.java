@@ -127,6 +127,19 @@ public class RemoteServicesController {
     return Map.of("deleted", text(body, "href"));
   }
 
+  /** Change one occurrence of a series (times, title, description) via a RECURRENCE-ID exception. */
+  @PostMapping("/caldav/instances")
+  public Map<String, String> caldavInstance(@RequestBody Map<String, Object> body) {
+    text(body, "href");
+    return caldav.saveInstance(body);
+  }
+
+  /** Move an event to another calendar on the same server. */
+  @PostMapping("/caldav/events/move")
+  public Map<String, String> caldavMove(@RequestBody Map<String, Object> body) {
+    return caldav.move(text(body, "href"), (String) body.get("etag"), text(body, "calendarUrl"));
+  }
+
   /** Move a recurring series to new local times from a date on (old series ends, a new one continues). */
   @PostMapping("/caldav/series/retime")
   public Map<String, String> caldavRetime(@RequestBody Map<String, Object> body) {

@@ -482,6 +482,122 @@ public class CalDavService {
     return out;
   }
 
+  /**
+   * Changes one occurrence of a recurring series (its times, title and/or description) without
+   * touching the rest: an existing exception (RECURRENCE-ID) is updated, otherwise one is created
+   * from a copy of the series' master (so alarms and other properties carry over).
+   *
+   * @param body href, etag, recurrenceId (the occurrence's original start, as returned by sync),
+   *     optional startsAt/endsAt (local or offset date-time), optional title, optional description
+   *     ("" clears it), timezone
+   */
+  public Map<String, String> saveInstance(Map<String, Object> body) {
+    String href = (String) body.get("href");
+    URI target = sameOrigin(http.validate(href == null ? "" : href), href);
+    ZoneId fallback = zone((String) body.get("timezone"));
+    Object recurrenceValue = body.get("recurrenceId");
+    if (!(recurrenceValue instanceof String recurrenceRaw) || recurrenceRaw.isBlank()) {
+      throw problem(HttpStatus.BAD_REQUEST, "RECURRENCEID_REQUIRED");
+    }
+    SafeHttpFetcher.Response current = send("GET", target, Map.of(), "", "text/plain");
+    String currentEtag = current.header("ETag");
+    String etag = (String) body.get("etag");
+    if (etag != null && !etag.isBlank() && currentEtag != null && !currentEtag.equals(etag)) {
+      throw problem(HttpStatus.CONFLICT, "CALDAV_CONFLICT");
+    }
+    List<String> lines = Ics.unfold(current.text());
+    int[] master = null;
+    for (int[] block : Ics.events(lines)) {
+      if (Ics.property(lines, block, "RECURRENCE-ID").isEmpty() && Ics.property(lines, block, "RRULE").isPresent()) { master = block; break; }
+    }
+    if (master == null) throw problem(HttpStatus.CONFLICT, "CALDAV_NOT_A_SERIES");
+    Ics.Line dtstart = Ics.property(lines, master, "DTSTART").orElseThrow(() -> problem(HttpStatus.CONFLICT, "CALDAV_NOT_A_SERIES"));
+    Ics.When masterStart = Ics.when(dtstart, fallback);
+    if (masterStart.allDay()) throw problem(HttpStatus.CONFLICT, "CALDAV_ALL_DAY_SERIES_UNSUPPORTED");
+    boolean zoned = dtstart.param("TZID") != null;
+    ZoneId seriesZone = zoned ? masterStart.time().getZone() : fallback;
+    String tzParam = zoned ? ";TZID=" + dtstart.param("TZID") : "";
+    Ics.When original = input(recurrenceRaw, seriesZone, "recurrenceId");
+    if (original.allDay()) throw problem(HttpStatus.BAD_REQUEST, "RECURRENCEID_INVALID");
+    java.time.Instant originalInstant = original.time().toInstant();
+    Duration length = Ics.property(lines, master, "DTEND").map(line -> Ics.when(line, seriesZone))
+        .filter(end -> !end.allDay()).map(end -> Duration.between(masterStart.time(), end.time())).orElse(Duration.ofHours(1));
+
+    int[] override = null;
+    for (int[] block : Ics.events(lines)) {
+      Optional<Ics.Line> rid = Ics.property(lines, block, "RECURRENCE-ID");
+      if (rid.isPresent()) {
+        Ics.When when = Ics.when(rid.get(), seriesZone);
+        if (!when.allDay() && when.time().toInstant().equals(originalInstant)) { override = block; break; }
+      }
+    }
+    String mode = override == null ? "created" : "updated";
+    if (override == null) {
+      // A fresh exception: copy the master, minus the recurrence rules, plus RECURRENCE-ID.
+      List<String> copy = new ArrayList<>(lines.subList(master[0], master[1] + 1));
+      int[] copyRange = {0, copy.size() - 1};
+      ZonedDateTime originalLocal = original.time().withZoneSameInstant(seriesZone);
+      String rid = zoned ? "RECURRENCE-ID" + tzParam + ":" + Ics.LOCAL.format(originalLocal.toLocalDateTime())
+          : "RECURRENCE-ID:" + Ics.utc(originalLocal);
+      Ics.replace(copy, copyRange, List.of("RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "DTSTART", "DTEND", "DURATION", "SEQUENCE"),
+          List.of(rid, "DTSTART" + tzParam + ":" + local(originalLocal, zoned),
+              "DTEND" + tzParam + ":" + local(originalLocal.plus(length), zoned), "SEQUENCE:0"));
+      int insertAt = lines.size() - 1;
+      while (insertAt > 0 && !lines.get(insertAt).equalsIgnoreCase("END:VCALENDAR")) insertAt--;
+      lines.addAll(insertAt, copy);
+      for (int[] block : Ics.events(lines)) if (block[0] == insertAt) override = block;
+    }
+    List<String> names = new ArrayList<>(List.of("DTSTAMP", "LAST-MODIFIED", "SEQUENCE"));
+    String now = Ics.utc(ZonedDateTime.now(java.time.ZoneOffset.UTC));
+    int sequence = Ics.property(lines, override, "SEQUENCE").map(line -> parseInt(line.value())).orElse(0) + 1;
+    List<String> props = new ArrayList<>(List.of("DTSTAMP:" + now, "LAST-MODIFIED:" + now, "SEQUENCE:" + sequence));
+    if (body.get("startsAt") instanceof String startsAt && !startsAt.isBlank()) {
+      Ics.When starts = input(startsAt, seriesZone, "startsAt");
+      Ics.When ends = body.get("endsAt") instanceof String e && !e.isBlank() ? input(e, seriesZone, "endsAt")
+          : new Ics.When(null, starts.time().plus(length));
+      if (starts.allDay() || ends.allDay()) throw problem(HttpStatus.BAD_REQUEST, "CALDAV_MIXED_ALL_DAY");
+      if (!ends.time().isAfter(starts.time())) throw problem(HttpStatus.BAD_REQUEST, "CALDAV_END_BEFORE_START");
+      names.addAll(List.of("DTSTART", "DTEND", "DURATION"));
+      props.add("DTSTART" + tzParam + ":" + local(starts.time().withZoneSameInstant(seriesZone), zoned));
+      props.add("DTEND" + tzParam + ":" + local(ends.time().withZoneSameInstant(seriesZone), zoned));
+    }
+    if (body.get("title") instanceof String title && !title.isBlank()) {
+      names.add("SUMMARY");
+      props.add("SUMMARY:" + Ics.escape(title.strip()));
+    }
+    if (body.get("description") instanceof String description) {
+      names.add("DESCRIPTION");
+      if (!description.isBlank()) props.add("DESCRIPTION:" + Ics.escape(description.strip()));
+    }
+    Ics.replace(lines, override, names, props);
+    SafeHttpFetcher.Response put = send("PUT", target, currentEtag == null ? Map.of() : Map.of("If-Match", currentEtag),
+        Ics.render(lines), "text/calendar; charset=utf-8");
+    Map<String, String> out = written(target, Ics.property(lines, master, "UID").map(Ics.Line::value).orElse(""), put);
+    out.put("mode", mode);
+    return out;
+  }
+
+  private static String local(ZonedDateTime time, boolean zoned) {
+    return zoned ? Ics.LOCAL.format(time.toLocalDateTime()) : Ics.utc(time);
+  }
+
+  /** Moves an event (its whole resource) to another calendar on the same server. */
+  public Map<String, String> move(String href, String etag, String calendarUrl) {
+    URI source = sameOrigin(http.validate(href == null ? "" : href), href);
+    URI calendar = withSlash(sameOrigin(source, calendarUrl == null ? "" : calendarUrl));
+    URI destination = sameOrigin(source, calendar.resolve(lastSegment(source)).toString());
+    if (destination.equals(source)) throw problem(HttpStatus.BAD_REQUEST, "CALDAV_SAME_CALENDAR");
+    Map<String, String> headers = new LinkedHashMap<>();
+    headers.put("Destination", destination.toString());
+    headers.put("Overwrite", "F");
+    if (etag != null && !etag.isBlank()) headers.put("If-Match", etag);
+    SafeHttpFetcher.Response response = send("MOVE", source, headers, "", "text/plain");
+    Map<String, String> out = new LinkedHashMap<>();
+    out.put("href", destination.toString());
+    out.put("etag", Optional.ofNullable(response.header("ETag")).orElse(""));
+    return out;
+  }
+
   private static List<String> timeProps(String tzParam, LocalDate day, LocalTime start, LocalTime end, int sequence, String now) {
     LocalDate endDay = end.isAfter(start) ? day : day.plusDays(1);
     return List.of("DTSTART" + tzParam + ":" + Ics.LOCAL.format(day.atTime(start)),
