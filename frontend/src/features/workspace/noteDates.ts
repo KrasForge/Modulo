@@ -21,6 +21,31 @@ export function noteDate(note: CoreNote, field: DateField): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DATE_KEYS = /^\s*(?:date|day|due|due[-_ ]?date|scheduled|deadline|event[-_ ]?date|when)\s*:\s*["']?(\d{4}-\d{2}-\d{2})(?![\d])/im;
+
+function validDay(value: string): string | null {
+  const match = ISO_DAY.exec(value);
+  if (!match) return null;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return dayKey(d) === value ? value : null;
+}
+
+/**
+ * The day a note is about ('YYYY-MM-DD'), or null when it has none: a title that starts with a date
+ * (daily notes, "2026-11-24 Dentist"), else a date property in the frontmatter (date, due, scheduled,
+ * deadline, also inside moduloProperties). Creation and update times do not count.
+ */
+export function noteScheduledDay(note: CoreNote): string | null {
+  const title = /^\s*(\d{4}-\d{2}-\d{2})(?![\d])/.exec(note.title ?? '');
+  if (title) { const day = validDay(title[1]); if (day) return day; }
+  const body = note.markdownContent ?? note.content ?? '';
+  const front = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(body);
+  if (!front) return null;
+  const property = DATE_KEYS.exec(front[1]);
+  return property ? validDay(property[1]) : null;
+}
+
 export function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }

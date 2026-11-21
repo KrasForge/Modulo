@@ -31,10 +31,9 @@ import {
   WEEKDAY_SHORT,
   dayKey,
   monthGrid,
-  noteDate,
+  noteScheduledDay,
   sameDay,
   yearGrid,
-  type DateField,
 } from './noteDates';
 import { dailyTemplate, findDailyNote } from './planner';
 
@@ -68,7 +67,6 @@ const BLOCK_STYLE: Record<DayBlockId, string> = {
 export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLayoutChange, anchor, onAnchorChange, embedded = false }: CalendarViewProps) {
   const { isEnabled } = usePlugins();
   const [internalLayout, setInternalLayout] = useState<CalendarLayout>('month');
-  const [field, setField] = useState<DateField>('updatedAt');
   const [internalCursor, setInternalCursor] = useState<Date>(() => new Date());
   const [selected, setSelected] = useState<Date | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<DayBlockId | null>(null);
@@ -97,16 +95,16 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
 
   const byDay = useMemo(() => {
     const map = new Map<string, CoreNote[]>();
+    // Only notes that are about a day (daily notes, a date in the title or a date property).
     for (const note of data.notes) {
-      const date = noteDate(note, field);
-      if (!date) continue;
-      const key = dayKey(date);
+      const key = noteScheduledDay(note);
+      if (!key) continue;
       const list = map.get(key);
       if (list) list.push(note);
       else map.set(key, [note]);
     }
     return map;
-  }, [data.notes, field]);
+  }, [data.notes]);
 
   const days = useMemo(() => layout === 'month' ? monthGrid(cursor.getFullYear(), cursor.getMonth()) : [], [layout, cursor]);
   const months = useMemo(() => yearGrid(cursor.getFullYear()), [cursor]);
@@ -163,7 +161,6 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
         <Button variant="outline" size="sm" onClick={goToday}>Today</Button>
         <div className="ml-auto flex items-center gap-1.5">
           {!embedded && <PlannerCalendarSelect planner={plannerCalendars} />}
-          <Segmented value={field} onChange={setField} options={[['updatedAt', 'Updated'], ['createdAt', 'Created']] as const} />
           {!embedded && <Segmented value={layout} onChange={setLayout} options={[['year', 'Year'], ['month', 'Month']] as const} />}
         </div>
       </header>
