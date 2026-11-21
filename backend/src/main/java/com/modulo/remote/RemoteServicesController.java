@@ -30,11 +30,14 @@ public class RemoteServicesController {
   private final RemoteServices services;
   private final RemoteCredentialStore credentials;
   private final WorkspaceFileStore files;
+  private final CalDavService caldav;
 
-  public RemoteServicesController(RemoteServices services, RemoteCredentialStore credentials, WorkspaceFileStore files) {
+  public RemoteServicesController(RemoteServices services, RemoteCredentialStore credentials, WorkspaceFileStore files,
+      CalDavService caldav) {
     this.services = services;
     this.credentials = credentials;
     this.files = files;
+    this.caldav = caldav;
   }
 
   private static String text(Map<String, Object> body, String key) {
@@ -46,7 +49,7 @@ public class RemoteServicesController {
   @GetMapping("/status")
   public Map<String, Object> status() {
     Map<String, Object> result = new LinkedHashMap<>();
-    result.put("services", List.of("feeds", "archive", "webWatch", "caldav", "ntfy", "metadata", "pdf"));
+    result.put("services", List.of("feeds", "archive", "webWatch", "caldav", "caldavWrite", "ntfy", "metadata", "pdf"));
     result.put("credentialsAvailable", credentials.available());
     result.put("configured", credentials.configured());
     return result;
@@ -104,6 +107,31 @@ public class RemoteServicesController {
   @PostMapping("/caldav")
   public List<Map<String, String>> caldav(@RequestBody Map<String, Object> body) {
     return services.caldav(text(body, "url"));
+  }
+
+  /** Every calendar below a principal (or one calendar), recurrences expanded for the window. */
+  @PostMapping("/caldav/sync")
+  public Map<String, Object> caldavSync(@RequestBody Map<String, Object> body) {
+    return caldav.sync(text(body, "url"), (String) body.get("from"), (String) body.get("to"), (String) body.get("timezone"));
+  }
+
+  /** Create (no href) or update (href + etag) a single event. */
+  @PostMapping("/caldav/events")
+  public Map<String, String> caldavSave(@RequestBody Map<String, Object> body) {
+    return caldav.save(body);
+  }
+
+  @PostMapping("/caldav/events/delete")
+  public Map<String, String> caldavDelete(@RequestBody Map<String, Object> body) {
+    caldav.delete(text(body, "href"), (String) body.get("etag"));
+    return Map.of("deleted", text(body, "href"));
+  }
+
+  /** Move a recurring series to new local times from a date on (old series ends, a new one continues). */
+  @PostMapping("/caldav/series/retime")
+  public Map<String, String> caldavRetime(@RequestBody Map<String, Object> body) {
+    text(body, "href");
+    return caldav.retimeSeries(body);
   }
 
   @PostMapping("/ntfy")

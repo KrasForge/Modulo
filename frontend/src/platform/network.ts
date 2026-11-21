@@ -46,6 +46,17 @@ const MESSAGES: Record<string, string> = {
   REMOTE_CREDENTIALS_UNCONFIGURED: 'This Modulo server cannot store service credentials yet. Ask its administrator to set MODULO_REMOTE_CREDENTIAL_KEY.',
   CREDENTIAL_MISSING_MINIFLUX: 'Save a Miniflux API token first.',
   CREDENTIAL_MISSING_CALDAV: 'Save CalDAV credentials first.',
+  CALDAV_CONFLICT: 'The event changed in the calendar since the last sync. Sync, then try again.',
+  CALDAV_READ_ONLY: 'The CalDAV account may not write to this calendar.',
+  CALDAV_RECURRING_READ_ONLY: 'Recurring events can only be edited in the calendar app; Modulo can move a series’ times.',
+  CALDAV_NOT_A_SERIES: 'This event is not a recurring series.',
+  CALDAV_SERIES_COUNT_UNSUPPORTED: 'Series with a fixed number of occurrences cannot be moved from Modulo.',
+  CALDAV_END_BEFORE_START: 'The end must be after the start.',
+  CALDAV_WINDOW_INVALID: 'The sync window is invalid.',
+  CALDAV_FOREIGN_ORIGIN: 'The calendar pointed to a different server; Modulo refused it.',
+  TITLE_REQUIRED: 'Enter a title.',
+  STARTSAT_INVALID: 'The start date or time is invalid.',
+  ENDSAT_INVALID: 'The end date or time is invalid.',
   CREDENTIAL_MISSING_TMDB: 'Save a TMDB token first.',
   CREDENTIAL_MISSING_YOUTUBE: 'Save a YouTube API key first.',
   CREDENTIAL_MISSING_IGDB: 'Save IGDB/Twitch credentials first.',
@@ -89,6 +100,38 @@ export function networkServices(): NetworkServices {
   const desktop = desktopServices();
   return desktop ? { route: 'desktop', ...desktop } : serverNetworkServices;
 }
+
+/** A calendar found below the configured CalDAV URL. */
+export interface CaldavCalendar { url: string; name: string; color: string | null; writable: boolean }
+
+/** One event instance; recurring series arrive expanded, one entry per occurrence. */
+export interface CaldavEvent {
+  remoteId: string; uid: string; title: string; startsAt: string; endsAt: string; allDay: string;
+  location: string; description: string; recurring: string; recurrenceId: string; href: string; etag: string;
+  calendarUrl: string; calendarName: string; calendarColor: string; writable: string;
+}
+
+export interface CaldavEventInput {
+  href?: string; etag?: string; calendarUrl?: string; title: string; startsAt: string; endsAt?: string;
+  location?: string; description?: string; timezone?: string;
+}
+
+/**
+ * Two-way CalDAV through the Modulo server. Always the server route, also inside the desktop
+ * shell, so every client sees the same calendars and the credentials stay server-side.
+ */
+export const caldavServer = {
+  setCredentials: (username: string, password: string) => Promise.all([
+    serverNetworkServices.credentials.set('caldavUsername', username),
+    serverNetworkServices.credentials.set('caldavPassword', password),
+  ]),
+  sync: (url: string, options: { from?: string; to?: string; timezone?: string } = {}) =>
+    post<{ calendars: CaldavCalendar[]; events: CaldavEvent[]; from: string; to: string }>('/caldav/sync', { url, ...options }),
+  save: (event: CaldavEventInput) => post<{ href: string; uid: string; etag: string }>('/caldav/events', event),
+  remove: (href: string, etag?: string) => post<{ deleted: string }>('/caldav/events/delete', { href, etag }),
+  retimeSeries: (options: { href: string; etag?: string; start: string; end: string; from?: string; timezone?: string }) =>
+    post<{ href: string; uid: string; mode: 'split' | 'in-place' }>('/caldav/series/retime', options),
+};
 
 /** One stateless web-watch check per item on the server; the caller stores the returned state. */
 export function checkWatchesOnServer(items: WatchState[]): Promise<WatchResult[]> {

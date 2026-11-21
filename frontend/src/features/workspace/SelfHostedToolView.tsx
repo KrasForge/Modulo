@@ -13,7 +13,8 @@ import {
   Input, ScrollArea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Separator,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, cn,
 } from '@/ui';
-import { capabilityMessage, checkWatchesOnServer, desktopServices as nativeDesktop, networkServices, runPdfOnServer } from '@/platform';
+import { caldavServer, capabilityMessage, checkWatchesOnServer, desktopServices as nativeDesktop, networkServices, runPdfOnServer, type CaldavCalendar } from '@/platform';
+import { findDayBlockMismatches, localTime } from './caldavDayBlocks';
 import { newLifeId, type LifeRecord } from './lifeStore';
 import { useLifeCollection } from './useLifeCollection';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
@@ -172,11 +173,103 @@ function FilesWorkspace({ definition }: { definition: SelfHostedToolDefinition }
   return <AppFrame icon={FolderOpen} title="Managed Files" meta={root ? titleFromPath(root) : 'No folder selected'} actions={<><Button size="sm" variant="outline" onClick={() => void choose()}><FolderSearch/>Choose folder</Button><Button size="sm" onClick={() => void index()} disabled={!root || busy}>{busy ? <Loader2 className="animate-spin"/> : <RefreshCw/>}Index</Button></>}><div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4"><div className="relative w-80"><Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Search files" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter by filename" className="pl-8"/></div><span className="truncate text-xs text-muted-foreground">{root}</span></div><Notice>{notice}</Notice><ScrollArea className="min-h-0 flex-1">{visible.length ? <Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead className="w-28">Kind</TableHead><TableHead className="w-28 text-right">Size</TableHead><TableHead className="w-44">Modified</TableHead><TableHead className="w-12"/></TableRow></TableHeader><TableBody>{visible.map((item) => <TableRow key={item.id} className="cursor-pointer" onDoubleClick={() => void nativeDesktop()?.managedFiles.open(item.values.location)}><TableCell><div className="flex items-center gap-2"><FileText className="size-4 text-muted-foreground"/><span className="max-w-xl truncate font-medium">{item.title}</span></div></TableCell><TableCell className="text-xs text-muted-foreground">{item.category}</TableCell><TableCell className="text-right text-xs tabular-nums text-muted-foreground">{formatSize(item.values.size)}</TableCell><TableCell className="text-xs text-muted-foreground">{formatDate(item.values.modifiedAt)}</TableCell><TableCell><IconButton label="Open file" onClick={() => void nativeDesktop()?.managedFiles.open(item.values.location)}><ExternalLink/></IconButton></TableCell></TableRow>)}</TableBody></Table> : <EmptyPanel icon={FolderOpen} title="No indexed files" description="Choose a folder, then index it. Modulo ignores symlinks and never changes the source files."/>}</ScrollArea></AppFrame>;
 }
 
+type CaldavDraft = { href?: string; etag?: string; calendarUrl: string; title: string; date: string; start: string; end: string; allDay: boolean; location: string; description: string };
+const CALDAV_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+function todayIso() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; }
+function addDays(day: string, days: number) { const date = new Date(`${day}T12:00:00`); date.setDate(date.getDate() + days); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+function emptyDraft(calendarUrl: string): CaldavDraft { return { calendarUrl, title: '', date: todayIso(), start: '09:00', end: '10:00', allDay: false, location: '', description: '' }; }
+function draftOf(item: LifeRecord): CaldavDraft {
+  const v = item.values; const allDay = v.allDay === 'true';
+  return { href: v.href, etag: v.etag, calendarUrl: v.calendarUrl, title: item.title, date: (v.startsAt || '').slice(0, 10), start: localTime(v.startsAt || '') ?? '09:00', end: localTime(v.endsAt || '') ?? '10:00', allDay, location: v.location || '', description: v.description || '' };
+}
+
 function CaldavWorkspace({ definition }: { definition: SelfHostedToolDefinition }) {
-  const [data, persist] = useLifeCollection(definition.pluginId); const [dialog, setDialog] = useState(false); const [url, setUrl] = useSetting('caldavUrl', 'http://127.0.0.1:5232/'); const [username, setUsername] = useState(''); const [password, setPassword] = useState(''); const [busy, setBusy] = useState(false); const [notice, setNotice] = useState('');
-  const sync = async () => { const desktop = networkServices(); setBusy(true); try { if (username) await desktop.credentials.set('caldavUsername', username); if (password) await desktop.credentials.set('caldavPassword', password); const items = await desktop.caldav.sync(url); const incoming = items.map((item) => makeRecord(definition, item.title, 'Event', { remoteId: item.remoteId, calendarUrl: item.calendarUrl, location: item.location, description: item.description, startsAt: item.startsAt, endsAt: item.endsAt, lastSynced: new Date().toISOString() }, { status: 'Synced', date: item.startsAt.slice(0, 10) || undefined, endDate: item.endsAt.slice(0, 10) || undefined })); persist((current) => ({ ...current, records: mergeBy(current.records, incoming, 'remoteId') })); setUsername(''); setPassword(''); setDialog(false); setNotice(`${items.length} events synchronized.`); } catch (error) { setNotice(error instanceof Error ? error.message : 'CalDAV sync failed.'); } finally { setBusy(false); } };
+  const [data, persist] = useLifeCollection(definition.pluginId); const [url, setUrl] = useSetting('caldavUrl', 'http://127.0.0.1:5232/');
+  const [connection, setConnection] = useState(false); const [username, setUsername] = useState(''); const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false); const [notice, setNotice] = useState(''); const [error, setError] = useState(false);
+  const [calendars, setCalendars] = useState<CaldavCalendar[]>([]); const [draft, setDraft] = useState<CaldavDraft | null>(null); const [confirmDelete, setConfirmDelete] = useState(false);
+  const fail = (failure: unknown, fallback: string) => { setError(true); setNotice(failure instanceof Error ? failure.message : fallback); };
+  const sync = useCallback(async (message?: string) => {
+    setBusy(true); setError(false);
+    try {
+      const today = todayIso(); const result = await caldavServer.sync(url, { from: addDays(today, -14), to: addDays(today, 90), timezone: CALDAV_ZONE });
+      const syncedAt = new Date().toISOString();
+      const records = result.events.map((item) => makeRecord(definition, item.title, 'Event', {
+        remoteId: item.remoteId, uid: item.uid, calendarUrl: item.calendarUrl, calendarName: item.calendarName, calendarColor: item.calendarColor,
+        href: item.href, etag: item.etag, location: item.location, description: item.description, startsAt: item.startsAt, endsAt: item.endsAt,
+        allDay: item.allDay, recurring: item.recurring, writable: item.writable, lastSynced: syncedAt,
+      }, { status: 'Synced', date: item.startsAt.slice(0, 10) || undefined, endDate: item.endsAt.slice(0, 10) || undefined }));
+      // The agenda mirrors the calendars for the window; nothing is kept that the server no longer has.
+      persist((current) => ({ ...current, records }));
+      setCalendars(result.calendars);
+      setNotice(message ?? `${result.events.length} events from ${result.calendars.length} calendars synchronized.`);
+    } catch (failure) { fail(failure, 'CalDAV sync failed.'); } finally { setBusy(false); }
+  }, [definition, persist, url]);
+  const connect = async () => {
+    setBusy(true); setError(false);
+    try { if (username || password) { if (!username || !password) throw new Error('Enter both username and password.'); await caldavServer.setCredentials(username, password); } setUsername(''); setPassword(''); setConnection(false); } catch (failure) { fail(failure, 'Saving the credentials failed.'); setBusy(false); return; }
+    setBusy(false); await sync();
+  };
+  const knownCalendars = useMemo(() => {
+    const byUrl = new Map<string, CaldavCalendar>(calendars.map((calendar) => [calendar.url, calendar]));
+    for (const item of data.records) if (item.values.calendarUrl && !byUrl.has(item.values.calendarUrl)) byUrl.set(item.values.calendarUrl, { url: item.values.calendarUrl, name: item.values.calendarName || item.values.calendarUrl, color: item.values.calendarColor || null, writable: item.values.writable !== 'false' });
+    return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [calendars, data.records]);
+  const writable = knownCalendars.filter((calendar) => calendar.writable);
+  const mismatches = useMemo(() => findDayBlockMismatches(data.records.map((item) => ({ title: item.title, startsAt: item.values.startsAt || '', endsAt: item.values.endsAt || '', recurring: item.values.recurring || 'false', href: item.values.href || '', etag: item.values.etag || '', calendarName: item.values.calendarName || '' })), todayIso()), [data.records]);
+  const align = async () => {
+    setBusy(true); setError(false); let moved = 0;
+    try { for (const mismatch of mismatches) { await caldavServer.retimeSeries({ href: mismatch.href, etag: mismatch.etag, start: mismatch.target.start, end: mismatch.target.end, from: todayIso(), timezone: CALDAV_ZONE }); moved += 1; } }
+    catch (failure) { fail(failure, 'Aligning the day blocks failed.'); setBusy(false); if (moved) await sync(`${moved} of ${mismatches.length} day blocks aligned before an error.`); return; }
+    setBusy(false); await sync(`${moved} day blocks aligned to Modulo from today on; earlier days keep their old times.`);
+  };
+  const save = async () => {
+    if (!draft) return; setBusy(true); setError(false);
+    try {
+      const startsAt = draft.allDay ? draft.date : `${draft.date}T${draft.start}`;
+      const endsAt = draft.allDay ? addDays(draft.date, 1) : `${draft.end <= draft.start ? addDays(draft.date, 1) : draft.date}T${draft.end}`;
+      await caldavServer.save({ href: draft.href, etag: draft.etag, calendarUrl: draft.calendarUrl, title: draft.title, startsAt, endsAt, location: draft.location, description: draft.description, timezone: CALDAV_ZONE });
+      const created = !draft.href; setDraft(null); setBusy(false); await sync(created ? `“${draft.title}” added to the calendar.` : `“${draft.title}” updated.`);
+    } catch (failure) { fail(failure, 'Saving the event failed.'); setBusy(false); }
+  };
+  const remove = async () => {
+    if (!draft?.href) return; setBusy(true); setError(false);
+    try { await caldavServer.remove(draft.href, draft.etag); const title = draft.title; setDraft(null); setConfirmDelete(false); setBusy(false); await sync(`“${title}” deleted from the calendar.`); }
+    catch (failure) { fail(failure, 'Deleting the event failed.'); setBusy(false); }
+  };
+  const open = (item: LifeRecord) => {
+    if (item.values.recurring === 'true') { setError(false); setNotice(`“${item.title}” is part of a recurring series. Edit series in your calendar app; Modulo only moves day-block times.`); return; }
+    if (item.values.writable === 'false') { setError(false); setNotice(`“${item.title}” is in a calendar this account may not write to.`); return; }
+    setConfirmDelete(false); setDraft(draftOf(item));
+  };
   const groups = useMemo(() => Object.entries([...data.records].sort((a, b) => (a.values.startsAt || a.date || '').localeCompare(b.values.startsAt || b.date || '')).reduce<Record<string, LifeRecord[]>>((result, item) => { const key = item.date || 'Unscheduled'; (result[key] ||= []).push(item); return result; }, {})), [data.records]);
-  return <AppFrame icon={CalendarDays} title="CalDAV Agenda" meta={`${data.records.length} events`} actions={<><Button size="sm" variant="outline" onClick={() => setDialog(true)}><Settings2/>Connection</Button><Button size="sm" onClick={() => void sync()} disabled={busy}>{busy ? <Loader2 className="animate-spin"/> : <RefreshCw/>}Sync</Button></>}><Notice>{notice}</Notice><ScrollArea className="min-h-0 flex-1">{groups.length ? <div className="mx-auto max-w-4xl px-5 py-4">{groups.map(([date, items]) => <section key={date} className="mb-5"><h2 className="mb-2 border-b border-border pb-2 text-xs font-medium text-muted-foreground">{date === 'Unscheduled' ? date : formatDate(date)}</h2><div className="divide-y divide-border">{items.map((item) => <div key={item.id} className="flex items-start gap-3 py-3"><Clock3 className="mt-0.5 size-4 text-muted-foreground"/><div className="w-24 shrink-0 text-xs tabular-nums text-muted-foreground">{item.values.startsAt?.includes('T') ? new Date(item.values.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'All day'}</div><div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.title}</p>{item.values.location && <p className="mt-0.5 text-xs text-muted-foreground">{item.values.location}</p>}{item.values.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.values.description}</p>}</div><StatusBadge status={item.status} completedStatuses={definition.config.completedStatuses}/></div>)}</div></section>)}</div> : <EmptyPanel icon={CalendarDays} title="Agenda is empty" description="Connect a Radicale or CalDAV collection, then synchronize its events."/>}</ScrollArea><ServiceDialog open={dialog} onOpenChange={setDialog} title="CalDAV connection" description="Point Modulo at a calendar collection URL. Credentials stay in OS-encrypted storage." action={() => void sync()} actionLabel="Save and sync" busy={busy}><Field label="Collection URL"><Input value={url} onChange={(event) => setUrl(event.target.value)}/></Field><Field label="Username"><Input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username"/></Field><Field label="Password"><Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password"/></Field></ServiceDialog></AppFrame>;
+  return <AppFrame icon={CalendarDays} title="CalDAV Agenda" meta={`${data.records.length} events · ${knownCalendars.length} calendars`} actions={<>
+    <Button size="sm" variant="outline" onClick={() => setConnection(true)}><Settings2/>Connection</Button>
+    <Button size="sm" variant="outline" disabled={busy || !writable.length} onClick={() => { setConfirmDelete(false); setDraft(emptyDraft(writable[0]?.url ?? '')); }}><FilePlus2/>New event</Button>
+    <Button size="sm" onClick={() => void sync()} disabled={busy}>{busy ? <Loader2 className="animate-spin"/> : <RefreshCw/>}Sync</Button></>}>
+    <Notice error={error}>{notice}</Notice>
+    {mismatches.length > 0 && <div className="border-b border-border bg-muted/40 px-4 py-2 text-xs"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{mismatches.length} day {mismatches.length === 1 ? 'block differs' : 'blocks differ'} from Modulo:</span>{mismatches.map((m) => <span key={m.href} className="text-muted-foreground">{m.title} {m.current.start}–{m.current.end} → {m.target.start}–{m.target.end}</span>)}<Button size="sm" className="ml-auto" disabled={busy} onClick={() => void align()}><Clock3/>Align to Modulo</Button></div></div>}
+    <ScrollArea className="min-h-0 flex-1">{groups.length ? <div className="mx-auto max-w-4xl px-5 py-4">{groups.map(([date, items]) => <section key={date} className="mb-5"><h2 className="mb-2 border-b border-border pb-2 text-xs font-medium text-muted-foreground">{date === 'Unscheduled' ? date : formatDate(date)}</h2><div className="divide-y divide-border">{items.map((item) => <button type="button" key={item.id} onClick={() => open(item)} className="flex w-full items-start gap-3 py-3 text-left hover:bg-muted/40">
+      <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.values.calendarColor || 'var(--muted-foreground)' }}/>
+      <div className="w-24 shrink-0 text-xs tabular-nums text-muted-foreground">{item.values.allDay === 'true' || !item.values.startsAt?.includes('T') ? 'All day' : `${localTime(item.values.startsAt) ?? ''}–${localTime(item.values.endsAt || '') ?? ''}`}</div>
+      <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.values.calendarName}{item.values.location ? ` · ${item.values.location}` : ''}</p>{item.values.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.values.description}</p>}</div>
+      {item.values.recurring === 'true' ? <Badge variant="outline">Repeats</Badge> : <StatusBadge status={item.status} completedStatuses={definition.config.completedStatuses}/>}</button>)}</div></section>)}</div> : <EmptyPanel icon={CalendarDays} title="Agenda is empty" description="Connect a Radicale principal (e.g. …/ik/) or a single CalDAV calendar, then synchronize."/>}</ScrollArea>
+    <ServiceDialog open={connection} onOpenChange={setConnection} title="CalDAV connection" description="A principal URL (…/user/) syncs every calendar below it; a calendar URL syncs just that one. Credentials are stored encrypted on the Modulo server." action={() => void connect()} actionLabel="Save and sync" busy={busy}>
+      <Field label="Calendar or principal URL"><Input value={url} onChange={(event) => setUrl(event.target.value)}/></Field>
+      <Field label="Username"><Input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="unchanged"/></Field>
+      <Field label="Password"><Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="unchanged"/></Field>
+    </ServiceDialog>
+    {draft && <ServiceDialog open onOpenChange={(value) => { if (!value) setDraft(null); }} title={draft.href ? 'Edit event' : 'New event'} description="Saved straight to the CalDAV calendar." action={() => void save()} actionLabel={draft.href ? 'Save' : 'Add'} busy={busy}>
+      <Field label="Calendar"><Select value={draft.calendarUrl} onValueChange={(value) => setDraft({ ...draft, calendarUrl: value })} disabled={Boolean(draft.href)}><SelectTrigger><SelectValue placeholder="Calendar"/></SelectTrigger><SelectContent>{writable.map((calendar) => <SelectItem key={calendar.url} value={calendar.url}>{calendar.name}</SelectItem>)}</SelectContent></Select></Field>
+      <Field label="Title"><Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })}/></Field>
+      <Field label="Date"><Input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })}/></Field>
+      <Field label="All day"><input type="checkbox" checked={draft.allDay} onChange={(event) => setDraft({ ...draft, allDay: event.target.checked })} aria-label="All day"/></Field>
+      {!draft.allDay && <><Field label="Starts"><Input type="time" value={draft.start} onChange={(event) => setDraft({ ...draft, start: event.target.value })}/></Field><Field label="Ends"><Input type="time" value={draft.end} onChange={(event) => setDraft({ ...draft, end: event.target.value })}/></Field></>}
+      <Field label="Location"><Input value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })}/></Field>
+      <Field label="Description"><Textarea value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })}/></Field>
+      {draft.href && <div className="flex justify-end pt-2">{confirmDelete ? <Button size="sm" variant="destructive" disabled={busy} onClick={() => void remove()}><Trash2/>Really delete</Button> : <Button size="sm" variant="outline" onClick={() => setConfirmDelete(true)}><Trash2/>Delete event</Button>}</div>}
+    </ServiceDialog>}
+  </AppFrame>;
 }
 
 function NtfyWorkspace({ definition }: { definition: SelfHostedToolDefinition }) {
