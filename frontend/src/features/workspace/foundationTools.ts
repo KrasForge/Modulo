@@ -71,7 +71,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
     ],
   }, NotebookPen),
   tool(SKILL_TREE_PLUGIN_ID, 'Skill Tree', 'Connect skills and prerequisites across education, career, and hobbies; record practice and evidence of mastery.', 'education', 'Practice', 'education', 'Education', 58, {
-    singular: 'skill', statuses: ['Planned', 'Practicing', 'Mastered', 'Paused'], categories: ['Education', 'Career', 'Hobby'], completedStatuses: ['Mastered', 'Paused'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', logLabel: 'Practice history',
+    singular: 'skill', statuses: ['Planned', 'Practicing', 'Mastered', 'Paused'], categories: ['Cognition', 'Mathematics', 'Software', 'Infrastructure', 'Hardware', 'Security', 'Music', 'Visual', 'Science', 'Philosophy', 'Psychology', 'Languages', 'Rhetoric', 'Fitness', 'Domestic', 'Discipline'], completedStatuses: ['Mastered', 'Paused'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', logLabel: 'Practice history',
     fields: [
       { key: 'targetEvidence', label: 'Mastery criteria', type: 'textarea' },
       { key: 'practicePlan', label: 'Practice plan', type: 'textarea' },

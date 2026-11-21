@@ -47,11 +47,14 @@ server (`online`).
 | `cti-dashboard` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/cti | queue | P07 | P15 |
 | `cti-disclosures` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/cti | queue | P07 | P13 |
 | `cti-enrichment` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
+| `cti-findings` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-identities` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-indicators` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-infrastructure` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-leads` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-malware` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
+| `cti-tasks` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
+| `cti-transactions` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-victims` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-watches` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `daily-briefing` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |

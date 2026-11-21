@@ -2,17 +2,17 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 231,
-    "runnable": 231,
+    "catalog": 234,
+    "runnable": 234,
     "contributions": {
-      "views": 223,
+      "views": 226,
       "notePanels": 16,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
     },
     "androidIssues": {
-      "P13": 178,
+      "P13": 181,
       "P14": 9,
       "P15": 21,
       "P16": 0,
@@ -1027,7 +1027,10 @@
         "cti-leads",
         "cti-watches",
         "cti-enrichment",
-        "cti-disclosures"
+        "cti-disclosures",
+        "cti-transactions",
+        "cti-tasks",
+        "cti-findings"
       ],
       "contributions": {
         "views": [
@@ -1104,6 +1107,35 @@
       "contributions": {
         "views": [
           "cti-enrichment"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/ctiObjectPlugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [
+        "/api/cti"
+      ],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "cti-findings",
+      "name": "CTI Findings",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "cti-findings"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -1253,6 +1285,66 @@
       "contributions": {
         "views": [
           "cti-malware"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/ctiObjectPlugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [
+        "/api/cti"
+      ],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "cti-tasks",
+      "name": "CTI Tasks",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "cti-tasks"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/ctiObjectPlugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [
+        "/api/cti"
+      ],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "cti-transactions",
+      "name": "CTI Transactions",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "cti-identities"
+      ],
+      "contributions": {
+        "views": [
+          "cti-transactions"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -9147,11 +9239,6 @@
       "owned": true
     },
     {
-      "file": "frontend/src/features/workspace/SelfHostedToolView.tsx",
-      "key": "modulo-self-hosted-settings-v1",
-      "owned": true
-    },
-    {
       "file": "frontend/src/features/workspace/WorkspaceCommandPalette.tsx",
       "key": "modulo-quick-capture-v1",
       "owned": true
@@ -9169,6 +9256,11 @@
     {
       "file": "frontend/src/features/workspace/databaseSync.ts",
       "key": "modulo-databases",
+      "owned": true
+    },
+    {
+      "file": "frontend/src/features/workspace/dayBlockEditor.ts",
+      "key": "modulo-self-hosted-settings-v1",
       "owned": true
     },
     {
