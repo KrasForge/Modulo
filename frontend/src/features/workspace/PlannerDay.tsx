@@ -151,19 +151,21 @@ export function PlannerBlockCard({ block, times, synced, onSaveTime, now, items,
   const add = () => { const text = draft.trim(); if (!text) return; onAdd(text); setDraft(''); };
   const empty = items.length === 0 && events.length === 0;
   return (
-    <li id={`block-${block.id}`} className="relative grid grid-cols-[3.25rem_1fr] gap-3 scroll-mt-4">
-      <div className="relative flex flex-col items-end pt-3.5">
+    <li id={`block-${block.id}`} className="relative grid grid-cols-[4rem_1fr] gap-3 scroll-mt-4">
+      <div className="relative flex flex-col items-end pr-3.5 pt-3.5">
         <span className={cn('font-mono text-xs tabular-nums', now ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{times.start}</span>
         <span className={cn('absolute -right-[0.4rem] top-[1.05rem] z-10 size-2.5 rounded-full ring-4 ring-background', tone.dot)} aria-hidden="true" />
         {!last && <span className="absolute -right-[0.06rem] top-6 h-[calc(100%+0.25rem)] w-px bg-border" aria-hidden="true" />}
       </div>
       <Card className={cn('min-w-0 overflow-hidden transition-shadow', now && 'border-primary/60 shadow-sm ring-1 ring-primary/30')}>
         <CardHeader className={cn('gap-0.5 px-4 py-3', !empty && 'border-b border-border')}>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <CardTitle className="text-sm">{dayBlockName(block)}</CardTitle>
-            {now && <Badge variant="default" className="gap-1"><span className="size-1.5 animate-pulse rounded-full bg-primary" aria-hidden="true" />Now</Badge>}
-            {items.length > 0 && <Badge variant={done === items.length ? 'success' : 'secondary'}>{done}/{items.length}</Badge>}
-            <DayBlockTimeEditor className="ml-auto" start={times.start} end={times.end} synced={synced} onSave={onSaveTime} />
+          <div className="flex min-w-0 items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <CardTitle className="text-sm">{dayBlockName(block)}</CardTitle>
+              {now && <Badge variant="default" className="gap-1"><span className="size-1.5 animate-pulse rounded-full bg-primary" aria-hidden="true" />Now</Badge>}
+              {items.length > 0 && <Badge variant={done === items.length ? 'success' : 'secondary'}>{done}/{items.length}</Badge>}
+            </div>
+            <DayBlockTimeEditor className="shrink-0" start={times.start} end={times.end} synced={synced} onSave={onSaveTime} />
           </div>
           <p className="truncate text-xs text-muted-foreground">{block.taskTypes}</p>
         </CardHeader>
