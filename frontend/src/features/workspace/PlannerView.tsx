@@ -1,8 +1,8 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarPlus, ChevronLeft, ChevronRight, Flame, NotebookPen, Plus, Repeat2, Trash2 } from 'lucide-react';
-import { Button, Checkbox, Input, cn, useToast } from '@/ui';
+import { ArrowRight, CalendarPlus, Flame, NotebookPen, Plus } from 'lucide-react';
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, badgeVariants, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
 import type { WorkspaceViewProps } from './plugins/types';
 import {
@@ -12,7 +12,8 @@ import {
   type DayBlockPlan,
 } from './dayBlocks';
 import { useDayBlockEditor } from './dayBlockEditor';
-import { DayBlockTimeEditor } from './DayBlockTimeEditor';
+import { PlannerBlockCard, PlannerDateNav, PlannerDayOverview, type PlannerItem } from './PlannerDay';
+import { dateOf, formatDay, timeInRange, useNowTime } from './plannerDayUtils';
 import { PlannerCalendarSelect, PlannerEventLine } from './PlannerCalendars';
 import { usePlannerCalendars } from './plannerCalendarEvents';
 import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
@@ -52,17 +53,6 @@ import { useWardrobeStore } from './useWardrobeStore';
 import { useTtrpgStore } from './useTtrpgStore';
 import { useBusinessAdminStore } from './useBusinessAdminStore';
 
-const BLOCK_STYLE: Record<DayBlockId, string> = {
-  sleep: 'border-l-gray-400 bg-gray-500/5',
-  'morning-prime': 'border-l-orange-400 bg-orange-500/5',
-  'deep-work-a': 'border-l-blue-500 bg-blue-500/5',
-  'deep-work-b': 'border-l-blue-500 bg-blue-500/5',
-  reset: 'border-l-green-500 bg-green-500/5',
-  'ops-people': 'border-l-purple-500 bg-purple-500/5',
-  'early-evening': 'border-l-yellow-400 bg-yellow-500/5',
-  'wind-down': 'border-l-pink-400 bg-pink-500/5',
-};
-
 const CalendarView = lazy(() => import('./CalendarView').then((module) => ({ default: module.CalendarView })));
 type PlannerLayout = 'day' | 'week' | 'month' | 'year';
 
@@ -80,8 +70,8 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const [businessData, persistBusiness] = useBusinessAdminStore();
   const [layout, setLayout] = useState<PlannerLayout>(() => currentView === 'calendar' ? 'month' : 'day');
   const [anchor, setAnchor] = useState(() => isoDate(new Date()));
-  const [drafts, setDrafts] = useState<Partial<Record<DayBlockId, string>>>({});
   const today = isoDate(new Date());
+  const nowTime = useNowTime();
 
   const selectedNote = useMemo(() => findDailyNote(data.notes, anchor), [data.notes, anchor]);
   const selectedBody = selectedNote?.markdownContent ?? selectedNote?.content ?? '';
@@ -138,13 +128,6 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     void blockEditor.setItems(blockId, update([...blockPlan[blockId]]));
   };
 
-  const addBlockItem = (blockId: DayBlockId) => {
-    const text = drafts[blockId]?.trim();
-    if (!text) return;
-    updateBlock(blockId, (items) => [...items, { text, done: false }]);
-    setDrafts((current) => ({ ...current, [blockId]: '' }));
-  };
-
   const patchTask = (id: string, update: Partial<ParaTask>) => {
     persistPara((current) => ({
       ...current,
@@ -194,33 +177,121 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     if (!calendarEnabled && isCalendarLayout) setLayout('day');
   }, [calendarEnabled, currentView]); // eslint-disable-line react-hooks/exhaustive-deps -- switching calendar modes must not retrigger this route-sync effect
 
+  const isToday = anchor === today;
+  const blockItems = (blockId: DayBlockId): PlannerItem[] => {
+    const noteItems: PlannerItem[] = blockPlan[blockId].map((item, index) => ({
+      key: `note-${index}-${item.text}`, label: item.text, done: item.done,
+      onToggle: (done) => updateBlock(blockId, (items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, done } : entry)),
+      onDelete: () => updateBlock(blockId, (items) => items.filter((_, itemIndex) => itemIndex !== index)),
+    }));
+    const tasks: PlannerItem[] = scheduledTasks.filter((task) => task.blockId === blockId).map((task) => ({
+      key: `para-${task.id}`, label: task.title, done: task.status === 'Done',
+      onToggle: (done) => patchTask(task.id, { status: done ? 'Done' : 'Next' }),
+      source: { label: 'PARA', dot: 'bg-primary', onClick: () => navigateView('para-tasks') },
+    }));
+    const routines: PlannerItem[] = dailyRoutines.filter((routine) => routine.blockId === blockId).map((routine) => ({
+      key: `routine-${routine.id}`, label: routine.title, done: routineDone(routineData, routine.id, anchor),
+      onToggle: (done) => persistRoutines((current) => setRoutineDone(current, routine.id, anchor, done)),
+      meta: routine.durationMinutes ? `${routine.durationMinutes} min` : undefined,
+      source: { label: 'Routine', dot: 'bg-purple-500' },
+    }));
+    const habits: PlannerItem[] = dailyHabits.filter((habit) => habit.blockId === blockId).map((habit) => {
+      const count = habitCount(routineData, habit.id, anchor);
+      const streak = habitStreak(routineData, habit, anchor);
+      const done = count >= habit.target;
+      return {
+        key: `habit-${habit.id}`, label: habit.title, done,
+        onToggle: (checked) => persistRoutines((current) => setHabitCount(current, habit.id, anchor, checked ? habit.target : 0)),
+        meta: <span className="inline-flex items-center gap-1">{count}/{habit.target}{habit.unit ? ` ${habit.unit}` : ''}{streak > 0 && <span className="inline-flex items-center gap-0.5 text-warning"><Flame className="size-3" aria-hidden="true" />{streak}</span>}</span>,
+        action: !done ? <Button size="icon-sm" variant="ghost" aria-label={`Add one ${habit.unit ?? 'check-in'} for ${habit.title}`} onClick={() => persistRoutines((current) => setHabitCount(current, habit.id, anchor, count + 1))}><Plus /></Button> : undefined,
+        source: { label: 'Habit', dot: 'bg-warning' },
+      };
+    });
+    const life: PlannerItem[] = dailyLifeRecords.filter(({ record }) => record.blockId === blockId).map(({ config, record }) => ({
+      key: `life-${config.id}-${record.id}`, label: record.title,
+      done: lifeOccurrenceDone(lifeCollections[config.id] ?? emptyLifeCollection(), record.id, anchor),
+      onToggle: (done) => setLifeDone(config, record, done),
+      meta: record.recurrence !== 'Once' ? record.recurrence : undefined,
+      source: { label: config.calendarSource, dot: 'bg-teal-500', onClick: () => navigateView(config.id) },
+    }));
+    const hobbies: PlannerItem[] = dailyHobbies.filter((session) => session.blockId === blockId).map((session) => {
+      const hobby = hobbyData.hobbies.find((candidate) => candidate.id === session.hobbyId);
+      const fun = hobbyData.funMenu.find((candidate) => candidate.id === session.funActivityId);
+      return {
+        key: `hobby-${session.id}`, label: hobby?.title ?? fun?.title ?? 'Hobby session', done: session.status === 'Done',
+        onToggle: (done) => patchHobbySession(session.id, { status: done ? 'Done' : 'Planned' }), meta: `${session.durationMinutes} min`,
+        source: { label: session.funActivityId ? 'Fun' : 'Hobby', dot: 'bg-fuchsia-500', onClick: () => navigateView(session.funActivityId ? 'hobby-fun' : 'hobby-practice') },
+      };
+    });
+    const music: PlannerItem[] = dailyMusic.filter((session) => session.blockId === blockId).map((session) => ({
+      key: `music-${session.id}`, label: `${session.instrument}: ${session.focus}`, done: session.status === 'Done',
+      onToggle: (done) => patchMusicPractice(session.id, { status: done ? 'Done' : 'Planned' }), meta: `${session.minutes} min`,
+      source: { label: 'Music', dot: 'bg-indigo-500', onClick: () => navigateView('music-practice') },
+    }));
+    const electronics: PlannerItem[] = dailyElectronics.filter((entry) => entry.blockId === blockId).map((entry) => ({
+      key: `lab-${entry.id}`, label: entry.title, done: ['Passed', 'Done'].includes(entry.status),
+      onToggle: (done) => patchLabEntry(entry.id, { status: done ? 'Done' : 'Planned' }), meta: `${entry.minutes} min`,
+      source: { label: 'Electronics', dot: 'bg-lime-500', onClick: () => navigateView('electronics-lab') },
+    }));
+    const homelab: PlannerItem[] = dailyHomelab.filter((run) => run.blockId === blockId).map((run) => ({
+      key: `homelab-${run.id}`, label: run.title, done: run.status === 'Done',
+      onToggle: (done) => patchHomelabRun(run.id, { status: done ? 'Done' : 'Planned' }), meta: `${run.minutes} min`,
+      source: { label: 'Homelab', dot: 'bg-sky-500', onClick: () => navigateView('homelab-operations') },
+    }));
+    const style: PlannerItem[] = dailyStyle.filter((log) => log.blockId === blockId).map((log) => ({
+      key: `style-${log.id}`, label: log.title, done: log.done, onToggle: (done) => patchStyleLog(log.id, { done }),
+      source: { label: 'Style', dot: 'bg-rose-500', onClick: () => navigateView('style-studio') },
+    }));
+    const games: PlannerItem[] = dailyTtrpg.filter((session) => session.blockId === blockId).map((session) => ({
+      key: `ttrpg-${session.id}`, label: session.title, done: session.status === 'Played',
+      onToggle: (done) => patchTtrpgSession(session.id, { status: done ? 'Played' : 'Planned' }), meta: `${session.minutes} min`,
+      source: { label: 'TTRPG', dot: 'bg-violet-500', onClick: () => navigateView('ttrpg-sessions') },
+    }));
+    const obligations: PlannerItem[] = dailyObligations.filter((item) => item.blockId === blockId).map((item) => ({
+      key: `obligation-${item.id}`, label: item.title, done: ['Submitted', 'Accepted', 'Not applicable'].includes(item.status),
+      onToggle: (done) => patchBusinessObligation(item.id, { status: done ? 'Submitted' : 'Open', submittedOn: done ? anchor : undefined }),
+      source: { label: 'Business', dot: 'bg-warning', onClick: () => navigateView('business-obligations') },
+    }));
+    const letters: PlannerItem[] = dailyCorrespondence.filter((item) => item.blockId === blockId).map((item) => ({
+      key: `letter-${item.id}`, label: item.subject, done: ['Answered', 'Filed'].includes(item.status),
+      onToggle: (done) => patchBusinessCorrespondence(item.id, { status: done ? 'Answered' : 'Open' }),
+      source: { label: 'Business', dot: 'bg-warning', onClick: () => navigateView('business-operations') },
+    }));
+    return [...noteItems, ...tasks, ...routines, ...habits, ...life, ...hobbies, ...music, ...electronics, ...homelab, ...style, ...games, ...obligations, ...letters];
+  };
+  const dayBlocks = DAY_BLOCKS.map((block) => {
+    const times = blockEditor.times[block.id];
+    const items = blockItems(block.id);
+    return { block, times, items, now: isToday && timeInRange(nowTime, times.start, times.end) };
+  });
+  const noteDays = useMemo(() => new Set(data.notes.map((note) => note.title.trim()).filter((title) => /^\d{4}-\d{2}-\d{2}$/.test(title))), [data.notes]);
+  const openEvents = () => navigateView(CALDAV_SYNC_PLUGIN_ID);
+
   return (
     <div className={cn('flex min-w-0 flex-1 flex-col', isCalendarLayout ? 'overflow-hidden' : 'overflow-y-auto')}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="text-sm font-semibold">Planner &amp; Calendar</h2>
-        <div className="flex rounded-md border border-border p-0.5">
-          {layoutOptions.map((view) => (
-            <button
-              key={view}
-              type="button"
-              aria-pressed={layout === view}
-              onClick={() => setLayout(view)}
-              className={cn(
-                'rounded px-2.5 py-0.5 text-xs capitalize',
-                layout === view ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {view}
-            </button>
-          ))}
-        </div>
-        <PlannerCalendarSelect planner={plannerCalendars} />
-        {!isCalendarLayout && anchor !== today && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setAnchor(today)}>Today</Button>}
+      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <h2 className="mr-1 text-sm font-semibold">Planner &amp; Calendar</h2>
+        <Tabs value={layout} onValueChange={(value) => setLayout(value as PlannerLayout)}>
+          <TabsList className="h-8 coarse:h-10">
+            {layoutOptions.map((view) => <TabsTrigger key={view} value={view} className="px-2.5 py-1 text-xs capitalize">{view}</TabsTrigger>)}
+          </TabsList>
+        </Tabs>
+        <PlannerCalendarSelect planner={plannerCalendars} className="h-8 w-48 text-xs" />
         {!isCalendarLayout && (
-          <Button size="sm" className={anchor === today ? 'ml-auto' : undefined} onClick={() => void openOrCreate(anchor)}>
-            <NotebookPen className="size-4" aria-hidden="true" />
-            {selectedNote ? 'Open day note' : 'Create day note'}
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {!isToday && <Button size="sm" variant="outline" onClick={() => setAnchor(today)}>Today</Button>}
+            <PlannerDateNav
+              value={anchor}
+              onChange={setAnchor}
+              step={layout === 'week' ? 7 : 1}
+              label={layout === 'week' ? `Week of ${formatDay(week[0], 'short')}` : formatDay(anchor, 'short')}
+              marked={(date) => noteDays.has(date)}
+            />
+            <Button size="sm" variant={selectedNote ? 'outline' : 'primary'} onClick={() => void openOrCreate(anchor)}>
+              <NotebookPen aria-hidden="true" />
+              {selectedNote ? 'Open day note' : 'Create day note'}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -237,219 +308,100 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
           />
         </Suspense>
       ) : layout === 'day' ? (
-        <div className="flex flex-col gap-4 p-4">
-          <div className="flex items-center gap-1">
-            <Button size="icon-sm" variant="ghost" aria-label="Previous day" onClick={() => setAnchor(addDays(anchor, -1))}>
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Button>
-            <span className="font-mono text-sm font-medium">{anchor}</span>
-            {anchor === today && <span className="text-xs text-muted-foreground">Today</span>}
-            {selectedUnchecked.length > 0 && <span className="text-xs text-muted-foreground">· {selectedUnchecked.length} open outside blocks</span>}
-            <Button size="icon-sm" variant="ghost" aria-label="Next day" onClick={() => setAnchor(addDays(anchor, 1))}>
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-
-          {dayEvents.some((event) => event.allDay) && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-border px-3 py-2">
-              <span className="text-xs font-medium text-muted-foreground">All day</span>
-              {dayEvents.filter((event) => event.allDay).map((event) => <PlannerEventLine key={event.id} event={event} onClick={() => navigateView(CALDAV_SYNC_PLUGIN_ID)} />)}
-            </div>
-          )}
-          <div className="grid gap-3 xl:grid-cols-2">
-            {DAY_BLOCKS.map((block) => {
-              const blockEvents = dayEvents.filter((event) => !event.allDay && event.blockId === block.id);
-              const paraTasks = scheduledTasks.filter((task) => task.blockId === block.id);
-              const routines = dailyRoutines.filter((routine) => routine.blockId === block.id);
-              const habits = dailyHabits.filter((habit) => habit.blockId === block.id);
-              const lifeRecords = dailyLifeRecords.filter(({ record }) => record.blockId === block.id);
-              const hobbySessions = dailyHobbies.filter((session) => session.blockId === block.id);
-              const musicSessions = dailyMusic.filter((session) => session.blockId === block.id);
-              const electronicsEntries = dailyElectronics.filter((entry) => entry.blockId === block.id);
-              const homelabRuns = dailyHomelab.filter((run) => run.blockId === block.id);
-              const styleLogs = dailyStyle.filter((log) => log.blockId === block.id);
-              const gameSessions = dailyTtrpg.filter((session) => session.blockId === block.id);
-              const businessObligations = dailyObligations.filter((item) => item.blockId === block.id);
-              const businessCorrespondence = dailyCorrespondence.filter((item) => item.blockId === block.id);
-              return (
-                <section key={block.id} className={cn('rounded-md border border-l-4 border-border', BLOCK_STYLE[block.id])}>
-                  <header className="border-b border-border/70 px-3 py-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <h3 className="text-sm font-medium">{block.label}</h3>
-                      <DayBlockTimeEditor
-                        start={blockEditor.times[block.id].start}
-                        end={blockEditor.times[block.id].end}
-                        synced={Boolean(blockEditor.occurrences[block.id])}
-                        onSave={(start, end) => blockEditor.setTime(block.id, start, end)}
-                      />
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{block.taskTypes}</p>
-                  </header>
-
-                  <div className="flex flex-col gap-1.5 p-3">
-                    {blockEvents.map((event) => <PlannerEventLine key={event.id} event={event} onClick={() => navigateView(CALDAV_SYNC_PLUGIN_ID)} />)}
-                    {blockPlan[block.id].map((item, index) => (
-                      <div key={`${item.text}-${index}`} className="flex min-w-0 items-center gap-2">
-                        <Checkbox
-                          checked={item.done}
-                          aria-label={`Mark ${item.text} ${item.done ? 'open' : 'done'}`}
-                          onCheckedChange={(checked) => updateBlock(block.id, (items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, done: checked === true } : entry))}
-                        />
-                        <span className={cn('min-w-0 flex-1 truncate text-sm', item.done && 'text-muted-foreground line-through')}>{item.text}</span>
-                        <button
-                          type="button"
-                          className="text-muted-foreground hover:text-foreground"
-                          aria-label={`Delete ${item.text}`}
-                          onClick={() => updateBlock(block.id, (items) => items.filter((_, itemIndex) => itemIndex !== index))}
-                        >
-                          <Trash2 className="size-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    ))}
-
-                    {paraTasks.map((task) => (
-                      <div key={task.id} className="flex min-w-0 items-center gap-2">
-                        <Checkbox
-                          checked={task.status === 'Done'}
-                          aria-label={`Mark ${task.title} ${task.status === 'Done' ? 'open' : 'done'}`}
-                          onCheckedChange={(checked) => patchTask(task.id, { status: checked === true ? 'Done' : 'Next' })}
-                        />
-                        <span className={cn('min-w-0 flex-1 truncate text-sm', task.status === 'Done' && 'text-muted-foreground line-through')}>{task.title}</span>
-                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xxs text-primary">PARA</span>
-                      </div>
-                    ))}
-
-                    {routines.map((routine) => {
-                      const done = routineDone(routineData, routine.id, anchor);
-                      return (
-                        <div key={routine.id} className="flex min-w-0 items-center gap-2">
-                          <Checkbox checked={done} aria-label={`Mark ${routine.title} ${done ? 'open' : 'done'}`} onCheckedChange={(checked) => persistRoutines((current) => setRoutineDone(current, routine.id, anchor, checked === true))} />
-                          <span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{routine.title}</span>
-                          {routine.durationMinutes && <span className="text-xxs text-muted-foreground">{routine.durationMinutes} min</span>}
-                          <span className="flex items-center gap-1 rounded bg-purple-500/10 px-1.5 py-0.5 text-xxs text-purple-500"><Repeat2 className="size-3" />Routine</span>
-                        </div>
-                      );
-                    })}
-
-                    {habits.map((habit) => {
-                      const count = habitCount(routineData, habit.id, anchor);
-                      const done = count >= habit.target;
-                      const streak = habitStreak(routineData, habit, anchor);
-                      return (
-                        <div key={habit.id} className="flex min-w-0 items-center gap-2">
-                          <Checkbox checked={done} aria-label={`Mark ${habit.title} ${done ? 'open' : 'done'}`} onCheckedChange={(checked) => persistRoutines((current) => setHabitCount(current, habit.id, anchor, checked === true ? habit.target : 0))} />
-                          <span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{habit.title}</span>
-                          <span className="text-xxs text-muted-foreground">{count}/{habit.target}{habit.unit ? ` ${habit.unit}` : ''}</span>
-                          {streak > 0 && <span className="flex items-center gap-0.5 text-xxs text-warning"><Flame className="size-3" />{streak}</span>}
-                          {!done && <Button size="icon-sm" variant="ghost" aria-label={`Add one ${habit.unit ?? 'check-in'} for ${habit.title}`} onClick={() => persistRoutines((current) => setHabitCount(current, habit.id, anchor, count + 1))}><Plus className="size-3.5" /></Button>}
-                          <span className="rounded bg-warning/10 px-1.5 py-0.5 text-xxs text-warning">Habit</span>
-                        </div>
-                      );
-                    })}
-
-                    {lifeRecords.map(({ config, record }) => {
-                      const done = lifeOccurrenceDone(lifeCollections[config.id] ?? emptyLifeCollection(), record.id, anchor);
-                      return (
-                        <div key={`${config.id}-${record.id}`} className="flex min-w-0 items-center gap-2">
-                          <Checkbox checked={done} aria-label={`Mark ${record.title} ${done ? 'open' : 'done'}`} onCheckedChange={(checked) => setLifeDone(config, record, checked === true)} />
-                          <span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{record.title}</span>
-                          {record.recurrence !== 'Once' && <span className="text-xxs text-muted-foreground">{record.recurrence}</span>}
-                          <button type="button" onClick={() => navigateView(config.id)} className="rounded bg-teal-500/10 px-1.5 py-0.5 text-xxs text-teal-600 hover:bg-teal-500/20">{config.calendarSource}</button>
-                        </div>
-                      );
-                    })}
-
-
-                    {hobbySessions.map((session) => {
-                      const hobby = hobbyData.hobbies.find((candidate) => candidate.id === session.hobbyId);
-                      const fun = hobbyData.funMenu.find((candidate) => candidate.id === session.funActivityId);
-                      const done = session.status === 'Done';
-                      return <div key={session.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} aria-label={`Mark ${hobby?.title ?? fun?.title ?? 'hobby session'} ${done ? 'open' : 'done'}`} onCheckedChange={(checked) => patchHobbySession(session.id, { status: checked === true ? 'Done' : 'Planned' })} /><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{hobby?.title ?? fun?.title ?? 'Hobby session'}</span><span className="text-xxs text-muted-foreground">{session.durationMinutes} min</span><button type="button" onClick={() => navigateView(session.funActivityId ? 'hobby-fun' : 'hobby-practice')} className="rounded bg-fuchsia-500/10 px-1.5 py-0.5 text-xxs text-fuchsia-600 hover:bg-fuchsia-500/20">{session.funActivityId ? 'Fun' : 'Hobby'}</button></div>;
-                    })}
-
-                    {musicSessions.map((session) => { const done = session.status === 'Done'; return <div key={session.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchMusicPractice(session.id, { status: checked === true ? 'Done' : 'Planned' })} /><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{session.instrument}: {session.focus}</span><span className="text-xxs text-muted-foreground">{session.minutes} min</span><button type="button" onClick={() => navigateView('music-practice')} className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-xxs text-indigo-600">Music</button></div>; })}
-
-                    {electronicsEntries.map((entry) => { const done = ['Passed', 'Done'].includes(entry.status); return <div key={entry.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchLabEntry(entry.id, { status: checked === true ? 'Done' : 'Planned' })} /><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{entry.title}</span><span className="text-xxs text-muted-foreground">{entry.minutes} min</span><button type="button" onClick={() => navigateView('electronics-lab')} className="rounded bg-lime-500/10 px-1.5 py-0.5 text-xxs text-lime-700">Electronics</button></div>; })}
-
-                    {homelabRuns.map((run) => { const done = run.status === 'Done'; return <div key={run.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchHomelabRun(run.id, { status: checked === true ? 'Done' : 'Planned' })}/><span className={cn('min-w-0 flex-1 truncate text-sm',done&&'text-muted-foreground line-through')}>{run.title}</span><span className="text-xxs text-muted-foreground">{run.minutes} min</span><button type="button" onClick={()=>navigateView('homelab-operations')} className="rounded bg-sky-500/10 px-1.5 py-0.5 text-xxs text-sky-600">Homelab</button></div>})}
-                    {styleLogs.map((log) => <div key={log.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={log.done} onCheckedChange={(checked)=>patchStyleLog(log.id,{done:checked===true})}/><span className={cn('min-w-0 flex-1 truncate text-sm',log.done&&'text-muted-foreground line-through')}>{log.title}</span><button type="button" onClick={()=>navigateView('style-studio')} className="rounded bg-rose-500/10 px-1.5 py-0.5 text-xxs text-rose-600">Style</button></div>)}
-                    {gameSessions.map((session) => {const done=session.status==='Played';return <div key={session.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked)=>patchTtrpgSession(session.id,{status:checked===true?'Played':'Planned'})}/><span className={cn('min-w-0 flex-1 truncate text-sm',done&&'text-muted-foreground line-through')}>{session.title}</span><span className="text-xxs text-muted-foreground">{session.minutes} min</span><button type="button" onClick={()=>navigateView('ttrpg-sessions')} className="rounded bg-violet-500/10 px-1.5 py-0.5 text-xxs text-violet-600">TTRPG</button></div>})}
-                    {businessObligations.map((item) => { const done = ['Submitted', 'Accepted', 'Not applicable'].includes(item.status); return <div key={item.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchBusinessObligation(item.id, { status: checked === true ? 'Submitted' : 'Open', submittedOn: checked === true ? anchor : undefined })}/><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{item.title}</span><button type="button" onClick={() => navigateView('business-obligations')} className="rounded bg-warning/10 px-1.5 py-0.5 text-xxs text-warning">Business</button></div>; })}
-                    {businessCorrespondence.map((item) => { const done = ['Answered', 'Filed'].includes(item.status); return <div key={item.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchBusinessCorrespondence(item.id, { status: checked === true ? 'Answered' : 'Open' })}/><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{item.subject}</span><button type="button" onClick={() => navigateView('business-operations')} className="rounded bg-warning/10 px-1.5 py-0.5 text-xxs text-warning">Business</button></div>; })}
-
-                    {blockEvents.length === 0 && blockPlan[block.id].length === 0 && paraTasks.length === 0 && routines.length === 0 && habits.length === 0 && lifeRecords.length === 0 && hobbySessions.length === 0 && musicSessions.length === 0 && electronicsEntries.length === 0 && homelabRuns.length === 0 && styleLogs.length === 0 && gameSessions.length === 0 && businessObligations.length === 0 && businessCorrespondence.length === 0 && <p className="text-xs text-muted-foreground">No items planned.</p>}
-                    <div className="mt-1 flex gap-1.5">
-                      <Input
-                        value={drafts[block.id] ?? ''}
-                        onChange={(event) => setDrafts((current) => ({ ...current, [block.id]: event.target.value }))}
-                        onKeyDown={(event) => event.key === 'Enter' && addBlockItem(block.id)}
-                        placeholder="Add an item"
-                        aria-label={`Add item to ${block.label}`}
-                        className="h-8"
-                      />
-                      <Button size="icon-sm" variant="outline" aria-label={`Add item to ${block.label}`} onClick={() => addBlockItem(block.id)}>
-                        <Plus className="size-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-
-          {unassignedTasks.length > 0 && (
-            <section className="rounded-md border border-border">
-              <header className="border-b border-border bg-muted/30 px-3 py-2"><h3 className="text-sm font-medium">Scheduled tasks without a block</h3></header>
-              <div className="flex flex-col gap-2 p-3">
-                {unassignedTasks.map((task) => (
-                  <div key={task.id} className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-48 flex-1 text-sm">{task.title}</span>
-                    <ChoiceInline
-                      label={`Assign ${task.title} to a day block`}
-                      value=""
-                      placeholder="Choose block…"
-                      options={DAY_BLOCKS.map((block) => ({ value: block.id, label: block.label }))}
-                      onChange={(blockId) => patchTask(task.id, { blockId: blockId as DayBlockId })}
-                      className="w-40"
-                    />
-                  </div>
-                ))}
+        <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+              <div className="flex flex-col">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{dateOf(anchor).toLocaleDateString('en-GB', { weekday: 'long' })}</span>
+                <h3 className="text-2xl font-semibold tracking-tight">{dateOf(anchor).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</h3>
               </div>
-            </section>
-          )}
+              <div className="mb-1 flex flex-wrap gap-1.5">
+                {isToday && <Badge variant="default">Today</Badge>}
+                {dayEvents.length > 0 && <Badge variant="secondary">{dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}</Badge>}
+                {selectedUnchecked.length > 0 && (
+                  <button type="button" onClick={() => void openOrCreate(anchor)} className={cn(badgeVariants({ variant: 'outline' }), 'hover:bg-surface-2')}>
+                    {selectedUnchecked.length} open outside blocks
+                  </button>
+                )}
+              </div>
+            </div>
 
-          {carryable.length > 0 && (
-            <section className="rounded-md border border-warning/40">
-              <header className="flex items-center gap-2 border-b border-warning/30 bg-warning/5 px-3 py-2">
-                <span className="text-sm font-medium">Unfinished outside blocks from {previous}</span>
-                <Button size="sm" variant="outline" className="ml-auto" onClick={() => void carryOver()}>
-                  <ArrowRight className="size-4" aria-hidden="true" />Carry over
-                </Button>
-              </header>
-              <ul className="flex flex-col gap-1 px-3 py-2">
-                {carryable.map((item, index) => <li key={`${item}-${index}`} className="text-sm text-muted-foreground">☐ {item}</li>)}
-              </ul>
-            </section>
-          )}
+            <ol className="flex flex-col gap-3" aria-label="Day blocks">
+              {dayBlocks.map(({ block, times, items, now }, index) => (
+                <PlannerBlockCard
+                  key={block.id}
+                  block={block}
+                  times={times}
+                  synced={Boolean(blockEditor.occurrences[block.id])}
+                  onSaveTime={(start, end) => blockEditor.setTime(block.id, start, end)}
+                  now={now}
+                  items={items}
+                  events={dayEvents.filter((event) => !event.allDay && event.blockId === block.id)}
+                  onOpenEvent={openEvents}
+                  onAdd={(text) => updateBlock(block.id, (current) => [...current, { text, done: false }])}
+                  last={index === dayBlocks.length - 1}
+                />
+              ))}
+            </ol>
+          </div>
+
+          <aside className="flex flex-col gap-3 xl:sticky xl:top-16 xl:self-start" aria-label="Day overview">
+            <PlannerDayOverview
+              progress={dayBlocks.map(({ block, items, now }) => ({ block, now, total: items.length, done: items.filter((item) => item.done).length }))}
+              allDay={dayEvents.filter((event) => event.allDay)}
+              onOpenEvent={openEvents}
+            >
+              {unassignedTasks.length > 0 && (
+                <Card>
+                  <CardHeader className="p-4 pb-2">
+                    <CardTitle className="text-sm">Tasks without a block</CardTitle>
+                    <CardDescription className="text-xs">Scheduled for this day; pick a block.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-2 p-4 pt-0">
+                    {unassignedTasks.map((task) => (
+                      <div key={task.id} className="flex flex-col gap-1">
+                        <span className="truncate text-sm">{task.title}</span>
+                        <ChoiceInline
+                          label={`Assign ${task.title} to a day block`}
+                          value=""
+                          placeholder="Choose block…"
+                          options={DAY_BLOCKS.map((block) => ({ value: block.id, label: block.label }))}
+                          onChange={(blockId) => patchTask(task.id, { blockId: blockId as DayBlockId })}
+                          className="w-full"
+                        />
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+              {carryable.length > 0 && (
+                <Card className="border-warning/40">
+                  <CardHeader className="p-4 pb-2">
+                    <CardTitle className="text-sm">Unfinished from {formatDay(previous, 'short')}</CardTitle>
+                    <CardDescription className="text-xs">{carryable.length} open item{carryable.length === 1 ? '' : 's'} outside blocks.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-2 p-4 pt-0">
+                    <ul className="flex flex-col gap-1">
+                      {carryable.map((item, index) => <li key={`${item}-${index}`} className="truncate text-xs text-muted-foreground">{item}</li>)}
+                    </ul>
+                    <Button size="sm" variant="outline" onClick={() => void carryOver()}>
+                      <ArrowRight aria-hidden="true" />Carry over
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </PlannerDayOverview>
+          </aside>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 p-4">
-          <div className="flex items-center gap-1">
-            <Button size="icon-sm" variant="ghost" aria-label="Previous week" onClick={() => setAnchor(addDays(anchor, -7))}>
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Button>
-            <span className="font-mono text-xs">{week[0]} → {week[6]}</span>
-            <Button size="icon-sm" variant="ghost" aria-label="Next week" onClick={() => setAnchor(addDays(anchor, 7))}>
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
+        <div className="flex flex-col gap-2 p-4 lg:p-6">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
             {week.map((date, index) => {
               const note = findDailyNote(data.notes, date);
               const body = note ? note.markdownContent ?? note.content ?? '' : '';
               const open = note ? uncheckedItems(body).length : 0;
               const headline = note ? headlineOf(body) : null;
-              const blockItems = note ? Object.values(dayBlockPlanOf(body)).flat().length : 0;
+              const blockItemCount = note ? Object.values(dayBlockPlanOf(body)).flat().length : 0;
               const taskCount = para.tasks.filter((task) => !task.archivedAt && task.doDate === date).length;
               const routineCount = routinesEnabled ? routinesOn(routineData, date).length + habitsOn(routineData, date).length : 0;
               const lifeCount = enabledLifeConfigs.reduce((sum, config) => sum + lifeRecordsOn(lifeCollections[config.id] ?? emptyLifeCollection(), date).length, 0);
@@ -466,15 +418,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                   type="button"
                   onClick={() => { setAnchor(date); setLayout('day'); }}
                   className={cn(
-                    'flex min-h-24 flex-col rounded-md border p-2 text-left transition-colors',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    date === today ? 'border-primary/60 bg-primary/5' : 'border-border hover:border-primary/40',
+                    'flex min-h-36 flex-col gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors',
+                    'hover:bg-surface-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    date === today ? 'border-primary/60 ring-1 ring-primary/30' : 'border-border',
                   )}
                 >
-                  <span className="flex items-center gap-1 text-xs font-medium">
-                    {WEEKDAY_LABELS[index]}
-                    <span className="font-mono text-xxs text-muted-foreground">{date.slice(5)}</span>
-                    {!note && <CalendarPlus className="ml-auto size-3 text-muted-foreground" aria-hidden="true" />}
+                  <span className="flex items-center gap-2">
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{WEEKDAY_LABELS[index]}</span>
+                    <span className={cn('flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums', date === today && 'bg-primary text-primary-foreground')}>{Number(date.slice(8))}</span>
+                    {!note && <CalendarPlus className="ml-auto size-3.5 text-muted-foreground" aria-label="No day note yet" />}
                   </span>
                   {headline && <span className="mt-1 truncate text-xs text-muted-foreground">{headline}</span>}
                   {plannerCalendars.eventsOn(date).length > 0 && (
@@ -483,7 +435,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                       {plannerCalendars.eventsOn(date).length > 3 && <span className="text-xxs text-muted-foreground">+{plannerCalendars.eventsOn(date).length - 3} more</span>}
                     </span>
                   )}
-                  {(blockItems > 0 || taskCount > 0 || routineCount > 0 || lifeCount > 0 || hobbyCount > 0 || musicCount > 0 || electronicsCount > 0 || homelabCount > 0 || styleCount > 0 || ttrpgCount > 0 || businessCount > 0 || open > 0) && <span className="mt-auto text-xxs text-muted-foreground">{blockItems + taskCount + routineCount + lifeCount + hobbyCount + musicCount + electronicsCount + homelabCount + styleCount + ttrpgCount + businessCount} blocked · {open} other</span>}
+                  {(blockItemCount > 0 || taskCount > 0 || routineCount > 0 || lifeCount > 0 || hobbyCount > 0 || musicCount > 0 || electronicsCount > 0 || homelabCount > 0 || styleCount > 0 || ttrpgCount > 0 || businessCount > 0 || open > 0) && <span className="mt-auto text-xxs text-muted-foreground">{blockItemCount + taskCount + routineCount + lifeCount + hobbyCount + musicCount + electronicsCount + homelabCount + styleCount + ttrpgCount + businessCount} planned · {open} other open</span>}
                   {!note && taskCount === 0 && routineCount === 0 && lifeCount === 0 && hobbyCount === 0 && musicCount === 0 && electronicsCount === 0 && homelabCount === 0 && styleCount === 0 && ttrpgCount === 0 && businessCount === 0 && <span className="mt-1 text-xxs text-muted-foreground">no plan</span>}
                 </button>
               );
