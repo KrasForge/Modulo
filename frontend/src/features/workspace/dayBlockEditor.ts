@@ -56,6 +56,30 @@ export interface DayBlockEditor {
   setTime: (blockId: DayBlockId, start: string, end: string) => Promise<void>;
 }
 
+/** Note times, overridden by the block's occurrence in the time-block calendar when there is one. */
+function mergeBlockTimes(noteTimes: DayBlockTimes, occurrences: Partial<Record<DayBlockId, CalendarInstance>>): DayBlockTimes {
+  const merged: DayBlockTimes = { ...noteTimes };
+  for (const block of DAY_BLOCKS) {
+    const occurrence = occurrences[block.id];
+    const start = occurrence && localTime(occurrence.startsAt); const end = occurrence && localTime(occurrence.endsAt);
+    if (start && end) merged[block.id] = { start, end };
+  }
+  return merged;
+}
+
+/** Effective block times and note items for several days (the week view), same rules as the day editor. */
+export function useBlocksForDates(data: WorkspaceData | undefined, dates: string[]): Record<string, { times: Record<DayBlockId, { start: string; end: string }>; plan: DayBlockPlan }> {
+  const [collection] = useLifeCollection(CALDAV_SYNC_PLUGIN_ID);
+  const [blocksCalendar] = useSelfHostedSetting('caldavBlocksCalendar');
+  const instances = useMemo(() => collection.records.map(recordInstance), [collection.records]);
+  return useMemo(() => Object.fromEntries(dates.map((date) => {
+    const note = data ? findDailyNote(data.notes, date) : undefined;
+    const body = note?.markdownContent ?? note?.content ?? '';
+    const occurrences = blockOccurrencesOn(instances, date, blocksCalendar || undefined);
+    return [date, { times: effectiveDayBlockTimes(mergeBlockTimes(dayBlockTimesOf(body), occurrences)), plan: dayBlockPlanOf(body) }];
+  })), [data, dates, instances, blocksCalendar]);
+}
+
 export function useDayBlockEditor(data: WorkspaceData | undefined, date: string, onError?: (message: string) => void): DayBlockEditor {
   const [collection, persist] = useLifeCollection(CALDAV_SYNC_PLUGIN_ID);
   const [blocksCalendar] = useSelfHostedSetting('caldavBlocksCalendar');
@@ -65,15 +89,7 @@ export function useDayBlockEditor(data: WorkspaceData | undefined, date: string,
   const noteTimes = useMemo(() => dayBlockTimesOf(body), [body]);
   const instances = useMemo(() => collection.records.map(recordInstance), [collection.records]);
   const occurrences = useMemo(() => blockOccurrencesOn(instances, date, blocksCalendar || undefined), [instances, date, blocksCalendar]);
-  const overrides = useMemo(() => {
-    const merged: DayBlockTimes = { ...noteTimes };
-    for (const block of DAY_BLOCKS) {
-      const occurrence = occurrences[block.id];
-      const start = occurrence && localTime(occurrence.startsAt); const end = occurrence && localTime(occurrence.endsAt);
-      if (start && end) merged[block.id] = { start, end };
-    }
-    return merged;
-  }, [noteTimes, occurrences]);
+  const overrides = useMemo(() => mergeBlockTimes(noteTimes, occurrences), [noteTimes, occurrences]);
   const times = useMemo(() => effectiveDayBlockTimes(overrides), [overrides]);
 
   const writeNote = async (nextPlan: DayBlockPlan, nextTimes: DayBlockTimes) => {

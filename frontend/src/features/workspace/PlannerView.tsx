@@ -1,7 +1,7 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarPlus, Flame, NotebookPen, Plus } from 'lucide-react';
+import { ArrowRight, Flame, NotebookPen, Plus } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, badgeVariants, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
 import type { WorkspaceViewProps } from './plugins/types';
@@ -11,10 +11,11 @@ import {
   type DayBlockId,
   type DayBlockPlan,
 } from './dayBlocks';
-import { useDayBlockEditor } from './dayBlockEditor';
+import { useBlocksForDates, useDayBlockEditor } from './dayBlockEditor';
 import { PlannerBlockCard, PlannerDateNav, PlannerDayOverview, type PlannerItem } from './PlannerDay';
 import { dateOf, formatDay, timeInRange, useNowTime } from './plannerDayUtils';
-import { PlannerCalendarSelect, PlannerEventLine } from './PlannerCalendars';
+import { PlannerCalendarSelect } from './PlannerCalendars';
+import { PlannerWeekGrid, type PlannerWeekDay } from './PlannerWeek';
 import { usePlannerCalendars } from './plannerCalendarEvents';
 import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
 import {
@@ -92,6 +93,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     [para.tasks, anchor],
   );
   const week = useMemo(() => weekOf(anchor), [anchor]);
+  const weekBlocks = useBlocksForDates(data, week);
   const routinesEnabled = isEnabled(ROUTINES_PLUGIN_ID);
   const hobbiesEnabled = isEnabled(HOBBY_PRACTICE_PLUGIN_ID);
   const musicEnabled = isEnabled(MUSIC_PRACTICE_PLUGIN_ID);
@@ -394,9 +396,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
           </aside>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 p-4 lg:p-6">
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
-            {week.map((date, index) => {
+        <div className="flex flex-1 flex-col p-4 lg:p-6">
+          <PlannerWeekGrid
+            nowTime={nowTime}
+            onOpenEvent={openEvents}
+            onOpenDay={(date, blockId) => {
+              setAnchor(date); setLayout('day');
+              if (blockId) window.setTimeout(() => document.getElementById(`block-${blockId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+            }}
+            days={week.map((date, index): PlannerWeekDay => {
               const note = findDailyNote(data.notes, date);
               const body = note ? note.markdownContent ?? note.content ?? '' : '';
               const open = note ? uncheckedItems(body).length : 0;
@@ -412,35 +420,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
               const styleCount = styleEnabled ? styleLogsOn(wardrobeData, date).filter((log) => log.blockId).length : 0;
               const ttrpgCount = ttrpgEnabled ? gameSessionsOn(ttrpgData, date).filter((session) => session.blockId).length : 0;
               const businessCount = businessEnabled ? obligationsOn(businessData, date).length + correspondenceOn(businessData, date).length : 0;
-              return (
-                <button
-                  key={date}
-                  type="button"
-                  onClick={() => { setAnchor(date); setLayout('day'); }}
-                  className={cn(
-                    'flex min-h-36 flex-col gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors',
-                    'hover:bg-surface-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    date === today ? 'border-primary/60 ring-1 ring-primary/30' : 'border-border',
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{WEEKDAY_LABELS[index]}</span>
-                    <span className={cn('flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums', date === today && 'bg-primary text-primary-foreground')}>{Number(date.slice(8))}</span>
-                    {!note && <CalendarPlus className="ml-auto size-3.5 text-muted-foreground" aria-label="No day note yet" />}
-                  </span>
-                  {headline && <span className="mt-1 truncate text-xs text-muted-foreground">{headline}</span>}
-                  {plannerCalendars.eventsOn(date).length > 0 && (
-                    <span className="mt-1 flex min-w-0 flex-col gap-0.5">
-                      {plannerCalendars.eventsOn(date).slice(0, 3).map((event) => <PlannerEventLine key={event.id} event={event} compact />)}
-                      {plannerCalendars.eventsOn(date).length > 3 && <span className="text-xxs text-muted-foreground">+{plannerCalendars.eventsOn(date).length - 3} more</span>}
-                    </span>
-                  )}
-                  {(blockItemCount > 0 || taskCount > 0 || routineCount > 0 || lifeCount > 0 || hobbyCount > 0 || musicCount > 0 || electronicsCount > 0 || homelabCount > 0 || styleCount > 0 || ttrpgCount > 0 || businessCount > 0 || open > 0) && <span className="mt-auto text-xxs text-muted-foreground">{blockItemCount + taskCount + routineCount + lifeCount + hobbyCount + musicCount + electronicsCount + homelabCount + styleCount + ttrpgCount + businessCount} planned · {open} other open</span>}
-                  {!note && taskCount === 0 && routineCount === 0 && lifeCount === 0 && hobbyCount === 0 && musicCount === 0 && electronicsCount === 0 && homelabCount === 0 && styleCount === 0 && ttrpgCount === 0 && businessCount === 0 && <span className="mt-1 text-xxs text-muted-foreground">no plan</span>}
-                </button>
-              );
+              const planned = taskCount + routineCount + lifeCount + hobbyCount + musicCount + electronicsCount + homelabCount + styleCount + ttrpgCount + businessCount;
+              const parts = [planned + blockItemCount > 0 ? `${planned + blockItemCount} planned` : '', open > 0 ? `${open} other open` : ''].filter(Boolean);
+              return {
+                date, weekday: WEEKDAY_LABELS[index], today: date === today, hasNote: Boolean(note),
+                summary: parts.join(' · ') || headline || undefined,
+                times: weekBlocks[date].times, plan: weekBlocks[date].plan, events: plannerCalendars.eventsOn(date),
+              };
             })}
-          </div>
+          />
         </div>
       )}
     </div>

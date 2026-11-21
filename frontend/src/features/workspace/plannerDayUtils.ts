@@ -34,3 +34,34 @@ export function timeInRange(time: string, start: string, end: string): boolean {
   return start < end ? time >= start && time < end : time >= start || time < end;
 }
 
+
+export const DAY_MINUTES = 24 * 60;
+
+/** "HH:MM" as minutes after midnight. */
+export function minutesOf(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
+/** The [start, end) minute ranges a time range covers on one day; a range past midnight splits in two. */
+export function daySegments(start: string, end: string): Array<[number, number]> {
+  const from = minutesOf(start); const to = minutesOf(end);
+  if (from < to) return [[from, to]];
+  return [[0, to], [from, DAY_MINUTES]].filter(([a, b]) => b > a) as Array<[number, number]>;
+}
+
+/** Side-by-side lanes for overlapping timed entries: lane index and lane count per entry. */
+export function overlapLanes<T>(entries: T[], range: (entry: T) => [number, number]): Array<{ entry: T; from: number; to: number; lane: number; lanes: number }> {
+  const sorted = entries.map((entry) => { const [from, to] = range(entry); return { entry, from, to, lane: 0, lanes: 1 }; })
+    .sort((a, b) => a.from - b.from || b.to - a.to);
+  let group: typeof sorted = []; let groupEnd = -1;
+  const close = () => { const lanes = Math.max(1, ...group.map((item) => item.lane + 1)); group.forEach((item) => { item.lanes = lanes; }); };
+  for (const item of sorted) {
+    if (item.from >= groupEnd) { close(); group = []; groupEnd = -1; }
+    const taken = new Set(group.filter((other) => other.to > item.from).map((other) => other.lane));
+    while (taken.has(item.lane)) item.lane += 1;
+    group.push(item); groupEnd = Math.max(groupEnd, item.to);
+  }
+  close();
+  return sorted;
+}
