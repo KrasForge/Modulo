@@ -7,6 +7,8 @@ import type { CoreNote } from '@modulo/core';
 import type { WorkspaceData } from './useCoreWorkspace';
 import { Segmented } from './Segmented';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
+import { PlannerCalendarSelect, PlannerEventLine } from './PlannerCalendars';
+import { usePlannerCalendars } from './plannerCalendarEvents';
 import { calendarBlockOverview } from './calendarPlanner';
 import { LIFE_PLUGIN_CONFIGS, type LifePluginConfig } from './lifeConfigs';
 import { DOMAIN_COLLECTION_CONFIGS } from './domainConfigs';
@@ -91,6 +93,7 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
   const ttrpgEnabled = isEnabled(TTRPG_SESSIONS_PLUGIN_ID);
   const businessEnabled = isEnabled(BUSINESS_OBLIGATIONS_PLUGIN_ID) || isEnabled(BUSINESS_OPERATIONS_PLUGIN_ID);
   const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS].filter((config) => config.schedule && isEnabled(config.id));
+  const plannerCalendars = usePlannerCalendars();
 
   const byDay = useMemo(() => {
     const map = new Map<string, CoreNote[]>();
@@ -159,6 +162,7 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
         <Button variant="ghost" size="icon-sm" onClick={() => shift(1)} aria-label="Next"><ChevronRight className="size-4" /></Button>
         <Button variant="outline" size="sm" onClick={goToday}>Today</Button>
         <div className="ml-auto flex items-center gap-1.5">
+          {!embedded && <PlannerCalendarSelect planner={plannerCalendars} />}
           <Segmented value={field} onChange={setField} options={[['updatedAt', 'Updated'], ['createdAt', 'Created']] as const} />
           {!embedded && <Segmented value={layout} onChange={setLayout} options={[['year', 'Year'], ['month', 'Month']] as const} />}
         </div>
@@ -176,9 +180,10 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
                     {monthDays.map((date) => {
                       if (date.getMonth() !== month) return <span key={dayKey(date)} className="h-6" />;
                       const dayNotes = byDay.get(dayKey(date)) ?? [];
+                      const dayEventCount = plannerCalendars.eventsOn(dayKey(date)).length;
                       const isSelected = selected != null && sameDay(date, selected);
                       return <Popover key={dayKey(date)} open={isSelected} onOpenChange={(open) => { if (!open && isSelected) closeDay(); }}>
-                        <PopoverAnchor asChild><button type="button" onClick={() => openDay(date)} className={cn('relative flex h-6 items-center justify-center rounded text-[10px] hover:bg-muted', sameDay(date, today) && 'bg-primary font-semibold text-primary-foreground', isSelected && 'ring-2 ring-ring')} aria-label={`Open planner for ${dayKey(date)}`}>{date.getDate()}{dayNotes.length > 0 && <span className="absolute bottom-0.5 size-1 rounded-full bg-current opacity-60" />}</button></PopoverAnchor>
+                        <PopoverAnchor asChild><button type="button" onClick={() => openDay(date)} className={cn('relative flex h-6 items-center justify-center rounded text-[10px] hover:bg-muted', sameDay(date, today) && 'bg-primary font-semibold text-primary-foreground', isSelected && 'ring-2 ring-ring')} aria-label={`Open planner for ${dayKey(date)}`}>{date.getDate()}{(dayNotes.length > 0 || dayEventCount > 0) && <span className="absolute bottom-0.5 size-1 rounded-full bg-current opacity-60" />}</button></PopoverAnchor>
                         <PopoverContent className="w-96 p-0" align="start">{planner(date)}</PopoverContent>
                       </Popover>;
                     })}
@@ -193,13 +198,15 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
             <div className="grid flex-1 grid-cols-7 grid-rows-6 gap-px overflow-y-auto pt-px">
               {days.map((date) => {
                 const dayNotes = byDay.get(dayKey(date)) ?? [];
+                const dayEvents = plannerCalendars.eventsOn(dayKey(date));
                 const inMonth = date.getMonth() === cursor.getMonth();
                 const isSelected = selected != null && sameDay(date, selected);
-                const max = 3;
+                const maxEvents = Math.min(dayEvents.length, dayNotes.length ? 2 : 3);
+                const max = Math.max(1, 3 - maxEvents);
                 return <Popover key={dayKey(date)} open={isSelected} onOpenChange={(open) => { if (!open && isSelected) closeDay(); }}>
                   <PopoverAnchor asChild><div role="gridcell" onClick={() => openDay(date)} className={cn('flex min-h-0 flex-col gap-1 rounded-md border p-1.5 transition-colors hover:bg-surface', inMonth ? 'bg-surface/40' : 'bg-transparent', isSelected ? 'border-border-strong ring-1 ring-ring' : 'border-transparent')}>
                     <div className="flex items-center justify-between"><span className={cn('inline-flex size-5 items-center justify-center rounded-full text-xxs tabular-nums', sameDay(date, today) ? 'bg-primary font-semibold text-primary-foreground' : inMonth ? 'text-foreground' : 'text-muted-foreground/50')}>{date.getDate()}</span>{dayNotes.length > 0 && <span className="text-xxs tabular-nums text-muted-foreground">{dayNotes.length}</span>}</div>
-                    <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden">{dayNotes.slice(0, max).map((note) => <button key={note.id} type="button" onClick={(event) => { event.stopPropagation(); onOpenNote(note.id); }} title={note.title || 'Untitled'} className="truncate rounded bg-primary/10 px-1 py-0.5 text-left text-xxs text-foreground hover:bg-primary/20">{note.title || 'Untitled'}</button>)}{dayNotes.length > max && <span className="px-1 text-xxs text-muted-foreground">+{dayNotes.length - max} more</span>}</div>
+                    <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden">{dayEvents.slice(0, maxEvents).map((event) => <PlannerEventLine key={event.id} event={event} compact />)}{dayEvents.length > maxEvents && <span className="px-1 text-xxs text-muted-foreground">+{dayEvents.length - maxEvents} events</span>}{dayNotes.slice(0, max).map((note) => <button key={note.id} type="button" onClick={(event) => { event.stopPropagation(); onOpenNote(note.id); }} title={note.title || 'Untitled'} className="truncate rounded bg-primary/10 px-1 py-0.5 text-left text-xxs text-foreground hover:bg-primary/20">{note.title || 'Untitled'}</button>)}{dayNotes.length > max && <span className="px-1 text-xxs text-muted-foreground">+{dayNotes.length - max} more</span>}</div>
                   </div></PopoverAnchor>
                   <PopoverContent className="w-96 p-0" align="start">{planner(date)}</PopoverContent>
                 </Popover>;

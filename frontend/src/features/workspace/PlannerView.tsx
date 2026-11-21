@@ -13,6 +13,9 @@ import {
 } from './dayBlocks';
 import { useDayBlockEditor } from './dayBlockEditor';
 import { DayBlockTimeEditor } from './DayBlockTimeEditor';
+import { PlannerCalendarSelect, PlannerEventLine } from './PlannerCalendars';
+import { usePlannerCalendars } from './plannerCalendarEvents';
+import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
 import {
   addDays,
   carryOverBlock,
@@ -85,6 +88,9 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   // Items from the day's note, times from the time-block calendar (or the note); both views share this.
   const blockEditor = useDayBlockEditor(data, anchor, (message) => toast({ variant: 'destructive', title: 'Calendar not updated', description: message }));
   const blockPlan = blockEditor.plan;
+  // Events of the calendar(s) chosen next to Day / Week / Month / Year.
+  const plannerCalendars = usePlannerCalendars();
+  const dayEvents = plannerCalendars.eventsOn(anchor);
   const previous = addDays(anchor, -1);
   const previousNote = useMemo(() => findDailyNote(data.notes, previous), [data.notes, previous]);
   const carryable = useMemo(
@@ -208,6 +214,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
             </button>
           ))}
         </div>
+        <PlannerCalendarSelect planner={plannerCalendars} />
         {!isCalendarLayout && anchor !== today && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setAnchor(today)}>Today</Button>}
         {!isCalendarLayout && (
           <Button size="sm" className={anchor === today ? 'ml-auto' : undefined} onClick={() => void openOrCreate(anchor)}>
@@ -243,8 +250,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
             </Button>
           </div>
 
+          {dayEvents.some((event) => event.allDay) && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-border px-3 py-2">
+              <span className="text-xs font-medium text-muted-foreground">All day</span>
+              {dayEvents.filter((event) => event.allDay).map((event) => <PlannerEventLine key={event.id} event={event} onClick={() => navigateView(CALDAV_SYNC_PLUGIN_ID)} />)}
+            </div>
+          )}
           <div className="grid gap-3 xl:grid-cols-2">
             {DAY_BLOCKS.map((block) => {
+              const blockEvents = dayEvents.filter((event) => !event.allDay && event.blockId === block.id);
               const paraTasks = scheduledTasks.filter((task) => task.blockId === block.id);
               const routines = dailyRoutines.filter((routine) => routine.blockId === block.id);
               const habits = dailyHabits.filter((habit) => habit.blockId === block.id);
@@ -273,6 +287,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                   </header>
 
                   <div className="flex flex-col gap-1.5 p-3">
+                    {blockEvents.map((event) => <PlannerEventLine key={event.id} event={event} onClick={() => navigateView(CALDAV_SYNC_PLUGIN_ID)} />)}
                     {blockPlan[block.id].map((item, index) => (
                       <div key={`${item.text}-${index}`} className="flex min-w-0 items-center gap-2">
                         <Checkbox
@@ -362,7 +377,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                     {businessObligations.map((item) => { const done = ['Submitted', 'Accepted', 'Not applicable'].includes(item.status); return <div key={item.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchBusinessObligation(item.id, { status: checked === true ? 'Submitted' : 'Open', submittedOn: checked === true ? anchor : undefined })}/><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{item.title}</span><button type="button" onClick={() => navigateView('business-obligations')} className="rounded bg-warning/10 px-1.5 py-0.5 text-xxs text-warning">Business</button></div>; })}
                     {businessCorrespondence.map((item) => { const done = ['Answered', 'Filed'].includes(item.status); return <div key={item.id} className="flex min-w-0 items-center gap-2"><Checkbox checked={done} onCheckedChange={(checked) => patchBusinessCorrespondence(item.id, { status: checked === true ? 'Answered' : 'Open' })}/><span className={cn('min-w-0 flex-1 truncate text-sm', done && 'text-muted-foreground line-through')}>{item.subject}</span><button type="button" onClick={() => navigateView('business-operations')} className="rounded bg-warning/10 px-1.5 py-0.5 text-xxs text-warning">Business</button></div>; })}
 
-                    {blockPlan[block.id].length === 0 && paraTasks.length === 0 && routines.length === 0 && habits.length === 0 && lifeRecords.length === 0 && hobbySessions.length === 0 && musicSessions.length === 0 && electronicsEntries.length === 0 && homelabRuns.length === 0 && styleLogs.length === 0 && gameSessions.length === 0 && businessObligations.length === 0 && businessCorrespondence.length === 0 && <p className="text-xs text-muted-foreground">No items planned.</p>}
+                    {blockEvents.length === 0 && blockPlan[block.id].length === 0 && paraTasks.length === 0 && routines.length === 0 && habits.length === 0 && lifeRecords.length === 0 && hobbySessions.length === 0 && musicSessions.length === 0 && electronicsEntries.length === 0 && homelabRuns.length === 0 && styleLogs.length === 0 && gameSessions.length === 0 && businessObligations.length === 0 && businessCorrespondence.length === 0 && <p className="text-xs text-muted-foreground">No items planned.</p>}
                     <div className="mt-1 flex gap-1.5">
                       <Input
                         value={drafts[block.id] ?? ''}
@@ -462,6 +477,12 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                     {!note && <CalendarPlus className="ml-auto size-3 text-muted-foreground" aria-hidden="true" />}
                   </span>
                   {headline && <span className="mt-1 truncate text-xs text-muted-foreground">{headline}</span>}
+                  {plannerCalendars.eventsOn(date).length > 0 && (
+                    <span className="mt-1 flex min-w-0 flex-col gap-0.5">
+                      {plannerCalendars.eventsOn(date).slice(0, 3).map((event) => <PlannerEventLine key={event.id} event={event} compact />)}
+                      {plannerCalendars.eventsOn(date).length > 3 && <span className="text-xxs text-muted-foreground">+{plannerCalendars.eventsOn(date).length - 3} more</span>}
+                    </span>
+                  )}
                   {(blockItems > 0 || taskCount > 0 || routineCount > 0 || lifeCount > 0 || hobbyCount > 0 || musicCount > 0 || electronicsCount > 0 || homelabCount > 0 || styleCount > 0 || ttrpgCount > 0 || businessCount > 0 || open > 0) && <span className="mt-auto text-xxs text-muted-foreground">{blockItems + taskCount + routineCount + lifeCount + hobbyCount + musicCount + electronicsCount + homelabCount + styleCount + ttrpgCount + businessCount} blocked · {open} other</span>}
                   {!note && taskCount === 0 && routineCount === 0 && lifeCount === 0 && hobbyCount === 0 && musicCount === 0 && electronicsCount === 0 && homelabCount === 0 && styleCount === 0 && ttrpgCount === 0 && businessCount === 0 && <span className="mt-1 text-xxs text-muted-foreground">no plan</span>}
                 </button>
