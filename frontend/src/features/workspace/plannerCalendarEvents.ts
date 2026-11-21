@@ -14,6 +14,32 @@ export const ALL_CALENDARS = 'all';
 export const NO_CALENDARS = 'none';
 
 export interface PlannerCalendar { url: string; name: string; color: string }
+
+/** Setting that keeps the calendar list of the last sync, so empty calendars are still listed. */
+export const CALENDARS_SETTING = 'caldavCalendars';
+
+export function parseStoredCalendars(raw: string): PlannerCalendar[] {
+  try {
+    const value: unknown = JSON.parse(raw || '[]');
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((item) => {
+      const entry = item as Record<string, unknown>;
+      return typeof entry?.url === 'string' && entry.url
+        ? [{ url: entry.url, name: typeof entry.name === 'string' && entry.name ? entry.name : entry.url, color: typeof entry.color === 'string' ? entry.color : '' }]
+        : [];
+    });
+  } catch { return []; }
+}
+
+/** The stored calendars plus any calendar seen only in the synced events, by name. */
+export function mergeCalendars(stored: PlannerCalendar[], records: LifeRecord[]): PlannerCalendar[] {
+  const byUrl = new Map<string, PlannerCalendar>(stored.map((calendar) => [calendar.url, calendar]));
+  for (const record of records) {
+    const url = record.values.calendarUrl;
+    if (url && !byUrl.has(url)) byUrl.set(url, { url, name: record.values.calendarName || url, color: record.values.calendarColor || '' });
+  }
+  return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
 export interface PlannerEvent {
   id: string; title: string; date: string; start?: string; end?: string; allDay: boolean;
   color: string; calendarName: string; calendarUrl: string; blockId?: DayBlockId; location: string;
@@ -61,14 +87,8 @@ export function usePlannerCalendars(): PlannerCalendars {
   const [collection] = useLifeCollection(CALDAV_SYNC_PLUGIN_ID);
   const [selection, setSelection] = useSelfHostedSetting('plannerCalendar', ALL_CALENDARS);
   const [blocksCalendar] = useSelfHostedSetting('caldavBlocksCalendar');
-  const calendars = useMemo(() => {
-    const byUrl = new Map<string, PlannerCalendar>();
-    for (const record of collection.records) {
-      const url = record.values.calendarUrl;
-      if (url && !byUrl.has(url)) byUrl.set(url, { url, name: record.values.calendarName || url, color: record.values.calendarColor || '' });
-    }
-    return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [collection.records]);
+  const [storedCalendars] = useSelfHostedSetting(CALENDARS_SETTING);
+  const calendars = useMemo(() => mergeCalendars(parseStoredCalendars(storedCalendars), collection.records), [storedCalendars, collection.records]);
   const byDate = useMemo(() => {
     const map = new Map<string, PlannerEvent[]>();
     if (!enabled) return map;

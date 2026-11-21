@@ -16,6 +16,7 @@ import {
 import { caldavServer, capabilityMessage, checkWatchesOnServer, desktopServices as nativeDesktop, networkServices, runPdfOnServer, type CaldavCalendar } from '@/platform';
 import { findDayBlockMismatches, localTime } from './caldavDayBlocks';
 import { CALDAV_ZONE, recordInstance, useDayBlockEditor, useSelfHostedSetting } from './dayBlockEditor';
+import { CALENDARS_SETTING, parseStoredCalendars } from './plannerCalendarEvents';
 import { DayBlockTimeEditor } from './DayBlockTimeEditor';
 import { DAY_BLOCKS } from './dayBlocks';
 import type { WorkspaceViewProps } from './plugins/types';
@@ -191,6 +192,7 @@ function CaldavDayBlocks({ workspace, onError }: { workspace?: WorkspaceViewProp
 function CaldavWorkspace({ definition, workspace }: { definition: SelfHostedToolDefinition; workspace?: WorkspaceViewProps }) {
   const [data, persist] = useLifeCollection(definition.pluginId); const [url, setUrl] = useSetting('caldavUrl', 'http://127.0.0.1:5232/');
   const [blocksCalendar, setBlocksCalendar] = useSetting('caldavBlocksCalendar', '');
+  const [storedCalendars, setStoredCalendars] = useSetting(CALENDARS_SETTING, '');
   const [connection, setConnection] = useState(false); const [username, setUsername] = useState(''); const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState(''); const [error, setError] = useState(false);
   const [calendars, setCalendars] = useState<CaldavCalendar[]>([]); const [draft, setDraft] = useState<CaldavDraft | null>(null); const [confirmDelete, setConfirmDelete] = useState(false);
@@ -209,9 +211,12 @@ function CaldavWorkspace({ definition, workspace }: { definition: SelfHostedTool
       // The agenda mirrors the calendars for the window; nothing is kept that the server no longer has.
       persist((current) => ({ ...current, records }));
       setCalendars(result.calendars);
+      // Kept on the server so Planner & Calendar lists every calendar, also ones without events.
+      const list = JSON.stringify(result.calendars.map((calendar) => ({ url: calendar.url, name: calendar.name, color: calendar.color ?? '' })));
+      setStoredCalendars(list);
       setNotice(message ?? `${result.events.length} events from ${result.calendars.length} calendars synchronized.`);
     } catch (failure) { fail(failure, 'CalDAV sync failed.'); } finally { setBusy(false); }
-  }, [definition, persist, url]);
+  }, [definition, persist, url, setStoredCalendars]);
   const connect = async () => {
     setBusy(true); setError(false);
     try { if (username || password) { if (!username || !password) throw new Error('Enter both username and password.'); await caldavServer.setCredentials(username, password); } setUsername(''); setPassword(''); setConnection(false); } catch (failure) { fail(failure, 'Saving the credentials failed.'); setBusy(false); return; }
@@ -219,9 +224,10 @@ function CaldavWorkspace({ definition, workspace }: { definition: SelfHostedTool
   };
   const knownCalendars = useMemo(() => {
     const byUrl = new Map<string, CaldavCalendar>(calendars.map((calendar) => [calendar.url, calendar]));
+    for (const stored of parseStoredCalendars(storedCalendars)) if (!byUrl.has(stored.url)) byUrl.set(stored.url, { url: stored.url, name: stored.name, color: stored.color || null, writable: true });
     for (const item of data.records) if (item.values.calendarUrl && !byUrl.has(item.values.calendarUrl)) byUrl.set(item.values.calendarUrl, { url: item.values.calendarUrl, name: item.values.calendarName || item.values.calendarUrl, color: item.values.calendarColor || null, writable: item.values.writable !== 'false' });
     return [...byUrl.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [calendars, data.records]);
+  }, [calendars, data.records, storedCalendars]);
   const writable = knownCalendars.filter((calendar) => calendar.writable);
   const blocksCalendarName = knownCalendars.find((calendar) => calendar.url === blocksCalendar)?.name;
   const mismatches = useMemo(() => findDayBlockMismatches(data.records.map(recordInstance), todayIso(), blocksCalendar || undefined), [data.records, blocksCalendar]);

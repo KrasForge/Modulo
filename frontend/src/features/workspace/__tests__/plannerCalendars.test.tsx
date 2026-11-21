@@ -56,3 +56,15 @@ describe('Planner & Calendar calendars', () => {
     expect(container.textContent).toBe('');
   });
 });
+
+describe('stored calendar list', () => {
+  it('lists calendars without events and adds ones only seen in events', async () => {
+    const { mergeCalendars, parseStoredCalendars } = await import('../plannerCalendarEvents');
+    const stored = parseStoredCalendars(JSON.stringify([
+      { url: 'u5', name: '05 Events & Travel', color: '#51db1f' }, { url: 'u2', name: '02 Appointments' }, { bad: true },
+    ]));
+    const records = [{ id: 'r', title: 'X', values: { calendarUrl: 'u3', calendarName: '03 Social', calendarColor: '#3caa50' } }] as never;
+    expect(mergeCalendars(stored, records).map((c) => c.name)).toEqual(['02 Appointments', '03 Social', '05 Events & Travel']);
+    expect(parseStoredCalendars('not json')).toEqual([]);
+  });
+});
