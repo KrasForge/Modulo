@@ -11,6 +11,7 @@ vi.mock('../../workspaceTools/shared', async importOriginal => ({ ...await impor
   const [, refresh] = useState(0); records[id] ??= initial;
   return { value: records[id], ready: true, notice: null, save: async (update: any) => { records[id] = validate(typeof update === 'function' ? update(records[id]) : update); refresh(value => value + 1); } };
 } }));
+vi.mock('../../useLifeCollection', () => ({ useLifeCollection: () => [{ version: 1, records: [], occurrenceCompletions: [] }, () => true] }));
 vi.mock('../GmailConnection', () => ({ GmailConnection: () => null }));
 vi.mock('../useNewsletterStore', async () => { const shared = await import('../../workspaceTools/shared'); const model = await import('../model'); return { useNewsletterStore: () => shared.useToolStore('newsletter-inbox', model.EMPTY_NEWSLETTERS, model.validateNewsletters) }; });
 vi.mock('../shared', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, newsletters: { notice: null } }) }));
