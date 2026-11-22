@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalUrl, collectSignals, groupStories, matches, mergeNewsletters, safeUrl, validateNewsletters, validateWatchlists, type Newsletter, type Signal, type Watchlist } from '../model';
+import { canonicalUrl, collectSignals, groupStories, matches, mergeNewsletters, safeUrl, validateNewsletters, validateWatchlists, type Newsletter, type Signal, type Watchlist, storiesToAutoFlag } from '../model';
 import { importNewsletter } from '../newsletterImport';
 import type { LifeRecord } from '../../lifeStore';
 const signal = (overrides: Partial<Signal> = {}): Signal => ({ id: 'one', title: 'A useful article', body: 'Open-source climate research', date: '2026-09-13', url: 'https://example.org/article', route: 'feeds-reading-inbox', source: 'Feeds', ...overrides });
@@ -54,5 +54,12 @@ describe('Awareness intake', () => {
     const message = await importNewsletter('Subject: HTML issue\nContent-Type: text/html; charset=utf-8\n\n<p>Hello reader</p><script>alert(1)</script><img src="https://tracking.invalid/pixel"><a href="javascript:alert(2)">Unsafe</a><a href="https://example.org/story">Read</a>');
     expect(message.body).toContain('Hello reader'); expect(message.body).toContain('https://example.org/story');
     expect(message.body).not.toContain('alert('); expect(message.body).not.toContain('<img');
+  });
+  it('auto-flags each matching story once, only for auto-flag watchlists', () => {
+    const story = { key: 'k1', revision: 'r', title: 'Heat islands', signals: [{ id: 's', source: 'Feeds' as const, title: 'Heat islands in cities', body: 'climate', url: 'https://example.org', date: '', route: 'feeds-reading-inbox' }] };
+    const watch = { id: 'w', name: 'Climate', terms: ['climate'], exclude: [], areaId: '', enabled: true, autoFlag: true };
+    expect(storiesToAutoFlag([story], [watch], new Set()).map(item => item.watch.name)).toEqual(['Climate']);
+    expect(storiesToAutoFlag([story], [watch], new Set(['story:k1']))).toEqual([]);
+    expect(storiesToAutoFlag([story], [{ ...watch, autoFlag: false }], new Set())).toEqual([]);
   });
 });

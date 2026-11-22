@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { bodyOf, download, field, now, request, uid, useAction, useToolStore } from './shared';
 import { ToolEmpty, ToolPage } from './ToolPage';
+import { HandOffMenu } from '../FlowControls';
 import { Check, CircleDot, Circle, Download, ListChecks, Play, Trash2, XCircle } from 'lucide-react';
 import { Button, Label, Textarea, cn } from '@/ui';
 import { emptyRunbooks, parseSteps, validateRunbooks, type RunStep } from './runbooks';
@@ -59,7 +60,9 @@ export default function RunbooksView({ data, onOpenNote }: WorkspaceViewProps) {
         </section>
       </div>
       {run ? <section className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4">
-        <div className="flex flex-wrap items-start gap-2"><h2 className="min-w-0 flex-1 text-base font-semibold">{run.title}</h2><Button size="sm" variant="outline" onClick={() => onOpenNote(run.noteId)}>Open source note</Button></div>
+        <div className="flex flex-wrap items-start gap-2"><h2 className="min-w-0 flex-1 text-base font-semibold">{run.title}</h2>
+          <HandOffMenu from="Externalization" origin="runbook run" variant="outline" item={{ title: run.title, note: run.steps.map(item => `${item.label}: ${item.state}${item.evidence ? ` (${item.evidence})` : ''}`).join('\n').slice(0, 4000), ref: `executable-runbooks:${run.id}`, kind: 'procedure' }} />
+          <Button size="sm" variant="outline" onClick={() => onOpenNote(run.noteId)}>Open source note</Button></div>
         <ol className="space-y-1">{run.steps.map((item, i) => <li key={item.requestId} aria-current={i === index ? 'step' : undefined} className={cn('flex gap-2 rounded-md px-2 py-1.5 text-sm', i === index && 'bg-muted')}>
           <span className="mt-0.5">{stateIcon(item.state, i === index)}</span>
           <div className="min-w-0 flex-1"><span>{item.label}</span> <span className="text-xxs text-muted-foreground">{item.state}</span>{item.runId && !run.imported && <> · <Link className="text-xs text-primary hover:underline" to={`/app/executions?run=${item.runId}`}>Execution and approvals</Link></>}{item.evidence && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{item.evidence}</p>}</div>

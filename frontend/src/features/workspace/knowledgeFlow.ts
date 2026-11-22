@@ -34,9 +34,17 @@ export const FLOW: Record<Stage, readonly Stage[]> = {
 
 /** The view a stage's incoming work opens in. */
 export const STAGE_ENTRY: Record<Stage, string> = {
-  Awareness: 'daily-briefing', Exploration: 'information-intake', 'Deep Research': 'deep-research-projects',
+  Awareness: 'topic-watchlists', Exploration: 'information-intake', 'Deep Research': 'deep-research-projects',
   'Problem-Solving': 'noesis-problem', 'Decision Support': 'decision-journal', Creation: 'writing-manuscripts',
   Externalization: 'personal-sops', Internalization: 'skill-tree', Iteration: 'noesis-iteration', Maintenance: 'workspace-health',
+};
+
+/** The stage each Knowledge collection belongs to, for the Hand-off menu on its records. */
+export const COLLECTION_STAGE: Record<string, Stage> = {
+  'bookmark-read-later': 'Awareness', 'feeds-reading-inbox': 'Awareness',
+  'evidence-library': 'Deep Research', 'evidence-claims': 'Deep Research', 'reading-annotations': 'Deep Research', 'evidence-reproducibility': 'Deep Research',
+  'writing-manuscripts': 'Creation', 'writing-editorial': 'Creation', 'writing-publishing': 'Creation',
+  'skill-tree': 'Internalization', 'flashcards-spaced-repetition': 'Internalization',
 };
 
 /** What sending something along an arrow means, in the words shown on the hand-off menu. */

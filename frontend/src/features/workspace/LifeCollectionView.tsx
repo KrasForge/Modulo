@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -59,6 +59,9 @@ import { CrossPluginLinks } from './CrossPluginLinks';
 import { NoesisRecordPanel } from './NoesisRecordPanel';
 import { CollectionPresentationView } from './CollectionPresentationView';
 import { ExploreButton } from './ExploreButton';
+import { HandOffMenu } from './FlowControls';
+import { COLLECTION_STAGE } from './knowledgeFlow';
+import { flowFrom, handoffText, useIncomingHandoff } from './useIncomingHandoff';
 
 export function LifeCollectionView({ config, band, rowAction }: { config: LifePluginConfig; band?: React.ReactNode; rowAction?: (record: LifeRecord) => React.ReactNode }) {
 
@@ -110,6 +113,10 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
           ? [{ ...newRecord, ...update }, ...current.records]
           : current.records,
     }));
+    if (saved && newRecord?.id === id && fromHandoff.current) {
+      incoming.complete(fromHandoff.current, `Became ${config.singular}: ${update.title ?? newRecord.title}`);
+      fromHandoff.current = null;
+    }
     if (saved) setNewRecord(null);
     return saved;
   };
@@ -133,10 +140,10 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
     setEditing(false);
     setSecretRejected(false);
   };
-  const create = () => {
+  const create = (seed?: { title: string; values: Record<string, string> }) => {
     const record: LifeRecord = {
       id: newLifeId('record'),
-      title: `Untitled ${config.singular}`,
+      title: seed?.title ?? `Untitled ${config.singular}`,
       status: config.statuses[0],
       category: config.categories[0],
       date: config.schedule ? isoDate(new Date()) : undefined,
@@ -144,7 +151,7 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
       blockId: config.schedule ? 'ops-people' : undefined,
       favorite: false,
       tags: [],
-      values: {},
+      values: seed?.values ?? {},
       checklist: [],
       log: [],
     };
@@ -152,6 +159,23 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
     setSelectedId(record.id);
     setEditing(true);
   };
+  // A handoff taken over into this collection opens as a prefilled draft; saving it closes the handoff.
+  const incoming = useIncomingHandoff();
+  const fromHandoff = useRef<string | null>(null);
+  useEffect(() => {
+    const handoff = incoming.handoff;
+    if (!handoff) return;
+    const text = config.fields.find((field) => field.type === 'textarea');
+    const link = config.fields.find((field) => field.type === 'url');
+    const values: Record<string, string> = { flowFrom: flowFrom(handoff) };
+    if (text) values[text.key] = handoffText(handoff);
+    if (link && handoff.url) values[link.key] = handoff.url;
+    fromHandoff.current = handoff.id;
+    incoming.consume();
+    create({ title: handoff.title, values });
+    // Prefill once when the handoff arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming.handoff?.id]);
   const remove = (id: string) => {
     if (newRecord?.id === id) {
       close();
@@ -573,7 +597,11 @@ function LifeRecordPage({
         <span className="min-w-0 truncate text-xs font-medium">
           {record.title}
         </span>
+        {record.values.flowFrom && <span className="hidden min-w-0 truncate text-xxs text-muted-foreground sm:inline" title={`Came from ${record.values.flowFrom}`}>· from {record.values.flowFrom}</span>}
         <div className="ml-auto flex items-center gap-1">
+          {!editing && !isNew && COLLECTION_STAGE[config.id] && <HandOffMenu from={COLLECTION_STAGE[config.id]} origin={config.title}
+            item={{ title: record.title, url: config.fields.filter((field) => field.type === 'url').map((field) => record.values[field.key]).find((value) => /^https?:\/\//i.test(value ?? '')),
+              note: config.fields.filter((field) => field.type === 'textarea').map((field) => record.values[field.key]).filter(Boolean).join('\n\n').slice(0, 4000), ref: `${config.id}:${record.id}` }} />}
           {!editing && !isNew && <ExploreButton title={record.title} url={config.fields.filter((field) => field.type === 'url').map((field) => record.values[field.key]).find((value) => /^https?:\/\//i.test(value ?? ''))} />}
           <Button
             size="icon-sm"

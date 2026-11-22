@@ -1,6 +1,6 @@
 import { readLegacyValue } from '../../../services/legacy/browserLegacyStorage';
 import { useSearchParams } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { lifeStoreKey, type LifeRecord } from '../lifeStore';
 import { decisionIsDue, newLearningRecord, reviewDecision, validateDecision } from '../learningTools';
@@ -9,6 +9,9 @@ import { Archive, ArchiveRestore, Download, Pencil, Plus, Scale, Trash2 } from '
 import { Button, Input, Label, Textarea, cn } from '@/ui';
 import { SearchInput } from '../viewkit';
 import { DecisionMatrixPanel } from './DecisionMatrixPanel';
+import { HandOffMenu } from '../FlowControls';
+import { emptyMatrix } from '../decisionMatrix';
+import { flowFrom, handoffText, useIncomingHandoff } from '../useIncomingHandoff';
 import { download, field, useAction, useToolStore } from './shared';
 import { emptyDecisions, validateDecisions } from './decisions';
 
@@ -27,6 +30,23 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
   const FILTERS = ['All', 'Due', 'Pending review', 'Reviewed', 'Archived'];
   const countOf = (value: string) => store.value.records.filter(record => value === 'All' || (value === 'Due' ? decisionIsDue(record) : record.status === value)).length;
   const startNew = () => { setDraft(newLearningRecord('Pending review', 'Personal')); setSelected(''); };
+  // Deep Research, Exploration and Problem-Solving hand decisions over: open them as prefilled drafts.
+  const incoming = useIncomingHandoff();
+  const fromHandoff = useRef<string | null>(null);
+  useEffect(() => {
+    const handoff = incoming.handoff;
+    if (!handoff) return;
+    const record = newLearningRecord('Pending review', handoff.from === 'Problem-Solving' ? 'Problem' : 'Personal');
+    const lines = (handoff.note ?? '').split('\n').map(line => line.replace(/^[-*\d.)\s]+/, '').trim()).filter(Boolean);
+    const options = handoff.from === 'Problem-Solving' ? lines.slice(0, 6) : [];
+    setDraft({ ...record, title: handoff.title, values: { ...record.values, flowFrom: flowFrom(handoff), evidence: handoffText(handoff),
+      ...(options.length ? { alternatives: options.join('\n'), matrix: JSON.stringify(emptyMatrix('', options.join('\n'))) } : {}) } });
+    setSelected('');
+    fromHandoff.current = handoff.id;
+    incoming.consume();
+    // Prefill once when the handoff arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming.handoff?.id]);
   const newButton = <Button size="sm" disabled={!store.ready || action.busy} onClick={startNew}><Plus />New decision</Button>;
   return <ToolPage title="Decision Journal" icon={Scale} wide notice={<>{store.notice}{action.alert}</>}
     description={`${store.value.records.length} decisions · ${countOf('Due')} due for review`}
@@ -55,6 +75,7 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
       <div className="min-w-0">
     {draft && <form className="rounded-lg border border-border bg-card p-4" onSubmit={e => { e.preventDefault(); void action.run(async () => {
       validateDecision(draft); await store.save(previous => ({ ...previous, records: [{ ...draft, title: draft.title.trim() }, ...previous.records.filter(record => record.id !== draft.id)] })); setSelected(draft.id); setDraft(undefined);
+      if (fromHandoff.current) { incoming.complete(fromHandoff.current, `Became decision: ${draft.title.trim()}`); fromHandoff.current = null; }
     }); }}><fieldset disabled={!store.ready || action.busy} className="grid gap-3 sm:grid-cols-2"><legend className="mb-3 text-base font-semibold">{store.value.records.some(record => record.id === draft.id) ? 'Edit decision' : 'New decision'}</legend>
       <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-title">Title</Label><Input id="decision-title" required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></div>
       {fields.map(([key, label]) => <div key={key} className={cn('grid gap-1.5', (key === 'choice' || key === 'expectedOutcome') && 'sm:col-span-2')}><Label htmlFor={`decision-${key}`}>{label}</Label><Textarea id={`decision-${key}`} rows={2} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></div>)}
@@ -73,7 +94,11 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
         </fieldset>
       </div>
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{[...fields, ['actualOutcome', 'Actual outcome'], ['lessons', 'Lessons learned']].map(([key, label]) => <div key={key} className={key === 'expectedOutcome' || key === 'actualOutcome' ? 'rounded-md bg-muted/40 p-3' : ''}><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className={cn('whitespace-pre-wrap text-sm', !decision.values[key] && 'text-muted-foreground')}>{decision.values[key] || 'Not recorded'}</dd></div>)}</dl>
-      {decision.values.sourceNoteId && <Button size="sm" variant="outline" onClick={() => onOpenNote(Number(decision.values.sourceNoteId))}>Open evidence note</Button>}
+      {decision.values.flowFrom && <p className="text-xs text-muted-foreground">Came from {decision.values.flowFrom}</p>}
+      <div className="flex flex-wrap gap-2">
+        {decision.values.sourceNoteId && <Button size="sm" variant="outline" onClick={() => onOpenNote(Number(decision.values.sourceNoteId))}>Open evidence note</Button>}
+        <HandOffMenu from="Decision Support" origin="decision journal" variant="outline" item={{ title: decision.title, note: [decision.values.choice && `Decision: ${decision.values.choice}`, decision.values.expectedOutcome && `Expected: ${decision.values.expectedOutcome}`].filter(Boolean).join('\n'), ref: `decision-journal:${decision.id}`, kind: 'decision' }} />
+      </div>
       <DecisionMatrixPanel key={decision.id} decision={decision} disabled={action.busy || !store.ready}
         onSave={values => void action.run(() => store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? { ...record, values: { ...record.values, ...values } } : record) })))} />
       <fieldset disabled={action.busy || !store.ready} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">

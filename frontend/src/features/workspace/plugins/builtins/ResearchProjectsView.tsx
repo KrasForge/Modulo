@@ -3,12 +3,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createCoreAPI } from '@modulo/core';
-import { AlertTriangle, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Map as MapIcon, Pause, Play, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Map as MapIcon, Pause, Play, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { Button, Input, Progress, Textarea, cn } from '@/ui';
 import type { WorkspaceViewProps } from '../types';
 import { usePluginState } from '../usePluginState';
 import { useLifeCollection, useLifeCollections } from '../../useLifeCollection';
 import { MAX_ACTIVE_TOPICS, bundleFor, bundleMarkdown, type Bundle } from '../../researchBundle';
+import { useIncomingHandoff, flowFrom } from '../../useIncomingHandoff';
+import { useFlowSend } from '../../useFlowSend';
+import { exploreRoute } from '../../explore';
+import { newLifeId } from '../../lifeStore';
 import type { LifeRecord } from '../../lifeStore';
 import { ToolEmpty, ToolPage } from '../../workspaceTools/ToolPage';
 import { intakeCall } from './noesisIntakeApi';
@@ -29,6 +33,32 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
   const sources = evidence['evidence-library']?.records ?? [];
   const annotations = evidence['reading-annotations']?.records ?? [];
   const active = data.records.filter((record) => record.status === 'Active').length;
+  const [, persistSources] = useLifeCollection('evidence-library');
+  const { send } = useFlowSend();
+  // Awareness and Exploration hand items to Deep Research: attach them to an active topic or open a candidate topic.
+  const incoming = useIncomingHandoff();
+  const handoff = incoming.handoff;
+  const attach = (topicId: string, topicTitle: string) => {
+    if (!handoff) return;
+    persistSources((current) => {
+      const existing = handoff.url ? current.records.find((item) => item.values.url === handoff.url) : undefined;
+      if (existing) return { ...current, records: current.records.map((item) => item === existing ? { ...item, values: { ...item.values, researchProjectId: topicId } } : item) };
+      return { ...current, records: [{ id: newLifeId('record'), title: handoff.title, status: 'Inbox', category: 'Web', recurrence: 'Once', favorite: false, tags: [], checklist: [], log: [],
+        values: { url: handoff.url ?? '', researchProjectId: topicId, flowFrom: flowFrom(handoff) } }, ...current.records] };
+    });
+    incoming.complete(handoff.id, `Added to research topic: ${topicTitle}`); incoming.consume();
+  };
+  const candidate = () => {
+    if (!handoff) return;
+    persist((current) => ({ ...current, records: [{ id: newLifeId('record'), title: handoff.title, status: 'Candidate', category: 'Deep Research', recurrence: 'Once', favorite: false, tags: [], checklist: [], log: [],
+      values: { projectId: '', namespace: preferences.value.namespace, candidateUrl: handoff.url ?? '', candidateNote: [handoff.note, handoff.selection].filter(Boolean).join('\n\n').slice(0, 2000), flowFrom: flowFrom(handoff), startedAt: new Date().toISOString() } }, ...current.records] }));
+    incoming.complete(handoff.id, 'Became a candidate research topic'); incoming.consume();
+  };
+  const decide = (record: LifeRecord, bundle: Bundle) => void send('Deep Research', 'Decision Support', {
+    title: record.title, kind: 'topic', ref: `research-projects:${record.id}`,
+    note: [record.values.brief && `Brief: ${record.values.brief}`, bundle.known.length && `Known:\n${bundle.known.map((claim) => `- ${claim.title}`).join('\n')}`,
+      bundle.uncertain.length && `Uncertain:\n${bundle.uncertain.map((claim) => `- ${claim.title}`).join('\n')}`].filter(Boolean).join('\n\n').slice(0, 4000),
+  }, 'research topic');
   const patch = (id: string, update: Partial<LifeRecord>) => persist((current) => ({ ...current, records: current.records.map((item) => item.id === id ? { ...item, ...update, values: { ...item.values, ...(update.values ?? {}) } } : item) }));
   const add = () => {
     if (!projectId.trim()) return;
@@ -50,6 +80,15 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
       </form>
       <Button size="sm" variant="ghost" aria-label="Refresh projects" onClick={() => setRefresh((value) => value + 1)}><RefreshCw /></Button>
     </>}>
+    {handoff && <section aria-label="Incoming" className="space-y-2 rounded-lg border border-primary/40 bg-card p-4 text-sm">
+      <p><span className="text-xs font-semibold uppercase tracking-wide text-primary">From {handoff.from}</span> · {handoff.url ? <a href={handoff.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{handoff.title}</a> : <span className="font-medium">{handoff.title}</span>}</p>
+      {(handoff.note || handoff.selection) && <p className="line-clamp-3 text-xs text-muted-foreground">{handoff.note || handoff.selection}</p>}
+      <div className="flex flex-wrap gap-2">
+        {data.records.filter((record) => record.status === 'Active').map((record) => <Button key={record.id} size="sm" variant="outline" onClick={() => attach(record.id, record.title)}>Add to “{record.title.slice(0, 40)}”</Button>)}
+        <Button size="sm" onClick={candidate}><Plus />New candidate topic</Button>
+        <Button size="sm" variant="ghost" onClick={incoming.consume}>Later</Button>
+      </div>
+    </section>}
     {data.records.length === 0 ? (
       <ToolEmpty icon={FlaskConical} title="No research projects yet" action={<Button size="sm" onClick={() => navigateView('information-intake')}><Compass />Go to Explore</Button>}>
         Start one from a saved page in an Exploration (“Research this source”), or track an existing Noesis project by its ID.
@@ -59,6 +98,7 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
         {data.records.map((record) => <ProjectCard key={record.id} record={record} refresh={refresh}
           bundle={bundleFor(record.id, claims, sources, annotations)} allSources={sources}
           onStatus={(status) => patch(record.id, { status })} onValues={(values) => patch(record.id, { values })}
+          onDecide={() => decide(record, bundleFor(record.id, claims, sources, annotations))} onExplore={() => navigateView(exploreRoute(record.title, record.values.candidateUrl))}
           onOpen={() => void openSession(record)}
           onRemove={() => { if (window.confirm('Stop tracking this project here? It stays in Noesis.')) persist((current) => ({ ...current, records: current.records.filter((item) => item.id !== record.id) })); }}
           onTitle={(title) => persist((current) => ({ ...current, records: current.records.map((item) => item.id === record.id && item.title !== title ? { ...item, title } : item) }))} />)}
@@ -67,7 +107,8 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
   </ToolPage>;
 }
 
-function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, onOpen, onRemove, onTitle }: { record: LifeRecord; refresh: number; bundle: Bundle; allSources: LifeRecord[]; onStatus: (status: string) => void; onValues: (values: Record<string, string>) => void; onOpen: () => void; onRemove: () => void; onTitle: (title: string) => void }) {
+function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, onDecide, onExplore, onOpen, onRemove, onTitle }: { record: LifeRecord; refresh: number; bundle: Bundle; allSources: LifeRecord[]; onStatus: (status: string) => void; onValues: (values: Record<string, string>) => void; onDecide: () => void; onExplore: () => void; onOpen: () => void; onRemove: () => void; onTitle: (title: string) => void }) {
+  const [decided, setDecided] = useState(false);
   const api = useMemo(() => createCoreAPI(), []);
   const [note, setNote] = useState<{ id: number; title: string }>();
   const [brief, setBrief] = useState(record.values.brief ?? '');
@@ -79,6 +120,7 @@ function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, 
   const projectId = record.values.projectId;
   useEffect(() => {
     let active = true; setLoading(true); setError('');
+    if (!projectId) { setLoading(false); return () => { active = false; }; }
     void intakeCall<Project>('inspect_research_project', { namespace, project_id: projectId })
       .then((value) => { if (!active) return; setProject(value); if (value.questions?.[0]) onTitle(value.questions[0]); })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); })
@@ -93,7 +135,9 @@ function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, 
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-semibold">{project?.questions?.[0] ?? record.title}</h2>
-        <p className="text-xxs text-muted-foreground">{record.status} here · {projectId} · {namespace}{project ? ` · v${project.revision}` : ''}</p>
+        <p className="text-xxs text-muted-foreground">{record.status} here · {projectId || 'candidate: start it in Explore from a saved page'} · {namespace}{project ? ` · v${project.revision}` : ''}</p>
+        {record.values.flowFrom && <p className="text-xxs text-muted-foreground">from {record.values.flowFrom}</p>}
+        {!projectId && record.values.candidateNote && <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{record.values.candidateNote}</p>}
       </div>
       {loading ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : project && <span className={cn('rounded px-1.5 py-0.5 text-xxs font-medium', done ? 'bg-success/15 text-success' : 'bg-primary/15 text-primary')}>{project.status}</span>}
     </div>
@@ -123,7 +167,9 @@ function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, 
       </div>
     </div>
     <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-      <Button size="sm" variant="outline" onClick={onOpen}><Compass />{record.values.sessionId ? 'Open session' : 'Open Explore'}</Button>
+      {projectId ? <Button size="sm" variant="outline" onClick={onOpen}><Compass />{record.values.sessionId ? 'Open session' : 'Open Explore'}</Button>
+        : <Button size="sm" onClick={onExplore}><Compass />Start in Explore</Button>}
+      <Button size="sm" variant="outline" disabled={decided} onClick={() => { onDecide(); setDecided(true); }}><Send />{decided ? 'Sent to Decision Support' : 'Decide on this'}</Button>
       <Button size="sm" variant="outline" onClick={() => void api.createNote(bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).title, bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).content, ['research-bundle']).then((created) => setNote({ id: created.id, title: created.title }))}><FileText />Write bundle note</Button>
       {note && <Link className="self-center text-xs text-primary hover:underline" to={`/app/notes?note=${note.id}`}>Open “{note.title}”</Link>}
       <Button size="sm" variant="ghost" asChild><Link to="/app/canvas"><MapIcon />Map</Link></Button>

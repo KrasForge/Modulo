@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pause, Pencil, Play, Plus, Radar } from 'lucide-react';
 import { Button, Input, Label, cn } from '@/ui';
 import { useParaStore } from '../useParaStore';
@@ -8,6 +8,7 @@ import { ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { EMPTY_WATCHLISTS, groupStories, matches, validateWatchlists, type Watchlist } from './model';
 import { StoryContent, useAwarenessSignals } from './shared';
 import { HandOffMenu } from '../FlowControls';
+import { useIncomingHandoff } from '../useIncomingHandoff';
 const terms = (value: string) => [...new Set(value.split(',').map(term => term.trim()).filter(Boolean))];
 
 export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps) {
@@ -17,13 +18,26 @@ export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps
   const stories = groupStories(signals.filter(signal => selectedWatch ? matches(selectedWatch, signal) : store.value.items.some(watch => matches(watch, signal))));
   const countFor = (watch: Watchlist) => groupStories(signals.filter(signal => matches(watch, signal))).length;
   const edit = (watch: Watchlist) => { setDraft(watch); setKeywords(watch.terms.join(', ')); setExcluded(watch.exclude.join(', ')); };
+  // Iteration hands open questions back to Awareness ("Watch for this"): open them as a draft watchlist.
+  const incoming = useIncomingHandoff();
+  const [fromHandoff, setFromHandoff] = useState<string | null>(null);
+  useEffect(() => {
+    const handoff = incoming.handoff;
+    if (!handoff) return;
+    edit({ id: uid(), name: handoff.title.slice(0, 200), terms: [handoff.title.slice(0, 200)], exclude: [], areaId: '', enabled: true });
+    setFromHandoff(handoff.id);
+    incoming.consume();
+    // Prefill once when the handoff arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming.handoff?.id]);
   const areaName = (id: string) => para.areas.find(area => area.id === id)?.name ?? 'Unavailable area';
   const addButton = <Button size="sm" onClick={() => edit({ id: uid(), name: '', terms: [], exclude: [], areaId: '', enabled: true })}><Plus />Add watchlist</Button>;
 
   return <ToolPage title="Topic Watchlists" icon={Radar} wide
     description="Keywords and phrases matched across feeds, newsletters and web changes"
     notice={<>{store.notice}{newsletters.notice}{action.alert}</>} actions={store.value.items.length || draft ? addButton : undefined}>
-    {draft && <form className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void action.run(async () => { if (!draft.name.trim()) throw new Error('Name this watchlist.'); const next = { ...draft, name: draft.name.trim(), terms: terms(keywords), exclude: terms(excluded) }; await store.save(previous => ({ items: [...previous.items.filter(item => item.id !== next.id), next] })); setSelected(next.id); setDraft(undefined); }); }}>
+    {draft && <form className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void action.run(async () => { if (!draft.name.trim()) throw new Error('Name this watchlist.'); const next = { ...draft, name: draft.name.trim(), terms: terms(keywords), exclude: terms(excluded) }; await store.save(previous => ({ items: [...previous.items.filter(item => item.id !== next.id), next] })); setSelected(next.id); setDraft(undefined);
+      if (fromHandoff) { incoming.complete(fromHandoff, `Became watchlist: ${next.name}`); setFromHandoff(null); } }); }}>
       <div className="grid gap-1.5"><Label htmlFor="watch-name">Name</Label><Input id="watch-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required maxLength={1000} /></div>
       <div className="grid gap-1.5"><Label htmlFor="watch-area">PARA Area</Label><select id="watch-area" className={field} value={draft.areaId} onChange={e => setDraft({ ...draft, areaId: e.target.value })}><option value="">No area</option>{para.areas.filter(area => !area.archivedAt || area.id === draft.areaId).map(area => <option key={area.id} value={area.id}>{area.parentId ? `${para.areas.find(parent => parent.id === area.parentId)?.name ?? ''} / ` : ''}{area.name}</option>)}{draft.areaId && !para.areas.some(area => area.id === draft.areaId) && <option value={draft.areaId}>Unavailable area</option>}</select></div>
       <div className="grid gap-1.5"><Label htmlFor="watch-terms">Keywords or phrases (comma-separated)</Label><Input id="watch-terms" value={keywords} onChange={e => setKeywords(e.target.value)} required placeholder="climate adaptation, urban gardening" /></div>

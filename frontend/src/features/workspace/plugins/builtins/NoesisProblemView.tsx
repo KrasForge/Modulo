@@ -21,14 +21,16 @@ const fieldClass = 'w-full rounded-md border border-input bg-background px-2.5 p
 const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
 
 /** A Modulo return pointer with Noesis as the authoritative troubleshooting trail. */
-export function NoesisProblemView({ namespace, available, originSession, onWorkflowLinked }: {
+export function NoesisProblemView({ namespace, available, originSession, onWorkflowLinked, initialSymptom }: {
   namespace: string; available: boolean; originSession?: Origin;
+  /** Symptom handed over from Awareness ("This is a problem"). */
+  initialSymptom?: string;
   onWorkflowLinked?: (session: ProblemSession) => Promise<void>;
 }) {
   const pointer = usePluginState<Pointer>('information-intake', 'problem.last',
     { namespace }, 'modulo.intake.problem-link');
   const currentId = pointer.value.namespace === namespace ? pointer.value.sessionId : undefined;
-  const [draft, setDraft] = useState<Draft>(blankDraft);
+  const [draft, setDraft] = useState<Draft>(() => ({ ...blankDraft(), symptom: initialSymptom ?? '' }));
   const [session, setSession] = useState<ProblemSession>();
   const [kind, setKind] = useState<StepKind>('hypothesis');
   const [summary, setSummary] = useState('');

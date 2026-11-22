@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ClipboardCheck, Plus } from 'lucide-react';
 import { Button, Checkbox, Input, Textarea } from '@/ui';
 import type { WorkspaceViewProps } from './plugins/types';
 import { EmptyPanel, Field, Panel, SearchInput, ViewShell } from './viewkit';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
+import { HandOffMenu } from './FlowControls';
+import { flowFrom, useIncomingHandoff } from './useIncomingHandoff';
 import { SOPS_STORE_KEY, emptySops, finishSopRun, parseSops, startSopRun, type SopData, type SopProcedure, type SopRun } from './sops';
 
 export function PersonalSopsView({ data: workspace, onOpenNote }: WorkspaceViewProps) {
@@ -13,6 +15,19 @@ export function PersonalSopsView({ data: workspace, onOpenNote }: WorkspaceViewP
   const [editor, setEditor] = useState<SopProcedure | 'new' | null>(null);
   const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // Creation, Problem-Solving and Iteration hand procedures over: open them as prefilled drafts.
+  const incoming = useIncomingHandoff();
+  const [seed, setSeed] = useState<{ id: string; title: string; description: string; steps: string } | null>(null);
+  useEffect(() => {
+    const handoff = incoming.handoff;
+    if (!handoff) return;
+    const lines = (handoff.note ?? handoff.selection ?? '').split('\n').map((line) => line.replace(/^[-*\d.)\s]+/, '').trim()).filter(Boolean);
+    setSeed({ id: handoff.id, title: handoff.title, description: `From ${flowFrom(handoff)}${handoff.url ? `\n${handoff.url}` : ''}`, steps: lines.join('\n') });
+    setEditor('new');
+    incoming.consume();
+    // Prefill once when the handoff arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming.handoff?.id]);
   const save = (update: (current: SopData) => SopData): boolean => {
     try {
       let rejected: unknown;
@@ -44,16 +59,20 @@ export function PersonalSopsView({ data: workspace, onOpenNote }: WorkspaceViewP
     toolbar={<><SearchInput className="basis-full sm:basis-auto" value={query} onChange={setQuery} placeholder="Search procedures" /><Button size="sm" variant="outline" aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Show active procedures' : 'Show archived procedures'}</Button></>}>
     <div className="space-y-4">
       {(error || data.storageError) && <p role="alert" className="text-sm text-destructive">{data.storageError || error}</p>}
-      {editor && <ProcedureEditor key={editor === 'new' ? 'new' : editor.id} procedure={editor === 'new' ? undefined : editor} notes={workspace.notes} onCancel={() => setEditor(null)} onSave={(procedure) => {
+      {editor && <ProcedureEditor key={editor === 'new' ? 'new' : editor.id} procedure={editor === 'new' ? undefined : editor} seed={editor === 'new' ? seed ?? undefined : undefined} notes={workspace.notes} onCancel={() => setEditor(null)} onSave={(procedure) => {
         const saved = save((current) => {
           if (editor !== 'new' && current.procedures.find((p) => p.id === editor.id)?.updatedAt !== editor.updatedAt) throw new Error('This procedure changed elsewhere. Cancel and reopen it before saving.');
           return { ...current, procedures: editor === 'new' ? [...current.procedures, procedure] : current.procedures.map((p) => p.id === procedure.id ? procedure : p) };
         });
-        if (saved) setEditor(null);
+        if (saved) {
+          if (editor === 'new' && seed) { incoming.complete(seed.id, `Became procedure: ${procedure.title}`); setSeed(null); }
+          setEditor(null);
+        }
       }} />}
       <Panel title={showArchived ? 'Archived procedures' : 'Procedures'} bodyClassName="p-0">
         {procedures.length === 0 ? <EmptyPanel title={query ? 'No matching procedures' : showArchived ? 'No archived procedures' : 'No procedures yet'} description={!query && !showArchived ? 'Create a checklist for something you do regularly.' : undefined} onReset={query ? () => setQuery('') : undefined} action={!query && !showArchived ? <Button size="sm" disabled={!!editor || !!data.storageError} onClick={() => setEditor('new')}>New procedure</Button> : undefined} /> : <ul className="divide-y divide-border">{procedures.map((procedure) => <li key={procedure.id} className="space-y-2 p-3">
-          <div className="flex flex-wrap items-start gap-2"><div className="min-w-0 basis-full sm:flex-1 sm:basis-0"><h4 className="break-words text-sm font-medium">{procedure.title}</h4><p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{procedure.description}</p></div>
+          <div className="flex flex-wrap items-start gap-2"><div className="min-w-0 basis-full sm:flex-1 sm:basis-0"><h4 className="break-words text-sm font-medium">{procedure.title}</h4>
+            <HandOffMenu from="Externalization" origin="personal SOPs" item={{ title: procedure.title, note: procedure.steps.map((step, index) => `${index + 1}. ${step}`).join('\n'), ref: `personal-sops:${procedure.id}`, kind: 'procedure' }} /><p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{procedure.description}</p></div>
             {!procedure.archived && <Button size="sm" onClick={() => {
               let started: SopRun | undefined;
               if (save((current) => {
@@ -94,10 +113,10 @@ type Notes = WorkspaceViewProps['data']['notes'];
 function NotePicker({ notes, value, onChange }: { notes: Notes; value: number[]; onChange: (ids: number[]) => void }) {
   return <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium">Linked notes</legend><div className="max-h-40 space-y-2 overflow-y-auto">{!notes.length && !value.length && <p className="text-sm text-muted-foreground">Create a workspace note to link instructions or evidence.</p>}{notes.map((note) => <label key={note.id} className="flex items-center gap-2 text-sm"><Checkbox checked={value.includes(note.id)} onCheckedChange={(checked) => onChange(checked === true ? [...value, note.id] : value.filter((id) => id !== note.id))} /><span className="truncate">{note.title}</span></label>)}{value.filter((id) => !notes.some((note) => note.id === id)).map((id) => <label key={id} className="flex items-center gap-2 text-sm"><Checkbox checked onCheckedChange={() => onChange(value.filter((n) => n !== id))} />Unavailable note (#{id})</label>)}</div></fieldset>;
 }
-function ProcedureEditor({ procedure, notes, onCancel, onSave }: { procedure?: SopProcedure; notes: Notes; onCancel: () => void; onSave: (value: SopProcedure) => void }) {
-  const [title, setTitle] = useState(procedure?.title ?? '');
-  const [description, setDescription] = useState(procedure?.description ?? '');
-  const [steps, setSteps] = useState(procedure?.steps.join('\n') ?? '');
+function ProcedureEditor({ procedure, seed, notes, onCancel, onSave }: { procedure?: SopProcedure; seed?: { title: string; description: string; steps: string }; notes: Notes; onCancel: () => void; onSave: (value: SopProcedure) => void }) {
+  const [title, setTitle] = useState(procedure?.title ?? seed?.title ?? '');
+  const [description, setDescription] = useState(procedure?.description ?? seed?.description ?? '');
+  const [steps, setSteps] = useState(procedure?.steps.join('\n') ?? seed?.steps ?? '');
   const [ids, setIds] = useState(procedure?.noteIds ?? []);
   const parsedSteps = steps.split('\n').map((s) => s.trim()).filter(Boolean);
   return <Panel title={procedure ? 'Edit procedure' : 'New procedure'}><form className="space-y-3" onSubmit={(e) => {
