@@ -7,6 +7,7 @@ import { useAction, uid, now } from '../workspaceTools/shared';
 import { FilterTabs, ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { mergeNewsletters, safeUrl, type Newsletter } from './model';
 import { importNewsletter } from './newsletterImport';
+import { HandOffMenu } from '../FlowControls';
 
 type Filter = 'Unread' | 'Saved' | 'Archived' | 'All';
 
@@ -55,6 +56,7 @@ export default function NewsletterInboxView() {
               <span className={cn('block truncate text-sm', item.status === 'Unread' && 'font-semibold')}>{item.title}</span>
               <span className="block truncate text-xs text-muted-foreground">{item.sender || 'Unknown sender'} · {new Date(item.receivedAt).toLocaleDateString()}</span>
             </button>
+            <HandOffMenu from="Awareness" origin="newsletter" item={{ title: item.title, url: safeUrl(item.url) || undefined, note: item.body.slice(0, 600), kind: 'story' }} label="" size="icon-sm" />
             <Button size="sm" variant="ghost" className="h-7 px-2" aria-label={item.status === 'Saved' ? 'Mark unread' : 'Save'} disabled={!store.ready || action.busy} onClick={() => void saveStatus(item.id, item.status === 'Saved' ? 'Unread' : 'Saved')}>{item.status === 'Saved' ? <StarOff /> : <Star />}</Button>
             <Button size="sm" variant="ghost" className="h-7 px-2" aria-label={item.status === 'Archived' ? 'Restore' : 'Archive'} disabled={!store.ready || action.busy} onClick={() => void saveStatus(item.id, item.status === 'Archived' ? 'Unread' : 'Archived')}>{item.status === 'Archived' ? <ArchiveRestore /> : <Archive />}</Button>
           </li>)}

@@ -1,0 +1,57 @@
+// Read and write Knowledge flow handoffs: one plugin-state record per handoff in the knowledge-flow
+// namespace, so the app and the browser extension can add items without overwriting each other.
+import { useEffect, useReducer, useState } from 'react';
+import type { PluginStateClient, StateJson } from '../../services/pluginStateClient';
+import { useOptionalPlugins } from './plugins/PluginProvider';
+import { FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, newHandoff, parseHandoff, type Handoff } from './knowledgeFlow';
+import { request } from './workspaceTools/shared';
+
+let schemaRegistered: Promise<unknown> | null = null;
+const registerSchema = () => (schemaRegistered ??= request(`/api/workspaces/personal/plugin-state-schemas/${FLOW_PLUGIN_ID}/${HANDOFF_SCHEMA}/1`, HANDOFF_JSON_SCHEMA, 'PUT')
+  .catch((error) => { schemaRegistered = null; throw error; }));
+
+export interface HandoffStore {
+  ready: boolean;
+  handoffs: Handoff[];
+  add: (input: Parameters<typeof newHandoff>[0]) => Promise<Handoff>;
+  update: (id: string, patch: Partial<Pick<Handoff, 'status' | 'outcome' | 'note' | 'topic'>>) => Promise<void>;
+}
+
+export function useHandoffs(): HandoffStore {
+  const plugins = useOptionalPlugins();
+  const enabled = plugins?.isEnabled(FLOW_PLUGIN_ID) ?? false;
+  const [client, setClient] = useState<PluginStateClient>();
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    if (!plugins || !enabled) { setClient(undefined); return; }
+    let disposed = false; let stop: (() => void) | undefined;
+    void plugins.state(FLOW_PLUGIN_ID).then((state) => {
+      if (disposed) return;
+      setClient(state); stop = state.watch(rerender);
+      void registerSchema().catch(() => undefined);
+    }).catch(() => { if (!disposed) setClient(undefined); });
+    return () => { disposed = true; stop?.(); };
+  }, [plugins, plugins?.stateSessionKey, enabled]);
+
+  const active = client && client.status !== 'closed' ? client : undefined;
+  const handoffs = active ? active.list().filter((view) => view.schemaId === HANDOFF_SCHEMA).map((view) => parseHandoff(view.value)).filter((item): item is Handoff => Boolean(item)) : [];
+  return {
+    ready: Boolean(active),
+    handoffs,
+    add: async (input) => {
+      if (!active) throw new Error('Knowledge flow is not available.');
+      await registerSchema();
+      const handoff = newHandoff(input);
+      await active.create(handoff.id, handoff as unknown as StateJson, HANDOFF_SCHEMA, 1);
+      return handoff;
+    },
+    update: async (id, patch) => {
+      if (!active) throw new Error('Knowledge flow is not available.');
+      const current = parseHandoff(active.get(id)?.value);
+      if (!current) throw new Error('This handoff no longer exists.');
+      const next: Handoff = { ...current, ...patch, updatedAt: new Date().toISOString() };
+      for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+      await active.set(id, next as unknown as StateJson, HANDOFF_SCHEMA, 1);
+    },
+  };
+}

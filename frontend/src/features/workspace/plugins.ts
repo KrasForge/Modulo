@@ -16,7 +16,7 @@ import {
   CheckSquare as CtiTaskIcon,
   Lightbulb as CtiFindingIcon,
   ArrowLeftRight as CtiTransactionIcon,
-  Radar as CtiDashboardIcon,
+  Radar as CtiDashboardIcon, Workflow,
 } from 'lucide-react';
 import {
   Archive,
@@ -99,7 +99,6 @@ import {
   WalletCards,
   Waypoints,
   Webhook,
-  Workflow,
   Wrench,
   type LucideIcon,
   Newspaper,
@@ -355,6 +354,7 @@ export const EDUCATION_ASSIGNMENTS_PLUGIN_ID = 'education-assignments';
 export const EDUCATION_DASHBOARD_PLUGIN_ID = 'education-dashboard';
 /** Signed-in Information Intake backed by Noesis workflows (supersedes the local ten-mode router). */
 export const INFORMATION_INTAKE_PLUGIN_ID = 'information-intake';
+export const KNOWLEDGE_FLOW_PLUGIN_ID = 'knowledge-flow';
 /** Plugin id for German tax automation blueprint nodes. */
 export const TAX_AUTOMATION_PLUGIN_ID = 'tax-automation';
 /** Plugin id for the Noesis daily knowledge brief blueprint node. */
@@ -528,6 +528,7 @@ export const PLUGINS: PluginInfo[] = [
   { id: 'webhook-trigger', name: 'Webhook Trigger', desc: 'Start a blueprint workflow from an inbound webhook.', category: 'automation', subcategory: 'Triggers', downloads: '6.1k', rating: '4.6', icon: Webhook },
   { id: PRAXIS_TASKS_PLUGIN_ID, name: 'Praxis Tasks', desc: 'Submit tasks to the Praxis control plane, follow their progress live, decide approvals, and publish verified results to the knowledge base.', category: 'automation', subcategory: 'Praxis', downloads: '0', rating: 'New', icon: Workflow },
   { id: NOESIS_BRIEF_PLUGIN_ID, name: 'Noesis Daily Brief', desc: 'Blueprint node that pulls the daily knowledge brief — news, economics, tech, web3, and new research publications, every line cited — from a Noesis instance; pair with On Schedule and Create Note to file it as a linked note.', category: 'automation', subcategory: 'Knowledge', downloads: '0.1k', rating: '4.8', icon: Newspaper },
+  { id: KNOWLEDGE_FLOW_PLUGIN_ID, name: 'Knowledge Flow', desc: 'Handoffs between the Knowledge stages (Awareness → Exploration → … → Iteration), the flow overview, and the browser extension connection.', category: 'research', subcategory: 'Flow', downloads: '0', rating: '—', icon: Workflow },
   { id: INFORMATION_INTAKE_PLUGIN_ID, name: 'Information Intake', desc: 'Signed-in feed triage and linked Noesis workflow sessions, with workspace preferences stored in durable plugin state.', category: 'research', subcategory: 'Intake', downloads: '0', rating: '—', icon: Newspaper },
   { id: 'scheduled-digest', name: 'Scheduled Digest', desc: 'Email or post a daily or weekly summary of note changes.', category: 'automation', subcategory: 'Scheduled', downloads: '4.9k', rating: '4.4', icon: CalendarClock },
   { id: SEMANTIC_SEARCH_PLUGIN_ID, name: 'Semantic Search', desc: 'Private local vector search across the entire vault using weighted terms and phrases.', category: 'ai', subcategory: 'Search', downloads: '11.3k', rating: '4.7', icon: ScanSearch },

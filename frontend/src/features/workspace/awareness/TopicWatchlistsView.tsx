@@ -7,6 +7,7 @@ import { field, uid, useAction, useToolStore } from '../workspaceTools/shared';
 import { ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { EMPTY_WATCHLISTS, groupStories, matches, validateWatchlists, type Watchlist } from './model';
 import { StoryContent, useAwarenessSignals } from './shared';
+import { HandOffMenu } from '../FlowControls';
 const terms = (value: string) => [...new Set(value.split(',').map(term => term.trim()).filter(Boolean))];
 
 export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps) {
@@ -55,7 +56,7 @@ export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps
         </nav>
         <section aria-label="Matches" className="min-w-0 space-y-2">
           <h2 className="text-sm font-semibold">{selectedWatch ? selectedWatch.name : 'All watchlists'} <span className="font-normal text-muted-foreground">· {stories.length} matches</span></h2>
-          {stories.map(story => <article key={story.key} className="rounded-lg border border-border bg-card p-4"><StoryContent story={story} navigateView={navigateView} /></article>)}
+          {stories.map(story => <article key={story.key} className="rounded-lg border border-border bg-card p-4"><StoryContent story={story} navigateView={navigateView} actions={<HandOffMenu from="Awareness" origin="watchlist" item={{ title: story.title, url: story.signals[0].url || undefined, note: story.signals[0].body.slice(0, 600), kind: 'story', topic: selectedWatch?.name }} />} /></article>)}
           {!stories.length && <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No matches in the current intake. Add keywords, import newsletters, or sync your sources.</p>}
         </section>
       </div>

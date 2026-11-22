@@ -63,6 +63,7 @@ import {
   HOMELAB_OPERATIONS_PLUGIN_ID,
   HOMELAB_DASHBOARD_PLUGIN_ID,
   INFORMATION_INTAKE_PLUGIN_ID,
+  KNOWLEDGE_FLOW_PLUGIN_ID,
   AI_SUMMARY_PLUGIN_ID,
   AUTO_LINKER_PLUGIN_ID,
   FOCUS_PLUGIN_ID,
@@ -207,7 +208,7 @@ const SELF_HOSTED_DEPENDENCIES: Record<string, string[]> = {
 // explicit dependencies so their host surfaces always exist.
 const RUNNABLE: Record<string, Runnable> = {
   ...Object.fromEntries(AWARENESS_PLUGINS.map(plugin => [plugin.id, {
-    dependencies: plugin.id === 'daily-briefing' ? ['topic-watchlists'] : plugin.id === 'topic-watchlists' ? ['newsletter-inbox', FEEDS_READING_PLUGIN_ID, READ_LATER_PLUGIN_ID, PARA_CORE_PLUGIN_ID] : [NOTES_PLUGIN_ID],
+    dependencies: plugin.id === 'daily-briefing' ? ['topic-watchlists', KNOWLEDGE_FLOW_PLUGIN_ID] : plugin.id === 'topic-watchlists' ? ['newsletter-inbox', FEEDS_READING_PLUGIN_ID, READ_LATER_PLUGIN_ID, PARA_CORE_PLUGIN_ID] : [NOTES_PLUGIN_ID],
     load: () => import('../awareness/plugins').then(async module => ({ default: await module.awarenessPlugin(plugin.id) })),
   } satisfies Runnable])),
   ...Object.fromEntries(WORKSPACE_TOOLS.map(tool => [tool.id, {
@@ -487,7 +488,11 @@ const RUNNABLE: Record<string, Runnable> = {
     dependencies: [EDUCATION_CORE_PLUGIN_ID, EDUCATION_CURRICULUM_PLUGIN_ID, EDUCATION_STUDY_PLUGIN_ID, EDUCATION_ASSIGNMENTS_PLUGIN_ID],
     load: () => import('./builtins/educationDashboardPlugin'),
   },
+  [KNOWLEDGE_FLOW_PLUGIN_ID]: {
+    load: () => import('./builtins/knowledgeFlowPlugin'),
+  },
   [INFORMATION_INTAKE_PLUGIN_ID]: {
+    dependencies: [KNOWLEDGE_FLOW_PLUGIN_ID],
     load: () => import('./builtins/noesisIntakePlugin'),
   },
 };

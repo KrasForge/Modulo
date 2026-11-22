@@ -12,6 +12,7 @@ import { useSelfHostedSetting } from './dayBlockEditor';
 import type { LifePluginConfig } from './lifeConfigs';
 import { newLifeId, type LifeRecord } from './lifeStore';
 import { useLifeCollection } from './useLifeCollection';
+import { HandOffMenu } from './FlowControls';
 
 function bookmark(config: LifePluginConfig, title: string, values: Record<string, string>): LifeRecord {
   return { id: newLifeId('record'), title, status: config.statuses[0], category: 'Web page', recurrence: 'Once', favorite: false, tags: [], values, checklist: [], log: [] };
@@ -104,6 +105,7 @@ export function BookmarkRowActions({ record, config }: { record: LifeRecord; con
   const update = (next: Parameters<typeof setWatch>[1]) => persist((current) => ({ ...current, records: current.records.map((item) => item.id === record.id ? setWatch(item, next) : item) }));
   const status = watchStatus(record);
   return <span className="flex shrink-0 items-center gap-1">
+    <HandOffMenu from="Awareness" origin="bookmarks" item={{ title: record.title, url: record.values.url || undefined, note: record.values.whySaved, ref: `bookmark-read-later:${record.id}`, kind: 'page' }} label="" size="icon-sm" />
     {status === 'Changed' && <Button size="sm" variant="ghost" className="h-7 px-2 text-warning" title={record.values.changeSummary || 'The page changed since it was last seen.'} onClick={() => update('seen')}>Changed · mark seen</Button>}
     {status === 'Failed' && <span className="text-xxs text-destructive" title={record.values.error}>Check failed</span>}
     {record.values.url && (status

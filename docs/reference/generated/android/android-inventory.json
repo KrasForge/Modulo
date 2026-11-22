@@ -2,8 +2,8 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 229,
-    "runnable": 229,
+    "catalog": 230,
+    "runnable": 230,
     "contributions": {
       "views": 230,
       "notePanels": 17,
@@ -12,7 +12,7 @@
       "blueprintNodes": 14
     },
     "androidIssues": {
-      "P13": 181,
+      "P13": 182,
       "P14": 9,
       "P15": 21,
       "P16": 0,
@@ -1405,7 +1405,8 @@
       "builtin": false,
       "runnable": true,
       "dependencies": [
-        "topic-watchlists"
+        "topic-watchlists",
+        "knowledge-flow"
       ],
       "contributions": {
         "views": [
@@ -2805,7 +2806,9 @@
       "category": "research",
       "builtin": false,
       "runnable": true,
-      "dependencies": [],
+      "dependencies": [
+        "knowledge-flow"
+      ],
       "contributions": {
         "views": [
           "information-intake",
@@ -2966,6 +2969,31 @@
       "issues": {
         "storage": "P07",
         "android": "P14"
+      }
+    },
+    {
+      "id": "knowledge-flow",
+      "name": "Knowledge Flow",
+      "category": "research",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/knowledgeFlowPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
       }
     },
     {

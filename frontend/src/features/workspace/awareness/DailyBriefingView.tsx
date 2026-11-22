@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookmarkPlus, Check, Compass, Library, Newspaper, RotateCcw, Timer, Undo2 } from 'lucide-react';
+import { BookmarkPlus, Check, Compass, Library, Newspaper, RotateCcw, Timer, Undo2, Wrench } from 'lucide-react';
 import { Button, Label, Switch } from '@/ui';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { useAction, useToolStore } from '../workspaceTools/shared';
@@ -7,11 +7,8 @@ import { FilterTabs, ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { EMPTY_BRIEFING, EMPTY_WATCHLISTS, groupStories, matches, validateBriefing, validateWatchlists } from './model';
 import { StoryContent, useAwarenessSignals } from './shared';
 import { exploreRoute } from '../explore';
-import { useLifeCollection } from '../useLifeCollection';
-import { newLifeId, type LifeRecord } from '../lifeStore';
-
-const record = (title: string, category: string, values: Record<string, string>): LifeRecord =>
-  ({ id: newLifeId('record'), title, status: 'Inbox', category, recurrence: 'Once', favorite: false, tags: [], values, checklist: [], log: [] });
+import { useFlowSend } from '../useFlowSend';
+import { arrowLabel, type Stage } from '../knowledgeFlow';
 
 type Scope = 'all' | 'matches';
 
@@ -28,15 +25,15 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   const unreviewed = grouped.filter(story => store.value.reviewed[story.key] !== story.revision);
   const stories = grouped.filter(story => (scope === 'all' || isMatch(story)) && (showReviewed || store.value.reviewed[story.key] !== story.revision));
   const reviewedCount = Object.keys(store.value.reviewed).length;
-  const [, persistBookmarks] = useLifeCollection('bookmark-read-later');
-  const [, persistSources] = useLifeCollection('evidence-library');
-  // Awareness is done when every story is touched and decided: dismissed, saved for later, sent to research or explored.
-  const decide = (story: (typeof grouped)[number], decision: 'later' | 'research' | 'explore') => {
+  // Awareness flags work for other stages without leaving the scan: Exploration, Deep Research, Problem-Solving.
+  const { send, readLater, ready: flowReady } = useFlowSend();
+  const decide = (story: (typeof grouped)[number], decision: 'later' | 'explore-now' | Stage) => {
     const first = story.signals[0];
-    if (decision === 'later') persistBookmarks((current) => ({ ...current, records: [record(story.title, 'Article', { url: first.url, whySaved: first.body.slice(0, 280) }), ...current.records] }));
-    if (decision === 'research') persistSources((current) => ({ ...current, records: [record(story.title, 'Web', { url: first.url }), ...current.records] }));
+    const item = { title: story.title, url: first.url, note: first.body.slice(0, 600), kind: 'story' as const, topic: topics.value.items.find((watch) => story.signals.some((signal) => matches(watch, signal)))?.name };
+    if (decision === 'later') readLater(item);
+    else if (decision !== 'explore-now') void send('Awareness', decision, item, 'daily briefing');
     toggleReviewed(story.key, story.revision, false);
-    if (decision === 'explore') navigateView(exploreRoute(story.title, first.url));
+    if (decision === 'explore-now') navigateView(exploreRoute(story.title, first.url));
   };
   const toggleReviewed = (key: string, revision: string, reviewed: boolean) => void action.run(() => store.save(previous => {
     const reviewedItems = { ...previous.reviewed }; if (reviewed) delete reviewedItems[key]; else reviewedItems[key] = revision; return { ...previous, reviewed: reviewedItems };
@@ -65,7 +62,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
           <Button size="sm" variant="outline" onClick={() => navigateView('bookmark-read-later')}>Watched pages</Button>
           <Button size="sm" variant="outline" onClick={() => navigateView('topic-watchlists')}>Watchlists</Button>
         </div>}>
-        {reviewedCount && scope === 'all' ? 'Everything is touched and decided: dismissed, saved for later, sent to Sources or explored.' : 'New feed items, newsletter issues and changes on watched bookmarks appear here, grouped when they share a URL or title.'}
+        {reviewedCount && scope === 'all' ? 'Everything is touched and decided: dismissed, read later, or flagged for Exploration, Deep Research or Problem-Solving.' : 'New feed items, newsletter issues and changes on watched bookmarks appear here, grouped when they share a URL or title.'}
       </ToolEmpty>
     ) : (
       <div className="space-y-2">
@@ -79,9 +76,10 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
             <div className="mt-2 flex flex-wrap items-center gap-1">
               {watchNames.length > 0 && <p className="mr-auto text-xs text-muted-foreground">Watching: {watchNames.join(', ')}</p>}
               {!reviewed && <span className="ml-auto flex flex-wrap gap-1">
+                {(['Exploration', 'Deep Research', 'Problem-Solving'] as const).map((to) => <Button key={to} size="sm" variant={to === 'Exploration' ? 'outline' : 'ghost'} className="h-7" disabled={!store.ready || action.busy || !flowReady} onClick={() => decide(story, to)}>
+                  {to === 'Exploration' ? <Compass /> : to === 'Deep Research' ? <Library /> : <Wrench />}{arrowLabel('Awareness', to)}</Button>)}
                 {story.signals[0].url && <Button size="sm" variant="ghost" className="h-7" disabled={!store.ready || action.busy} onClick={() => decide(story, 'later')}><BookmarkPlus />Read later</Button>}
-                {story.signals[0].url && <Button size="sm" variant="ghost" className="h-7" disabled={!store.ready || action.busy} onClick={() => decide(story, 'research')}><Library />To Sources</Button>}
-                <Button size="sm" variant="ghost" className="h-7" disabled={!store.ready || action.busy} onClick={() => decide(story, 'explore')}><Compass />Explore</Button>
+                <Button size="sm" variant="link" className="h-7 px-1 text-xs text-muted-foreground" disabled={!store.ready || action.busy} onClick={() => decide(story, 'explore-now')}>Explore now</Button>
               </span>}
             </div>
           </article>;
