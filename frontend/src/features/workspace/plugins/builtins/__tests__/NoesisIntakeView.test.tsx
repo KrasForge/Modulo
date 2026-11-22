@@ -12,6 +12,7 @@ const mock = vi.hoisted(() => ({
   pendingValue: undefined as { namespace: string; request?: Record<string, unknown> } | undefined,
 }));
 vi.mock('../noesisIntakeApi', () => ({ intakeCall: mock.call, intakePreflight: mock.preflight }));
+vi.mock('../../../useLifeCollection', () => ({ useLifeCollection: () => [{ version: 1, records: [], occurrenceCompletions: [] }, () => true] }));
 vi.mock('../../PluginProvider', () => ({ usePlugins: () => ({ state: mock.state }) }));
 vi.mock('../../usePluginState', () => ({
   usePluginState: (_plugin: string, key: string) => ({
@@ -198,7 +199,8 @@ it('runs Exploration capture, related reading, and follow from the plugin', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Add to trail' }));
   await waitFor(() => expect(mock.call).toHaveBeenCalledWith('capture_exploration_page',
     expect.objectContaining({ url: visit.url, expected_revision: 1 })));
-  expect(await screen.findByText('Climate adaptation')).toBeInTheDocument();
+  expect((await screen.findAllByText('Climate adaptation')).length).toBeGreaterThan(0);
+  expect(screen.getByRole('region', { name: 'Wrap up' })).toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: 'Follow and save' }));
   await waitFor(() => expect(mock.call).toHaveBeenCalledWith('decide_exploration_suggestion',
     expect.objectContaining({ suggestion_id: suggestion.suggestion_id,

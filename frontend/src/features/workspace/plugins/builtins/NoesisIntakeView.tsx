@@ -1,6 +1,7 @@
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
+import { CuriosityBacklog, ExplorationRecap } from './ExplorationExtras';
 import { cn } from '@/ui';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
@@ -24,7 +25,7 @@ type Session = {
   revision: number;
   duration_minutes: number;
   remaining_minutes?: number;
-  inputs: { feed_item_ids?: string[]; symptom?: string; environment?: string;
+  inputs: { intent?: string; feed_item_ids?: string[]; symptom?: string; environment?: string;
     urgency?: string; success_check?: string; research_project_id?: string;
     research_project_revision?: number; definition_of_done?: string[];
     research_budget?: { requests: number; tokens: number; usd_micros: number } };
@@ -99,13 +100,15 @@ export function NoesisIntakeView() {
   const [explorationMinutes, setExplorationMinutes] = useState(90);
   const [captureUrl, setCaptureUrl] = useState('');
   const [captureTitle, setCaptureTitle] = useState('');
-  // Daily Briefing hands a story over as ?explore=<url>&title=<title>: prefill an Exploration with it.
+  // Explore buttons hand over ?explore=<url>&title=<title> (a page) or ?curiosity=<topic>: prefill an Exploration.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const url = params.get('explore'); if (!url) return;
-    const title = params.get('title') ?? '';
-    setTab('start'); setCuriosity(title); setCaptureUrl(url); setCaptureTitle(title);
-    params.delete('explore'); params.delete('title');
+    const url = params.get('explore'); const topic = params.get('curiosity');
+    if (!url && !topic) return;
+    const title = params.get('title') ?? topic ?? '';
+    setTab('start'); setCuriosity(title);
+    if (url) { setCaptureUrl(url); setCaptureTitle(title); }
+    params.delete('explore'); params.delete('title'); params.delete('curiosity');
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
   }, []);
   const [captureNote, setCaptureNote] = useState('');
@@ -497,6 +500,7 @@ export function NoesisIntakeView() {
       </>}
 
       <div hidden={tab !== 'start'} className="space-y-4">
+      <CuriosityBacklog draft={curiosity} onExplore={question => setCuriosity(question)} />
       <section className="space-y-2 rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-semibold">Start with curiosity</h2>
         <div className="flex flex-wrap items-end gap-2">
@@ -703,6 +707,7 @@ export function NoesisIntakeView() {
             <button className={buttonClass} disabled={busy || !escalationReason.trim()}
               onClick={() => void recordEscalation()}>Record escalation</button>
           </div>}
+        <ExplorationRecap intent={session.inputs.intent ?? curiosity} visits={session.data.trail ?? []} minutes={session.duration_minutes} />
       </section>}
       </>}
 

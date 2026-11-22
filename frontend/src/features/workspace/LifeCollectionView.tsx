@@ -58,6 +58,7 @@ import { useRemoveLifeOsRelations } from './useLifeOsRelations';
 import { CrossPluginLinks } from './CrossPluginLinks';
 import { NoesisRecordPanel } from './NoesisRecordPanel';
 import { CollectionPresentationView } from './CollectionPresentationView';
+import { ExploreButton } from './ExploreButton';
 
 export function LifeCollectionView({ config, band, rowAction }: { config: LifePluginConfig; band?: React.ReactNode; rowAction?: (record: LifeRecord) => React.ReactNode }) {
 
@@ -573,6 +574,7 @@ function LifeRecordPage({
           {record.title}
         </span>
         <div className="ml-auto flex items-center gap-1">
+          {!editing && !isNew && <ExploreButton title={record.title} url={config.fields.filter((field) => field.type === 'url').map((field) => record.values[field.key]).find((value) => /^https?:\/\//i.test(value ?? ''))} />}
           <Button
             size="icon-sm"
             variant="ghost"

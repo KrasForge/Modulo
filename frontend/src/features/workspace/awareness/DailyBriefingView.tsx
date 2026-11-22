@@ -6,6 +6,7 @@ import { useAction, useToolStore } from '../workspaceTools/shared';
 import { FilterTabs, ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { EMPTY_BRIEFING, EMPTY_WATCHLISTS, groupStories, matches, validateBriefing, validateWatchlists } from './model';
 import { StoryContent, useAwarenessSignals } from './shared';
+import { exploreRoute } from '../explore';
 
 type Scope = 'all' | 'matches';
 
@@ -62,7 +63,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
                 onClick={() => toggleReviewed(story.key, story.revision, reviewed)}>{reviewed ? <><Undo2 />Restore</> : <><Check />Done</>}</Button>} />
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {watchNames.length > 0 && <p className="text-xs text-muted-foreground">Watching: {watchNames.join(', ')}</p>}
-              {story.signals[0].url && <Button size="sm" variant="ghost" className="ml-auto h-7" onClick={() => navigateView(`information-intake?${new URLSearchParams({ explore: story.signals[0].url, title: story.title })}`)}><Compass />Explore in Noesis</Button>}
+              {story.signals[0].url && <Button size="sm" variant="ghost" className="ml-auto h-7" onClick={() => navigateView(exploreRoute(story.title, story.signals[0].url))}><Compass />Explore in Noesis</Button>}
             </div>
           </article>;
         })}

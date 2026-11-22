@@ -204,6 +204,11 @@ export function PluginProvider({ children }: { children: ReactNode }) {
   </PluginsContext.Provider>;
 }
 
+/** The plugin API when rendered inside a PluginProvider, otherwise null (e.g. isolated tests). */
+export function useOptionalPlugins(): PluginsApi | null {
+  return useContext(PluginsContext);
+}
+
 export function usePlugins(): PluginsApi {
   const ctx = useContext(PluginsContext);
   if (!ctx) throw new Error('usePlugins must be used within a PluginProvider');
