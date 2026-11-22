@@ -2,7 +2,7 @@
 // direct dependents as branches (columns), and every deeper skill in its branch, one tier per depth.
 import type { LifeRecord } from './lifeStore';
 import { skillPrerequisites } from './learningTools';
-import { SKILL_TREE_CATEGORIES } from './foundationTools';
+import { SKILL_TREE_CATEGORIES, SKILL_TREE_DOMAINS } from './foundationTools';
 
 export interface SkillBranch {
   skill: LifeRecord;
@@ -95,4 +95,18 @@ export function skillCategoryGroups(skills: LifeRecord[]): { category: string; s
   return [...groups.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([category, members]) => ({ category, skills: members }));
+}
+
+/** Category groups under their domain, in domain order; categories outside every domain go under "Other". */
+export function skillDomainGroups(skills: LifeRecord[]): { domain: string; categories: { category: string; skills: LifeRecord[] }[] }[] {
+  const domainOf = (category: string) => SKILL_TREE_DOMAINS.find((entry) => (entry.categories as readonly string[]).includes(category))?.domain ?? 'Other';
+  const domains: { domain: string; categories: { category: string; skills: LifeRecord[] }[] }[] = [];
+  for (const group of skillCategoryGroups(skills)) {
+    const name = domainOf(group.category);
+    let entry = domains.find((item) => item.domain === name);
+    if (!entry) { entry = { domain: name, categories: [] }; domains.push(entry); }
+    entry.categories.push(group);
+  }
+  const rank = (name: string) => { const index = SKILL_TREE_DOMAINS.findIndex((entry) => entry.domain === name); return index < 0 ? SKILL_TREE_DOMAINS.length : index; };
+  return domains.sort((a, b) => rank(a.domain) - rank(b.domain));
 }

@@ -27,7 +27,15 @@ export const READ_LATER_PLUGIN_ID = 'bookmark-read-later';
 export const CITATION_MANAGER_PLUGIN_ID = 'citation-manager';
 export const DECISION_JOURNAL_PLUGIN_ID = 'decision-journal';
 export const SKILL_TREE_PLUGIN_ID = 'skill-tree';
-export const SKILL_TREE_CATEGORIES = ['Cognition', 'Mathematics', 'Software', 'Infrastructure', 'Hardware', 'Security', 'Music', 'Visual', 'Science', 'Philosophy', 'Psychology', 'Languages', 'Rhetoric', 'Fitness', 'Domestic', 'Discipline'] as const;
+/** Skill Tree categories under their domains; the tree shows domain → category → skill. */
+export const SKILL_TREE_DOMAINS = [
+  { domain: 'Mind', categories: ['Cognition', 'Mathematics', 'Science'] },
+  { domain: 'Technology', categories: ['Software', 'Infrastructure', 'Hardware', 'Security'] },
+  { domain: 'Arts', categories: ['Music', 'Visual'] },
+  { domain: 'Humanities', categories: ['Philosophy', 'Psychology', 'Languages', 'Rhetoric'] },
+  { domain: 'Life', categories: ['Fitness', 'Domestic', 'Discipline'] },
+] as const;
+export const SKILL_TREE_CATEGORIES: string[] = SKILL_TREE_DOMAINS.flatMap((entry) => [...entry.categories]);
 
 export interface FoundationToolDefinition {
   pluginId: string;

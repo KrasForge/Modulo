@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LifeRecord } from '../lifeStore';
-import { skillCategoryGroups, skillLineage, skillTreeLayout } from '../skillTreeLayout';
+import { skillCategoryGroups, skillDomainGroups, skillLineage, skillTreeLayout } from '../skillTreeLayout';
 
 const skill = (id: string, prerequisites: string[] = []): LifeRecord => ({
   id, title: id, status: 'Planned', category: 'Education', recurrence: 'Once', favorite: false, tags: [],
@@ -36,5 +36,14 @@ describe('skillCategoryGroups', () => {
     const groups = skillCategoryGroups([make('a', 'Fitness'), make('b', 'Odd'), make('c', 'Cognition'), make('d', 'Fitness')]);
     expect(groups.map((group) => group.category)).toEqual(['Cognition', 'Fitness', 'Odd']);
     expect(groups[1].skills.map((skill) => skill.id)).toEqual(['a', 'd']);
+  });
+});
+
+describe('skillDomainGroups', () => {
+  it('nests categories under their domain in domain order, unknown categories under Other', () => {
+    const make = (id: string, category: string) => ({ id, title: id, category, status: 'Planned', values: {} }) as unknown as LifeRecord;
+    const domains = skillDomainGroups([make('a', 'Fitness'), make('b', 'Odd'), make('c', 'Security'), make('d', 'Software'), make('e', 'Cognition')]);
+    expect(domains.map((entry) => entry.domain)).toEqual(['Mind', 'Technology', 'Life', 'Other']);
+    expect(domains[1].categories.map((group) => group.category)).toEqual(['Software', 'Security']);
   });
 });

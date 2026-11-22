@@ -1,5 +1,5 @@
-// The Skill Tree map as a tree read left to right: the root, one branch per category, and that
-// category's skills as leaves at the end of each branch. New categories add rows, never width. The nodes are laid out with CSS and
+// The Skill Tree map as a tree read left to right: the root, one branch per domain, its categories,
+// and each category's skills as leaves. New domains and categories add rows, never width. The nodes are laid out with CSS and
 // the curved connectors are drawn in an SVG overlay from the measured node positions, so the tree
 // keeps its shape at any width (on phones it becomes a top-down outline).
 // Hovering or focusing a skill fades everything outside what it needs and what it unlocks.
@@ -11,7 +11,7 @@ import {
 } from '@/ui';
 import type { LifeRecord } from './lifeStore';
 import { skillBlockers } from './learningTools';
-import { skillCategoryGroups, skillLineage } from './skillTreeLayout';
+import { skillDomainGroups, skillLineage } from './skillTreeLayout';
 
 function StatusIcon({ status, blocked }: { status: string; blocked?: boolean }) {
   if (status === 'Mastered') return <Check aria-hidden="true" />;
@@ -45,7 +45,8 @@ function connector(parent: DOMRect, child: DOMRect, origin: DOMRect): string {
 }
 
 export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen: (id: string) => void }) {
-  const groups = useMemo(() => skillCategoryGroups(skills), [skills]);
+  const domains = useMemo(() => skillDomainGroups(skills), [skills]);
+  const categoryCount = domains.reduce((sum, entry) => sum + entry.categories.length, 0);
   const [focusId, setFocusId] = useState<string | null>(null);
   const lineage = useMemo(() => focusId ? skillLineage(skills, focusId) : null, [skills, focusId]);
   const dimmed = (id: string) => lineage !== null && !lineage.has(id);
@@ -64,18 +65,23 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
     const root = nodes.current.get('root')?.getBoundingClientRect();
     if (!box || !root || !box.width) { setPaths([]); return; }
     const next: { key: string; d: string; dim: boolean }[] = [];
-    for (const group of groups) {
-      const category = nodes.current.get(`category:${group.category}`)?.getBoundingClientRect();
-      if (!category) continue;
-      const anyRelated = !focusLineage || group.skills.some((skill) => focusLineage.has(skill.id));
-      next.push({ key: `root-${group.category}`, d: connector(root, category, box), dim: !anyRelated });
-      for (const skill of group.skills) {
-        const leaf = nodes.current.get(`skill:${skill.id}`)?.getBoundingClientRect();
-        if (leaf) next.push({ key: `${group.category}-${skill.id}`, d: connector(category, leaf, box), dim: !!focusLineage && !focusLineage.has(skill.id) });
+    const unrelated = (members: LifeRecord[]) => !!focusLineage && !members.some((skill) => focusLineage.has(skill.id));
+    for (const entry of domains) {
+      const domain = nodes.current.get(`domain:${entry.domain}`)?.getBoundingClientRect();
+      if (!domain) continue;
+      next.push({ key: `root-${entry.domain}`, d: connector(root, domain, box), dim: unrelated(entry.categories.flatMap((group) => group.skills)) });
+      for (const group of entry.categories) {
+        const category = nodes.current.get(`category:${group.category}`)?.getBoundingClientRect();
+        if (!category) continue;
+        next.push({ key: `${entry.domain}-${group.category}`, d: connector(domain, category, box), dim: unrelated(group.skills) });
+        for (const skill of group.skills) {
+          const leaf = nodes.current.get(`skill:${skill.id}`)?.getBoundingClientRect();
+          if (leaf) next.push({ key: `${group.category}-${skill.id}`, d: connector(category, leaf, box), dim: unrelated([skill]) });
+        }
       }
     }
     setPaths(next);
-  }, [groups, focusLineage]);
+  }, [domains, focusLineage]);
 
   useLayoutEffect(() => {
     measure();
@@ -120,7 +126,7 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
       <section
         key={group.category}
         aria-label={group.category}
-        className="flex flex-col items-start gap-1.5 md:flex-row md:items-center md:gap-10"
+        className="flex flex-col items-start gap-1.5 pl-8 lg:flex-row lg:items-center lg:gap-10 lg:pl-0"
       >
         <div ref={register(`category:${group.category}`)} className={cn('relative w-40 shrink-0 rounded-md border border-border bg-card px-3 py-2 shadow-sm transition-opacity', !related && 'opacity-30')}>
           <div className="flex items-baseline justify-between gap-2">
@@ -129,9 +135,27 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
           </div>
           <Progress value={(done / group.skills.length) * 100} className="mt-1.5 h-1" aria-label={`${done} of ${group.skills.length} mastered in ${group.category}`} />
         </div>
-        <div className="flex flex-col items-start gap-1 pl-8 md:pl-0">
+        <div className="flex flex-col items-start gap-1 pl-8 lg:pl-0">
           {group.skills.map(leaf)}
         </div>
+      </section>
+    );
+  };
+
+  const domainBranch = (entry: { domain: string; categories: Group[] }) => {
+    const members = entry.categories.flatMap((group) => group.skills);
+    const done = masteredCount(members);
+    const related = !lineage || members.some((skill) => lineage.has(skill.id));
+    return (
+      <section key={entry.domain} aria-label={entry.domain} className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:gap-12">
+        <div ref={register(`domain:${entry.domain}`)} className={cn('relative w-40 shrink-0 rounded-lg border border-border-strong bg-card px-3 py-2.5 shadow-sm transition-opacity', !related && 'opacity-30')}>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="truncate font-semibold">{entry.domain}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{done}/{members.length}</span>
+          </div>
+          <Progress value={(done / members.length) * 100} className="mt-1.5 h-1" aria-label={`${done} of ${members.length} mastered in ${entry.domain}`} />
+        </div>
+        <div className="flex flex-col gap-3 lg:gap-4">{entry.categories.map(branch)}</div>
       </section>
     );
   };
@@ -142,27 +166,27 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
         <CardHeader className="flex flex-col gap-1 p-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <CardDescription className="text-xs">Skill tree</CardDescription>
-            <CardTitle className="text-lg">{skills.length} skills in {groups.length} categories</CardTitle>
+            <CardTitle className="text-lg">{skills.length} skills · {domains.length} domains · {categoryCount} categories</CardTitle>
           </div>
           <span className="text-xs tabular-nums text-muted-foreground">{mastered} mastered · {practicing} practicing</span>
         </CardHeader>
         <Separator />
 
         <div className="overflow-x-auto">
-          <div ref={container} className="relative flex min-w-0 flex-col gap-4 p-5 md:w-max md:min-w-full md:flex-row md:items-center md:gap-14 md:py-8">
+          <div ref={container} className="relative flex min-w-0 flex-col gap-4 p-5 lg:w-max lg:min-w-full lg:flex-row lg:items-center lg:gap-14 lg:py-8">
             <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
               {paths.map((path) => (
                 <path key={path.key} d={path.d} fill="none" stroke="hsl(var(--border-strong))" strokeWidth={1.25} className={cn('transition-opacity', path.dim && 'opacity-25')} />
               ))}
             </svg>
 
-            <div ref={register('root')} className="relative flex w-44 shrink-0 flex-col gap-2 self-start rounded-lg border border-border bg-card px-4 py-3 text-center shadow-sm md:self-center">
+            <div ref={register('root')} className="relative flex w-44 shrink-0 flex-col gap-2 self-start rounded-lg border border-border bg-card px-4 py-3 text-center shadow-sm lg:self-center">
               <span className="text-sm font-semibold">All skills</span>
               <Progress value={skills.length ? (mastered / skills.length) * 100 : 0} className="h-1.5" aria-label={`${mastered} of ${skills.length} skills mastered`} />
               <span className="text-xs tabular-nums text-muted-foreground">{skills.length ? Math.round((mastered / skills.length) * 100) : 0}% mastered</span>
             </div>
 
-            <div className="flex flex-col gap-4 md:gap-5">{groups.map(branch)}</div>
+            <div className="flex flex-col gap-5 lg:gap-8">{domains.map(domainBranch)}</div>
           </div>
         </div>
 
