@@ -1,7 +1,7 @@
-// The Skill Tree map as a tree: a root in the middle, one branch per category to its left or right,
-// and that category's skills as leaves at the end of each branch. The nodes are laid out with CSS and
+// The Skill Tree map as a tree read left to right: the root, one branch per category, and that
+// category's skills as leaves at the end of each branch. New categories add rows, never width. The nodes are laid out with CSS and
 // the curved connectors are drawn in an SVG overlay from the measured node positions, so the tree
-// keeps its shape at any width (on narrow screens it becomes a top-down outline).
+// keeps its shape at any width (on phones it becomes a top-down outline).
 // Hovering or focusing a skill fades everything outside what it needs and what it unlocks.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Circle, CircleDot, Lock, Pause } from 'lucide-react';
@@ -25,17 +25,6 @@ const masteredCount = (skills: LifeRecord[]) => skills.filter((skill) => skill.s
 
 type Group = { category: string; skills: LifeRecord[] };
 
-/** Splits the categories, in order, into two halves of about the same number of skills. */
-function splitSides(groups: Group[]): [Group[], Group[]] {
-  const total = groups.reduce((sum, group) => sum + group.skills.length, 0);
-  const left: Group[] = []; let count = 0;
-  for (const group of groups) {
-    if (left.length && count + group.skills.length / 2 > total / 2) break;
-    left.push(group); count += group.skills.length;
-  }
-  return [left, groups.slice(left.length)];
-}
-
 /** A connector from one node to another, chosen by where the child sits relative to its parent. */
 function connector(parent: DOMRect, child: DOMRect, origin: DOMRect): string {
   const x = (value: number) => value - origin.left;
@@ -57,7 +46,6 @@ function connector(parent: DOMRect, child: DOMRect, origin: DOMRect): string {
 
 export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen: (id: string) => void }) {
   const groups = useMemo(() => skillCategoryGroups(skills), [skills]);
-  const [left, right] = useMemo(() => splitSides(groups), [groups]);
   const [focusId, setFocusId] = useState<string | null>(null);
   const lineage = useMemo(() => focusId ? skillLineage(skills, focusId) : null, [skills, focusId]);
   const dimmed = (id: string) => lineage !== null && !lineage.has(id);
@@ -125,14 +113,14 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
     );
   };
 
-  const branch = (group: Group, side: 'left' | 'right') => {
+  const branch = (group: Group) => {
     const done = masteredCount(group.skills);
     const related = !lineage || group.skills.some((skill) => lineage.has(skill.id));
     return (
       <section
         key={group.category}
         aria-label={group.category}
-        className={cn('flex flex-col items-start gap-1.5 lg:items-center lg:gap-10', side === 'left' ? 'lg:flex-row-reverse' : 'lg:flex-row')}
+        className="flex flex-col items-start gap-1.5 md:flex-row md:items-center md:gap-10"
       >
         <div ref={register(`category:${group.category}`)} className={cn('relative w-40 shrink-0 rounded-md border border-border bg-card px-3 py-2 shadow-sm transition-opacity', !related && 'opacity-30')}>
           <div className="flex items-baseline justify-between gap-2">
@@ -141,7 +129,7 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
           </div>
           <Progress value={(done / group.skills.length) * 100} className="mt-1.5 h-1" aria-label={`${done} of ${group.skills.length} mastered in ${group.category}`} />
         </div>
-        <div className={cn('flex flex-col gap-1 pl-8 lg:pl-0', side === 'left' ? 'lg:items-end' : 'lg:items-start')}>
+        <div className="flex flex-col items-start gap-1 pl-8 md:pl-0">
           {group.skills.map(leaf)}
         </div>
       </section>
@@ -161,21 +149,20 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
         <Separator />
 
         <div className="overflow-x-auto">
-          <div ref={container} className="relative mx-auto flex w-full min-w-0 flex-col gap-4 p-5 lg:grid lg:min-w-[64rem] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-x-14 lg:py-8">
+          <div ref={container} className="relative flex min-w-0 flex-col gap-4 p-5 md:w-max md:min-w-full md:flex-row md:items-center md:gap-14 md:py-8">
             <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
               {paths.map((path) => (
                 <path key={path.key} d={path.d} fill="none" stroke="hsl(var(--border-strong))" strokeWidth={1.25} className={cn('transition-opacity', path.dim && 'opacity-25')} />
               ))}
             </svg>
 
-            <div ref={register('root')} className="relative order-first flex w-48 flex-col gap-2 self-start rounded-lg border border-border bg-card px-4 py-3 text-center shadow-sm lg:order-none lg:col-start-2 lg:row-start-1 lg:self-center">
+            <div ref={register('root')} className="relative flex w-44 shrink-0 flex-col gap-2 self-start rounded-lg border border-border bg-card px-4 py-3 text-center shadow-sm md:self-center">
               <span className="text-sm font-semibold">All skills</span>
               <Progress value={skills.length ? (mastered / skills.length) * 100 : 0} className="h-1.5" aria-label={`${mastered} of ${skills.length} skills mastered`} />
               <span className="text-xs tabular-nums text-muted-foreground">{skills.length ? Math.round((mastered / skills.length) * 100) : 0}% mastered</span>
             </div>
 
-            <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1 lg:items-end lg:gap-6">{left.map((group) => branch(group, 'left'))}</div>
-            <div className="flex flex-col gap-4 lg:col-start-3 lg:row-start-1 lg:items-start lg:gap-6">{right.map((group) => branch(group, 'right'))}</div>
+            <div className="flex flex-col gap-4 md:gap-5">{groups.map(branch)}</div>
           </div>
         </div>
 
