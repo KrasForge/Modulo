@@ -151,6 +151,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'excerpt', label: 'Excerpt', type: 'textarea' },
       { key: 'interpretation', label: 'Interpretation', type: 'textarea' },
       { key: 'citationId', label: 'Source', type: 'life', sourcePluginId: SOURCES_PLUGIN_ID },
+      { key: 'researchProjectId', label: 'Research topic', type: 'life', sourcePluginId: 'research-projects' },
     ],
   }, Quote),
   tool(FLASHCARDS_PLUGIN_ID, 'Flashcards & Spaced Repetition', 'Create deck-based prompts and schedule review dates with intervals, confidence, source links, and a durable review log.', 'education', 'Practice', 'education', 'Education', 56, {

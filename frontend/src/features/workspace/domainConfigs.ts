@@ -52,14 +52,15 @@ export const EVIDENCE_LIBRARY_CONFIG: LifePluginConfig = {
     { key: 'citationKey', label: 'Citation key', type: 'text' },
     { key: 'style', label: 'Citation style', type: 'select', options: ['APA', 'Harvard', 'Vancouver'] },
     { key: 'formatted', label: 'Formatted citation', type: 'textarea' },
-    { key: 'cslJson', label: 'Zotero-compatible CSL JSON', type: 'textarea' },
+    { key: 'cslJson', label: 'Zotero-compatible CSL JSON', type: 'textarea' }, { key: 'researchProjectId', label: 'Research topic', type: 'life', sourcePluginId: 'research-projects' }
   ],
 };
 export const EVIDENCE_CLAIMS_CONFIG: LifePluginConfig = {
   id: 'evidence-claims', title: 'Claims & Evidence Map', singular: 'claim', description: 'Claims, supporting and opposing evidence, confidence, dependencies, and synthesis.', icon: FileSearch,
   statuses: ['Draft', 'Supported', 'Contested', 'Refuted', 'Accepted'], categories: ['Claim', 'Supporting evidence', 'Counterevidence', 'Synthesis'], checklistLabel: 'Validation questions', logLabel: 'Reasoning history', completedStatuses: ['Accepted', 'Refuted'], calendarSource: 'Evidence',
   presentation: { layout: 'board', byline: ['confidence', 'relation'], excerpt: 'scope' },
-  fields: [{ key: 'sourceIds', label: 'Source IDs', type: 'text' }, { key: 'relatedClaimIds', label: 'Related claim IDs', type: 'text' }, { key: 'relation', label: 'Relationship', type: 'select', options: ['Supports', 'Contradicts', 'Qualifies', 'Depends on', 'Replicates'] }, { key: 'confidence', label: 'Confidence', type: 'select', options: ['Low', 'Medium', 'High'] }, { key: 'scope', label: 'Scope and conditions', type: 'textarea' }],
+  fields: [{ key: 'sourceIds', label: 'Source IDs', type: 'text' }, { key: 'relatedClaimIds', label: 'Related claim IDs', type: 'text' }, { key: 'relation', label: 'Relationship', type: 'select', options: ['Supports', 'Contradicts', 'Qualifies', 'Depends on', 'Replicates'] }, { key: 'confidence', label: 'Confidence', type: 'select', options: ['Low', 'Medium', 'High'] }, { key: 'scope', label: 'Scope and conditions', type: 'textarea' }, { key: 'researchProjectId', label: 'Research topic', type: 'life', sourcePluginId: 'research-projects' }
+  ],
 };
 export const EVIDENCE_REPRO_CONFIG: LifePluginConfig = {
   id: 'evidence-reproducibility', title: 'Reproducibility Records', singular: 'reproducibility record', description: 'Procedures, environments, datasets, runs, commits, outputs, and replication results.', icon: Radar,
