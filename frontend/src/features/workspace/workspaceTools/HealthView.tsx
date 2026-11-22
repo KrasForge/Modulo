@@ -7,13 +7,20 @@ import type { WorkspaceViewProps } from '../plugins/types';
 import { useLifeCollection, useLifeCollections } from '../useLifeCollection';
 import { newLifeId } from '../lifeStore';
 import { daysSinceRun, dormantTopics, linkTargets, staleProcedures, workspaceHealth } from '../workspaceHealth';
+import { deadEnds, stuckHandoffs } from '../flowInsights';
+import { takeRoute } from '../flowRoutes';
+import { useFlowSend } from '../useFlowSend';
+import { useToolStore } from './shared';
+import { emptyDecisions, validateDecisions } from './decisions';
 import { ToolPage } from './ToolPage';
 
 const SHOWN = 15;
 
 /** Maintenance: what is quietly rotting in the workspace, each item one click from its fix. */
-export default function HealthView({ data, onOpenNote }: WorkspaceViewProps) {
-  const collections = useLifeCollections(['evidence-library', 'evidence-claims', 'bookmark-read-later', 'research-projects']);
+export default function HealthView({ data, onOpenNote, navigateView }: WorkspaceViewProps) {
+  const collections = useLifeCollections(['evidence-library', 'evidence-claims', 'bookmark-read-later', 'research-projects', 'writing-manuscripts']);
+  const { flow, readLater } = useFlowSend();
+  const decisions = useToolStore('decision-journal', emptyDecisions, validateDecisions);
   const [runs, persistRuns] = useLifeCollection('maintenance-runs');
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 15000); return () => window.clearInterval(timer); }, []);
@@ -27,6 +34,8 @@ export default function HealthView({ data, onOpenNote }: WorkspaceViewProps) {
   const targets = linkTargets(bookmarks, sources);
   const stale = staleProcedures(data.notes, now);
   const dormant = dormantTopics(collections['research-projects']?.records ?? [], now);
+  const stuck = stuckHandoffs(flow.handoffs, now);
+  const ends = deadEnds({ decisions: decisions.value.records, manuscripts: collections['writing-manuscripts']?.records ?? [], handoffs: flow.handoffs, now });
   // A monthly, time-boxed run: tick off each section, then finish. Runs are kept as records.
   const run = runs.records.find((item) => item.status === 'Running');
   const checked: string[] = run ? JSON.parse(run.values.checked || '[]') : [];
@@ -37,7 +46,7 @@ export default function HealthView({ data, onOpenNote }: WorkspaceViewProps) {
   const toggle = (title: string) => updateRun({ checked: JSON.stringify(checked.includes(title) ? checked.filter((item) => item !== title) : [...checked, title]) });
   const finishRun = () => updateRun({ finishedAt: now.toISOString(), checkedCount: String(checked.length) }, 'Done', now.toISOString().slice(0, 10));
   const sectionProps = (title: string) => run ? { checked: checked.includes(title), onCheck: () => toggle(title) } : {};
-  const SECTION_COUNT = 10;
+  const SECTION_COUNT = 12;
 
   const checkLinks = async () => {
     setChecking(true); setError('');
@@ -50,7 +59,7 @@ export default function HealthView({ data, onOpenNote }: WorkspaceViewProps) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setChecking(false); }
   };
   const noteButton = (id: number, label: ReactNode) => <button type="button" className="text-left text-sm hover:text-primary hover:underline" onClick={() => onOpenNote(id)}>{label}</button>;
-  const issues = stale.length + dormant.length + report.brokenLinks.length + report.orphans.length + report.empty.length + report.duplicates.length + report.unusedTags.length + report.uncitableSources.length + report.unsupportedClaims.length + (dead?.length ?? 0);
+  const issues = stuck.length + ends.length + stale.length + dormant.length + report.brokenLinks.length + report.orphans.length + report.empty.length + report.duplicates.length + report.unusedTags.length + report.uncitableSources.length + report.unsupportedClaims.length + (dead?.length ?? 0);
 
   return <ToolPage title="Workspace Health" icon={HeartPulse} wide
     description={data.loading ? 'Reading the workspace…' : issues ? `${issues} things to tidy · ${data.notes.length} notes checked` : `All clear · ${data.notes.length} notes checked`}
@@ -84,6 +93,17 @@ export default function HealthView({ data, onOpenNote }: WorkspaceViewProps) {
       </Check>
       <Check {...sectionProps('Claims without sources')} title="Claims without sources" hint="Open claims that no source supports yet." count={report.unsupportedClaims.length}>
         {report.unsupportedClaims.slice(0, SHOWN).map((item) => <li key={item.id}><Link className="text-sm hover:text-primary hover:underline" to={`/app/evidence-claims?record=${item.id}`}>{item.title}</Link></li>)}
+      </Check>
+      <Check {...sectionProps('Stuck handoffs')} title="Stuck handoffs" hint="Handed to a stage 4+ weeks ago and never taken. Take it now, return it to Bookmarks, or drop it." count={stuck.length}>
+        {stuck.slice(0, SHOWN).map((item) => <li key={item.id} className="flex items-center gap-2 text-sm">
+          <button type="button" className="min-w-0 flex-1 truncate text-left hover:text-primary hover:underline" onClick={() => { void flow.update(item.id, { status: 'taken' }); navigateView(takeRoute(item)); }}>{item.title}</button>
+          <span className="shrink-0 text-xxs text-muted-foreground">{item.from} → {item.to}</span>
+          <button type="button" className="text-xs text-primary hover:underline" onClick={() => { readLater({ title: item.title, url: item.url, note: item.note }); void flow.update(item.id, { status: 'done', outcome: 'Back to Bookmarks' }); }}>Bookmarks</button>
+          <button type="button" className="text-xs text-destructive hover:underline" onClick={() => void flow.update(item.id, { status: 'dropped', outcome: 'Dropped in maintenance' })}>Drop</button>
+        </li>)}
+      </Check>
+      <Check {...sectionProps('Dead ends')} title="Dead ends" hint="Work that stopped where the flow continues: decisions never made into anything, finished pieces never encoded or practiced. Hints, not errors." count={ends.length}>
+        {ends.slice(0, SHOWN).map((item) => <li key={`${item.kind}:${item.title}`} className="text-sm"><Link className="hover:text-primary hover:underline" to={`/app/${item.view}`}>{item.title}</Link> <span className="text-xs text-muted-foreground">· {item.ageDays} days · {item.hint}</span></li>)}
       </Check>
       <Check {...sectionProps('Stale procedures')} title="Stale procedures" hint="SOPs, runbooks, playbooks and checklists untouched for 6 months. Do they still match reality?" count={stale.length}>
         {stale.slice(0, SHOWN).map((note) => <li key={note.id}>{noteButton(note.id, <>{note.title} <span className="text-xs text-muted-foreground">· {note.updatedAt?.slice(0, 10)}</span></>)}</li>)}

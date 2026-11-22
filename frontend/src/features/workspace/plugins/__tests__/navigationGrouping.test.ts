@@ -43,9 +43,9 @@ describe('installed-plugin navigation grouping', () => {
     ]);
     expect(modeInfo('knowledge')?.label).toBe('Knowledge');
     const researchTabs = hubTabs(views, 'research');
-    const separateIds = ['notes', 'tags', 'saved-searches'];
-    expect(researchTabs.slice(0, 3).map(view => view.id)).toEqual(separateIds);
-    expect(researchTabs.slice(0, 3).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
+    const separateIds = ['knowledge-flow', 'notes', 'tags', 'saved-searches'];
+    expect(researchTabs.slice(0, 4).map(view => view.id)).toEqual(separateIds);
+    expect(researchTabs.slice(0, 4).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
     expect(modeInfo('knowledge-tools')?.id).toBe('knowledge');
     for (const [id, section] of [
       ['daily-briefing', 'Awareness'],

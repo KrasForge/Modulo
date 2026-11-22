@@ -456,7 +456,9 @@ at 10 MiB and re-validate each redirect (at most five hops). Unlike the
 server adapters, the desktop reaches home-network services directly.
 
 The package also ships
-[`browser-extension/`](../../desktop/browser-extension/), a Manifest V3
-extension for Firefox and Chromium browsers that captures pages to Noesis on
-user action. Load it unpacked during development; its README documents the
-endpoint, permissions, queue and privacy contract.
+[`browser-extension/`](../../desktop/browser-extension/), **Modulo capture**, a Manifest V3
+extension for Firefox and Chromium. It feeds the Knowledge flow from the browser (Flag for
+Exploration, Add to trail, Research this, This is a problem, Read later, Save source) by writing
+`knowledge-flow` plugin-state records with a namespace-bound workload token and a renewable grant,
+paired from Knowledge → Awareness → Browser extension. Its README documents the actions,
+permissions, queue and privacy contract.

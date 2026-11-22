@@ -5,7 +5,7 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 231,
+      "views": 232,
       "notePanels": 17,
       "noteFences": 8,
       "editorActions": 13,
@@ -2980,6 +2980,7 @@
       "dependencies": [],
       "contributions": {
         "views": [
+          "knowledge-flow",
           "browser-extension"
         ],
         "notePanels": [],
@@ -2996,7 +2997,8 @@
       ],
       "backendEndpoints": [
         "/api/plugin-state/grants",
-        "/api/plugin-state/workloads"
+        "/api/plugin-state/workloads",
+        "/api/workspaces/personal"
       ],
       "issues": {
         "storage": "P07",
