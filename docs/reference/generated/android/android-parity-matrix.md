@@ -98,7 +98,7 @@ server (`online`).
 | `ipfs-attach` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `journal-reflection` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `kanban` | 1 view | CRUD | — | — | kanban | queue | P07 | P14 |
-| `knowledge-flow` | 2 views | CRUD (notes/state) | — | clipboard (clipboard) | /api/plugin-state/grants, /api/plugin-state/workloads, /api/workspaces/personal | queue | P07 | P13 |
+| `knowledge-flow` | 3 views | CRUD (notes/state) | — | clipboard (clipboard) | /api/plugin-state/grants, /api/plugin-state/workloads, /api/workspaces/personal | queue | P07 | P13 |
 | `latex` | 2 fences | read | 1 editor, render | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
 | `life-os-dashboard` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | life-os | online | P06 | P17 |
 | `life-os-explorer` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |

@@ -24,7 +24,8 @@ export const FLOW: Record<Stage, readonly Stage[]> = {
   Exploration: ['Deep Research', 'Decision Support'],
   'Deep Research': ['Decision Support'],
   'Problem-Solving': ['Decision Support', 'Externalization'],
-  'Decision Support': ['Creation'],
+  // Decisions also come back to Iteration on their review date (did the outcome match the expectation?).
+  'Decision Support': ['Creation', 'Iteration'],
   Creation: ['Externalization', 'Internalization'],
   Externalization: ['Internalization', 'Iteration'],
   Internalization: ['Externalization', 'Iteration'],
@@ -58,6 +59,7 @@ export const ARROW_LABEL: Partial<Record<`${Stage}>${Stage}`, string>> = {
   'Problem-Solving>Decision Support': 'Choose a fix',
   'Problem-Solving>Externalization': 'Capture as playbook',
   'Decision Support>Creation': 'Make it',
+  'Decision Support>Iteration': 'Review the outcome',
   'Creation>Externalization': 'Encode it',
   'Creation>Internalization': 'Learn this',
   'Externalization>Internalization': 'Practice this',

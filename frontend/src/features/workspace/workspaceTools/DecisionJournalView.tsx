@@ -14,17 +14,22 @@ import { emptyMatrix } from '../decisionMatrix';
 import { flowFrom, handoffText, useIncomingHandoff } from '../useIncomingHandoff';
 import { download, field, useAction, useToolStore } from './shared';
 import { emptyDecisions, validateDecisions } from './decisions';
+import { DecisionCalibration } from './DecisionCalibration';
+import { useHandoffs } from '../useHandoffs';
 
 const id = 'decision-journal';
-const fields = [['choice', 'Chosen option'], ['alternatives', 'Alternatives'], ['evidence', 'Supporting evidence'], ['assumptions', 'Assumptions'], ['expectedOutcome', 'Expected outcome']] as const;
+const fields = [['choice', 'Chosen option'], ['alternatives', 'Alternatives'], ['evidence', 'Supporting evidence'], ['assumptions', 'Assumptions'], ['expectedOutcome', 'Expected outcome'], ['premortem', 'Pre-mortem: a year from now this failed. Why?']] as const;
+const HELD = [['yes', 'Held'], ['partly', 'Partly'], ['no', 'Didn’t hold']] as const;
 export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewProps) {
   const [params] = useSearchParams();
   const store = useToolStore(id, emptyDecisions, validateDecisions); const action = useAction();
   const [draft, setDraft] = useState<LifeRecord>(); const [selected, setSelected] = useState('');
   const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All');
-  const [outcome, setOutcome] = useState(''); const [lessons, setLessons] = useState('');
+  const [outcome, setOutcome] = useState(''); const [lessons, setLessons] = useState(''); const [held, setHeld] = useState('');
+  const flow = useHandoffs();
+  const reviewHandoff = useRef<string | null>(null);
   const [legacy, setLegacy] = useState(() => readLegacyValue(lifeStoreKey(id)));
-  useEffect(() => { setSelected(params.get('decision') ?? ''); setDraft(undefined); setOutcome(''); setLessons(''); }, [params]);
+  useEffect(() => { setSelected(params.get('decision') ?? ''); setDraft(undefined); setOutcome(''); setLessons(''); setHeld(''); }, [params]);
   const decision = store.value.records.find(record => record.id === selected);
   const records = store.value.records.filter(record => (filter === 'All' || (filter === 'Due' ? decisionIsDue(record) : record.status === filter)) && `${record.title} ${Object.values(record.values).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
   const FILTERS = ['All', 'Due', 'Pending review', 'Reviewed', 'Archived'];
@@ -36,6 +41,8 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
   useEffect(() => {
     const handoff = incoming.handoff;
     if (!handoff) return;
+    // Iteration's "Review the outcome" opens the decision itself (selected from ?decision=).
+    if (handoff.ref?.startsWith('decision-review:')) { reviewHandoff.current = handoff.id; incoming.consume(); return; }
     const record = newLearningRecord('Pending review', handoff.from === 'Problem-Solving' ? 'Problem' : 'Personal');
     const lines = (handoff.note ?? '').split('\n').map(line => line.replace(/^[-*\d.)\s]+/, '').trim()).filter(Boolean);
     const options = handoff.from === 'Problem-Solving' ? lines.slice(0, 6) : [];
@@ -64,7 +71,8 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
       <ToolEmpty icon={Scale} title="No decisions yet">Write down the choice, the alternatives, what you expect to happen and how sure you are. On the review date, compare the outcome with the prediction.</ToolEmpty>
     ) : (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-      <section aria-label="Decisions">
+      <section aria-label="Decisions" className="space-y-3">
+        <DecisionCalibration records={store.value.records} />
         {!records.length ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No matching decisions.</p> : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">{records.map(record => <li key={record.id} className={cn('px-3 py-2', record.id === selected && !draft ? 'bg-muted' : 'hover:bg-muted/40')}>
             <button className="w-full text-left text-sm font-medium" disabled={action.busy} onClick={() => { setSelected(record.id); setDraft(undefined); setOutcome(''); setLessons(''); }}>{record.title}</button>
@@ -78,7 +86,7 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
       if (fromHandoff.current) { incoming.complete(fromHandoff.current, `Became decision: ${draft.title.trim()}`); fromHandoff.current = null; }
     }); }}><fieldset disabled={!store.ready || action.busy} className="grid gap-3 sm:grid-cols-2"><legend className="mb-3 text-base font-semibold">{store.value.records.some(record => record.id === draft.id) ? 'Edit decision' : 'New decision'}</legend>
       <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-title">Title</Label><Input id="decision-title" required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></div>
-      {fields.map(([key, label]) => <div key={key} className={cn('grid gap-1.5', (key === 'choice' || key === 'expectedOutcome') && 'sm:col-span-2')}><Label htmlFor={`decision-${key}`}>{label}</Label><Textarea id={`decision-${key}`} rows={2} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></div>)}
+      {fields.map(([key, label]) => <div key={key} className={cn('grid gap-1.5', (key === 'choice' || key === 'expectedOutcome' || key === 'premortem') && 'sm:col-span-2')}><Label htmlFor={`decision-${key}`}>{label}</Label><Textarea id={`decision-${key}`} rows={2} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></div>)}
       <div className="grid gap-1.5"><Label htmlFor="decision-confidence">Confidence (%)</Label><Input id="decision-confidence" type="number" min="0" max="100" value={draft.values.confidence ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, confidence: e.target.value } })} /></div>
       <div className="grid gap-1.5"><Label htmlFor="decision-date">Review date</Label><Input id="decision-date" type="date" value={draft.date ?? ''} onChange={e => setDraft({ ...draft, date: e.target.value || undefined })} /></div>
       <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-note">Evidence note</Label><select id="decision-note" aria-label="Evidence note" className={field} value={draft.values.sourceNoteId ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, sourceNoteId: e.target.value } })}><option value="">None</option>{data.notes.map(note => <option key={note.id} value={note.id}>{note.title}</option>)}</select></div>
@@ -93,6 +101,7 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
           <Button size="sm" variant="ghost" className="text-destructive" aria-label="Delete decision" onClick={() => { if (window.confirm('Delete this decision and its review history?')) void action.run(async () => { await store.save(previous => ({ ...previous, records: previous.records.filter(record => record.id !== decision.id) })); setSelected(''); }); }}><Trash2 /></Button>
         </fieldset>
       </div>
+      {decision.values.held && <p className="text-xs"><span className="text-muted-foreground">Outcome check: </span><span className={decision.values.held === 'yes' ? 'text-success' : decision.values.held === 'no' ? 'text-destructive' : 'text-warning'}>{HELD.find(([value]) => value === decision.values.held)?.[1]}</span>{decision.values.confidence && <span className="text-muted-foreground"> at {decision.values.confidence}% confidence</span>}</p>}
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{[...fields, ['actualOutcome', 'Actual outcome'], ['lessons', 'Lessons learned']].map(([key, label]) => <div key={key} className={key === 'expectedOutcome' || key === 'actualOutcome' ? 'rounded-md bg-muted/40 p-3' : ''}><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className={cn('whitespace-pre-wrap text-sm', !decision.values[key] && 'text-muted-foreground')}>{decision.values[key] || 'Not recorded'}</dd></div>)}</dl>
       {decision.values.flowFrom && <p className="text-xs text-muted-foreground">Came from {decision.values.flowFrom}</p>}
       <div className="flex flex-wrap gap-2">
@@ -105,7 +114,17 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
         <legend className="sr-only">Review</legend>
         <div className="grid gap-1.5"><Label htmlFor="decision-actual">Actual outcome</Label><Textarea id="decision-actual" rows={2} value={outcome} onChange={e => setOutcome(e.target.value)} /></div>
         <div className="grid gap-1.5"><Label htmlFor="decision-lessons">Lessons learned</Label><Textarea id="decision-lessons" rows={2} value={lessons} onChange={e => setLessons(e.target.value)} /></div>
-        <div className="sm:col-span-2"><Button size="sm" disabled={!outcome.trim()} onClick={() => void action.run(async () => { await store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? reviewDecision(record, outcome, lessons) : record) })); setOutcome(''); setLessons(''); })}>Complete review</Button></div>
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2" role="radiogroup" aria-label="Did the expected outcome hold?">
+          <span className="text-xs text-muted-foreground">Did “{decision.values.expectedOutcome?.slice(0, 60) || 'the expected outcome'}” hold?</span>
+          {HELD.map(([value, label]) => <Button key={value} type="button" size="sm" role="radio" aria-checked={held === value} variant={held === value ? 'secondary' : 'outline'} onClick={() => setHeld(value)}>{label}</Button>)}
+        </div>
+        <div className="sm:col-span-2"><Button size="sm" disabled={!outcome.trim() || !held} onClick={() => void action.run(async () => {
+          await store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? { ...reviewDecision(record, outcome, lessons), values: { ...reviewDecision(record, outcome, lessons).values, held } } : record) }));
+          const open = flow.handoffs.find(item => item.ref === `decision-review:${decision.id}` && item.status !== 'done' && item.status !== 'dropped');
+          const handoffId = reviewHandoff.current ?? open?.id;
+          if (handoffId) void flow.update(handoffId, { status: 'done', outcome: `Reviewed: ${HELD.find(([value]) => value === held)?.[1] ?? held}` }).catch(() => undefined);
+          reviewHandoff.current = null; setOutcome(''); setLessons(''); setHeld('');
+        })}>Complete review</Button></div>
       </fieldset>
       {decision.log.length > 0 && <div className="border-t border-border pt-3"><h3 className="text-sm font-semibold">Review history</h3><ol className="mt-2 space-y-2">{decision.log.map(log => <li key={log.id} className="text-sm"><time className="text-xs text-muted-foreground">{log.date}</time><p className="whitespace-pre-wrap">{log.title}</p></li>)}</ol></div>}
     </section>}
