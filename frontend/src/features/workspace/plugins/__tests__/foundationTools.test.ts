@@ -21,7 +21,7 @@ const contextFor = (views: ViewContribution[]): PluginContext => ({
 describe('foundation and knowledge tools', () => {
   it('keeps the original groups and adds independent decision and skill plugins', () => {
     expect(HIGHEST_VALUE_FOUNDATION_PLUGIN_IDS).toHaveLength(5);
-    expect(KNOWLEDGE_LEARNING_PLUGIN_IDS).toHaveLength(4);
+    expect(KNOWLEDGE_LEARNING_PLUGIN_IDS).toHaveLength(3);
     expect(FOUNDATION_PLUGIN_IDS).toEqual(expect.arrayContaining(['decision-journal', 'skill-tree']));
     expect(new Set(FOUNDATION_PLUGIN_IDS).size).toBe(FOUNDATION_PLUGIN_IDS.length);
     expect(new Set(FOUNDATION_TOOL_DEFINITIONS.map((tool) => lifeStoreKey(tool.config.id))).size).toBe(FOUNDATION_PLUGIN_IDS.length);

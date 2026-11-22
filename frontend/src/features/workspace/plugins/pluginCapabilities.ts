@@ -32,7 +32,6 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'lists-rankings': SAVE,
   'reading-annotations': SAVE_AND_LINKS,
   'bookmark-read-later': ['remote.fetch', 'notifications.local', ...SAVE_AND_LINKS],
-  'learning-goals': SAVE,
   'flashcards-spaced-repetition': SAVE,
   // Life OS: every Life OS view module imports the shared LifeOsViews surface,
   // which offers backup export/import alongside the explorer and dashboard.

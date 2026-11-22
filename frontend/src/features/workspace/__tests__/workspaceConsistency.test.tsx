@@ -29,7 +29,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { HOME_MAINTENANCE_CONFIG } from '../lifeConfigs';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/PluginProvider', () => ({ useOptionalPlugins: () => null, usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const readPara = (): ParaData => parsePara(memory.current.value('para', 'data') ?? createEmptyPara());
 const readLifeCollection = (id: string): LifeCollectionData => parseLifeCollection(memory.current.value('life-collections', id) ?? emptyLifeCollection());

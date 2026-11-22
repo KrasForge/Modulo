@@ -2,11 +2,11 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 230,
-    "runnable": 230,
+    "catalog": 229,
+    "runnable": 229,
     "contributions": {
-      "views": 222,
-      "notePanels": 16,
+      "views": 230,
+      "notePanels": 17,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
@@ -16,7 +16,7 @@
       "P14": 9,
       "P15": 21,
       "P16": 0,
-      "P17": 19
+      "P17": 18
     },
     "registeredKeys": 54,
     "disallowedStorageReferences": 0,
@@ -821,7 +821,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -850,7 +853,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -879,7 +885,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -908,7 +917,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -1881,7 +1893,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -1914,7 +1929,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -1943,7 +1961,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -1972,7 +1993,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -2784,9 +2808,19 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "information-intake"
+          "information-intake",
+          "deep-research-projects",
+          "noesis-decision",
+          "noesis-problem",
+          "noesis-playbooks",
+          "noesis-practice",
+          "noesis-creation",
+          "noesis-maintenance",
+          "noesis-iteration"
         ],
-        "notePanels": [],
+        "notePanels": [
+          "explore-note"
+        ],
         "noteFences": [],
         "editorActions": [],
         "blueprintNodes": []
@@ -2982,45 +3016,6 @@
       "issues": {
         "storage": "P07",
         "android": "P14"
-      }
-    },
-    {
-      "id": "learning-goals",
-      "name": "Learning Goals",
-      "category": "education",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [
-        "education-core",
-        "para-core"
-      ],
-      "contributions": {
-        "views": [
-          "learning-goals"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/foundationToolPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [
-        "files.save"
-      ],
-      "nativeDependencies": [
-        "desktop-native-services",
-        "external-links",
-        "file-picker",
-        "notifications"
-      ],
-      "backendEndpoints": [
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P17"
       }
     },
     {
@@ -5286,7 +5281,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -5315,7 +5313,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -5344,7 +5345,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -5373,7 +5377,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -6629,7 +6636,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -6658,7 +6668,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -6687,7 +6700,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -6716,7 +6732,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7437,7 +7456,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7466,7 +7488,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7499,7 +7524,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7528,7 +7556,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7701,7 +7732,8 @@
       ],
       "contributions": {
         "views": [
-          "workspace-briefings"
+          "workspace-briefings",
+          "workspace-health"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -7873,7 +7905,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7902,7 +7937,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7931,7 +7969,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7960,7 +8001,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"

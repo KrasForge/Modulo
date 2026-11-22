@@ -3,7 +3,6 @@ import {
   BookMarked,
   Brain,
   FileArchive,
-  GraduationCap,
   Images,
   ListOrdered,
   Quote,
@@ -21,7 +20,6 @@ export const UNIVERSAL_ATTACHMENTS_PLUGIN_ID = 'universal-attachments';
 export const REMINDERS_PLUGIN_ID = 'reminders-notifications';
 export const READING_ANNOTATIONS_PLUGIN_ID = 'reading-annotations';
 export const FLASHCARDS_PLUGIN_ID = 'flashcards-spaced-repetition';
-export const LEARNING_GOALS_PLUGIN_ID = 'learning-goals';
 export const READ_LATER_PLUGIN_ID = 'bookmark-read-later';
 /** Citations live in the Sources library (Research Evidence Lab); the former Citation Manager is retired into it. */
 const SOURCES_PLUGIN_ID = 'evidence-library';
@@ -79,13 +77,14 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'lessons', label: 'Lessons learned', type: 'textarea' },
     ],
   }, NotebookPen),
-  tool(SKILL_TREE_PLUGIN_ID, 'Skill Tree', 'Connect skills and prerequisites across every domain; record practice and evidence of mastery.', 'education', 'Practice', 'education', 'Education', 58, {
-    singular: 'skill', statuses: ['Planned', 'Practicing', 'Mastered', 'Paused'], categories: [...SKILL_TREE_CATEGORIES], completedStatuses: ['Mastered', 'Paused'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', logLabel: 'Practice history',
+  tool(SKILL_TREE_PLUGIN_ID, 'Skill Tree', 'Skills and learning goals with prerequisites across every domain: target dates, milestones, practice and evidence of mastery.', 'education', 'Practice', 'education', 'Education', 58, {
+    singular: 'skill', statuses: ['Planned', 'Practicing', 'Mastered', 'Paused'], categories: [...SKILL_TREE_CATEGORIES], completedStatuses: ['Mastered', 'Paused'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', checklistLabel: 'Milestones', logLabel: 'Practice history',
     fields: [
       { key: 'targetEvidence', label: 'Mastery criteria', type: 'textarea' },
       { key: 'practicePlan', label: 'Practice plan', type: 'textarea' },
       { key: 'evidence', label: 'Evidence of mastery', type: 'textarea' },
-      { key: 'learningGoalId', label: 'Learning goal', type: 'life', sourcePluginId: LEARNING_GOALS_PLUGIN_ID },
+      { key: 'outcome', label: 'Desired outcome', type: 'textarea' },
+      { key: 'courseId', label: 'Course or program', type: 'education' },
     ],
   }, GitBranch),
   tool(METADATA_RESOLVER_PLUGIN_ID, 'Metadata & Artwork Resolver', 'Keep provider matches, external IDs, canonical metadata, and artwork candidates together before applying them to media.', 'media', 'Library', 'media', 'Library', 110, {
@@ -164,20 +163,9 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'stability', label: 'FSRS stability', type: 'number' },
       { key: 'difficulty', label: 'FSRS difficulty', type: 'number' },
       { key: 'source', label: 'Source or annotation ID', type: 'text' },
-      { key: 'learningGoalId', label: 'Learning goal', type: 'life', sourcePluginId: LEARNING_GOALS_PLUGIN_ID },
       { key: 'skillId', label: 'Skill', type: 'life', sourcePluginId: SKILL_TREE_PLUGIN_ID },
     ],
   }, Brain),
-  tool(LEARNING_GOALS_PLUGIN_ID, 'Learning Goals', 'Define concrete learning outcomes, evidence of mastery, milestones, target dates, and links to courses or PARA.', 'education', 'Planning', 'education', 'Education', 57, {
-    singular: 'learning goal', statuses: ['Planned', 'Active', 'Paused', 'Achieved', 'Dropped'], categories: ['Knowledge', 'Skill', 'Certification', 'Course', 'Reading'], completedStatuses: ['Achieved', 'Dropped'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', checklistLabel: 'Milestones', logLabel: 'Evidence and reflections',
-    fields: [
-      { key: 'outcome', label: 'Desired outcome', type: 'textarea' },
-      { key: 'successMeasure', label: 'Evidence of mastery', type: 'textarea' },
-      { key: 'courseId', label: 'Course or program', type: 'education' },
-      { key: 'currentLevel', label: 'Current level', type: 'text' },
-      { key: 'targetLevel', label: 'Target level', type: 'text' },
-    ],
-  }, GraduationCap),
   tool(READ_LATER_PLUGIN_ID, 'Bookmarks & Read Later', 'Triage articles, papers, videos, podcasts, and webpages into a deliberate queue with context for why each was saved; keep a snapshot copy of any page or watch it for changes.', 'education', 'Capture', 'knowledge', 'Reading & Capture', 58, {
     singular: 'bookmark', statuses: ['Inbox', 'Next', 'Reading', 'Done', 'Archived'], categories: ['Article', 'Newsletter', 'Video', 'Podcast', 'Paper', 'Web page'], completedStatuses: ['Done', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Takeaways', logLabel: 'Reading history',
     presentation: { layout: 'library', byline: ['author', 'estimate'], excerpt: 'whySaved', link: 'url' },
@@ -199,7 +187,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
 
 export const FOUNDATION_PLUGIN_IDS = FOUNDATION_TOOL_DEFINITIONS.map((definition) => definition.pluginId);
 export const HIGHEST_VALUE_FOUNDATION_PLUGIN_IDS = [METADATA_RESOLVER_PLUGIN_ID, MEDIA_DIARY_PLUGIN_ID, LISTS_RANKINGS_PLUGIN_ID, UNIVERSAL_ATTACHMENTS_PLUGIN_ID, REMINDERS_PLUGIN_ID] as const;
-export const KNOWLEDGE_LEARNING_PLUGIN_IDS = [READING_ANNOTATIONS_PLUGIN_ID, FLASHCARDS_PLUGIN_ID, LEARNING_GOALS_PLUGIN_ID, READ_LATER_PLUGIN_ID] as const;
+export const KNOWLEDGE_LEARNING_PLUGIN_IDS = [READING_ANNOTATIONS_PLUGIN_ID, FLASHCARDS_PLUGIN_ID, READ_LATER_PLUGIN_ID] as const;
 
 export function foundationToolDefinition(id: string): FoundationToolDefinition | undefined {
   return FOUNDATION_TOOL_DEFINITIONS.find((definition) => definition.pluginId === id);

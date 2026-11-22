@@ -23,7 +23,7 @@ export const MODE_PLUGINS: Readonly<Record<NoesisMode, readonly string[]>> = {
   'Problem-Solving': ['evidence-reproducibility', 'executable-runbooks', 'notes-editor', 'todo-lists'],
   Creation: ['notes-editor', 'writing-manuscripts', 'writing-editorial', 'writing-publishing', 'living-documents'],
   Externalization: ['personal-sops', 'executable-runbooks', 'living-documents', 'notes-editor'],
-  Internalization: ['flashcards-spaced-repetition', 'learning-goals', 'skill-tree', 'education-study', 'education-assignments'],
+  Internalization: ['flashcards-spaced-repetition', 'skill-tree', 'education-study', 'education-assignments'],
   Iteration: ['decision-journal', 'evidence-reproducibility', 'writing-editorial', 'notes-editor'],
   Maintenance: ['workspace-briefings', 'workspace-time-machine', 'bookmark-read-later', 'reminders-notifications'],
 };

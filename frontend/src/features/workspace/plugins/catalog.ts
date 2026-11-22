@@ -144,7 +144,6 @@ import {
   SKILL_TREE_PLUGIN_ID,
   FLASHCARDS_PLUGIN_ID,
   FOUNDATION_TOOL_DEFINITIONS,
-  LEARNING_GOALS_PLUGIN_ID,
   LISTS_RANKINGS_PLUGIN_ID,
   MEDIA_DIARY_PLUGIN_ID,
   METADATA_RESOLVER_PLUGIN_ID,
@@ -194,7 +193,6 @@ const FOUNDATION_DEPENDENCIES: Record<string, string[]> = {
   [REMINDERS_PLUGIN_ID]: [PLANNER_PLUGIN_ID],
   [READING_ANNOTATIONS_PLUGIN_ID]: [MEDIA_LIBRARY_PLUGIN_ID],
   [FLASHCARDS_PLUGIN_ID]: [EDUCATION_CORE_PLUGIN_ID],
-  [LEARNING_GOALS_PLUGIN_ID]: [EDUCATION_CORE_PLUGIN_ID, PARA_CORE_PLUGIN_ID],
   [READ_LATER_PLUGIN_ID]: [],
 };
 const SELF_HOSTED_DEPENDENCIES: Record<string, string[]> = {
@@ -537,6 +535,8 @@ export const RETIRED_PLUGIN_REPLACEMENTS: Readonly<Record<string, string>> = Obj
   'web-watch': READ_LATER_PLUGIN_ID,
   // Document Inbox merged into Universal Inbox, which extracts text from captured PDFs and images.
   'document-inbox-ocr': 'universal-inbox',
+  // Learning Goals merged into the Skill Tree (target date, milestones, outcome, course).
+  'learning-goals': SKILL_TREE_PLUGIN_ID,
   'information-workbench': INFORMATION_INTAKE_PLUGIN_ID,
   'information-outputs': INFORMATION_INTAKE_PLUGIN_ID,
   'information-dashboard': INFORMATION_INTAKE_PLUGIN_ID,

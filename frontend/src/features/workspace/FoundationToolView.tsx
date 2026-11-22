@@ -23,7 +23,6 @@ import { LifeCollectionView } from './LifeCollectionView';
 import { BookmarkRowActions, ReadLaterArchive } from './ReadLaterArchive';
 import {
   FLASHCARDS_PLUGIN_ID,
-  LEARNING_GOALS_PLUGIN_ID,
   LISTS_RANKINGS_PLUGIN_ID,
   MEDIA_DIARY_PLUGIN_ID,
   METADATA_RESOLVER_PLUGIN_ID,
@@ -74,7 +73,6 @@ export function FoundationToolView({ definition, workspace }: { definition: Foun
     [READ_LATER_PLUGIN_ID]: <><ReadLaterArchive config={definition.config} /><ReadLaterActions definition={definition} /></>,
     [LISTS_RANKINGS_PLUGIN_ID]: <RankingPreview definition={definition} />,
     [MEDIA_DIARY_PLUGIN_ID]: <DiaryStrip definition={definition} />,
-    [LEARNING_GOALS_PLUGIN_ID]: <GoalStrip definition={definition} />,
   };
   // Collections with their own layout show the tool band under their header instead of above it.
   if (definition.config.presentation) return <div className="flex min-h-0 min-w-0 flex-1 bg-background"><LifeCollectionView config={definition.config} band={tools[definition.pluginId]} rowAction={definition.pluginId === READ_LATER_PLUGIN_ID ? (record) => <BookmarkRowActions record={record} config={definition.config} /> : undefined} /></div>;
@@ -416,11 +414,6 @@ function DiaryStrip({ definition }: { definition: FoundationToolDefinition }) {
   return <ToolBand icon={<Sparkles />} title="Recent diary"><CompactSummary records={recent} empty="Your latest watches, reads, listens, and plays will collect here." /></ToolBand>;
 }
 
-function GoalStrip({ definition }: { definition: FoundationToolDefinition }) {
-  const [data] = useLifeCollection(definition.pluginId);
-  const active = data.records.filter((record) => record.status === 'Active').slice(0, 4);
-  return <ToolBand icon={<Check />} title="Active outcomes"><CompactSummary records={active} empty="Activate a learning goal to keep its outcome visible here." /></ToolBand>;
-}
 
 function CompactSummary({ records, empty }: { records: LifeRecord[]; empty: string }) {
   if (!records.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
