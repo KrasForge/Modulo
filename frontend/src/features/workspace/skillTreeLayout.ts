@@ -2,6 +2,7 @@
 // direct dependents as branches (columns), and every deeper skill in its branch, one tier per depth.
 import type { LifeRecord } from './lifeStore';
 import { skillPrerequisites } from './learningTools';
+import { SKILL_TREE_CATEGORIES } from './foundationTools';
 
 export interface SkillBranch {
   skill: LifeRecord;
@@ -80,4 +81,18 @@ export function skillLineage(skills: LifeRecord[], id: string): Set<string> {
   });
   up(id); down(id);
   return related;
+}
+
+/** Skills grouped by category, in the Skill Tree's category order; unknown categories come last. */
+export function skillCategoryGroups(skills: LifeRecord[]): { category: string; skills: LifeRecord[] }[] {
+  const order: string[] = [...SKILL_TREE_CATEGORIES];
+  const groups = new Map<string, LifeRecord[]>();
+  for (const skill of skills) {
+    const category = skill.category?.trim() || 'Uncategorized';
+    groups.set(category, [...(groups.get(category) ?? []), skill]);
+  }
+  const rank = (category: string) => { const index = order.indexOf(category); return index < 0 ? order.length : index; };
+  return [...groups.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([category, members]) => ({ category, skills: members }));
 }

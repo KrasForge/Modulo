@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LifeRecord } from '../lifeStore';
-import { skillLineage, skillTreeLayout } from '../skillTreeLayout';
+import { skillCategoryGroups, skillLineage, skillTreeLayout } from '../skillTreeLayout';
 
 const skill = (id: string, prerequisites: string[] = []): LifeRecord => ({
   id, title: id, status: 'Planned', category: 'Education', recurrence: 'Once', favorite: false, tags: [],
@@ -27,5 +27,14 @@ describe('skillTreeLayout', () => {
 
   it('traces what a skill needs and unlocks', () => {
     expect([...skillLineage(skills, 'cs')].sort()).toEqual(['core', 'cs', 'modulo', 'systems']);
+  });
+});
+
+describe('skillCategoryGroups', () => {
+  it('groups skills by category in the Skill Tree order, unknown categories last', () => {
+    const make = (id: string, category: string) => ({ id, title: id, category, status: 'Planned', values: {} }) as unknown as LifeRecord;
+    const groups = skillCategoryGroups([make('a', 'Fitness'), make('b', 'Odd'), make('c', 'Cognition'), make('d', 'Fitness')]);
+    expect(groups.map((group) => group.category)).toEqual(['Cognition', 'Fitness', 'Odd']);
+    expect(groups[1].skills.map((skill) => skill.id)).toEqual(['a', 'd']);
   });
 });
