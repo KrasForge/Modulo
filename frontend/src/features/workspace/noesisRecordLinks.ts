@@ -16,7 +16,7 @@ export type NoesisMode = (typeof NOESIS_MODES)[number];
 
 /** Which dedicated plugins can start which modes (issue #474, "Dedicated Modulo plugin surfaces"). */
 export const MODE_PLUGINS: Readonly<Record<NoesisMode, readonly string[]>> = {
-  Awareness: ['feeds-reading-inbox', 'web-watch', 'universal-inbox', 'bookmark-read-later'],
+  Awareness: ['feeds-reading-inbox', 'universal-inbox', 'bookmark-read-later'],
   Exploration: ['bookmark-read-later', 'reading-annotations', 'notes-editor', 'canvas-board'],
   'Deep Research': ['evidence-library', 'evidence-claims', 'reading-annotations', 'notes-editor', 'canvas-board'],
   'Decision Support': ['decision-journal', 'evidence-claims', 'notes-editor', 'todo-lists'],
@@ -25,7 +25,7 @@ export const MODE_PLUGINS: Readonly<Record<NoesisMode, readonly string[]>> = {
   Externalization: ['personal-sops', 'executable-runbooks', 'living-documents', 'notes-editor'],
   Internalization: ['flashcards-spaced-repetition', 'learning-goals', 'skill-tree', 'education-study', 'education-assignments'],
   Iteration: ['decision-journal', 'evidence-reproducibility', 'writing-editorial', 'notes-editor'],
-  Maintenance: ['workspace-briefings', 'workspace-time-machine', 'web-watch', 'reminders-notifications'],
+  Maintenance: ['workspace-briefings', 'workspace-time-machine', 'bookmark-read-later', 'reminders-notifications'],
 };
 
 export function modesForPlugin(pluginId: string): NoesisMode[] {

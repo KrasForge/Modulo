@@ -160,7 +160,6 @@ import {
   NOTIFICATION_GATEWAY_PLUGIN_ID,
   PDF_TOOLKIT_PLUGIN_ID,
   SELF_HOSTED_TOOL_DEFINITIONS,
-  WEB_WATCH_PLUGIN_ID,
 } from '../selfHostedTools';
 import type { PluginManifest, PluginModule } from './types';
 import { PLUGIN_CAPABILITIES } from './pluginCapabilities';
@@ -200,7 +199,6 @@ const FOUNDATION_DEPENDENCIES: Record<string, string[]> = {
 };
 const SELF_HOSTED_DEPENDENCIES: Record<string, string[]> = {
   [FEEDS_READING_PLUGIN_ID]: [READ_LATER_PLUGIN_ID],
-  [WEB_WATCH_PLUGIN_ID]: [REMINDERS_PLUGIN_ID],
   [PDF_TOOLKIT_PLUGIN_ID]: [UNIVERSAL_ATTACHMENTS_PLUGIN_ID],
   [MANAGED_FILES_PLUGIN_ID]: [UNIVERSAL_ATTACHMENTS_PLUGIN_ID],
   [CALDAV_SYNC_PLUGIN_ID]: [PLANNER_PLUGIN_ID, CALENDAR_PLUGIN_ID],
@@ -211,7 +209,7 @@ const SELF_HOSTED_DEPENDENCIES: Record<string, string[]> = {
 // explicit dependencies so their host surfaces always exist.
 const RUNNABLE: Record<string, Runnable> = {
   ...Object.fromEntries(AWARENESS_PLUGINS.map(plugin => [plugin.id, {
-    dependencies: plugin.id === 'daily-briefing' ? ['topic-watchlists'] : plugin.id === 'topic-watchlists' ? ['newsletter-inbox', FEEDS_READING_PLUGIN_ID, WEB_WATCH_PLUGIN_ID, PARA_CORE_PLUGIN_ID] : [NOTES_PLUGIN_ID],
+    dependencies: plugin.id === 'daily-briefing' ? ['topic-watchlists'] : plugin.id === 'topic-watchlists' ? ['newsletter-inbox', FEEDS_READING_PLUGIN_ID, READ_LATER_PLUGIN_ID, PARA_CORE_PLUGIN_ID] : [NOTES_PLUGIN_ID],
     load: () => import('../awareness/plugins').then(async module => ({ default: await module.awarenessPlugin(plugin.id) })),
   } satisfies Runnable])),
   ...Object.fromEntries(WORKSPACE_TOOLS.map(tool => [tool.id, {
@@ -535,6 +533,8 @@ export const RETIRED_PLUGIN_REPLACEMENTS: Readonly<Record<string, string>> = Obj
   'citation-manager': EVIDENCE_LIBRARY_PLUGIN_ID,
   // Web Archive merged into Bookmarks & Read Later (snapshots and imports live there).
   'web-archive-read-later': READ_LATER_PLUGIN_ID,
+  // Web Watch merged into Bookmarks & Read Later: any bookmark can be watched for changes.
+  'web-watch': READ_LATER_PLUGIN_ID,
   // Document Inbox merged into Universal Inbox, which extracts text from captured PDFs and images.
   'document-inbox-ocr': 'universal-inbox',
   'information-workbench': INFORMATION_INTAKE_PLUGIN_ID,

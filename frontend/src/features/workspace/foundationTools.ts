@@ -178,7 +178,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'targetLevel', label: 'Target level', type: 'text' },
     ],
   }, GraduationCap),
-  tool(READ_LATER_PLUGIN_ID, 'Bookmarks & Read Later', 'Triage articles, papers, videos, podcasts, and webpages into a deliberate queue with context for why each was saved; keep a snapshot copy of any page.', 'education', 'Capture', 'knowledge', 'Reading & Capture', 58, {
+  tool(READ_LATER_PLUGIN_ID, 'Bookmarks & Read Later', 'Triage articles, papers, videos, podcasts, and webpages into a deliberate queue with context for why each was saved; keep a snapshot copy of any page or watch it for changes.', 'education', 'Capture', 'knowledge', 'Reading & Capture', 58, {
     singular: 'bookmark', statuses: ['Inbox', 'Next', 'Reading', 'Done', 'Archived'], categories: ['Article', 'Newsletter', 'Video', 'Podcast', 'Paper', 'Web page'], completedStatuses: ['Done', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Takeaways', logLabel: 'Reading history',
     presentation: { layout: 'library', byline: ['author', 'estimate'], excerpt: 'whySaved', link: 'url' },
     fields: [
@@ -190,6 +190,8 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'archivedAt', label: 'Saved at', type: 'text' },
       { key: 'contentHash', label: 'Snapshot hash', type: 'text' },
       { key: 'sourceProvider', label: 'Saved from', type: 'text' },
+      { key: 'frequencyMinutes', label: 'Watch interval (minutes)', type: 'number' },
+      { key: 'selector', label: 'Watch text filter or selector', type: 'text' },
       { key: 'mediaId', label: 'Media item', type: 'media' },
     ],
   }, BookMarked),

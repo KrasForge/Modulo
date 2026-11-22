@@ -5,7 +5,7 @@ export interface Newsletters { items: Newsletter[] }
 export interface Watchlist { id: string; name: string; terms: string[]; exclude: string[]; areaId: string; enabled: boolean }
 export interface Watchlists { items: Watchlist[] }
 export interface Briefing { reviewed: Record<string, string>; deadline: number; day: string }
-export interface Signal { id: string; source: 'Feeds' | 'Newsletters' | 'Web Watch'; title: string; body: string; url: string; date: string; route: string }
+export interface Signal { id: string; source: 'Feeds' | 'Newsletters' | 'Page change'; title: string; body: string; url: string; date: string; route: string }
 export interface Story { key: string; revision: string; title: string; signals: Signal[] }
 export const EMPTY_NEWSLETTERS: Newsletters = { items: [] };
 export const EMPTY_WATCHLISTS: Watchlists = { items: [] };
@@ -39,7 +39,7 @@ export function matches(watch: Watchlist, signal: Signal): boolean { const hayst
 export function collectSignals(feeds: LifeRecord[], watches: LifeRecord[], newsletters: Newsletter[]): Signal[] {
   return [
     ...feeds.filter(item => !['Archived', 'Saved'].includes(item.status)).map(item => ({ id: `feed:${item.id}`, source: 'Feeds' as const, title: item.title, body: item.values.summary ?? '', url: safeUrl(item.values.url ?? ''), date: item.values.publishedAt ?? '', route: 'feeds-reading-inbox' })),
-    ...watches.filter(item => item.status === 'Changed').map(item => ({ id: `watch:${item.id}`, source: 'Web Watch' as const, title: item.title, body: item.values.diff ?? item.values.changeSummary ?? 'The watched page changed.', url: safeUrl(item.values.sourceUrl ?? item.values.url ?? ''), date: item.values.lastChanged ?? item.values.lastChecked ?? '', route: 'web-watch' })),
+    ...watches.filter(item => item.values.watchState === 'Changed').map(item => ({ id: `watch:${item.id}`, source: 'Page change' as const, title: item.title, body: item.values.diff ?? item.values.changeSummary ?? 'The watched page changed.', url: safeUrl(item.values.sourceUrl ?? item.values.url ?? ''), date: item.values.lastChanged ?? item.values.lastChecked ?? '', route: 'bookmark-read-later' })),
     ...newsletters.filter(item => item.status !== 'Archived').map(item => ({ id: `newsletter:${item.id}`, source: 'Newsletters' as const, title: item.title, body: item.body, url: safeUrl(item.url), date: item.receivedAt, route: 'newsletter-inbox' })),
   ];
 }

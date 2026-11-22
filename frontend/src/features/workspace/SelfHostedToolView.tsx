@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  BellRing, CalendarDays, Check, Clock3, ExternalLink, Eye, FilePlus2, FileText, Files,
-  FolderOpen, FolderSearch, Inbox, Loader2, Newspaper, Pause, Play, RefreshCw, RotateCw,
+  BellRing, CalendarDays, Check, Clock3, ExternalLink, FilePlus2, FileText, Files,
+  FolderOpen, FolderSearch, Inbox, Loader2, Newspaper, Play, RefreshCw, RotateCw,
   Scissors, Search, Send, Settings2, Star, Trash2, type LucideIcon,
 } from 'lucide-react';
 import {
@@ -9,7 +9,7 @@ import {
   Input, ScrollArea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Separator,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, cn,
 } from '@/ui';
-import { caldavServer, capabilityMessage, checkWatchesOnServer, desktopServices as nativeDesktop, networkServices, runPdfOnServer, type CaldavCalendar } from '@/platform';
+import { caldavServer, capabilityMessage, desktopServices as nativeDesktop, networkServices, runPdfOnServer, type CaldavCalendar } from '@/platform';
 import { findDayBlockMismatches, localTime } from './caldavDayBlocks';
 import { CALDAV_ZONE, recordInstance, useDayBlockEditor, useSelfHostedSetting } from './dayBlockEditor';
 import { CALENDARS_SETTING, parseStoredCalendars } from './plannerCalendarEvents';
@@ -21,7 +21,7 @@ import { useLifeCollection } from './useLifeCollection';
 import { EmptyPanel, Field, StatusBadge } from './viewkit';
 import {
   CALDAV_SYNC_PLUGIN_ID, FEEDS_READING_PLUGIN_ID, MANAGED_FILES_PLUGIN_ID,
-  PDF_TOOLKIT_PLUGIN_ID, WEB_WATCH_PLUGIN_ID,
+  PDF_TOOLKIT_PLUGIN_ID,
   type SelfHostedToolDefinition,
 } from './selfHostedTools';
 
@@ -64,7 +64,6 @@ function IconButton({ label, onClick, children, disabled }: { label: string; onC
 
 export function SelfHostedToolView({ definition, workspace }: { definition: SelfHostedToolDefinition; workspace?: WorkspaceViewProps }) {
   if (definition.pluginId === FEEDS_READING_PLUGIN_ID) return <FeedsWorkspace definition={definition}/>;
-  if (definition.pluginId === WEB_WATCH_PLUGIN_ID) return <WatchWorkspace definition={definition}/>;
   if (definition.pluginId === PDF_TOOLKIT_PLUGIN_ID) return <PdfWorkspace definition={definition}/>;
   if (definition.pluginId === MANAGED_FILES_PLUGIN_ID) return <FilesWorkspace definition={definition}/>;
   if (definition.pluginId === CALDAV_SYNC_PLUGIN_ID) return <CaldavWorkspace definition={definition} workspace={workspace}/>;
@@ -79,22 +78,7 @@ function FeedsWorkspace({ definition }: { definition: SelfHostedToolDefinition }
 }
 
 
-function parseWatchLines(value?: string): string[] { try { const parsed: unknown = JSON.parse(value || '[]'); return Array.isArray(parsed) ? parsed.filter((line): line is string => typeof line === 'string') : []; } catch { return []; } }
-function watchLinePreview(value?: string) { return parseWatchLines(value).slice(0, 3).join(' · '); }
 
-function WatchWorkspace({ definition }: { definition: SelfHostedToolDefinition }) {
-  const [data, persist] = useLifeCollection(definition.pluginId); const [url, setUrl] = useState(''); const [minutes, setMinutes] = useState('60'); const [busy, setBusy] = useState(false); const [notice, setNotice] = useState('');
-  const apply = useCallback((updates: Array<{ id: string; status: string; lastHash?: string; previousHash?: string; lastChecked?: string; lastChanged?: string; changeSummary?: string; materiality?: 'Unknown' | 'Minor' | 'Material'; addedLines?: string[]; removedLines?: string[]; sourceUrl?: string; error?: string; lastSnapshot?: string }>) => persist((current) => ({ ...current, records: current.records.map((item) => { const update = updates.find((value) => value.id === item.id); if (!update) return item; return { ...item, status: update.status, values: { ...item.values, lastHash: update.lastHash ?? item.values.lastHash ?? '', previousHash: update.previousHash ?? item.values.previousHash ?? '', lastChecked: update.lastChecked ?? item.values.lastChecked ?? '', lastChanged: update.lastChanged ?? item.values.lastChanged ?? '', changeSummary: update.changeSummary ?? item.values.changeSummary ?? '', materiality: update.materiality ?? item.values.materiality ?? 'Unknown', addedLines: update.addedLines === undefined ? item.values.addedLines ?? '' : JSON.stringify(update.addedLines), removedLines: update.removedLines === undefined ? item.values.removedLines ?? '' : JSON.stringify(update.removedLines), sourceUrl: update.sourceUrl ?? item.values.sourceUrl ?? '', lastSnapshot: update.lastSnapshot ?? item.values.lastSnapshot ?? '', error: update.error ?? (update.status === 'Changed' ? '' : item.values.error ?? '') } }; }) })), [persist]);
-  useEffect(() => { const desktop = nativeDesktop(); if (!desktop) return; void desktop.webWatch.sync(data.records.filter((item) => item.values.url).map((item) => ({ id: item.id, title: item.title, url: item.values.url, selector: item.values.selector, frequencyMinutes: Number(item.values.frequencyMinutes || 60), lastHash: item.values.lastHash, previousHash: item.values.previousHash, lastChecked: item.values.lastChecked, lastChanged: item.values.lastChanged, changeSummary: item.values.changeSummary, materiality: item.values.materiality as 'Unknown' | 'Minor' | 'Material' | undefined, addedLines: parseWatchLines(item.values.addedLines), removedLines: parseWatchLines(item.values.removedLines), sourceUrl: item.values.sourceUrl, status: item.status }))); return desktop.webWatch.onChanged((changed) => apply([{ ...changed, status: 'Changed' }])); }, [apply, data.records]);
-  const add = () => { if (!url.trim()) return; persist((current) => ({ ...current, records: [makeRecord(definition, host(url), 'Page', { url: url.trim(), frequencyMinutes: String(Math.max(5, Number(minutes) || 60)), lastHash: '', lastChecked: '', lastChanged: '', materiality: 'Unknown', addedLines: '[]', removedLines: '[]' }, { status: 'Active' }), ...current.records] })); setUrl(''); };
-  const check = async (ids?: string[]) => { setBusy(true); try { const local = nativeDesktop();
-      // Desktop checks on its own schedule; elsewhere each check is a stateless server request whose result is stored in the record.
-      const updates = local ? await local.webWatch.check(ids) : await checkWatchesOnServer(data.records
-        .filter((item) => item.values.url && item.status !== 'Paused' && (!ids || ids.includes(item.id)))
-        .slice(0, 25)
-        .map((item) => ({ id: item.id, url: item.values.url, selector: item.values.selector || undefined, lastHash: item.values.lastHash || undefined, lastSnapshot: item.values.lastSnapshot || undefined }))); apply(updates); setNotice(`${updates.length} ${updates.length === 1 ? 'watch' : 'watches'} checked.`); } catch (error) { setNotice(error instanceof Error ? error.message : 'Check failed.'); } finally { setBusy(false); } };
-  return <AppFrame icon={Eye} title="Web Watch" meta={`${data.records.filter((item) => item.status !== 'Paused').length} active`} actions={<Button size="sm" onClick={() => void check()} disabled={!data.records.length || busy}>{busy ? <Loader2 className="animate-spin"/> : <RefreshCw/>}Check all</Button>}><div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4"><Input aria-label="URL to watch" value={url} onChange={(event) => setUrl(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && add()} placeholder="URL to watch…" className="max-w-2xl"/><Select value={minutes} onValueChange={setMinutes}><SelectTrigger aria-label="Check interval" className="w-40"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="15">Every 15 minutes</SelectItem><SelectItem value="60">Every hour</SelectItem><SelectItem value="360">Every 6 hours</SelectItem><SelectItem value="1440">Daily</SelectItem></SelectContent></Select><Button size="sm" onClick={add} disabled={!url.trim()}><Eye/>Add watch</Button></div><Notice>{notice}</Notice><ScrollArea className="min-h-0 flex-1">{data.records.length ? <div className="divide-y divide-border">{data.records.map((item) => <div key={item.id} className="flex items-center gap-3 px-5 py-3 hover:bg-muted/20"><span className={cn('size-2 rounded-full', item.status === 'Changed' ? 'bg-warning' : item.status === 'Failed' ? 'bg-destructive' : item.status === 'Paused' ? 'bg-muted-foreground' : 'bg-success')}/><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{item.values.url} · every {item.values.frequencyMinutes || '60'} min</p>{item.values.error && <p className="mt-1 text-xs text-destructive">{item.values.error}</p>}{item.values.changeSummary && <p className={cn('mt-1 text-xs', item.values.materiality === 'Material' ? 'text-warning' : 'text-muted-foreground')}>{item.values.changeSummary}</p>}{watchLinePreview(item.values.addedLines) && <p className="mt-1 line-clamp-2 text-xs text-success">Added: {watchLinePreview(item.values.addedLines)}</p>}{watchLinePreview(item.values.removedLines) && <p className="mt-1 line-clamp-2 text-xs text-destructive">Removed: {watchLinePreview(item.values.removedLines)}</p>}</div><div className="hidden text-right text-xs text-muted-foreground md:block"><p>{item.values.lastChecked ? `Checked ${formatDate(item.values.lastChecked)}` : 'Not checked yet'}</p>{item.values.lastChanged && <p>Changed {formatDate(item.values.lastChanged)}</p>}</div><StatusBadge status={item.status} completedStatuses={definition.config.completedStatuses}/><RowActions><IconButton label="Check now" onClick={() => void check([item.id])}><RefreshCw/></IconButton><IconButton label={item.status === 'Paused' ? 'Resume' : 'Pause'} onClick={() => patchOne(persist, item.id, { status: item.status === 'Paused' ? 'Active' : 'Paused' })}>{item.status === 'Paused' ? <Play/> : <Pause/>}</IconButton><IconButton label="Remove" onClick={() => removeOne(persist, item.id)}><Trash2/></IconButton></RowActions></div>)}</div> : <EmptyPanel icon={Eye} title="No watches" description="Add a page or endpoint above. Modulo checks active watches in the background."/>}</ScrollArea></AppFrame>;
-}
 
 
 const PDF_OPERATIONS = [{ id: 'Merge', icon: Files }, { id: 'Split', icon: Scissors }, { id: 'Rotate', icon: RotateCw }, { id: 'Extract text', icon: FileText }] as const;

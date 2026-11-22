@@ -1,12 +1,13 @@
-// Snapshot and import tools for Bookmarks & Read Later (formerly the separate Web Archive): save a page
-// with a durable copy, open that copy, and bring links over from Karakeep or ArchiveBox.
-import { useState } from 'react';
-import { Archive, FolderOpen, Import, Loader2 } from 'lucide-react';
+// Page tools for Bookmarks & Read Later, which absorbed Web Archive and Web Watch: save a page with a
+// durable copy, watch pages for changes, open snapshots, and bring links over from Karakeep or ArchiveBox.
+import { useCallback, useEffect, useState } from 'react';
+import { Archive, Eye, FolderOpen, Import, Loader2, RefreshCw } from 'lucide-react';
 import {
   Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label,
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/ui';
-import { desktopServices as nativeDesktop, networkServices } from '@/platform';
+import { checkWatchesOnServer, desktopServices as nativeDesktop, networkServices } from '@/platform';
+import { applyWatchUpdates, desktopWatches, isWatched, serverChecks, setWatch, watchStatus } from './bookmarkWatch';
 import { useSelfHostedSetting } from './dayBlockEditor';
 import type { LifePluginConfig } from './lifeConfigs';
 import { newLifeId, type LifeRecord } from './lifeStore';
@@ -24,7 +25,8 @@ function mergeImported(current: LifeRecord[], incoming: LifeRecord[]): LifeRecor
 }
 
 export function ReadLaterArchive({ config }: { config: LifePluginConfig }) {
-  const [, persist] = useLifeCollection(config.id);
+  const [data, persist] = useLifeCollection(config.id);
+  const watched = data.records.filter(isWatched);
   const [url, setUrl] = useState(''); const [busy, setBusy] = useState(false); const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState(false); const [provider, setProvider] = useState('Karakeep'); const [token, setToken] = useState('');
   const [apiUrl, setApiUrl] = useSelfHostedSetting('archiveApiUrl', 'http://homeserver.local:3002/api/v1/bookmarks');
@@ -37,6 +39,29 @@ export function ReadLaterArchive({ config }: { config: LifePluginConfig }) {
       persist((current) => ({ ...current, records: [bookmark(config, item.title || url.trim(), values), ...current.records] }));
       setUrl(''); setNotice(services.route === 'desktop' ? 'Saved with a local snapshot.' : 'Saved with a snapshot on your Modulo server.');
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Capture failed.'); } finally { setBusy(false); }
+  };
+  const watch = () => {
+    const target = url.trim(); if (!/^https?:\/\//i.test(target)) { setNotice('Enter an http(s) URL to watch.'); return; }
+    let title = target; try { title = new URL(target).hostname.replace(/^www\./, ''); } catch { /* keep the URL */ }
+    persist((current) => ({ ...current, records: [setWatch(bookmark(config, title, { url: target }), 'start'), ...current.records] }));
+    setUrl(''); setNotice('Watching for changes. Changed pages show up in Daily Briefing.');
+  };
+  const apply = useCallback((updates: Parameters<typeof applyWatchUpdates>[1]) =>
+    persist((current) => ({ ...current, records: applyWatchUpdates(current.records, updates) })), [persist]);
+  // The desktop app checks watched pages on its own schedule while Modulo is open.
+  useEffect(() => {
+    const desktop = nativeDesktop(); if (!desktop) return;
+    void desktop.webWatch.sync(desktopWatches(data.records));
+    return desktop.webWatch.onChanged((changed) => apply([{ ...changed, status: 'Changed' }]));
+  }, [apply, data.records]);
+  const check = async () => {
+    setBusy(true); setNotice('');
+    try {
+      const local = nativeDesktop();
+      // Elsewhere each check is a stateless server request whose result is stored on the bookmark.
+      const updates = local ? await local.webWatch.check(watched.map((item) => item.id)) : await checkWatchesOnServer(serverChecks(data.records));
+      apply(updates); setNotice(`${updates.length} watched ${updates.length === 1 ? 'page' : 'pages'} checked.`);
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'Check failed.'); } finally { setBusy(false); }
   };
   const importRemote = async () => {
     const services = networkServices(); setBusy(true); setNotice('');
@@ -53,7 +78,9 @@ export function ReadLaterArchive({ config }: { config: LifePluginConfig }) {
     <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (url.trim()) void capture(); }}>
       <Input aria-label="Page URL" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Paste a URL to save it with a snapshot…" className="h-8 min-w-0 flex-1 sm:max-w-xl" />
       <Button size="sm" disabled={!url.trim() || busy}>{busy ? <Loader2 className="animate-spin" /> : <Archive />}Save a copy</Button>
-      <Button size="sm" type="button" variant="ghost" onClick={() => setDialog(true)}><Import />Import from Karakeep or ArchiveBox</Button>
+      <Button size="sm" type="button" variant="outline" disabled={!url.trim() || busy} onClick={watch}><Eye />Watch for changes</Button>
+      {watched.length > 0 && <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={() => void check()}><RefreshCw />Check {watched.length} watched</Button>}
+      <Button size="sm" type="button" variant="ghost" onClick={() => setDialog(true)}><Import />Import</Button>
     </form>
     {notice && <p className="mt-1.5 text-xs text-muted-foreground">{notice}</p>}
     <Dialog open={dialog} onOpenChange={setDialog}>
@@ -70,9 +97,18 @@ export function ReadLaterArchive({ config }: { config: LifePluginConfig }) {
   </section>;
 }
 
-/** Row action: open a bookmark's local snapshot in the desktop app. */
-export function SnapshotAction({ record }: { record: LifeRecord }) {
+/** Row actions: watch state (start, mark a change seen, stop) and opening the local snapshot on desktop. */
+export function BookmarkRowActions({ record, config }: { record: LifeRecord; config: LifePluginConfig }) {
+  const [, persist] = useLifeCollection(config.id);
   const desktop = nativeDesktop();
-  if (!record.values.localPath || !desktop) return null;
-  return <Button size="icon-sm" variant="ghost" aria-label="Open local snapshot" title="Open local snapshot" onClick={() => void desktop.archive.open(record.values.localPath)}><FolderOpen /></Button>;
+  const update = (next: Parameters<typeof setWatch>[1]) => persist((current) => ({ ...current, records: current.records.map((item) => item.id === record.id ? setWatch(item, next) : item) }));
+  const status = watchStatus(record);
+  return <span className="flex shrink-0 items-center gap-1">
+    {status === 'Changed' && <Button size="sm" variant="ghost" className="h-7 px-2 text-warning" title={record.values.changeSummary || 'The page changed since it was last seen.'} onClick={() => update('seen')}>Changed · mark seen</Button>}
+    {status === 'Failed' && <span className="text-xxs text-destructive" title={record.values.error}>Check failed</span>}
+    {record.values.url && (status
+      ? <Button size="icon-sm" variant="ghost" aria-label="Stop watching" title={`Watching every ${record.values.frequencyMinutes || 60} min. Click to stop.`} onClick={() => update('stop')}><Eye className="text-primary" /></Button>
+      : <Button size="icon-sm" variant="ghost" aria-label="Watch for changes" title="Watch for changes" onClick={() => update('start')}><Eye className="opacity-40" /></Button>)}
+    {record.values.localPath && desktop && <Button size="icon-sm" variant="ghost" aria-label="Open local snapshot" title="Open local snapshot" onClick={() => void desktop.archive.open(record.values.localPath)}><FolderOpen /></Button>}
+  </span>;
 }

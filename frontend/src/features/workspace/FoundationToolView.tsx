@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { Button, Input, Label, ScrollArea, Textarea, cn } from '@/ui';
 import { LifeCollectionView } from './LifeCollectionView';
-import { ReadLaterArchive, SnapshotAction } from './ReadLaterArchive';
+import { BookmarkRowActions, ReadLaterArchive } from './ReadLaterArchive';
 import {
   FLASHCARDS_PLUGIN_ID,
   LEARNING_GOALS_PLUGIN_ID,
@@ -77,7 +77,7 @@ export function FoundationToolView({ definition, workspace }: { definition: Foun
     [LEARNING_GOALS_PLUGIN_ID]: <GoalStrip definition={definition} />,
   };
   // Collections with their own layout show the tool band under their header instead of above it.
-  if (definition.config.presentation) return <div className="flex min-h-0 min-w-0 flex-1 bg-background"><LifeCollectionView config={definition.config} band={tools[definition.pluginId]} rowAction={definition.pluginId === READ_LATER_PLUGIN_ID ? (record) => <SnapshotAction record={record} /> : undefined} /></div>;
+  if (definition.config.presentation) return <div className="flex min-h-0 min-w-0 flex-1 bg-background"><LifeCollectionView config={definition.config} band={tools[definition.pluginId]} rowAction={definition.pluginId === READ_LATER_PLUGIN_ID ? (record) => <BookmarkRowActions record={record} config={definition.config} /> : undefined} /></div>;
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">{tools[definition.pluginId]}<div className="flex min-h-0 flex-1"><LifeCollectionView config={definition.config} /></div></div>;
 }
 

@@ -26,12 +26,12 @@ describe('Awareness intake', () => {
   });
   it('uses only actionable source records', () => {
     const feed = { id: 'f', title: 'Feed', values: { url: 'https://example.org' }, status: 'Unread' } as unknown as LifeRecord;
-    const web = { ...feed, id: 'w', status: 'Changed' };
-    const signals = collectSignals([feed, { ...feed, id: 'archived', status: 'Archived' }], [web, { ...web, id: 'active', status: 'Active' }], [issue(), issue({ id: 'old', status: 'Archived' })]);
-    expect(signals.map(item => item.source)).toEqual(['Feeds', 'Web Watch', 'Newsletters']);
+    const web = { ...feed, id: 'w', status: 'Inbox', values: { url: 'https://example.org', watchState: 'Changed' } };
+    const signals = collectSignals([feed, { ...feed, id: 'archived', status: 'Archived' }], [web, { ...web, id: 'active', values: { url: 'https://example.org', watchState: 'Active' } }, { ...feed, id: 'plain', status: 'Inbox' }], [issue(), issue({ id: 'old', status: 'Archived' })]);
+    expect(signals.map(item => item.source)).toEqual(['Feeds', 'Page change', 'Newsletters']);
   });
   it('uses the final watch URL for provenance when a redirect was followed', () => {
-    const redirected = { id: 'redirected', title: 'Redirected watch', status: 'Changed', values: { url: 'https://example.org/old', sourceUrl: 'https://example.org/current', changeSummary: '1 added, 0 removed line; minor change.' } } as unknown as LifeRecord;
+    const redirected = { id: 'redirected', title: 'Redirected watch', status: 'Inbox', values: { watchState: 'Changed', url: 'https://example.org/old', sourceUrl: 'https://example.org/current', changeSummary: '1 added, 0 removed line; minor change.' } } as unknown as LifeRecord;
     expect(collectSignals([], [redirected], []).find(item => item.id === 'watch:redirected')?.url).toBe('https://example.org/current');
   });
   it('deduplicates imported message IDs without resetting triage status', () => {

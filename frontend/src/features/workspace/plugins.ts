@@ -139,7 +139,6 @@ export {
   NOTIFICATION_GATEWAY_PLUGIN_ID,
   PDF_TOOLKIT_PLUGIN_ID,
   SELF_HOSTED_PLUGIN_IDS,
-  WEB_WATCH_PLUGIN_ID,
 } from './selfHostedTools';
 
 export interface PluginInfo {

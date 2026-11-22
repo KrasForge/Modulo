@@ -1,7 +1,6 @@
 import {
   BellRing,
   CalendarSync,
-  Eye,
   Files,
   Newspaper,
   type LucideIcon,
@@ -9,7 +8,6 @@ import {
 import type { LifePluginConfig } from './lifeConfigs';
 
 export const FEEDS_READING_PLUGIN_ID = 'feeds-reading-inbox';
-export const WEB_WATCH_PLUGIN_ID = 'web-watch';
 export const PDF_TOOLKIT_PLUGIN_ID = 'pdf-toolkit';
 export const MANAGED_FILES_PLUGIN_ID = 'managed-files';
 export const CALDAV_SYNC_PLUGIN_ID = 'caldav-sync';
@@ -56,17 +54,6 @@ export const SELF_HOSTED_TOOL_DEFINITIONS: readonly SelfHostedToolDefinition[] =
       { key: 'externalId', label: 'External ID', type: 'text' },
     ],
   }, Newspaper),
-  tool(WEB_WATCH_PLUGIN_ID, 'Web Watch', 'Watch pages and endpoints locally, compare content hashes, and surface meaningful changes.', 'knowledge', 'Reading & Capture', 'knowledge', 'Reading & Capture', 72, ['changedetection.io'], {
-    singular: 'watch', statuses: ['Active', 'Changed', 'Paused', 'Failed'], categories: ['Page', 'API', 'Feed', 'Document', 'Price'], completedStatuses: ['Paused'], calendarSource: 'Follow-up', schedule: true, dateLabel: 'Next check', logLabel: 'Change history',
-    fields: [
-      { key: 'url', label: 'URL', type: 'url' }, { key: 'selector', label: 'Text filter or selector', type: 'text' },
-      { key: 'frequencyMinutes', label: 'Frequency in minutes', type: 'number' }, { key: 'lastHash', label: 'Last content hash', type: 'text' },
-      { key: 'previousHash', label: 'Previous content hash', type: 'text' }, { key: 'lastChecked', label: 'Last checked', type: 'text' },
-      { key: 'lastChanged', label: 'Last changed', type: 'text' }, { key: 'changeSummary', label: 'Change summary', type: 'text' },
-      { key: 'materiality', label: 'Change materiality', type: 'text' }, { key: 'addedLines', label: 'Added evidence lines', type: 'textarea' },
-      { key: 'removedLines', label: 'Removed evidence lines', type: 'textarea' }, { key: 'sourceUrl', label: 'Final source URL', type: 'url' },
-    ],
-  }, Eye),
   tool(PDF_TOOLKIT_PLUGIN_ID, 'PDF Toolkit', 'Merge, split, rotate, and extract text from PDFs with local desktop tools.', 'productivity', 'Files', 'tools', 'Tools', 81, ['Stirling PDF'], {
     singular: 'PDF job', statuses: ['Ready', 'Processing', 'Complete', 'Failed'], categories: ['Merge', 'Split', 'Rotate', 'Extract text'], completedStatuses: ['Complete'], calendarSource: 'Inventory', logLabel: 'Job history',
     fields: [

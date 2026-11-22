@@ -56,7 +56,6 @@ describe('installed-plugin navigation grouping', () => {
       ['executable-runbooks', 'Externalization'],
       ['timeline', 'Maintenance'],
       ['feeds-reading-inbox', 'Awareness'],
-      ['web-watch', 'Awareness'],
       ['education-core', 'Internalization'],
       ['flashcards-spaced-repetition', 'Internalization'],
       ['evidence-library', 'Deep Research'],

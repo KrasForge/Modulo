@@ -5,9 +5,9 @@ import { SELF_HOSTED_PLUGIN_IDS, SELF_HOSTED_TOOL_DEFINITIONS } from '../../self
 import { isRunnable, type PluginContext, type ViewContribution } from '../types';
 
 describe('self-hosted essentials', () => {
-  it('provides six independent, versioned tools in one pack', () => {
-    expect(SELF_HOSTED_TOOL_DEFINITIONS).toHaveLength(6);
-    expect(new Set(SELF_HOSTED_PLUGIN_IDS).size).toBe(6);
+  it('provides five independent, versioned tools in one pack', () => {
+    expect(SELF_HOSTED_TOOL_DEFINITIONS).toHaveLength(5);
+    expect(new Set(SELF_HOSTED_PLUGIN_IDS).size).toBe(5);
     expect(PACKS.find((pack) => pack.id === 'pack-self-hosted-essentials')?.pluginIds).toEqual(SELF_HOSTED_PLUGIN_IDS);
     for (const definition of SELF_HOSTED_TOOL_DEFINITIONS) {
       expect(definition.config.id).toBe(definition.pluginId);

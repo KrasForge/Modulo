@@ -233,7 +233,6 @@ server (`online`).
 | `wealth-cashflow` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `wealth-investments-goals` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
-| `web-watch` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `web3-id` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |
 | `webhook-trigger` | none | read | 2 workflow | — | server state | queue | P07 | P13 |
 | `wishlist-purchases` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |

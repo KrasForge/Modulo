@@ -2,10 +2,10 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 231,
-    "runnable": 231,
+    "catalog": 230,
+    "runnable": 230,
     "contributions": {
-      "views": 223,
+      "views": 222,
       "notePanels": 16,
       "noteFences": 8,
       "editorActions": 13,
@@ -16,7 +16,7 @@
       "P14": 9,
       "P15": 21,
       "P16": 0,
-      "P17": 20
+      "P17": 19
     },
     "registeredKeys": 54,
     "disallowedStorageReferences": 0,
@@ -470,6 +470,7 @@
       "schemas": [],
       "capabilities": [
         "remote.fetch",
+        "notifications.local",
         "files.save",
         "links.external"
       ],
@@ -7036,7 +7037,7 @@
       "dependencies": [
         "newsletter-inbox",
         "feeds-reading-inbox",
-        "web-watch",
+        "bookmark-read-later",
         "para-core"
       ],
       "contributions": {
@@ -7531,42 +7532,6 @@
       "issues": {
         "storage": "P07",
         "android": "P13"
-      }
-    },
-    {
-      "id": "web-watch",
-      "name": "Web Watch",
-      "category": "knowledge",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [
-        "reminders-notifications"
-      ],
-      "contributions": {
-        "views": [
-          "web-watch"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/selfHostedToolPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [
-        "remote.fetch",
-        "notifications.local"
-      ],
-      "nativeDependencies": [
-        "desktop-native-services",
-        "file-download",
-        "file-picker"
-      ],
-      "backendEndpoints": [],
-      "issues": {
-        "storage": "P07",
-        "android": "P17"
       }
     },
     {
