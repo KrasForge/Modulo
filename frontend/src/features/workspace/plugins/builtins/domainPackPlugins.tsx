@@ -2,13 +2,16 @@ import { DomainDashboardView } from '../../DomainPackViews';
 import { domainConfig, domainDefinition } from '../../domainConfigs';
 import { LifeCollectionView } from '../../LifeCollectionView';
 import { CitationWorkspace } from '../../CitationWorkspace';
+import { OutlineFromEvidence } from '../../OutlineFromEvidence';
 import type { PluginModule, WorkspaceViewProps } from '../types';
 
 export function collectionPlugin(configId: string, mode: string, order: number): PluginModule {
   const config = domainConfig(configId);
   if (!config) throw new Error(`Unknown domain collection: ${configId}`);
   // The Sources library carries the citation tools (formerly the separate Citation Manager).
-  const band = config.id === 'evidence-library' ? <CitationWorkspace config={config} /> : undefined;
+  const band = config.id === 'evidence-library' ? <CitationWorkspace config={config} />
+    // Manuscripts can be drafted from Deep Research claims and annotations.
+    : config.id === 'writing-manuscripts' ? <OutlineFromEvidence config={config} /> : undefined;
   const view = () => <LifeCollectionView config={config} band={band} />;
   const parentViewId = undefined;
   return { activate(ctx) { ctx.addView({ id: config.id, label: shortLabel(config.title), icon: config.icon, order, mode, parentViewId, component: view }); } };

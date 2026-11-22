@@ -2,6 +2,8 @@ import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorag
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
 import { CuriosityBacklog, ExplorationRecap } from './ExplorationExtras';
+import { useLifeCollection } from '../../useLifeCollection';
+import { RESEARCH_PROJECTS_ID, trackProject } from './researchProjects';
 import { cn } from '@/ui';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
@@ -83,6 +85,8 @@ const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
 export function NoesisIntakeView() {
   const plugins = usePlugins();
   const [tab, setTab] = useState<IntakeTab>('start');
+  // Research topics started here are listed in Deep Research → Research projects.
+  const [, persistProjects] = useLifeCollection(RESEARCH_PROJECTS_ID);
   const preferences = usePluginState<Preferences>(
     'information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
   const namespace = preferences.value.namespace;
@@ -381,6 +385,7 @@ export function NoesisIntakeView() {
       result.session.inputs?.research_project_id !== result.project.project_id)
       throw new Error('Noesis returned a research topic without its linked project. Retry the saved start.');
     await preferences.set({ namespace, lastSessionId: result.session.session_id });
+    persistProjects(current => trackProject(current, { projectId: result.project.project_id, question: request.questions[0] ?? '', sessionId: result.session.session_id, namespace }));
     setSession(result.session);
     setResearchSource(undefined);
     await researchPending.set({ namespace });
