@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createCoreAPI } from '@modulo/core';
-import { AlertTriangle, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Map as MapIcon, Pause, Play, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { AlertTriangle, Brain, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Map as MapIcon, Pause, Play, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { claimFlashcards, criteriaProgress, evidenceAlerts, parseCriteria, type EvidenceAlert } from '../../researchInsights';
 import { Button, Input, Progress, Textarea, cn } from '@/ui';
 import type { WorkspaceViewProps } from '../types';
 import { usePluginState } from '../usePluginState';
@@ -34,6 +35,13 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
   const annotations = evidence['reading-annotations']?.records ?? [];
   const active = data.records.filter((record) => record.status === 'Active').length;
   const [, persistSources] = useLifeCollection('evidence-library');
+  // Internalization: claims of a topic become recall cards in the Flashcards deck named after it.
+  const [cards, persistCards] = useLifeCollection('flashcards-spaced-repetition');
+  const makeCards = (record: LifeRecord, bundle: Bundle) => {
+    const made = claimFlashcards(record.title, bundle, sources, cards.records);
+    if (made.length) persistCards((current) => ({ ...current, records: [...made, ...current.records] }));
+    return made.length;
+  };
   const { send } = useFlowSend();
   // Awareness and Exploration hand items to Deep Research: attach them to an active topic or open a candidate topic.
   const incoming = useIncomingHandoff();
@@ -98,7 +106,9 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
         {data.records.map((record) => <ProjectCard key={record.id} record={record} refresh={refresh}
           bundle={bundleFor(record.id, claims, sources, annotations)} allSources={sources}
           onStatus={(status) => patch(record.id, { status })} onValues={(values) => patch(record.id, { values })}
-          onDecide={() => decide(record, bundleFor(record.id, claims, sources, annotations))} onExplore={() => navigateView(exploreRoute(record.title, record.values.candidateUrl))}
+          onDecide={() => decide(record, bundleFor(record.id, claims, sources, annotations))}
+          alerts={evidenceAlerts(record.id, claims, sources)} cardsMade={cards.records.filter((card) => card.values.deck === record.title && card.values.source?.startsWith('claim:')).length}
+          onCards={() => makeCards(record, bundleFor(record.id, claims, sources, annotations))} onExplore={() => navigateView(exploreRoute(record.title, record.values.candidateUrl))}
           onOpen={() => void openSession(record)}
           onRemove={() => { if (window.confirm('Stop tracking this project here? It stays in Noesis.')) persist((current) => ({ ...current, records: current.records.filter((item) => item.id !== record.id) })); }}
           onTitle={(title) => persist((current) => ({ ...current, records: current.records.map((item) => item.id === record.id && item.title !== title ? { ...item, title } : item) }))} />)}
@@ -107,8 +117,9 @@ export default function ResearchProjectsView({ navigateView }: WorkspaceViewProp
   </ToolPage>;
 }
 
-function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, onDecide, onExplore, onOpen, onRemove, onTitle }: { record: LifeRecord; refresh: number; bundle: Bundle; allSources: LifeRecord[]; onStatus: (status: string) => void; onValues: (values: Record<string, string>) => void; onDecide: () => void; onExplore: () => void; onOpen: () => void; onRemove: () => void; onTitle: (title: string) => void }) {
+function ProjectCard({ record, refresh, bundle, allSources, alerts, cardsMade, onCards, onStatus, onValues, onDecide, onExplore, onOpen, onRemove, onTitle }: { record: LifeRecord; refresh: number; bundle: Bundle; allSources: LifeRecord[]; alerts: EvidenceAlert[]; cardsMade: number; onCards: () => number; onStatus: (status: string) => void; onValues: (values: Record<string, string>) => void; onDecide: () => void; onExplore: () => void; onOpen: () => void; onRemove: () => void; onTitle: (title: string) => void }) {
   const [decided, setDecided] = useState(false);
+  const [carded, setCarded] = useState<number | null>(null);
   const api = useMemo(() => createCoreAPI(), []);
   const [note, setNote] = useState<{ id: number; title: string }>();
   const [brief, setBrief] = useState(record.values.brief ?? '');
@@ -149,11 +160,14 @@ function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, 
           ['Spend', project.spent.usd_micros, project.budget.usd_micros, (n: number) => `$${(n / 1_000_000).toFixed(2)}`]] as const).map(([label, spent, budget, format]) =>
           <div key={label}><p>{label}</p><Progress value={used(spent, budget)} className="mt-1 h-1" /><p className="mt-0.5 tabular-nums">{format(spent)} / {format(budget)}</p></div>)}
       </div>
-      <div><h3 className="text-xs font-semibold">Definition of done</h3>
-        <ul className="mt-1 space-y-0.5">{project.success_criteria.map((criterion) => <li key={criterion} className="flex gap-1.5 text-xs"><CheckCircle2 className={cn('mt-0.5 size-3 shrink-0', done ? 'text-success' : 'text-muted-foreground')} />{criterion}</li>)}</ul></div>
+      <CriteriaChecklist criteria={project.success_criteria} raw={record.values.criteria} bundle={bundle} onChange={(criteria) => onValues({ criteria })} />
       {pinned.length > 0 && <div><h3 className="text-xs font-semibold">Pinned sources</h3>
         <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{pinned.map((link) => <li key={`${link.id}:${link.revision}`}>{link.id} · rev {link.revision} · {project.reference_availability?.find((item) => item.id === link.id)?.status ?? 'not checked'}</li>)}</ul></div>}
     </>}
+    {alerts.length > 0 && <details open className="rounded-md border border-warning/40 bg-warning/5 p-2">
+      <summary className="cursor-pointer text-xs font-semibold text-warning"><AlertTriangle className="mr-1 inline size-3.5" />{alerts.length} evidence {alerts.length === 1 ? 'alert' : 'alerts'}</summary>
+      <ul className="mt-1 space-y-1">{alerts.map((alert, index) => <li key={`${alert.claim.id}-${alert.kind}-${index}`} className="text-xs"><span className="font-medium">{alert.claim.title}</span> <span className="text-muted-foreground">· {alert.detail}</span></li>)}</ul>
+    </details>}
     <div className="space-y-2 border-t border-border pt-3">
       <h3 className="text-xs font-semibold">Bundle <span className="font-normal text-muted-foreground">· {bundle.sources.length} sources · {bundle.annotations.length} evidence cards · link claims, sources and annotations with their “Research topic” field</span></h3>
       <div className="grid gap-2 sm:grid-cols-3">
@@ -170,6 +184,9 @@ function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, 
       {projectId ? <Button size="sm" variant="outline" onClick={onOpen}><Compass />{record.values.sessionId ? 'Open session' : 'Open Explore'}</Button>
         : <Button size="sm" onClick={onExplore}><Compass />Start in Explore</Button>}
       <Button size="sm" variant="outline" disabled={decided} onClick={() => { onDecide(); setDecided(true); }}><Send />{decided ? 'Sent to Decision Support' : 'Decide on this'}</Button>
+      <Button size="sm" variant="outline" disabled={!bundle.known.length && !bundle.uncertain.length}
+        title="One recall card per known or uncertain claim, in a deck named after the topic"
+        onClick={() => setCarded(onCards())}><Brain />{carded === null ? `Practice this${cardsMade ? ` (${cardsMade} cards)` : ''}` : carded ? `${carded} cards added` : 'All claims already carded'}</Button>
       <Button size="sm" variant="outline" onClick={() => void api.createNote(bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).title, bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).content, ['research-bundle']).then((created) => setNote({ id: created.id, title: created.title }))}><FileText />Write bundle note</Button>
       {note && <Link className="self-center text-xs text-primary hover:underline" to={`/app/notes?note=${note.id}`}>Open “{note.title}”</Link>}
       <Button size="sm" variant="ghost" asChild><Link to="/app/canvas"><MapIcon />Map</Link></Button>
@@ -179,4 +196,34 @@ function ProjectCard({ record, refresh, bundle, allSources, onStatus, onValues, 
       <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" aria-label="Stop tracking" onClick={onRemove}><Trash2 /></Button>
     </div>
   </article>;
+}
+
+/** Definition of done as a checklist: tick each criterion and link the claims or sources that meet it. */
+function CriteriaChecklist({ criteria, raw, bundle, onChange }: { criteria: string[]; raw?: string; bundle: Bundle; onChange: (value: string) => void }) {
+  const state = parseCriteria(raw);
+  const progress = criteriaProgress(criteria, state);
+  const evidence = [...bundle.known, ...bundle.uncertain, ...bundle.unresolved, ...bundle.sources];
+  const title = (id: string) => evidence.find((item) => item.id === id)?.title ?? id;
+  const save = (criterion: string, next: { met: boolean; evidence: string[] }) => onChange(JSON.stringify({ ...state, [criterion]: next }));
+  return <div className="space-y-1.5">
+    <div className="flex items-center gap-2"><h3 className="text-xs font-semibold">Definition of done</h3>
+      <span className="text-xxs tabular-nums text-muted-foreground">{progress.met}/{progress.total}</span>
+      <Progress value={progress.ratio * 100} className="h-1 max-w-40 flex-1" aria-label="Definition of done progress" /></div>
+    {progress.total > 0 && progress.met === progress.total && <p className="text-xxs text-success">Every criterion is met — time to stop researching and decide or write.</p>}
+    <ul className="space-y-1">{criteria.map((criterion) => {
+      const current = state[criterion] ?? { met: false, evidence: [] };
+      return <li key={criterion} className="rounded-md bg-muted/30 px-2 py-1.5 text-xs">
+        <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={current.met} onChange={(event) => save(criterion, { ...current, met: event.target.checked })} />
+          <span className={cn(current.met && 'text-muted-foreground line-through')}>{criterion}</span></label>
+        <div className="ml-5 mt-1 flex flex-wrap items-center gap-1">
+          {current.evidence.map((id) => <span key={id} className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xxs">{title(id).slice(0, 50)}
+            <button type="button" aria-label={`Unlink ${title(id)}`} className="text-muted-foreground hover:text-foreground" onClick={() => save(criterion, { ...current, evidence: current.evidence.filter((item) => item !== id) })}>×</button></span>)}
+          {evidence.length > 0 && <select aria-label={`Link evidence to ${criterion}`} className="h-6 rounded border border-input bg-background px-1 text-xxs" value=""
+            onChange={(event) => event.target.value && save(criterion, { ...current, evidence: [...new Set([...current.evidence, event.target.value])] })}>
+            <option value="">+ evidence</option>{evidence.filter((item) => !current.evidence.includes(item.id)).map((item) => <option key={item.id} value={item.id}>{item.title.slice(0, 70)}</option>)}
+          </select>}
+        </div>
+      </li>;
+    })}</ul>
+  </div>;
 }

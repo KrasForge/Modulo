@@ -50,6 +50,7 @@ export const EVIDENCE_LIBRARY_CONFIG: LifePluginConfig = {
     { key: 'isbn', label: 'ISBN', type: 'text' },
     { key: 'url', label: 'URL', type: 'url' },
     { key: 'citationKey', label: 'Citation key', type: 'text' },
+    { key: 'integrity', label: 'Integrity notice', type: 'select', options: ['None', 'Correction', 'Expression of concern', 'Retracted', 'Withdrawn'] },
     { key: 'style', label: 'Citation style', type: 'select', options: ['APA', 'Harvard', 'Vancouver'] },
     { key: 'formatted', label: 'Formatted citation', type: 'textarea' },
     { key: 'cslJson', label: 'Zotero-compatible CSL JSON', type: 'textarea' }, { key: 'researchProjectId', label: 'Research topic', type: 'life', sourcePluginId: 'research-projects' }

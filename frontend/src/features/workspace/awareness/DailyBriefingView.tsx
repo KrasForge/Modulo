@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookmarkPlus, Check, Compass, Library, Newspaper, RotateCcw, Timer, Undo2, Wrench } from 'lucide-react';
+import { BookmarkPlus, Brain, Check, Compass, Library, Newspaper, RotateCcw, Timer, Undo2, Wrench } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useLifeCollection } from '../useLifeCollection';
+import { dueCards } from '../researchInsights';
 import { Button, Label, Switch } from '@/ui';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { useAction, useToolStore } from '../workspaceTools/shared';
@@ -41,6 +44,9 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
     const reviewedItems = { ...previous.reviewed }; if (reviewed) delete reviewedItems[key]; else reviewedItems[key] = revision; return { ...previous, reviewed: reviewedItems };
   }));
 
+  // Internalization in the daily rhythm: flashcards due today, one click away.
+  const [flashcards] = useLifeCollection('flashcards-spaced-repetition');
+  const dueReviews = dueCards(flashcards.records).length;
   return <ToolPage title="Daily Briefing" icon={Newspaper}
     description={`${unreviewed.length} ${unreviewed.length === 1 ? 'story' : 'stories'} to review from feeds, newsletters and web changes`}
     notice={<>{store.notice}{topics.notice}{newsletters.notice}{action.alert}</>}
@@ -49,6 +55,8 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
       : <>{deadline > 0 && <span role="timer" className="text-xs text-muted-foreground">Time is up. Finish this item and stop.</span>}
         <Button size="sm" variant="outline" disabled={!store.ready || action.busy} onClick={() => void action.run(() => store.save(previous => ({ ...previous, day, deadline: Date.now() + 15 * 60 * 1000 })))}><Timer />Start 15-minute scan</Button></>}
     toolbar={<>
+      {dueReviews > 0 && <Link to="/app/flashcards-spaced-repetition" className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:border-primary">
+        <Brain className="size-3.5" aria-hidden="true" />{dueReviews} {dueReviews === 1 ? 'card' : 'cards'} to review today</Link>}
       {flaggedWaiting >= 20 && <span className="text-xs text-warning">{flaggedWaiting} flagged for Exploration already: prefer Read later.</span>}
       <FilterTabs label="Stories" value={scope} onChange={value => { setScope(value); setLimit(20); }}
         options={[{ value: 'all', label: 'Everything', count: unreviewed.length }, { value: 'matches', label: 'Watchlist matches', count: unreviewed.filter(isMatch).length }]} />
