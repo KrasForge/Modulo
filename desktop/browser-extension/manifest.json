@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Modulo capture",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Flag pages for Exploration, add them to a running trail, send them to Deep Research or Problem-Solving, or file them as bookmarks and sources in Modulo.",
   "permissions": [
     "activeTab",

@@ -1,4 +1,4 @@
-import { ACTIONS, RESEARCH_QUESTIONS } from './flow-capture.mjs';
+import { ACTIONS, RESEARCH_QUESTIONS, parsePairingCode } from './flow-capture.mjs';
 
 const api = globalThis.browser || globalThis.chrome;
 const byId = (id) => document.getElementById(id);
@@ -58,10 +58,21 @@ async function capture(action) {
   } catch (error) { setStatus(error instanceof Error ? error.message : 'Capture failed.', true); }
 }
 
-byId('pair-button').addEventListener('click', async () => {
-  setStatus('Connecting…');
-  try { const result = await send({ type: 'pair', code: byId('code').value }); byId('code').value = ''; setStatus(`Connected to ${result.base}.`); render(await send({ type: 'state' })); }
-  catch (error) { setStatus(error instanceof Error ? error.message : 'Could not connect.', true); }
+byId('pair-button').addEventListener('click', () => {
+  let pairing;
+  try { pairing = parsePairingCode(byId('code').value); } catch (error) { setStatus(error.message, true); return; }
+  // Firefox only shows the permission prompt when it is requested directly in the click handler (no await
+  // before it). The prompt may close this popup; the background finishes pairing once access is granted.
+  const allowed = api.permissions.request({ origins: [`${pairing.base}/*`] });
+  setStatus(`Allow access to ${pairing.base} to connect…`);
+  void (async () => {
+    try {
+      if (!(await allowed)) throw new Error(`Access to ${pairing.base} was not allowed.`);
+      setStatus('Connecting…');
+      const result = await send({ type: 'pair', code: byId('code').value });
+      byId('code').value = ''; setStatus(`Connected to ${result.base}.`); render(await send({ type: 'state' }));
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not connect.', true); }
+  })();
 });
 byId('unpair').addEventListener('click', async () => { await send({ type: 'unpair' }); setStatus('Disconnected. Revoke the connection in Modulo as well.'); render(await send({ type: 'state' })); });
 byId('retry').addEventListener('click', async () => {

@@ -16,11 +16,15 @@ async function writePairing(value) { await api.storage.local.set({ [PAIRING_KEY]
 async function readQueue() { return normalizeQueue((await api.storage.local.get(QUEUE_KEY))?.[QUEUE_KEY]); }
 async function writeQueue(queue) { await api.storage.local.set({ [QUEUE_KEY]: normalizeQueue(queue) }); }
 
+/** The popup asks for access (prompts need a click); here we only check it, waiting briefly for the grant. */
 async function ensureOrigin(base) {
   if (!api.permissions?.contains) return;
   const origins = [`${base}/*`];
-  if (await api.permissions.contains({ origins })) return;
-  if (!(await api.permissions.request({ origins }))) throw new Error(`Allow access to ${base} to connect.`);
+  for (let waited = 0; waited < 120_000; waited += 1000) {
+    if (await api.permissions.contains({ origins })) return;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`Allow access to ${base} to connect.`);
 }
 
 async function call(pairing, method, path, body) {
