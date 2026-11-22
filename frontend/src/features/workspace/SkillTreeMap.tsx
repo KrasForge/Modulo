@@ -62,7 +62,7 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
       className={cn('h-auto min-h-7 max-w-full justify-start gap-1.5 whitespace-normal px-2.5 py-1 text-left font-normal leading-snug transition-opacity', dimmed(skill.id) && 'opacity-30')}
     >
       <StatusIcon status={skill.status} blocked={skillBlockers(skill, skills).length > 0} />
-      <span>{skill.title}</span>
+      <span>{skill.title}{skill.category && <span className="ml-1.5 text-xxs text-muted-foreground">{skill.category}</span>}</span>
     </Button>
   ));
 
@@ -78,7 +78,10 @@ export function SkillTreeMap({ skills, onOpen }: { skills: LifeRecord[]; onOpen:
         {...focus(skill.id)}
         className={cn('relative z-10 h-auto flex-col items-stretch gap-2 whitespace-normal bg-card px-3 py-2.5 text-left shadow-sm transition-opacity', dimmed(skill.id) && 'opacity-30', className)}
       >
-        <span className="font-semibold leading-snug">{skill.title}</span>
+        <span className="flex flex-col gap-0.5">
+          <span className="font-semibold leading-snug">{skill.title}</span>
+          {skill.category && <span className="text-xxs font-normal text-muted-foreground">{skill.category}</span>}
+        </span>
         {members.length > 1 && (
           <span className="flex items-center gap-2">
             <Progress value={(done / members.length) * 100} className="h-1" aria-label={`${done} of ${members.length} mastered in ${skill.title}`} />
