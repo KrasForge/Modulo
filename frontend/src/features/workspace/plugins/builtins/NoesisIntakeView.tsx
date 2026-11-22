@@ -1,5 +1,7 @@
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Newspaper, RefreshCw } from 'lucide-react';
+import { Button, cn } from '@/ui';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
@@ -85,7 +87,22 @@ function migratedRecords(client: PluginStateClient): MigratedRecord[] {
     || left.legacyId.localeCompare(right.legacyId));
 }
 
-const buttonClass = 'rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50';
+type IntakeTab = 'inbox' | 'start' | 'sources' | 'setup';
+const INTAKE_TABS: { id: IntakeTab; label: string }[] = [
+  { id: 'inbox', label: 'Inbox' }, { id: 'start', label: 'Start a session' }, { id: 'sources', label: 'Feeds & rules' }, { id: 'setup', label: 'Setup' },
+];
+type SessionModeId = 'exploration' | 'decision' | 'problem' | 'playbook' | 'practice' | 'creation' | 'maintenance' | 'iteration';
+const SESSION_MODES: { id: SessionModeId; label: string; session: string; hint: string }[] = [
+  { id: 'exploration', label: 'Exploration', session: 'Exploration', hint: 'Browse with curiosity inside a time box' },
+  { id: 'decision', label: 'Decision Support', session: 'Decision Support', hint: 'Make a bounded choice with stakes and a stop rule' },
+  { id: 'problem', label: 'Problem-Solving', session: 'Problem-Solving', hint: 'Work a problem step by step' },
+  { id: 'playbook', label: 'Playbooks', session: 'Playbook', hint: 'Reuse a procedure that worked before' },
+  { id: 'practice', label: 'Retrieval practice', session: 'Internalization', hint: 'Review what you want to keep' },
+  { id: 'creation', label: 'Creation', session: 'Creation', hint: 'Turn sources into a draft' },
+  { id: 'maintenance', label: 'Maintenance', session: 'Maintenance', hint: 'Keep notes and sources current' },
+  { id: 'iteration', label: 'Iteration', session: 'Iteration', hint: 'Improve an earlier result' },
+];
+const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
 const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
   const bytes = new TextEncoder().encode(JSON.stringify([sessionId, visit.source_id, visit.version, body]));
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -94,6 +111,8 @@ const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
 
 export function NoesisIntakeView() {
   const plugins = usePlugins();
+  const [tab, setTab] = useState<IntakeTab>('inbox');
+  const [mode, setMode] = useState<SessionModeId>('exploration');
   const preferences = usePluginState<Preferences>(
     'information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
   const namespace = preferences.value.namespace;
@@ -310,7 +329,7 @@ export function NoesisIntakeView() {
       intent: curiosity.trim() || 'Browse freely', duration_minutes: explorationMinutes,
     });
     await preferences.set({ namespace, lastSessionId: next.session_id });
-    setSession(next);
+    setSession(next); setTab('inbox');
   });
 
   const capturePage = () => run(async () => {
@@ -603,16 +622,26 @@ export function NoesisIntakeView() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6 text-sm">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div>
-          <h1 className="text-xl font-semibold">Information Intake</h1>
-          <p className="mt-1 text-muted-foreground">Feed triage, decisions, and linked Noesis sessions</p>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+        <Newspaper className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-sm font-semibold">Information Intake</h1>
+          <p className="truncate text-xs text-muted-foreground">Feed triage, decisions, and linked Noesis sessions · namespace {namespace}</p>
         </div>
-        <button className={buttonClass} disabled={busy} onClick={() => void run(async () => {
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(async () => {
           await intakeCall('refresh_intake_feed_inbox', { namespace });
-        })}>Refresh feeds</button>
+        })}><RefreshCw />Refresh feeds</Button>
       </header>
+      <nav aria-label="Information Intake sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5">
+        {INTAKE_TABS.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}
+          className={cn('shrink-0 rounded-md px-2.5 py-1 text-xs transition-colors', tab === item.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+          {item.label}{item.id === 'inbox' && page ? <span className="ml-1.5 tabular-nums text-muted-foreground">{page.remaining_unprocessed}</span> : null}
+          {item.id === 'start' && session && session.mode !== 'Exploration' && session.mode !== 'Awareness' ? <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-label="Session running" /> : null}
+        </button>)}
+      </nav>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto max-w-4xl space-y-6 p-4 text-sm sm:p-6">
 
       {preferences.error && <p role="alert" className="text-destructive">Plugin state: {preferences.error}</p>}
       {researchPending.value.request && <div role="status" className="flex flex-wrap items-center gap-3 border border-border p-3">
@@ -626,6 +655,7 @@ export function NoesisIntakeView() {
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {preflight && !preflight.available &&
         <p role="status" className="border border-border p-3">Noesis is unavailable: {preflight.reason}</p>}
+      {tab === 'setup' && <>
       {preflight?.available && preflight.readiness && <details className="rounded-md border border-border p-3 text-sm">
         <summary className="cursor-pointer font-medium">Noesis readiness for {namespace}</summary>
         <p className="mt-2 text-xs text-muted-foreground">{preflight.readiness.enabled_feed_subscription_count} enabled feeds · Source mode: {preflight.readiness.source_mode.replace(/_/g, ' ')}. Tool access does not confirm a complete live journey.</p>
@@ -640,22 +670,31 @@ export function NoesisIntakeView() {
 
       <section className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1">Namespace
-          <input className="w-44 rounded-md border border-border bg-background px-2 py-1.5" value={namespaceDraft}
+          <input className="w-44 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={namespaceDraft}
             onChange={event => setNamespaceDraft(event.target.value)} />
         </label>
         <button className={buttonClass} disabled={busy || !preferences.ready} onClick={() => void saveNamespace()}>Use namespace</button>
       </section>
+      </>}
 
-      <section className="space-y-2 border-b border-border pb-5">
-        <h2 className="font-semibold">Start with curiosity</h2>
+      <div hidden={tab !== 'start'} className="space-y-4">
+      <nav aria-label="Session modes" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {SESSION_MODES.map(item => <button key={item.id} type="button" aria-pressed={mode === item.id} onClick={() => setMode(item.id)}
+          className={cn('rounded-lg border p-3 text-left transition-colors', mode === item.id ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-border-strong')}>
+          <span className="flex items-center justify-between text-sm font-medium">{item.label}{session?.mode === item.session && <span className="size-1.5 rounded-full bg-primary" aria-label="Session running" />}</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">{item.hint}</span>
+        </button>)}
+      </nav>
+      <section hidden={mode !== 'exploration'} className="space-y-2 rounded-lg border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold">Start with curiosity</h2>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid min-w-64 flex-1 gap-1">What are you exploring?
-            <input className="rounded-md border border-border bg-background px-2 py-1.5"
+            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={curiosity} onChange={event => setCuriosity(event.target.value)}
               placeholder="Optional — no project or deliverable needed" />
           </label>
           <label className="grid gap-1">Time box
-            <select className="rounded-md border border-border bg-background px-2 py-1.5"
+            <select className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={explorationMinutes} onChange={event => setExplorationMinutes(Number(event.target.value))}>
               <option value={60}>60 minutes</option>
               <option value={90}>90 minutes</option>
@@ -667,6 +706,7 @@ export function NoesisIntakeView() {
         </div>
       </section>
 
+      <div hidden={mode !== 'decision'} className="rounded-lg border border-border bg-card p-4">
       <NoesisDecisionView namespace={namespace} available={preflight?.available === true}
         originSession={session} onWorkflowLinked={async next => {
           await preferences.set({ namespace, lastSessionId: next.session_id });
@@ -674,7 +714,9 @@ export function NoesisIntakeView() {
             namespace, session_id: next.session_id,
           }));
         }} />
+      </div>
 
+      <div hidden={mode !== 'problem'} className="rounded-lg border border-border bg-card p-4">
       <NoesisProblemView namespace={namespace} available={preflight?.available === true}
         originSession={session} onWorkflowLinked={async next => {
           await preferences.set({ namespace, lastSessionId: next.session_id });
@@ -682,27 +724,40 @@ export function NoesisIntakeView() {
             namespace, session_id: next.session_id,
           }));
         }} />
+      </div>
 
+      <div hidden={mode !== 'playbook'} className="rounded-lg border border-border bg-card p-4">
       <NoesisPlaybookView namespace={namespace} available={preflight?.available === true}
         problemSession={session} />
+      </div>
+      <div hidden={mode !== 'practice'} className="rounded-lg border border-border bg-card p-4">
       <NoesisPracticeView namespace={namespace} available={preflight?.available === true}
         references={session?.references ?? []} />
+      </div>
+      <div hidden={mode !== 'creation'} className="rounded-lg border border-border bg-card p-4">
       <NoesisCreationView namespace={namespace} available={preflight?.available === true}
         origin={session} />
+      </div>
+      <div hidden={mode !== 'maintenance'} className="rounded-lg border border-border bg-card p-4">
       <NoesisMaintenanceView namespace={namespace} available={preflight?.available === true}
         onSessionChanged={async next => {
           await preferences.set({ namespace, lastSessionId: next.session_id });
           setSession(next as Session);
         }} />
+      </div>
+      <div hidden={mode !== 'iteration'} className="rounded-lg border border-border bg-card p-4">
       <NoesisIterationView namespace={namespace} available={preflight?.available === true}
         onSessionChanged={async next => {
           await preferences.set({ namespace, lastSessionId: next.session_id });
           setSession(next as Session);
         }} />
+      </div>
+      </div>
 
+      {tab === 'inbox' && <>
       {session?.mode === 'Deep Research' && session.inputs.research_project_id &&
         <section className="space-y-2 border-b border-border pb-5">
-          <h2 className="font-semibold">Deep Research topic</h2>
+          <h2 className="text-sm font-semibold">Deep Research topic</h2>
           <p className="text-xs text-muted-foreground">Noesis project {session.inputs.research_project_id}
             {' '}· pinned v{session.inputs.research_project_revision ?? 1}</p>
           <button type="button" className="text-xs underline" onClick={() =>
@@ -733,20 +788,22 @@ export function NoesisIntakeView() {
             Completion still requires: {session.unmet_completion_checks.join(', ')}.
           </p>}
         </section>}
+      </>}
 
+      {tab === 'sources' && <>
       <section className="space-y-3 border-b border-border pb-5">
-        <h2 className="font-semibold">Feeds</h2>
+        <h2 className="text-sm font-semibold">Feeds</h2>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid min-w-64 flex-1 gap-1">Feed URL
-            <input className="rounded-md border border-border bg-background px-2 py-1.5" type="url" value={feedUrl}
+            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" type="url" value={feedUrl}
               onChange={event => setFeedUrl(event.target.value)} placeholder="https://example.org/feed.xml" />
           </label>
           <label className="grid min-w-44 flex-1 gap-1">Name
-            <input className="rounded-md border border-border bg-background px-2 py-1.5" value={feedName}
+            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={feedName}
               onChange={event => setFeedName(event.target.value)} />
           </label>
           <label className="grid gap-1">Source type
-            <select className="rounded-md border border-border bg-background px-2 py-1.5"
+            <select className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={feedKind} onChange={event => setFeedKind(event.target.value as 'rss_atom' | 'newsletter_feed')}>
               <option value="rss_atom">RSS or Atom</option>
               <option value="newsletter_feed">Newsletter feed</option>
@@ -757,15 +814,15 @@ export function NoesisIntakeView() {
       </section>
 
       <section className="space-y-3 border-b border-border pb-5">
-        <h2 className="font-semibold">Signal rules</h2>
+        <h2 className="text-sm font-semibold">Signal rules</h2>
         <p className="text-muted-foreground">Keyword previews explain matches without changing read or triage state.</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid min-w-44 flex-1 gap-1">Rule name
-            <input className="rounded-md border border-border bg-background px-2 py-1.5"
+            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={ruleName} onChange={event => setRuleName(event.target.value)} />
           </label>
           <label className="grid min-w-64 flex-1 gap-1">Terms, separated by commas
-            <input className="rounded-md border border-border bg-background px-2 py-1.5"
+            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={ruleTerms} onChange={event => setRuleTerms(event.target.value)} />
           </label>
           <button className={buttonClass} disabled={busy || !ruleName.trim() || !ruleTerms.trim()}
@@ -790,10 +847,12 @@ export function NoesisIntakeView() {
           </div>)}
         </div>}
       </section>
+      </>}
 
+      {tab === 'inbox' && <>
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Inbox {page ? `(${page.remaining_unprocessed} unprocessed)` : ''}</h2>
+          <h2 className="text-sm font-semibold">Inbox {page ? `(${page.remaining_unprocessed} unprocessed)` : ''}</h2>
           <button className={buttonClass} disabled={busy || !page?.remaining_unprocessed} onClick={() => void startAwareness()}>Start daily triage</button>
         </div>
         {session && <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3">
@@ -806,7 +865,7 @@ export function NoesisIntakeView() {
         {session?.mode === 'Awareness' && session.status === 'active' &&
           <div className="flex flex-wrap items-center gap-2">
             <label className="grid gap-1">Selected item decision
-              <select className="rounded-md border border-border bg-background px-2 py-1.5"
+              <select className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={batchDecision} onChange={event => setBatchDecision(event.target.value as typeof batchDecision)}>
                 <option value="archive">Archive</option>
                 <option value="discard">Discard</option>
@@ -852,11 +911,13 @@ export function NoesisIntakeView() {
           </li>)}
         </ul>
       </section>
+      </>}
 
+      {tab === 'inbox' && <>
       {session?.mode === 'Exploration' && <section className="space-y-5 border-t border-border pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Exploration trail</h2>
+            <h2 className="text-sm font-semibold">Exploration trail</h2>
             <p className="text-muted-foreground">{session.status} · {Math.ceil(session.remaining_minutes ?? session.duration_minutes)} minutes remaining</p>
           </div>
           <div className="flex gap-2">
@@ -873,16 +934,16 @@ export function NoesisIntakeView() {
           <h3 className="font-medium">Add a page</h3>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="grid gap-1">Page URL
-              <input className="rounded-md border border-border bg-background px-2 py-1.5" type="url"
+              <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" type="url"
                 value={captureUrl} onChange={event => setCaptureUrl(event.target.value)} />
             </label>
             <label className="grid gap-1">Title
-              <input className="rounded-md border border-border bg-background px-2 py-1.5"
+              <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={captureTitle} onChange={event => setCaptureTitle(event.target.value)} />
             </label>
           </div>
           <label className="grid gap-1">Your note
-            <textarea className="min-h-20 rounded-md border border-border bg-background px-2 py-1.5"
+            <textarea className="min-h-20 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={captureNote} onChange={event => setCaptureNote(event.target.value)} />
           </label>
           <div className="flex flex-wrap items-center gap-4">
@@ -920,27 +981,27 @@ export function NoesisIntakeView() {
             </p> : <>
               <p className="text-sm text-muted-foreground">Source: {researchSource?.title} · Scope: {namespace}</p>
               <label className="grid gap-1">Research question
-                <input className="rounded-md border border-border bg-background px-2 py-1.5"
+                <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   value={researchQuestion} onChange={event => setResearchQuestion(event.target.value)} />
               </label>
               <label className="grid gap-1">Definition of Done
-                <textarea className="min-h-20 rounded-md border border-border bg-background px-2 py-1.5"
+                <textarea className="min-h-20 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   placeholder="One reviewable criterion per line" value={researchDone}
                   onChange={event => setResearchDone(event.target.value)} />
               </label>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="grid gap-1">Request budget
-                  <input className="rounded-md border border-border bg-background px-2 py-1.5"
+                  <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     type="number" min="1" step="1" value={researchRequests}
                     onChange={event => setResearchRequests(event.target.value)} />
                 </label>
                 <label className="grid gap-1">Token budget
-                  <input className="rounded-md border border-border bg-background px-2 py-1.5"
+                  <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     type="number" min="1" step="1" value={researchTokens}
                     onChange={event => setResearchTokens(event.target.value)} />
                 </label>
                 <label className="grid gap-1">Max paid spend (USD)
-                  <input className="rounded-md border border-border bg-background px-2 py-1.5"
+                  <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     type="number" min="0" step="0.01" value={researchUsd}
                     onChange={event => setResearchUsd(event.target.value)} />
                 </label>
@@ -964,7 +1025,7 @@ export function NoesisIntakeView() {
             <p key={`${annotation.source_version}-${index}`} className="text-muted-foreground">{annotation.body}</p>)}
           {!sourceAnnotations.length && <p className="text-muted-foreground">No source notes yet.</p>}
           <label className="grid gap-1">Add a source note
-            <textarea className="min-h-20 rounded-md border border-border bg-background px-2 py-1.5"
+            <textarea className="min-h-20 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               value={annotationBody} onChange={event => setAnnotationBody(event.target.value)} />
           </label>
           <button className={buttonClass} disabled={busy || !annotationBody.trim()}
@@ -991,18 +1052,20 @@ export function NoesisIntakeView() {
         {session.status === 'active' && session.unmet_completion_checks?.includes('timebox_or_escalation') &&
           <div className="flex flex-wrap items-end gap-2 border-t border-border pt-4">
             <label className="grid min-w-64 flex-1 gap-1">Reason to end early
-              <input className="rounded-md border border-border bg-background px-2 py-1.5"
+              <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={escalationReason} onChange={event => setEscalationReason(event.target.value)} />
             </label>
             <button className={buttonClass} disabled={busy || !escalationReason.trim()}
               onClick={() => void recordEscalation()}>Record escalation</button>
           </div>}
       </section>}
+      </>}
 
+      {tab === 'setup' && <>
       <section className="space-y-3 border-t border-border pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Knowledge · Research Workflow data</h2>
+            <h2 className="text-sm font-semibold">Knowledge · Research Workflow data</h2>
             <p className="text-muted-foreground">Preview this browser's Research Workflow and Information Intake records, then copy them into signed-in plugin state. The original local data stays in place.</p>
           </div>
           <button className={buttonClass} disabled={migrationBusy || !preferences.ready}
@@ -1036,7 +1099,7 @@ export function NoesisIntakeView() {
       <section className="space-y-3 border-t border-border pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Migrated Research Workflow records</h2>
+            <h2 className="text-sm font-semibold">Migrated Research Workflow records</h2>
             <p className="text-muted-foreground">Read-only records from your signed-in Modulo plugin state, including on another device.</p>
           </div>
           <button className={buttonClass} disabled={savedRecordsBusy || !preferences.ready}
@@ -1055,6 +1118,9 @@ export function NoesisIntakeView() {
           {savedRecords.length > 50 && <p className="text-muted-foreground">Showing the first 50 records.</p>}
         </>}
       </section>
+      </>}
+      </div>
+      </div>
     </div>
   );
 }

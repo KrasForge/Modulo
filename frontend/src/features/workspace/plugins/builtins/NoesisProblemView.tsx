@@ -17,8 +17,8 @@ type Origin = { session_id: string; mode: string; status: string; access_degrade
 type Draft = { symptom: string; environment: string; urgency: string; successCheck: string };
 
 const blankDraft = (): Draft => ({ symptom: '', environment: '', urgency: '', successCheck: '' });
-const fieldClass = 'w-full rounded-md border border-border bg-background px-2 py-1.5';
-const buttonClass = 'rounded-md border border-border px-3 py-1.5 hover:bg-muted disabled:opacity-50';
+const fieldClass = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
 
 /** A Modulo return pointer with Noesis as the authoritative troubleshooting trail. */
 export function NoesisProblemView({ namespace, available, originSession, onWorkflowLinked }: {
@@ -128,9 +128,9 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
     finally { setBusy(false); }
   };
 
-  return <section className="space-y-3 border-b border-border pb-5">
+  return <section className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="font-semibold">Problem-Solving</h2>
+      <div><h2 className="text-sm font-semibold">Problem-Solving</h2>
         <p className="text-muted-foreground">Record a fix trail and the check that shows whether it worked.</p></div>
       <div className="flex gap-2">
         {currentId && <button className={buttonClass} disabled={busy || !available}

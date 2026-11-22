@@ -89,6 +89,7 @@ it('requests scoped readiness and presents unresolved mode blockers separately f
       complete_journey_ready: false, blockers: ['Dependency impact pending'] }],
   } });
   render(<NoesisIntakeView />);
+  fireEvent.click(screen.getByRole('button', { name: 'Setup' }));
   const summary = await screen.findByText('Noesis readiness for research');
   expect(mock.preflight).toHaveBeenCalledWith('research');
   fireEvent.click(summary);
@@ -118,6 +119,7 @@ it('previews and imports browser-local Modulo intake without deleting it', async
   };
   mock.state.mockResolvedValue(client);
   render(<NoesisIntakeView />);
+  fireEvent.click(screen.getByRole('button', { name: 'Setup' }));
   fireEvent.click(screen.getByRole('button', { name: 'Preview local intake' }));
   expect(await screen.findByText('1 records · 1 to add · 0 already present')).toBeInTheDocument();
   expect(client.create).not.toHaveBeenCalled();
@@ -231,6 +233,7 @@ it('subscribes a newsletter feed and previews signals without triaging or markin
   });
   render(<NoesisIntakeView />);
   expect(await screen.findByText('Climate update')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Feeds & rules' }));
   fireEvent.change(screen.getByLabelText('Feed URL'), { target: { value: 'https://example.org/newsletter.xml' } });
   fireEvent.change(screen.getByLabelText('Source type'), { target: { value: 'newsletter_feed' } });
   fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
@@ -239,6 +242,7 @@ it('subscribes a newsletter feed and previews signals without triaging or markin
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
   expect(await screen.findByText('climate in title: Climate update')).toBeInTheDocument();
   expect(mock.call).not.toHaveBeenCalledWith('decide_intake_feed_item', expect.anything());
+  fireEvent.click(screen.getByRole('button', { name: /^Inbox/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Mark read' }));
   await waitFor(() => expect(mock.call).toHaveBeenCalledWith('mark_intake_feed_read',
     expect.objectContaining({ item_id: 'feed:one', read: true })));
@@ -312,6 +316,7 @@ it('runs Exploration capture, related reading, and follow from the plugin', asyn
     return {};
   });
   render(<NoesisIntakeView />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start a session' }));
   fireEvent.click(screen.getByRole('button', { name: 'Start Exploration' }));
   expect(await screen.findByText('Exploration trail')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Page URL'), { target: { value: visit.url } });
@@ -380,6 +385,7 @@ it('shows signed-in migrated Research Workflow records without a local browser c
   mock.state.mockResolvedValue(client);
   render(<NoesisIntakeView />);
   expect(window.localStorage.getItem('modulo-information-intake-v1')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Setup' }));
   fireEvent.click(screen.getByRole('button', { name: 'Load saved records' }));
   expect(await screen.findByText('2 migrated records available.')).toBeInTheDocument();
   expect(screen.getByText('Saved on first device')).toBeInTheDocument();

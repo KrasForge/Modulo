@@ -25,8 +25,8 @@ type Pending = { tool: 'record_maintenance_finding'; args: ReviewRequest }
 type Pointer = { namespace: string; sessionId?: string; pendingStart?: StartRequest;
   pending?: Pending };
 
-const buttonClass = 'rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50';
-const fieldClass = 'w-full rounded-md border border-border bg-background px-2 py-1.5';
+const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
+const fieldClass = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 const label = (value: string) => value.replace(/_/g, ' ');
 
 /** Modulo holds only navigation and retry state; Noesis owns the review snapshot. */
@@ -140,9 +140,9 @@ export function NoesisMaintenanceView({ namespace, available, onSessionChanged }
   const allReviewed = !!session && findings.every(item => !!reviews[item.id]);
   const health = session?.data.health_assessment;
 
-  return <section className="space-y-3 border-b border-border pb-5">
+  return <section className="space-y-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
-      <div><h2 className="font-semibold">Maintenance</h2>
+      <div><h2 className="text-sm font-semibold">Maintenance</h2>
         <p className="text-sm text-muted-foreground">Review stale intake work and record the health check.</p></div>
       <button className={buttonClass} disabled={busy || !available}
         onClick={() => setRefresh(value => value + 1)}>Reload</button>

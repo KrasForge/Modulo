@@ -81,6 +81,8 @@ export function FoundationToolView({ definition, workspace }: { definition: Foun
     [MEDIA_DIARY_PLUGIN_ID]: <DiaryStrip definition={definition} />,
     [LEARNING_GOALS_PLUGIN_ID]: <GoalStrip definition={definition} />,
   };
+  // Collections with their own layout show the tool band under their header instead of above it.
+  if (definition.config.presentation) return <div className="flex min-h-0 min-w-0 flex-1 bg-background"><LifeCollectionView config={definition.config} band={tools[definition.pluginId]} /></div>;
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">{tools[definition.pluginId]}<div className="flex min-h-0 flex-1"><LifeCollectionView config={definition.config} /></div></div>;
 }
 
@@ -342,6 +344,7 @@ function AnnotationActions({ definition }: { definition: FoundationToolDefinitio
     persistFlashcards((current) => ({ ...current, records: [card, ...current.records] }));
     persist((current) => ({ ...current, records: current.records.map((item) => item.id === record.id ? { ...item, status: 'Promoted' } : item) }));
   };
+  if (!candidates.length) return null;
   return <ToolBand icon={<Quote />} title="Promote annotations"><CompactActions empty="Captured annotations can become reviewable flashcards." records={candidates} action="Make flashcard" onAction={promote} /></ToolBand>;
 }
 
@@ -354,6 +357,7 @@ function ReadLaterActions({ definition }: { definition: FoundationToolDefinition
     persistMedia(nextMedia.data);
     persist((current) => ({ ...current, records: current.records.map((item) => item.id === record.id ? { ...item, values: { ...item.values, mediaId: nextMedia.item.id }, status: 'Reading' } : item) }));
   };
+  if (!candidates.length) return null;
   return <ToolBand icon={<BookOpen />} title="Reading queue handoff"><CompactActions empty="Bookmarks without a Media Library item will appear here." records={candidates} action="Add to Media" onAction={add} /></ToolBand>;
 }
 

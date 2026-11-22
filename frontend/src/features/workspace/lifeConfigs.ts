@@ -24,6 +24,26 @@ export interface LifePluginConfig {
   calendarSource: LifeCalendarSource;
   /** Enforces the security-domain rule that records contain metadata, never secrets. */
   securityMetadataOnly?: boolean;
+  /** A layout that fits the collection's records; without it the overview is the generic list. */
+  presentation?: CollectionPresentation;
+}
+
+/**
+ * How a collection overview shows its records: `board` puts each open status in a column,
+ * `library` is a dense catalogue with bylines, `quotes` shows excerpts as cards.
+ */
+export interface CollectionPresentation {
+  layout: 'board' | 'library' | 'quotes';
+  /** Field keys joined into the muted line under the title, e.g. authors · year. */
+  byline?: string[];
+  /** Field key with the text that best represents the record (premise, quotation, why saved). */
+  excerpt?: string;
+  /** Secondary text under the excerpt, e.g. the reader's interpretation of a quote. */
+  note?: string;
+  /** URL field shown as a host link. */
+  link?: string;
+  /** Current and target number field keys, shown as a progress bar (word count of target). */
+  progress?: [string, string];
 }
 
 export const HOME_MAINTENANCE_CONFIG: LifePluginConfig = {

@@ -4,7 +4,10 @@ import { useEffect, useState } from 'react';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { lifeStoreKey, type LifeRecord } from '../lifeStore';
 import { decisionIsDue, newLearningRecord, reviewDecision, validateDecision } from '../learningTools';
-import { ToolPage } from './ToolPage';
+import { FilterTabs, ToolEmpty, ToolPage } from './ToolPage';
+import { Archive, ArchiveRestore, Download, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { Button, Input, Label, Textarea, cn } from '@/ui';
+import { SearchInput } from '../viewkit';
 import { download, field, useAction, useToolStore } from './shared';
 import { emptyDecisions, validateDecisions } from './decisions';
 
@@ -20,43 +23,67 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
   useEffect(() => { setSelected(params.get('decision') ?? ''); setDraft(undefined); setOutcome(''); setLessons(''); }, [params]);
   const decision = store.value.records.find(record => record.id === selected);
   const records = store.value.records.filter(record => (filter === 'All' || (filter === 'Due' ? decisionIsDue(record) : record.status === filter)) && `${record.title} ${Object.values(record.values).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
-  return <ToolPage title="Decision Journal" notice={store.notice}>{action.alert}
-    {legacy && <section className="space-y-2 border-b border-border pb-3"><p>Decisions from the earlier browser journal are available. Review them before copying them into this account.</p>
-      <details><summary>Preview browser journal</summary><pre className="max-h-60 overflow-auto whitespace-pre-wrap text-sm">{legacy}</pre></details>
-      <button className={field} disabled={!store.ready || action.busy} onClick={() => void action.run(async () => {
+  const FILTERS = ['All', 'Due', 'Pending review', 'Reviewed', 'Archived'];
+  const countOf = (value: string) => store.value.records.filter(record => value === 'All' || (value === 'Due' ? decisionIsDue(record) : record.status === value)).length;
+  const startNew = () => { setDraft(newLearningRecord('Pending review', 'Personal')); setSelected(''); };
+  const newButton = <Button size="sm" disabled={!store.ready || action.busy} onClick={startNew}><Plus />New decision</Button>;
+  return <ToolPage title="Decision Journal" icon={Scale} wide notice={<>{store.notice}{action.alert}</>}
+    description={`${store.value.records.length} decisions · ${countOf('Due')} due for review`}
+    actions={<>{newButton}<Button size="sm" variant="ghost" disabled={!store.ready} onClick={() => download('decision-journal.json', store.value)} aria-label="Export journal"><Download /></Button></>}
+    toolbar={<><FilterTabs label="Decision filter" value={filter} onChange={setFilter} options={FILTERS.map(value => ({ value, label: value, count: countOf(value) }))} />
+      <SearchInput className="ml-auto" value={query} onChange={setQuery} label="Search decisions" /></>}>
+    {legacy && <section className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm"><p>Decisions from the earlier browser journal are available. Review them before copying them into this account.</p>
+      <details><summary className="cursor-pointer">Preview browser journal</summary><pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap text-xs">{legacy}</pre></details>
+      <Button size="sm" variant="outline" disabled={!store.ready || action.busy} onClick={() => void action.run(async () => {
         const incoming = validateDecisions(JSON.parse(legacy));
         await store.save(previous => ({ ...previous, records: [...previous.records, ...incoming.records.filter(record => !previous.records.some(old => old.id === record.id))] })); setLegacy(null);
-      })}>Copy browser decisions into this account</button><p className="text-xs">The original browser journal is retained for recovery. Existing decision IDs are preserved.</p>
+      })}>Copy browser decisions into this account</Button><p className="text-xs text-muted-foreground">The original browser journal is retained for recovery. Existing decision IDs are preserved.</p>
     </section>}
-    <div className="flex flex-wrap gap-3"><button className={field} disabled={!store.ready || action.busy} onClick={() => { setDraft(newLearningRecord('Pending review', 'Personal')); setSelected(''); }}>New decision</button>
-      <label>Search decisions<input className={field} value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <label>Decision filter<select aria-label="Decision filter" className={field} value={filter} onChange={e => setFilter(e.target.value)}>{['All', 'Due', 'Pending review', 'Reviewed', 'Archived'].map(option => <option key={option}>{option}</option>)}</select></label>
-      <button className={field} disabled={!store.ready} onClick={() => download('decision-journal.json', store.value)}>Export journal</button>
-    </div>
-    {!records.length && <p>No matching decisions.</p>}
-    <ul className="divide-y divide-border">{records.map(record => <li key={record.id} className="py-2"><button className="underline" disabled={action.busy} onClick={() => { setSelected(record.id); setDraft(undefined); setOutcome(''); setLessons(''); }}>{record.title}</button> · {decisionIsDue(record) ? 'Due for review' : record.status}{record.date && ` · Review ${record.date}`}</li>)}</ul>
-    {draft && <form className="space-y-3 border-t border-border pt-4" onSubmit={e => { e.preventDefault(); void action.run(async () => {
+    {store.value.records.length === 0 && !draft ? (
+      <ToolEmpty icon={Scale} title="No decisions yet">Write down the choice, the alternatives, what you expect to happen and how sure you are. On the review date, compare the outcome with the prediction.</ToolEmpty>
+    ) : (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <section aria-label="Decisions">
+        {!records.length ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No matching decisions.</p> : (
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">{records.map(record => <li key={record.id} className={cn('px-3 py-2', record.id === selected && !draft ? 'bg-muted' : 'hover:bg-muted/40')}>
+            <button className="w-full text-left text-sm font-medium" disabled={action.busy} onClick={() => { setSelected(record.id); setDraft(undefined); setOutcome(''); setLessons(''); }}>{record.title}</button>
+            <p className="flex gap-2 text-xxs text-muted-foreground"><span className={decisionIsDue(record) ? 'text-warning' : ''}>{decisionIsDue(record) ? 'Due for review' : record.status}</span>{record.date && <span>Review {record.date}</span>}{record.values.confidence && <span>{record.values.confidence}% sure</span>}</p>
+          </li>)}</ul>
+        )}
+      </section>
+      <div className="min-w-0">
+    {draft && <form className="rounded-lg border border-border bg-card p-4" onSubmit={e => { e.preventDefault(); void action.run(async () => {
       validateDecision(draft); await store.save(previous => ({ ...previous, records: [{ ...draft, title: draft.title.trim() }, ...previous.records.filter(record => record.id !== draft.id)] })); setSelected(draft.id); setDraft(undefined);
-    }); }}><fieldset disabled={!store.ready || action.busy} className="space-y-3"><legend className="font-medium">{store.value.records.some(record => record.id === draft.id) ? 'Edit decision' : 'New decision'}</legend>
-      <label className="block">Title<input className={`${field} block w-full`} required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
-      {fields.map(([key, label]) => <label key={key} className="block">{label}<textarea className={`${field} block w-full`} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></label>)}
-      <label className="block">Confidence (%)<input className={`${field} block`} type="number" min="0" max="100" value={draft.values.confidence ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, confidence: e.target.value } })} /></label>
-      <label className="block">Review date<input className={`${field} block`} type="date" value={draft.date ?? ''} onChange={e => setDraft({ ...draft, date: e.target.value || undefined })} /></label>
-      <label className="block">Evidence note<select aria-label="Evidence note" className={`${field} block`} value={draft.values.sourceNoteId ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, sourceNoteId: e.target.value } })}><option value="">None</option>{data.notes.map(note => <option key={note.id} value={note.id}>{note.title}</option>)}</select></label>
-      <button className={field}>Save decision</button><button type="button" className={`${field} ml-2`} onClick={() => setDraft(undefined)}>Cancel</button>
+    }); }}><fieldset disabled={!store.ready || action.busy} className="grid gap-3 sm:grid-cols-2"><legend className="mb-3 text-base font-semibold">{store.value.records.some(record => record.id === draft.id) ? 'Edit decision' : 'New decision'}</legend>
+      <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-title">Title</Label><Input id="decision-title" required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></div>
+      {fields.map(([key, label]) => <div key={key} className={cn('grid gap-1.5', (key === 'choice' || key === 'expectedOutcome') && 'sm:col-span-2')}><Label htmlFor={`decision-${key}`}>{label}</Label><Textarea id={`decision-${key}`} rows={2} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></div>)}
+      <div className="grid gap-1.5"><Label htmlFor="decision-confidence">Confidence (%)</Label><Input id="decision-confidence" type="number" min="0" max="100" value={draft.values.confidence ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, confidence: e.target.value } })} /></div>
+      <div className="grid gap-1.5"><Label htmlFor="decision-date">Review date</Label><Input id="decision-date" type="date" value={draft.date ?? ''} onChange={e => setDraft({ ...draft, date: e.target.value || undefined })} /></div>
+      <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-note">Evidence note</Label><select id="decision-note" aria-label="Evidence note" className={field} value={draft.values.sourceNoteId ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, sourceNoteId: e.target.value } })}><option value="">None</option>{data.notes.map(note => <option key={note.id} value={note.id}>{note.title}</option>)}</select></div>
+      <div className="flex gap-2 sm:col-span-2"><Button size="sm">Save decision</Button><Button size="sm" type="button" variant="ghost" onClick={() => setDraft(undefined)}>Cancel</Button></div>
     </fieldset></form>}
-    {decision && !draft && <section className="space-y-3 border-t border-border pt-4"><h2 className="font-medium">{decision.title}</h2>
-      <dl className="space-y-3">{[...fields, ['actualOutcome', 'Actual outcome'], ['lessons', 'Lessons learned']].map(([key, label]) => <div key={key}><dt className="text-sm font-medium">{label}</dt><dd className="whitespace-pre-wrap text-sm">{decision.values[key] || 'Not recorded'}</dd></div>)}</dl>
-      <p>Confidence: {decision.values.confidence ? `${decision.values.confidence}%` : 'Not recorded'}</p>
-      {decision.values.sourceNoteId && <button className="underline" onClick={() => onOpenNote(Number(decision.values.sourceNoteId))}>Open evidence note</button>}
-      <fieldset disabled={action.busy || !store.ready} className="space-y-3"><div className="flex flex-wrap gap-2"><button className={field} onClick={() => setDraft(decision)}>Edit decision</button>
-        <button className={field} onClick={() => void action.run(() => store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? { ...record, status: record.status === 'Archived' ? record.values.reviewedOn ? 'Reviewed' : 'Pending review' : 'Archived' } : record) })))}>{decision.status === 'Archived' ? 'Unarchive decision' : 'Archive decision'}</button>
-        <button className={field} onClick={() => { if (window.confirm('Delete this decision and its review history?')) void action.run(async () => { await store.save(previous => ({ ...previous, records: previous.records.filter(record => record.id !== decision.id) })); setSelected(''); }); }}>Delete decision</button></div>
-        <label className="block">Actual outcome<textarea className={`${field} block w-full`} value={outcome} onChange={e => setOutcome(e.target.value)} /></label>
-        <label className="block">Lessons learned<textarea className={`${field} block w-full`} value={lessons} onChange={e => setLessons(e.target.value)} /></label>
-        <button className={field} disabled={!outcome.trim()} onClick={() => void action.run(async () => { await store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? reviewDecision(record, outcome, lessons) : record) })); setOutcome(''); setLessons(''); })}>Complete review</button>
+    {decision && !draft && <section className="space-y-4 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="min-w-0 flex-1"><h2 className="text-base font-semibold">{decision.title}</h2><p className="text-xs text-muted-foreground">{decisionIsDue(decision) ? 'Due for review' : decision.status}{decision.date && ` · Review ${decision.date}`} · Confidence {decision.values.confidence ? `${decision.values.confidence}%` : 'not recorded'}</p></div>
+        <fieldset disabled={action.busy || !store.ready} className="flex gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setDraft(decision)}><Pencil />Edit decision</Button>
+          <Button size="sm" variant="ghost" aria-label={decision.status === 'Archived' ? 'Unarchive decision' : 'Archive decision'} onClick={() => void action.run(() => store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? { ...record, status: record.status === 'Archived' ? record.values.reviewedOn ? 'Reviewed' : 'Pending review' : 'Archived' } : record) })))}>{decision.status === 'Archived' ? <ArchiveRestore /> : <Archive />}</Button>
+          <Button size="sm" variant="ghost" className="text-destructive" aria-label="Delete decision" onClick={() => { if (window.confirm('Delete this decision and its review history?')) void action.run(async () => { await store.save(previous => ({ ...previous, records: previous.records.filter(record => record.id !== decision.id) })); setSelected(''); }); }}><Trash2 /></Button>
+        </fieldset>
+      </div>
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{[...fields, ['actualOutcome', 'Actual outcome'], ['lessons', 'Lessons learned']].map(([key, label]) => <div key={key} className={key === 'expectedOutcome' || key === 'actualOutcome' ? 'rounded-md bg-muted/40 p-3' : ''}><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className={cn('whitespace-pre-wrap text-sm', !decision.values[key] && 'text-muted-foreground')}>{decision.values[key] || 'Not recorded'}</dd></div>)}</dl>
+      {decision.values.sourceNoteId && <Button size="sm" variant="outline" onClick={() => onOpenNote(Number(decision.values.sourceNoteId))}>Open evidence note</Button>}
+      <fieldset disabled={action.busy || !store.ready} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
+        <legend className="sr-only">Review</legend>
+        <div className="grid gap-1.5"><Label htmlFor="decision-actual">Actual outcome</Label><Textarea id="decision-actual" rows={2} value={outcome} onChange={e => setOutcome(e.target.value)} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="decision-lessons">Lessons learned</Label><Textarea id="decision-lessons" rows={2} value={lessons} onChange={e => setLessons(e.target.value)} /></div>
+        <div className="sm:col-span-2"><Button size="sm" disabled={!outcome.trim()} onClick={() => void action.run(async () => { await store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? reviewDecision(record, outcome, lessons) : record) })); setOutcome(''); setLessons(''); })}>Complete review</Button></div>
       </fieldset>
-      <h3 className="font-medium">Review history</h3><ol className="space-y-2">{decision.log.map(log => <li key={log.id}><time>{log.date}</time><p className="whitespace-pre-wrap text-sm">{log.title}</p></li>)}</ol>
+      {decision.log.length > 0 && <div className="border-t border-border pt-3"><h3 className="text-sm font-semibold">Review history</h3><ol className="mt-2 space-y-2">{decision.log.map(log => <li key={log.id} className="text-sm"><time className="text-xs text-muted-foreground">{log.date}</time><p className="whitespace-pre-wrap">{log.title}</p></li>)}</ol></div>}
     </section>}
+    {!draft && !decision && <ToolEmpty icon={Scale} title="Pick a decision">Open a decision to compare its expected and actual outcome.</ToolEmpty>}
+      </div>
+    </div>
+    )}
   </ToolPage>;
 }

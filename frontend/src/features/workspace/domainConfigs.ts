@@ -41,16 +41,19 @@ export const WEALTH_INVESTMENTS_CONFIG: LifePluginConfig = {
 export const EVIDENCE_LIBRARY_CONFIG: LifePluginConfig = {
   id: 'evidence-library', title: 'Sources & Bibliography', singular: 'source', description: 'Papers, books, web sources, datasets, quotations, citation data, and stable locators.', icon: Library,
   statuses: ['Inbox', 'Reading', 'Extracted', 'Cited', 'Archived'], categories: ['Paper', 'Book', 'Web', 'Dataset', 'Quotation'], ratingLabel: 'Source quality', checklistLabel: 'Extraction checklist', logLabel: 'Reading notes', completedStatuses: ['Cited', 'Archived'], calendarSource: 'Evidence',
+  presentation: { layout: 'library', byline: ['authors', 'publicationDate'], excerpt: 'quotation', link: 'url' },
   fields: [{ key: 'authors', label: 'Authors', type: 'text' }, { key: 'publicationDate', label: 'Publication date', type: 'date' }, { key: 'url', label: 'URL', type: 'url' }, { key: 'doi', label: 'DOI or stable identifier', type: 'text' }, { key: 'citationKey', label: 'Citation key', type: 'text' }, { key: 'locator', label: 'Page, section, or timestamp', type: 'text' }, { key: 'quotation', label: 'Quotation or extract', type: 'textarea' }],
 };
 export const EVIDENCE_CLAIMS_CONFIG: LifePluginConfig = {
   id: 'evidence-claims', title: 'Claims & Evidence Map', singular: 'claim', description: 'Claims, supporting and opposing evidence, confidence, dependencies, and synthesis.', icon: FileSearch,
   statuses: ['Draft', 'Supported', 'Contested', 'Refuted', 'Accepted'], categories: ['Claim', 'Supporting evidence', 'Counterevidence', 'Synthesis'], checklistLabel: 'Validation questions', logLabel: 'Reasoning history', completedStatuses: ['Accepted', 'Refuted'], calendarSource: 'Evidence',
+  presentation: { layout: 'board', byline: ['confidence', 'relation'], excerpt: 'scope' },
   fields: [{ key: 'sourceIds', label: 'Source IDs', type: 'text' }, { key: 'relatedClaimIds', label: 'Related claim IDs', type: 'text' }, { key: 'relation', label: 'Relationship', type: 'select', options: ['Supports', 'Contradicts', 'Qualifies', 'Depends on', 'Replicates'] }, { key: 'confidence', label: 'Confidence', type: 'select', options: ['Low', 'Medium', 'High'] }, { key: 'scope', label: 'Scope and conditions', type: 'textarea' }],
 };
 export const EVIDENCE_REPRO_CONFIG: LifePluginConfig = {
   id: 'evidence-reproducibility', title: 'Reproducibility Records', singular: 'reproducibility record', description: 'Procedures, environments, datasets, runs, commits, outputs, and replication results.', icon: Radar,
   statuses: ['Planned', 'Running', 'Reproduced', 'Partial', 'Failed', 'Archived'], categories: ['Procedure', 'Environment', 'Dataset', 'Run', 'Artifact'], schedule: true, dateLabel: 'Run or review date', checklistLabel: 'Reproduction steps', logLabel: 'Run history', completedStatuses: ['Reproduced', 'Archived'], calendarSource: 'Evidence',
+  presentation: { layout: 'board', byline: ['commit', 'dataset'], excerpt: 'result' },
   fields: [{ key: 'sourceIds', label: 'Source or claim IDs', type: 'text' }, { key: 'repository', label: 'Repository URL', type: 'url' }, { key: 'commit', label: 'Commit or version', type: 'text' }, { key: 'environment', label: 'Environment', type: 'textarea' }, { key: 'dataset', label: 'Dataset reference', type: 'text' }, { key: 'result', label: 'Result summary', type: 'textarea' }],
 };
 
@@ -73,16 +76,19 @@ export const CAREER_DEVELOPMENT_CONFIG: LifePluginConfig = {
 export const WRITING_MANUSCRIPTS_CONFIG: LifePluginConfig = {
   id: 'writing-manuscripts', title: 'Manuscripts', singular: 'manuscript', description: 'Books, essays, articles, stories, scripts, and other long-lived writing projects.', icon: FilePenLine,
   statuses: ['Idea', 'Drafting', 'Revising', 'Ready', 'Published', 'Shelved'], categories: ['Book', 'Essay', 'Article', 'Story', 'Script', 'Newsletter'], schedule: true, dateLabel: 'Next writing session', checklistLabel: 'Milestones', logLabel: 'Draft history', completedStatuses: ['Published', 'Shelved'], calendarSource: 'Writing',
+  presentation: { layout: 'board', byline: ['audience'], excerpt: 'premise', progress: ['wordCount', 'targetWords'] },
   fields: [{ key: 'audience', label: 'Audience', type: 'text' }, { key: 'premise', label: 'Premise', type: 'textarea' }, { key: 'wordCount', label: 'Word count', type: 'number' }, { key: 'targetWords', label: 'Target words', type: 'number' }, { key: 'draftUrl', label: 'Draft URL', type: 'url' }],
 };
 export const WRITING_EDITORIAL_CONFIG: LifePluginConfig = {
   id: 'writing-editorial', title: 'Editorial Workflow', singular: 'editorial item', description: 'Draft versions, structural edits, copy edits, feedback rounds, and approval gates.', icon: NotebookTabs,
   statuses: ['Queued', 'In progress', 'Waiting for feedback', 'Changes requested', 'Approved'], categories: ['Draft', 'Structural edit', 'Copy edit', 'Fact check', 'Feedback'], schedule: true, dateLabel: 'Due or review date', checklistLabel: 'Editorial checklist', logLabel: 'Revision log', completedStatuses: ['Approved'], calendarSource: 'Writing',
+  presentation: { layout: 'board', byline: ['version', 'editor'] },
   fields: [{ key: 'manuscriptId', label: 'Manuscript ID', type: 'text' }, { key: 'version', label: 'Version', type: 'text' }, { key: 'editor', label: 'Editor or reviewer', type: 'text' }, { key: 'feedbackUrl', label: 'Feedback URL', type: 'url' }],
 };
 export const WRITING_PUBLISHING_CONFIG: LifePluginConfig = {
   id: 'writing-publishing', title: 'Submissions & Publishing', singular: 'publishing item', description: 'Pitches, submissions, publications, rights, releases, and post-publication records.', icon: Send,
   statuses: ['Target', 'Preparing', 'Submitted', 'Accepted', 'Published', 'Rejected', 'Withdrawn'], categories: ['Pitch', 'Submission', 'Publication', 'Rights', 'Release'], schedule: true, dateLabel: 'Deadline or follow-up', amountLabel: 'Fee or payment', checklistLabel: 'Submission checklist', logLabel: 'Submission history', completedStatuses: ['Published', 'Rejected', 'Withdrawn'], calendarSource: 'Writing',
+  presentation: { layout: 'board', byline: ['publication'] },
   fields: [{ key: 'manuscriptId', label: 'Manuscript ID', type: 'text' }, { key: 'publication', label: 'Publication or platform', type: 'text' }, { key: 'guidelinesUrl', label: 'Guidelines URL', type: 'url' }, { key: 'rights', label: 'Rights and license', type: 'textarea' }, { key: 'publicationUrl', label: 'Published URL', type: 'url' }],
 };
 

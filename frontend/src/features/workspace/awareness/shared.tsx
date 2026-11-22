@@ -1,7 +1,10 @@
 import { useLifeCollections } from '../useLifeCollection';
 import { useMemo } from 'react';
 import { useNewsletterStore } from './useNewsletterStore';
-import { collectSignals, type Story } from './model';
+import { collectSignals, type Signal, type Story } from './model';
+import type { ReactNode } from 'react';
+import { ExternalLink } from 'lucide-react';
+import { cn } from '@/ui';
 
 const SOURCES = ['feeds-reading-inbox', 'web-watch'];
 export function useAwarenessSignals() {
@@ -10,13 +13,32 @@ export function useAwarenessSignals() {
   const signals = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [], sources['web-watch']?.records ?? [], newsletters.value.items), [sources, newsletters.value]);
   return { newsletters, signals };
 }
-export function StoryContent({ story, navigateView }: { story: Story; navigateView: (id: string) => void }) {
-  return <div className="min-w-0 flex-1 space-y-2">
-    <h2 className="font-medium">{story.title}</h2>
-    <p className="text-xs text-muted-foreground">{[...new Set(story.signals.map(signal => signal.source))].join(' · ')}{story.signals.length > 1 ? ` · ${story.signals.length} matching items` : ''}</p>
-    <p className="line-clamp-3 whitespace-pre-wrap text-sm">{story.signals[0].body}</p>
-    <div className="flex flex-wrap gap-3 text-sm">{story.signals[0].url && <a className="underline" href={story.signals[0].url} target="_blank" rel="noreferrer">Open article</a>}
-      {[...new Set(story.signals.map(signal => signal.route))].map(route => <button key={route} className="underline" onClick={() => navigateView(route)}>Open {story.signals.find(signal => signal.route === route)?.source}</button>)}
+const SOURCE_TONE: Record<Signal['source'], string> = { Feeds: 'bg-info/15 text-info', Newsletters: 'bg-primary/15 text-primary', 'Web Watch': 'bg-warning/15 text-warning' };
+function ago(value: string) {
+  const time = Date.parse(value); if (!time) return '';
+  const minutes = Math.round((Date.now() - time) / 60000);
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`; if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
+  return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+/** A grouped story: source chips, title, the first excerpt and links to the article and its sources. */
+export function StoryContent({ story, navigateView, actions }: { story: Story; navigateView: (id: string) => void; actions?: ReactNode }) {
+  const first = story.signals[0];
+  const sources = [...new Set(story.signals.map(signal => signal.source))];
+  const latest = story.signals.map(signal => signal.date).sort().pop() ?? '';
+  return <div className="min-w-0 flex-1 space-y-1.5">
+    <div className="flex items-center gap-1.5 text-xxs text-muted-foreground">
+      {sources.map(source => <span key={source} className={cn('rounded px-1.5 py-0.5 font-medium', SOURCE_TONE[source])}>{source}</span>)}
+      {story.signals.length > 1 && <span>{story.signals.length} items</span>}
+      {latest && <span className="ml-auto">{ago(latest)}</span>}
+    </div>
+    <div className="flex items-start gap-3">
+      <h2 className="min-w-0 flex-1 text-sm font-medium leading-snug">{first.url ? <a className="hover:underline" href={first.url} target="_blank" rel="noreferrer">{story.title}</a> : story.title}</h2>
+      {actions}
+    </div>
+    {first.body && <p className="line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{first.body}</p>}
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+      {first.url && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={first.url} target="_blank" rel="noreferrer">Open article<ExternalLink className="size-3" aria-hidden="true" /></a>}
+      {[...new Set(story.signals.map(signal => signal.route))].map(route => <button key={route} type="button" className="text-muted-foreground hover:text-foreground" onClick={() => navigateView(route)}>Open {story.signals.find(signal => signal.route === route)?.source}</button>)}
     </div>
   </div>;
 }

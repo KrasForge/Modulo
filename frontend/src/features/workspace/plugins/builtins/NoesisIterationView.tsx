@@ -23,8 +23,8 @@ type Pointer = { namespace: string; sessionId?: string; previousSessionId?: stri
   pendingStart?: Start; pending?: Pending };
 type Evidence = { kind: string; id: string; namespace: string; version: number };
 
-const buttonClass = 'rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50';
-const fieldClass = 'w-full rounded-md border border-border bg-background px-2 py-1.5';
+const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
+const fieldClass = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 const lines = (value: string) => value.split('\n').map(part => part.trim()).filter(Boolean);
 const stepLines = (value: string): Step[] => lines(value).map(part => {
   const fields = part.split('|').map(field => field.trim());
@@ -212,9 +212,9 @@ export function NoesisIterationView({ namespace, available, onSessionChanged }: 
   };
 
   const canEdit = session?.status === 'active' && !pending && available && !busy;
-  return <section className="space-y-3 border-b border-border pb-5">
+  return <section className="space-y-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
-      <div><h2 className="font-semibold">Iteration</h2>
+      <div><h2 className="text-sm font-semibold">Iteration</h2>
         <p className="text-sm text-muted-foreground">Measure a playbook result, review a change, and keep its history together.</p></div>
       <button className={buttonClass} disabled={busy || !available}
         onClick={() => setRefresh(value => value + 1)}>Reload</button>

@@ -5,7 +5,7 @@ import { usePlugins } from '../plugins/PluginProvider';
 import { PluginStateNotice } from '../plugins/PluginStateNotice';
 import type { CoreNote } from '@modulo/core';
 
-export const field = 'rounded border border-border bg-background px-3 py-2 text-sm';
+export const field = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50';
 export const bodyOf = (note: CoreNote) => note.markdownContent ?? note.content ?? '';
 export const now = () => new Date().toISOString();
 export const uid = () => crypto.randomUUID();
@@ -123,5 +123,5 @@ export function useAction() {
     try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { locked.current = false; setBusy(false); }
   };
-  return { busy, run, error, alert: error ? <p role="alert">{error}</p> : null };
+  return { busy, run, error, alert: error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null };
 }

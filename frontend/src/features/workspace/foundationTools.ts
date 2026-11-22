@@ -143,6 +143,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
   }, BellRing),
   tool(READING_ANNOTATIONS_PLUGIN_ID, 'Reading Annotations', 'Capture quotes, highlights, questions, and marginalia with precise locators and links back to the source.', 'education', 'Reading', 'knowledge', 'Reading & Capture', 55, {
     singular: 'annotation', statuses: ['Captured', 'Reviewed', 'Promoted', 'Archived'], categories: ['Highlight', 'Quote', 'Idea', 'Question', 'Vocabulary'], completedStatuses: ['Promoted', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Follow-up', logLabel: 'Revision history',
+    presentation: { layout: 'quotes', byline: ['workTitle', 'locator'], excerpt: 'excerpt', note: 'interpretation' },
     fields: [
       { key: 'workTitle', label: 'Work title', type: 'text' },
       { key: 'mediaId', label: 'Media item', type: 'media' },
@@ -179,6 +180,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
   }, GraduationCap),
   tool(READ_LATER_PLUGIN_ID, 'Bookmarks & Read Later', 'Triage articles, papers, videos, podcasts, and webpages into a deliberate queue with context for why each was saved.', 'education', 'Capture', 'knowledge', 'Reading & Capture', 58, {
     singular: 'bookmark', statuses: ['Inbox', 'Next', 'Reading', 'Done', 'Archived'], categories: ['Article', 'Newsletter', 'Video', 'Podcast', 'Paper', 'Web page'], completedStatuses: ['Done', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Takeaways', logLabel: 'Reading history',
+    presentation: { layout: 'library', byline: ['author', 'estimate'], excerpt: 'whySaved', link: 'url' },
     fields: [
       { key: 'url', label: 'URL', type: 'url' },
       { key: 'author', label: 'Author or source', type: 'text' },
@@ -189,6 +191,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
   }, BookMarked),
   tool(CITATION_MANAGER_PLUGIN_ID, 'Citation Manager', 'Manage identifiers, authorship, publication details, citation keys, verification, and formatted references.', 'education', 'Research', 'evidence', 'Evidence Lab', 59, {
     singular: 'citation', statuses: ['Inbox', 'Verified', 'Cited', 'Archived'], categories: ['Journal article', 'Book', 'Chapter', 'Web', 'Dataset', 'Report', 'Thesis'], completedStatuses: ['Cited', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Verification', logLabel: 'Citation usage',
+    presentation: { layout: 'library', byline: ['authors', 'year', 'container'], link: 'url' },
     fields: [
       { key: 'authors', label: 'Authors', type: 'textarea' },
       { key: 'year', label: 'Year', type: 'number' },

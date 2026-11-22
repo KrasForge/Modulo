@@ -21,9 +21,9 @@ export function GmailConnection({ onSynced }: { onSynced: () => Promise<void> })
     const target = popup.current; originalConnection.current = status?.connectionId ?? '';
     void action.run(async () => { try { const result = await request<{ url: string }>('/api/newsletters/gmail/connect', {}); const url = new URL(result.url); if (url.origin !== 'https://accounts.google.com') throw new Error('Unexpected Google sign-in address.'); target.location.href = url.href; setWaiting(Date.now()); } catch (failure) { target.close(); throw failure; } });
   };
-  return <section className="space-y-3 border-y border-border py-4"><h2 className="font-medium">Gmail / Google Workspace</h2>{action.alert}
-    {failure && <p role="alert" className="text-sm">{failure} <button className="underline" onClick={() => void refresh()}>Retry</button></p>}
-    {!status && !failure && <p className="text-sm">Loading connection…</p>}
+  return <section className="space-y-3 rounded-lg border border-border bg-card p-4"><h2 className="text-sm font-semibold">Gmail / Google Workspace</h2>{action.alert}
+    {failure && <p role="alert" className="text-sm text-destructive">{failure} <button className="underline" onClick={() => void refresh()}>Retry</button></p>}
+    {!status && !failure && <p className="text-sm text-muted-foreground">Loading connection…</p>}
     {status && !status.configured && <p className="text-sm text-muted-foreground">Google sign-in needs to be configured on this Modulo server before an account can connect.</p>}
     {status?.configured && <>
       {status.connected && <p className="text-sm">Connected: {status.email} · {status.enabled ? 'Automatic sync on' : 'Sync paused'}</p>}

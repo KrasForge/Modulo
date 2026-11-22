@@ -22,8 +22,8 @@ type Pointer = { namespace: string; packId?: string; reviewId?: string;
   pendingReview?: { key: string; packId: string; cardId: string };
   pendingCommand?: PendingCommand };
 
-const buttonClass = 'rounded-md border border-border px-3 py-1.5 hover:bg-muted disabled:opacity-50';
-const fieldClass = 'w-full rounded-md border border-border bg-background px-2 py-1.5';
+const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
+const fieldClass = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 const blankDraft = (): Draft => ({ title: '', kind: 'recall', prompt: '', answer: '',
   masteryCriterion: '' });
 
@@ -182,9 +182,9 @@ export function NoesisPracticeView({ namespace, available, references }: {
     finally { setBusy(false); }
   };
 
-  return <section className="space-y-3 border-b border-border pb-5">
+  return <section className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="font-semibold">Retrieval practice</h2>
+      <div><h2 className="text-sm font-semibold">Retrieval practice</h2>
         <p className="text-muted-foreground">Review a source-linked prompt, answer before reveal, and schedule another attempt.</p></div>
       <button className={buttonClass} disabled={busy || !available}
         onClick={() => setRefresh(value => value + 1)}>Reload practice</button>

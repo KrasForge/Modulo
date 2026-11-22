@@ -57,8 +57,9 @@ import { useMediaLibraryStore } from './usePluginDataStores';
 import { useRemoveLifeOsRelations } from './useLifeOsRelations';
 import { CrossPluginLinks } from './CrossPluginLinks';
 import { NoesisRecordPanel } from './NoesisRecordPanel';
+import { CollectionPresentationView } from './CollectionPresentationView';
 
-export function LifeCollectionView({ config }: { config: LifePluginConfig }) {
+export function LifeCollectionView({ config, band }: { config: LifePluginConfig; band?: React.ReactNode }) {
 
   const removeRelations = useRemoveLifeOsRelations();  const [data, persist] = useLifeCollection(config.id);
   const [para] = useParaStore();
@@ -171,6 +172,19 @@ export function LifeCollectionView({ config }: { config: LifePluginConfig }) {
 
   return (
     <>
+      {config.presentation ? (
+        <CollectionPresentationView
+          config={{ ...config, presentation: config.presentation }}
+          records={data.records}
+          query={query}
+          setQuery={setQuery}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          open={open}
+          create={create}
+          band={band}
+        />
+      ) : (
       <LifeCollectionOverview
         config={config}
         records={visible}
@@ -182,6 +196,7 @@ export function LifeCollectionView({ config }: { config: LifePluginConfig }) {
         open={open}
         create={create}
       />
+      )}
       <EntryPopover
         open={Boolean(selected)}
         onOpenChange={(value) => {
