@@ -7,6 +7,7 @@ import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { viewSectionLabel, type ModeInfo } from './modes';
 import { STAGE_GUIDES, stageGuideText, type StageGuide } from './stageGuides';
+import { StageRhythmButton } from './StageRhythmButton';
 import { HubViewPicker } from '../mobile/HubViewPicker';
 import { usePhoneScreen } from '../mobile/phoneScreen';
 import type { ViewContribution, WorkspaceViewProps } from './types';
@@ -154,5 +155,6 @@ function StageStrip({ stage, guide, onOpen }: { stage: string; guide: StageGuide
     <span>{guide.cadence}</span>
     <span>Done when: {guide.doneWhen}</span>
     {guide.links?.map((link) => <button key={link.view} type="button" className="text-primary hover:underline" onClick={() => onOpen(link.view)}>{link.label} →</button>)}
+    <span className="ml-auto"><StageRhythmButton stage={stage} /></span>
   </div>;
 }
