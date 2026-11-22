@@ -1,8 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { referencedNotes, searchableText, searchEntities, stateEntities } from '../searchIndex';
 import { entityPath } from '../entityNavigation';
-import { captureDocument, documentNote } from '../documentCapture';
-import { emptyLifeCollection, parseLifeCollection } from '../lifeStore';
 
 describe('workspace search and references', () => {
   it('indexes nested OCR, reviews and checklist content without credential fields', () => {
@@ -17,11 +15,5 @@ describe('workspace search and references', () => {
     expect(entityPath(projects[0])).toBe('project-workspaces?project=a%20b'); expect(searchEntities(projects, 'acceptance release')).toHaveLength(1);
     const runs = stateEntities('executable-runbooks', 'Runbooks', { data: { runs: [{ id: 'run', title: 'Deploy', noteId: 3, steps: [{ evidence: 'checksum verified' }] }] } });
     expect(entityPath(runs[0])).toBe('executable-runbooks?run=run'); expect(searchEntities(runs, 'checksum')).toHaveLength(1);
-  });
-  it('retains provenance and reuses a previously created document note on retry', async () => {
-    const document = parseLifeCollection({ ...emptyLifeCollection(), records: [{ id: 'doc', title: 'Evidence', values: { ocrText: 'Extracted', checksum: 'abc', location: '/original.pdf' } }] }).records[0];
-    const payload = documentNote(document); expect(payload.content).toContain('/original.pdf'); expect(payload.content).toContain('abc');
-    const createNote = vi.fn(); const existing = { id: 4, title: payload.title, content: payload.content, tags: [] };
-    expect(await captureDocument(document, { notes: async () => [existing], createNote })).toEqual(existing); expect(createNote).not.toHaveBeenCalled();
   });
 });

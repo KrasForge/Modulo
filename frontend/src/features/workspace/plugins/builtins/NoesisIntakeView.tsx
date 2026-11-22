@@ -1,7 +1,7 @@
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Newspaper, RefreshCw } from 'lucide-react';
-import { Button, cn } from '@/ui';
+import { Newspaper } from 'lucide-react';
+import { cn } from '@/ui';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
@@ -16,18 +16,6 @@ import { NoesisIterationView } from './NoesisIterationView';
 import { importLegacyIntake, LEGACY_INTAKE_KEY, planLegacyIntakeMigration, undoLegacyIntake,
   type LegacyIntakePlan } from './legacyIntakeMigration';
 
-type FeedItem = {
-  item_id: string;
-  title: string;
-  original_url: string;
-  source_version: number;
-  decision: string | null;
-  read_at_ms: number | null;
-};
-type InboxPage = { items: FeedItem[]; remaining_unprocessed: number };
-type SignalRule = { rule_id: string; name: string; terms: string[]; version: number };
-type SignalMatch = { item_id: string; title: string;
-  matched: { term: string; field: string; excerpt: string }[] };
 type TrailVisit = { source_id: string; url: string; title: string; version: number;
   note?: string; saved: boolean; discovered_via?: string };
 type SourceReference = { kind: string; id: string; namespace: string; version: number;
@@ -87,9 +75,9 @@ function migratedRecords(client: PluginStateClient): MigratedRecord[] {
     || left.legacyId.localeCompare(right.legacyId));
 }
 
-type IntakeTab = 'inbox' | 'start' | 'sources' | 'setup';
+type IntakeTab = 'start' | 'session' | 'setup';
 const INTAKE_TABS: { id: IntakeTab; label: string }[] = [
-  { id: 'inbox', label: 'Inbox' }, { id: 'start', label: 'Start a session' }, { id: 'sources', label: 'Feeds & rules' }, { id: 'setup', label: 'Setup' },
+  { id: 'start', label: 'Start a session' }, { id: 'session', label: 'Current session' }, { id: 'setup', label: 'Setup' },
 ];
 type SessionModeId = 'exploration' | 'decision' | 'problem' | 'playbook' | 'practice' | 'creation' | 'maintenance' | 'iteration';
 const SESSION_MODES: { id: SessionModeId; label: string; session: string; hint: string }[] = [
@@ -111,7 +99,7 @@ const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
 
 export function NoesisIntakeView() {
   const plugins = usePlugins();
-  const [tab, setTab] = useState<IntakeTab>('inbox');
+  const [tab, setTab] = useState<IntakeTab>('start');
   const [mode, setMode] = useState<SessionModeId>('exploration');
   const preferences = usePluginState<Preferences>(
     'information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
@@ -123,24 +111,22 @@ export function NoesisIntakeView() {
   const [namespaceDraft, setNamespaceDraft] = useState(namespace);
   const [preflight, setPreflight] = useState<{ available: boolean; reason?: string;
     readiness?: IntakeReadiness }>();
-  const [page, setPage] = useState<InboxPage>();
   const [session, setSession] = useState<Session>();
-  const [selectedInboxIds, setSelectedInboxIds] = useState<string[]>([]);
-  const [batchDecision, setBatchDecision] = useState<'discard' | 'archive' | 'flag' | 'escalate'>('archive');
-  const [feedUrl, setFeedUrl] = useState('');
-  const [feedName, setFeedName] = useState('');
-  const [feedKind, setFeedKind] = useState<'rss_atom' | 'newsletter_feed'>('rss_atom');
-  const [ruleName, setRuleName] = useState('');
-  const [ruleTerms, setRuleTerms] = useState('');
-  const [signalRules, setSignalRules] = useState<SignalRule[]>([]);
-  const [signalPreview, setSignalPreview] = useState<{ rule: SignalRule;
-    matches: SignalMatch[]; evaluated_count: number; evaluation_truncated: boolean }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [curiosity, setCuriosity] = useState('');
   const [explorationMinutes, setExplorationMinutes] = useState(90);
   const [captureUrl, setCaptureUrl] = useState('');
   const [captureTitle, setCaptureTitle] = useState('');
+  // Daily Briefing hands a story over as ?explore=<url>&title=<title>: prefill an Exploration with it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const url = params.get('explore'); if (!url) return;
+    const title = params.get('title') ?? '';
+    setTab('start'); setMode('exploration'); setCuriosity(title); setCaptureUrl(url); setCaptureTitle(title);
+    params.delete('explore'); params.delete('title');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+  }, []);
   const [captureNote, setCaptureNote] = useState('');
   const [captureSaved, setCaptureSaved] = useState(false);
   const [fetchReadable, setFetchReadable] = useState(false);
@@ -177,29 +163,19 @@ export function NoesisIntakeView() {
     const readiness = await intakePreflight(namespace);
     if (sequence !== loadSequence.current) return;
     setPreflight(readiness);
-    if (!readiness.available) { setPage(undefined); setSignalRules([]); setSignalPreview(undefined);
-      setSession(undefined);
-      setSelectedVisit(undefined); setSourceAnnotations([]); return; }
-    const inbox = await intakeCall<InboxPage>('list_intake_feed_inbox', { namespace, limit: 50 });
-    if (sequence !== loadSequence.current) return;
-    setPage(inbox);
-    const rules = await intakeCall<{ rules: SignalRule[] }>('list_intake_feed_signal_rules', { namespace });
-    if (sequence !== loadSequence.current) return;
-    setSignalRules(Array.isArray(rules.rules) ? rules.rules : []);
+    if (!readiness.available) { setSession(undefined); setSelectedVisit(undefined); setSourceAnnotations([]); }
   }, [namespace]);
 
   useEffect(() => {
     if (!preferences.ready) return;
     let active = true;
     const sequenceRef = loadSequence;
-    void load().catch(cause => { if (active) { setPage(undefined); setSignalRules([]);
-      setSignalPreview(undefined); setSession(undefined); setSelectedVisit(undefined);
+    void load().catch(cause => { if (active) { setSession(undefined); setSelectedVisit(undefined);
       setSourceAnnotations([]); setError(String(cause)); } });
     return () => { active = false; sequenceRef.current++; };
   }, [load, preferences.ready]);
   useEffect(() => setNamespaceDraft(namespace), [namespace]);
-  useEffect(() => { setSelectedVisit(undefined); setSourceAnnotations([]);
-    setSelectedInboxIds([]); }, [session?.session_id, namespace]);
+  useEffect(() => { setSelectedVisit(undefined); setSourceAnnotations([]); }, [session?.session_id, namespace]);
   useEffect(() => {
     const sessionId = preferences.value.lastSessionId;
     if (!preferences.ready || !sessionId) return;
@@ -252,7 +228,6 @@ export function NoesisIntakeView() {
           }));
         }
       } catch {
-        setPage(undefined); setSignalRules([]); setSignalPreview(undefined);
         setSession(undefined); setSelectedVisit(undefined); setSourceAnnotations([]);
       }
     }
@@ -269,55 +244,11 @@ export function NoesisIntakeView() {
       setError('Retry or abandon the pending research start before changing namespace.'); return;
     }
     setBusy(true); setError(undefined); loadSequence.current++;
-    setPage(undefined); setSignalRules([]); setSignalPreview(undefined);
     setSession(undefined); setSelectedVisit(undefined); setSourceAnnotations([]);
     try { await preferences.set({ namespace: next }); }
     catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   };
-
-  const subscribe = () => run(async () => {
-    await intakeCall('subscribe_intake_feed', {
-      namespace, url: feedUrl.trim(), name: feedName.trim() || feedUrl.trim(),
-      source_kind: feedKind,
-    });
-    setFeedUrl(''); setFeedName('');
-  });
-
-  const markRead = (item: FeedItem, read: boolean) => run(async () => {
-    await intakeCall('mark_intake_feed_read', {
-      namespace, item_id: item.item_id,
-      command_key: crypto.randomUUID(), read,
-    });
-  });
-
-  const saveSignalRule = () => run(async () => {
-    const terms = ruleTerms.split(',').map(term => term.trim()).filter(Boolean);
-    await intakeCall('save_intake_feed_signal_rule', {
-      namespace, name: ruleName.trim(), terms,
-    });
-    setRuleName(''); setRuleTerms(''); setSignalPreview(undefined);
-  });
-
-  const previewSignalRule = (rule: SignalRule) => run(async () => {
-    const preview = await intakeCall<{ matches: SignalMatch[];
-      evaluated_count: number; evaluation_truncated: boolean }>(
-      'preview_intake_feed_signal_rule', { namespace, rule_id: rule.rule_id,
-        only_unprocessed: true, limit: 50 });
-    setSignalPreview({ ...preview, rule });
-  });
-
-  const startAwareness = () => run(async () => {
-    const requestKey = preferences.value.pendingStartKey ?? `modulo-awareness-${crypto.randomUUID()}`;
-    if (!preferences.value.pendingStartKey) {
-      await preferences.set({ ...preferences.value, pendingStartKey: requestKey });
-    }
-    const next = await intakeCall<Session>('start_awareness_from_inbox', {
-      namespace, request_key: requestKey,
-    });
-    await preferences.set({ namespace, lastSessionId: next.session_id });
-    setSession(next);
-  });
 
   const startExploration = () => run(async () => {
     const requestKey = preferences.value.pendingExploreKey ?? `modulo-exploration-${crypto.randomUUID()}`;
@@ -329,7 +260,7 @@ export function NoesisIntakeView() {
       intent: curiosity.trim() || 'Browse freely', duration_minutes: explorationMinutes,
     });
     await preferences.set({ namespace, lastSessionId: next.session_id });
-    setSession(next); setTab('inbox');
+    setSession(next); setTab('session');
   });
 
   const capturePage = () => run(async () => {
@@ -350,16 +281,6 @@ export function NoesisIntakeView() {
     setSession(next);
     setCaptureUrl(''); setCaptureTitle(''); setCaptureNote('');
     setCaptureSaved(false); setFetchReadable(false);
-  });
-
-  const visitFeedItem = (item: FeedItem) => run(async () => {
-    if (!session || session.mode !== 'Exploration' || session.status !== 'active') return;
-    const next = await intakeCall<Session>('visit_exploration_feed_item', {
-      namespace, session_id: session.session_id, item_id: item.item_id,
-      command_key: `modulo-feedvisit-${session.session_id}-${item.item_id}`,
-      expected_revision: session.revision, saved: true,
-    });
-    setSession(next);
   });
 
   const updateExploration = (action: 'pause' | 'resume' | 'complete') => run(async () => {
@@ -481,85 +402,6 @@ export function NoesisIntakeView() {
     await researchPending.set({ namespace });
   });
 
-  const decide = (item: FeedItem, decision: string) => run(async () => {
-    if (session?.mode === 'Awareness' && session.status === 'active' &&
-        session.inputs.feed_item_ids?.includes(item.item_id)) {
-      const next = await intakeCall<Session>('triage_awareness_item', {
-        namespace, session_id: session.session_id, item_id: item.item_id,
-        command_key: crypto.randomUUID(), expected_revision: session.revision, decision,
-      });
-      setSession(next);
-    } else {
-      await intakeCall('decide_intake_feed_item', {
-        namespace, item_id: item.item_id, command_key: crypto.randomUUID(), decision,
-      });
-    }
-  });
-
-  const triageSelected = () => run(async () => {
-    if (!session || session.mode !== 'Awareness' || session.status !== 'active') return;
-    const eligible = new Set(page?.items.filter(item => !item.decision &&
-      session.inputs.feed_item_ids?.includes(item.item_id)).map(item => item.item_id));
-    const ids = selectedInboxIds.filter(id => eligible.has(id));
-    if (!ids.length) throw new Error('Select unprocessed items in the active Awareness queue.');
-    const next = await intakeCall<Session>('triage_awareness_batch', {
-      namespace, session_id: session.session_id,
-      decisions: Object.fromEntries(ids.map(id => [id, batchDecision])),
-      command_key: crypto.randomUUID(), expected_revision: session.revision,
-    });
-    setSession(next); setSelectedInboxIds([]);
-  });
-
-  const finish = () => run(async () => {
-    if (!session) return;
-    const next = await intakeCall<Session>('command_intake_mode', {
-      namespace, session_id: session.session_id, command_key: crypto.randomUUID(),
-      expected_revision: session.revision, action: 'complete',
-    });
-    setSession(next);
-  });
-
-  const explore = (item: FeedItem) => run(async () => {
-    if (!session || session.mode !== 'Awareness') throw new Error('Start Awareness before escalating.');
-    if (!/^feed:[0-9a-f]{32}$/.test(item.item_id)) throw new Error('The feed item has an invalid identity.');
-    const client = await plugins.state('information-intake');
-    const linkId = `item.${item.item_id.slice(5)}`;
-    const existing = client.get(linkId);
-    const prior = existing?.value as { objectVersion?: number; sourceVersion?: number } | undefined;
-    if (!existing) {
-      await client.create(linkId, {
-        id: linkId, noesisItemId: item.item_id, sourceVersion: item.source_version,
-        objectVersion: 1, createdAt: new Date().toISOString(),
-      }, 'modulo.intake.item-link', 1);
-    } else if (existing.deleted) {
-      await client.set(linkId, {
-        id: linkId, noesisItemId: item.item_id, sourceVersion: item.source_version,
-        objectVersion: 1, createdAt: new Date().toISOString(),
-      }, 'modulo.intake.item-link', 1);
-    } else if (prior?.sourceVersion !== item.source_version) {
-      await client.set(linkId, {
-        ...prior, id: linkId, noesisItemId: item.item_id,
-        sourceVersion: item.source_version, objectVersion: (prior?.objectVersion ?? 1) + 1,
-      }, 'modulo.intake.item-link', 1);
-    }
-    await client.synchronize();
-    const stored = client.get(linkId);
-    if (!stored || stored.pending || stored.conflict || stored.deleted) {
-      throw new Error('Save the Modulo intake link before promoting this item.');
-    }
-    const version = (stored.value as { objectVersion: number }).objectVersion;
-    const workspaceLink = { system: 'modulo', workspace_id: 'personal', kind: 'intake_item',
-      id: linkId, version };
-    const next = await intakeCall<Session>('promote_awareness_item', {
-      namespace, awareness_session_id: session.session_id, item_id: item.item_id,
-      request_key: `modulo-explore-${session.session_id}-${item.item_id}-${version}`,
-      target_mode: 'Exploration', reason: 'Selected during feed triage', intent: `Explore ${item.title}`,
-      workspace_links: [workspaceLink],
-    });
-    await preferences.set({ namespace, lastSessionId: next.session_id });
-    setSession(next);
-  });
-
   const previewMigration = async () => {
     setMigrationBusy(true); setMigrationError(undefined); setMigrationResult(undefined);
     setUndoResult(undefined);
@@ -627,17 +469,13 @@ export function NoesisIntakeView() {
         <Newspaper className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-semibold">Information Intake</h1>
-          <p className="truncate text-xs text-muted-foreground">Feed triage, decisions, and linked Noesis sessions · namespace {namespace}</p>
+          <p className="truncate text-xs text-muted-foreground">Noesis sessions: explore, decide, solve, practice, create, maintain · namespace {namespace}</p>
         </div>
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(async () => {
-          await intakeCall('refresh_intake_feed_inbox', { namespace });
-        })}><RefreshCw />Refresh feeds</Button>
       </header>
       <nav aria-label="Information Intake sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5">
         {INTAKE_TABS.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}
           className={cn('shrink-0 rounded-md px-2.5 py-1 text-xs transition-colors', tab === item.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-          {item.label}{item.id === 'inbox' && page ? <span className="ml-1.5 tabular-nums text-muted-foreground">{page.remaining_unprocessed}</span> : null}
-          {item.id === 'start' && session && session.mode !== 'Exploration' && session.mode !== 'Awareness' ? <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-label="Session running" /> : null}
+          {item.label}{item.id === 'session' && session?.status === 'active' ? <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-label="Session running" /> : null}
         </button>)}
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -754,7 +592,7 @@ export function NoesisIntakeView() {
       </div>
       </div>
 
-      {tab === 'inbox' && <>
+      {tab === 'session' && <>
       {session?.mode === 'Deep Research' && session.inputs.research_project_id &&
         <section className="space-y-2 border-b border-border pb-5">
           <h2 className="text-sm font-semibold">Deep Research topic</h2>
@@ -790,130 +628,9 @@ export function NoesisIntakeView() {
         </section>}
       </>}
 
-      {tab === 'sources' && <>
-      <section className="space-y-3 border-b border-border pb-5">
-        <h2 className="text-sm font-semibold">Feeds</h2>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="grid min-w-64 flex-1 gap-1">Feed URL
-            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" type="url" value={feedUrl}
-              onChange={event => setFeedUrl(event.target.value)} placeholder="https://example.org/feed.xml" />
-          </label>
-          <label className="grid min-w-44 flex-1 gap-1">Name
-            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={feedName}
-              onChange={event => setFeedName(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Source type
-            <select className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={feedKind} onChange={event => setFeedKind(event.target.value as 'rss_atom' | 'newsletter_feed')}>
-              <option value="rss_atom">RSS or Atom</option>
-              <option value="newsletter_feed">Newsletter feed</option>
-            </select>
-          </label>
-          <button className={buttonClass} disabled={busy || !feedUrl.trim()} onClick={() => void subscribe()}>Subscribe</button>
-        </div>
-      </section>
 
-      <section className="space-y-3 border-b border-border pb-5">
-        <h2 className="text-sm font-semibold">Signal rules</h2>
-        <p className="text-muted-foreground">Keyword previews explain matches without changing read or triage state.</p>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="grid min-w-44 flex-1 gap-1">Rule name
-            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={ruleName} onChange={event => setRuleName(event.target.value)} />
-          </label>
-          <label className="grid min-w-64 flex-1 gap-1">Terms, separated by commas
-            <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={ruleTerms} onChange={event => setRuleTerms(event.target.value)} />
-          </label>
-          <button className={buttonClass} disabled={busy || !ruleName.trim() || !ruleTerms.trim()}
-            onClick={() => void saveSignalRule()}>Save rule</button>
-        </div>
-        {signalRules.length > 0 && <ul className="divide-y divide-border">
-          {signalRules.map(rule => <li key={rule.rule_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <div><span className="font-medium">{rule.name}</span>
-              <span className="ml-2 text-muted-foreground">v{rule.version} · {rule.terms.join(', ')}</span></div>
-            <button className={buttonClass} disabled={busy}
-              onClick={() => void previewSignalRule(rule)}>Preview</button>
-          </li>)}
-        </ul>}
-        {signalPreview && <div className="space-y-2 border-t border-border pt-3">
-          <h3 className="font-medium">{signalPreview.rule.name}: {signalPreview.matches.length} matches</h3>
-          <p className="text-xs text-muted-foreground">Evaluated {signalPreview.evaluated_count} items
-            {signalPreview.evaluation_truncated ? ' · More items remain' : ''}</p>
-          {signalPreview.matches.map(match => <div key={match.item_id} className="space-y-1 py-1">
-            <p>{match.title}</p>
-            {match.matched.map((reason, index) => <p key={`${reason.term}-${reason.field}-${index}`}
-              className="text-xs text-muted-foreground">{reason.term} in {reason.field}: {reason.excerpt}</p>)}
-          </div>)}
-        </div>}
-      </section>
-      </>}
 
-      {tab === 'inbox' && <>
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Inbox {page ? `(${page.remaining_unprocessed} unprocessed)` : ''}</h2>
-          <button className={buttonClass} disabled={busy || !page?.remaining_unprocessed} onClick={() => void startAwareness()}>Start daily triage</button>
-        </div>
-        {session && <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3">
-          <span>{session.mode} · {session.status} · {session.duration_minutes} minute budget</span>
-          <span className="font-mono text-xs text-muted-foreground">{session.session_id}</span>
-          {session.mode === 'Awareness' && session.status === 'active' &&
-            <button className={buttonClass} disabled={busy || !!session.unmet_completion_checks?.length}
-              onClick={() => void finish()}>Finish triage</button>}
-        </div>}
-        {session?.mode === 'Awareness' && session.status === 'active' &&
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="grid gap-1">Selected item decision
-              <select className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={batchDecision} onChange={event => setBatchDecision(event.target.value as typeof batchDecision)}>
-                <option value="archive">Archive</option>
-                <option value="discard">Discard</option>
-                <option value="flag">Flag</option>
-                <option value="escalate">Escalate</option>
-              </select>
-            </label>
-            <button className={buttonClass} disabled={busy || !selectedInboxIds.length}
-              onClick={() => void triageSelected()}>Apply to {selectedInboxIds.length} selected</button>
-          </div>}
-        {!page?.items.length && <p className="text-muted-foreground">No feed items in this namespace.</p>}
-        <ul className="divide-y divide-border">
-          {page?.items.map(item => <li key={item.item_id} className="space-y-2 py-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {!item.decision && session?.mode === 'Awareness' && session.status === 'active' &&
-                  session.inputs.feed_item_ids?.includes(item.item_id) &&
-                  <input type="checkbox" aria-label={`Select ${item.title}`} disabled={busy}
-                    checked={selectedInboxIds.includes(item.item_id)} onChange={event =>
-                      setSelectedInboxIds(ids => event.target.checked
-                        ? [...ids, item.item_id] : ids.filter(id => id !== item.item_id))} />}
-                <a className="font-medium underline-offset-2 hover:underline" href={item.original_url}
-                  target="_blank" rel="noopener noreferrer">{item.title}</a>
-              </div>
-              <span className="text-xs text-muted-foreground">Source v{item.source_version} · {item.decision ?? 'Unprocessed'}</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className={buttonClass} disabled={busy}
-                onClick={() => void markRead(item, !item.read_at_ms)}>
-                {item.read_at_ms ? 'Mark unread' : 'Mark read'}
-              </button>
-              {!item.decision && (['discard', 'archive', 'flag', 'escalate'] as const).map(decision =>
-                <button key={decision} className={buttonClass} disabled={busy}
-                  onClick={() => void decide(item, decision)}>{decision[0].toUpperCase() + decision.slice(1)}</button>)}
-            </div>
-            {item.decision === 'escalate' && session?.mode === 'Awareness' &&
-              session.inputs.feed_item_ids?.includes(item.item_id) &&
-              session.data.decisions?.[item.item_id] === 'escalate' &&
-              <button className={buttonClass} disabled={busy} onClick={() => void explore(item)}>Explore this item</button>}
-            {session?.mode === 'Exploration' && session.status === 'active' &&
-              !session.data.trail?.some(visit => visit.source_id === item.item_id) &&
-              <button className={buttonClass} disabled={busy} onClick={() => void visitFeedItem(item)}>Save to trail</button>}
-          </li>)}
-        </ul>
-      </section>
-      </>}
-
-      {tab === 'inbox' && <>
+      {tab === 'session' && <>
       {session?.mode === 'Exploration' && <section className="space-y-5 border-t border-border pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

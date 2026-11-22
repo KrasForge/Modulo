@@ -2,18 +2,14 @@ import {
   BellRing,
   CalendarSync,
   Eye,
-  FileSearch,
   Files,
   Newspaper,
-  ScanText,
   type LucideIcon,
 } from 'lucide-react';
 import type { LifePluginConfig } from './lifeConfigs';
 
 export const FEEDS_READING_PLUGIN_ID = 'feeds-reading-inbox';
-export const WEB_ARCHIVE_PLUGIN_ID = 'web-archive-read-later';
 export const WEB_WATCH_PLUGIN_ID = 'web-watch';
-export const DOCUMENT_INBOX_PLUGIN_ID = 'document-inbox-ocr';
 export const PDF_TOOLKIT_PLUGIN_ID = 'pdf-toolkit';
 export const MANAGED_FILES_PLUGIN_ID = 'managed-files';
 export const CALDAV_SYNC_PLUGIN_ID = 'caldav-sync';
@@ -60,14 +56,6 @@ export const SELF_HOSTED_TOOL_DEFINITIONS: readonly SelfHostedToolDefinition[] =
       { key: 'externalId', label: 'External ID', type: 'text' },
     ],
   }, Newspaper),
-  tool(WEB_ARCHIVE_PLUGIN_ID, 'Web Archive & Read Later', 'Capture durable local snapshots and import saved links from Karakeep or ArchiveBox.', 'knowledge', 'Reading & Capture', 'knowledge', 'Reading & Capture', 71, ['Karakeep', 'ArchiveBox'], {
-    singular: 'snapshot', statuses: ['Queued', 'Archived', 'Failed', 'Expired'], categories: ['Web page', 'Article', 'PDF', 'Media', 'Snapshot'], completedStatuses: ['Archived'], calendarSource: 'Evidence', logLabel: 'Archive history',
-    fields: [
-      { key: 'originalUrl', label: 'Original URL', type: 'url' }, { key: 'localPath', label: 'Local snapshot', type: 'text' },
-      { key: 'archivedAt', label: 'Archived at', type: 'text' }, { key: 'contentHash', label: 'Content hash', type: 'text' },
-      { key: 'mimeType', label: 'MIME type', type: 'text' }, { key: 'sourceProvider', label: 'Source provider', type: 'text' },
-    ],
-  }, FileSearch),
   tool(WEB_WATCH_PLUGIN_ID, 'Web Watch', 'Watch pages and endpoints locally, compare content hashes, and surface meaningful changes.', 'knowledge', 'Reading & Capture', 'knowledge', 'Reading & Capture', 72, ['changedetection.io'], {
     singular: 'watch', statuses: ['Active', 'Changed', 'Paused', 'Failed'], categories: ['Page', 'API', 'Feed', 'Document', 'Price'], completedStatuses: ['Paused'], calendarSource: 'Follow-up', schedule: true, dateLabel: 'Next check', logLabel: 'Change history',
     fields: [
@@ -79,15 +67,6 @@ export const SELF_HOSTED_TOOL_DEFINITIONS: readonly SelfHostedToolDefinition[] =
       { key: 'removedLines', label: 'Removed evidence lines', type: 'textarea' }, { key: 'sourceUrl', label: 'Final source URL', type: 'url' },
     ],
   }, Eye),
-  tool(DOCUMENT_INBOX_PLUGIN_ID, 'Document Inbox & OCR', 'Bring documents into a managed inbox, extract searchable text, and review the result.', 'knowledge', 'Reading & Capture', 'knowledge', 'Reading & Capture', 73, ['Paperless-ngx'], {
-    singular: 'document', statuses: ['Inbox', 'Processing', 'Indexed', 'Needs review', 'Archived'], categories: ['Receipt', 'Invoice', 'Letter', 'Contract', 'Report', 'Other'], completedStatuses: ['Archived'], calendarSource: 'Evidence', logLabel: 'Document history',
-    fields: [
-      { key: 'location', label: 'Managed file', type: 'text' }, { key: 'mimeType', label: 'MIME type', type: 'text' },
-      { key: 'checksum', label: 'Checksum', type: 'text' }, { key: 'ocrText', label: 'OCR text', type: 'textarea' },
-      { key: 'correspondent', label: 'Correspondent', type: 'text' }, { key: 'documentDate', label: 'Document date', type: 'date' },
-      { key: 'sourceProvider', label: 'Source provider', type: 'text' },
-    ],
-  }, ScanText),
   tool(PDF_TOOLKIT_PLUGIN_ID, 'PDF Toolkit', 'Merge, split, rotate, and extract text from PDFs with local desktop tools.', 'productivity', 'Files', 'tools', 'Tools', 81, ['Stirling PDF'], {
     singular: 'PDF job', statuses: ['Ready', 'Processing', 'Complete', 'Failed'], categories: ['Merge', 'Split', 'Rotate', 'Extract text'], completedStatuses: ['Complete'], calendarSource: 'Inventory', logLabel: 'Job history',
     fields: [

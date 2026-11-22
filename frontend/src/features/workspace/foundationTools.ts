@@ -1,7 +1,6 @@
 import {
   BellRing,
   BookMarked,
-  BookOpenCheck,
   Brain,
   FileArchive,
   GraduationCap,
@@ -24,7 +23,8 @@ export const READING_ANNOTATIONS_PLUGIN_ID = 'reading-annotations';
 export const FLASHCARDS_PLUGIN_ID = 'flashcards-spaced-repetition';
 export const LEARNING_GOALS_PLUGIN_ID = 'learning-goals';
 export const READ_LATER_PLUGIN_ID = 'bookmark-read-later';
-export const CITATION_MANAGER_PLUGIN_ID = 'citation-manager';
+/** Citations live in the Sources library (Research Evidence Lab); the former Citation Manager is retired into it. */
+const SOURCES_PLUGIN_ID = 'evidence-library';
 export const DECISION_JOURNAL_PLUGIN_ID = 'decision-journal';
 export const SKILL_TREE_PLUGIN_ID = 'skill-tree';
 /** Skill Tree categories under their domains; the tree shows domain → category → skill. */
@@ -151,7 +151,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'sourceUrl', label: 'Source URL', type: 'url' },
       { key: 'excerpt', label: 'Excerpt', type: 'textarea' },
       { key: 'interpretation', label: 'Interpretation', type: 'textarea' },
-      { key: 'citationId', label: 'Citation', type: 'life', sourcePluginId: CITATION_MANAGER_PLUGIN_ID },
+      { key: 'citationId', label: 'Source', type: 'life', sourcePluginId: SOURCES_PLUGIN_ID },
     ],
   }, Quote),
   tool(FLASHCARDS_PLUGIN_ID, 'Flashcards & Spaced Repetition', 'Create deck-based prompts and schedule review dates with intervals, confidence, source links, and a durable review log.', 'education', 'Practice', 'education', 'Education', 56, {
@@ -178,7 +178,7 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'targetLevel', label: 'Target level', type: 'text' },
     ],
   }, GraduationCap),
-  tool(READ_LATER_PLUGIN_ID, 'Bookmarks & Read Later', 'Triage articles, papers, videos, podcasts, and webpages into a deliberate queue with context for why each was saved.', 'education', 'Capture', 'knowledge', 'Reading & Capture', 58, {
+  tool(READ_LATER_PLUGIN_ID, 'Bookmarks & Read Later', 'Triage articles, papers, videos, podcasts, and webpages into a deliberate queue with context for why each was saved; keep a snapshot copy of any page.', 'education', 'Capture', 'knowledge', 'Reading & Capture', 58, {
     singular: 'bookmark', statuses: ['Inbox', 'Next', 'Reading', 'Done', 'Archived'], categories: ['Article', 'Newsletter', 'Video', 'Podcast', 'Paper', 'Web page'], completedStatuses: ['Done', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Takeaways', logLabel: 'Reading history',
     presentation: { layout: 'library', byline: ['author', 'estimate'], excerpt: 'whySaved', link: 'url' },
     fields: [
@@ -186,30 +186,18 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'author', label: 'Author or source', type: 'text' },
       { key: 'estimate', label: 'Time estimate', type: 'text' },
       { key: 'whySaved', label: 'Why this is worth your time', type: 'textarea' },
+      { key: 'localPath', label: 'Saved snapshot', type: 'text' },
+      { key: 'archivedAt', label: 'Saved at', type: 'text' },
+      { key: 'contentHash', label: 'Snapshot hash', type: 'text' },
+      { key: 'sourceProvider', label: 'Saved from', type: 'text' },
       { key: 'mediaId', label: 'Media item', type: 'media' },
     ],
   }, BookMarked),
-  tool(CITATION_MANAGER_PLUGIN_ID, 'Citation Manager', 'Manage identifiers, authorship, publication details, citation keys, verification, and formatted references.', 'education', 'Research', 'evidence', 'Evidence Lab', 59, {
-    singular: 'citation', statuses: ['Inbox', 'Verified', 'Cited', 'Archived'], categories: ['Journal article', 'Book', 'Chapter', 'Web', 'Dataset', 'Report', 'Thesis'], completedStatuses: ['Cited', 'Archived'], calendarSource: 'Evidence', checklistLabel: 'Verification', logLabel: 'Citation usage',
-    presentation: { layout: 'library', byline: ['authors', 'year', 'container'], link: 'url' },
-    fields: [
-      { key: 'authors', label: 'Authors', type: 'textarea' },
-      { key: 'year', label: 'Year', type: 'number' },
-      { key: 'container', label: 'Journal, publisher, or collection', type: 'text' },
-      { key: 'doi', label: 'DOI', type: 'text' },
-      { key: 'isbn', label: 'ISBN', type: 'text' },
-      { key: 'url', label: 'Canonical URL', type: 'url' },
-      { key: 'citationKey', label: 'Citation key', type: 'text' },
-      { key: 'style', label: 'Citation style', type: 'select', options: ['APA', 'Harvard', 'Vancouver'] },
-      { key: 'formatted', label: 'Formatted citation', type: 'textarea' },
-      { key: 'cslJson', label: 'Zotero-compatible CSL JSON', type: 'textarea' },
-    ],
-  }, BookOpenCheck),
 ] as const;
 
 export const FOUNDATION_PLUGIN_IDS = FOUNDATION_TOOL_DEFINITIONS.map((definition) => definition.pluginId);
 export const HIGHEST_VALUE_FOUNDATION_PLUGIN_IDS = [METADATA_RESOLVER_PLUGIN_ID, MEDIA_DIARY_PLUGIN_ID, LISTS_RANKINGS_PLUGIN_ID, UNIVERSAL_ATTACHMENTS_PLUGIN_ID, REMINDERS_PLUGIN_ID] as const;
-export const KNOWLEDGE_LEARNING_PLUGIN_IDS = [READING_ANNOTATIONS_PLUGIN_ID, FLASHCARDS_PLUGIN_ID, LEARNING_GOALS_PLUGIN_ID, READ_LATER_PLUGIN_ID, CITATION_MANAGER_PLUGIN_ID] as const;
+export const KNOWLEDGE_LEARNING_PLUGIN_IDS = [READING_ANNOTATIONS_PLUGIN_ID, FLASHCARDS_PLUGIN_ID, LEARNING_GOALS_PLUGIN_ID, READ_LATER_PLUGIN_ID] as const;
 
 export function foundationToolDefinition(id: string): FoundationToolDefinition | undefined {
   return FOUNDATION_TOOL_DEFINITIONS.find((definition) => definition.pluginId === id);

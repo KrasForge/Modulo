@@ -59,7 +59,7 @@ import { CrossPluginLinks } from './CrossPluginLinks';
 import { NoesisRecordPanel } from './NoesisRecordPanel';
 import { CollectionPresentationView } from './CollectionPresentationView';
 
-export function LifeCollectionView({ config, band }: { config: LifePluginConfig; band?: React.ReactNode }) {
+export function LifeCollectionView({ config, band, rowAction }: { config: LifePluginConfig; band?: React.ReactNode; rowAction?: (record: LifeRecord) => React.ReactNode }) {
 
   const removeRelations = useRemoveLifeOsRelations();  const [data, persist] = useLifeCollection(config.id);
   const [para] = useParaStore();
@@ -183,6 +183,7 @@ export function LifeCollectionView({ config, band }: { config: LifePluginConfig;
           open={open}
           create={create}
           band={band}
+          rowAction={rowAction}
         />
       ) : (
       <LifeCollectionOverview

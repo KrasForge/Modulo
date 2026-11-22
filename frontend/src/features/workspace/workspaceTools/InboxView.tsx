@@ -6,6 +6,7 @@ import { ToolEmpty, ToolPage } from './ToolPage';
 import { FileUp, Inbox, Mic, Paperclip, Square } from 'lucide-react';
 import { Button, Input, Label, Textarea, buttonVariants, cn } from '@/ui';
 import { uploadFile } from './attachments';
+import { extractDocument } from '../documentExtraction';
 
 interface Capture { noteId: number; kind: string; capturedAt: string; filed: boolean }
 interface InboxState { items: Capture[] }
@@ -31,11 +32,15 @@ export default function InboxView({ data, onOpenNote }: WorkspaceViewProps) {
     if (!title.trim() && !content.trim() && !file) throw new Error('Add text, a URL or a file.');
     if (file && file.size > 10 * 1024 * 1024) throw new Error('Choose a file smaller than 10 MB.');
     const textual = file && (/\.(md|txt|eml)$/i.test(file.name) || file.type.startsWith('text/'));
-    const body = textual ? `${content}${content ? '\n\n' : ''}${await file!.text()}` : content;
+    // PDFs and images get their text extracted (OCR) so the note is searchable; the original is still attached.
+    const scanned = file && !textual && (file.type === 'application/pdf' || file.type.startsWith('image/') || /\.pdf$/i.test(file.name));
+    let extracted = '';
+    if (scanned) { try { extracted = (await extractDocument(file!, file!.name)).text.trim(); } catch (error) { extracted = `Text extraction failed: ${error instanceof Error ? error.message : String(error)}`; } }
+    const body = textual ? `${content}${content ? '\n\n' : ''}${await file!.text()}` : extracted ? `${content}${content ? '\n\n' : ''}${extracted}` : content;
     if (body.length > 200000) throw new Error('Text exceeds 200,000 characters. Capture a smaller document.');
     const created = await data.createNote(title.trim() || file?.name || 'Inbox capture', body);
     if (!created) throw new Error('Capture failed. Your input is retained.');
-    await store.save(previous => ({ items: [{ noteId: created.id, kind: file ? file.type.startsWith('audio/') ? 'Voice memo' : /\.eml$/i.test(file.name) ? 'Email' : 'File' : /^https?:\/\//.test(content.trim()) ? 'URL' : 'Text', capturedAt: now(), filed: false }, ...previous.items] }));
+    await store.save(previous => ({ items: [{ noteId: created.id, kind: file ? file.type.startsWith('audio/') ? 'Voice memo' : /\.eml$/i.test(file.name) ? 'Email' : scanned ? 'Document' : 'File' : /^https?:\/\//.test(content.trim()) ? 'URL' : 'Text', capturedAt: now(), filed: false }, ...previous.items] }));
     setSelected(created.id); setTitle(''); setContent(''); setVoice(undefined); setTags('');
     if (file) { setPendingAttachment({ noteId: created.id, file }); await uploadFile(created.id, file); setPendingAttachment(undefined); }
     await data.refresh();
@@ -66,7 +71,7 @@ export default function InboxView({ data, onOpenNote }: WorkspaceViewProps) {
               <Button type="button" size="sm" variant={recording ? 'destructive' : 'outline'} disabled={!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined'} onClick={recordVoice}>{recording ? <><Square />Stop recording</> : <><Mic />Record voice memo</>}</Button>
             </div>
             {voice && <p role="status" className="text-xs text-success">Voice memo ready. Choose Capture to upload it.</p>}
-            <p className="text-xs text-muted-foreground">Files go to your attachment storage. URLs are saved without fetching them. Email capture accepts .eml files.</p>
+            <p className="text-xs text-muted-foreground">Files go to your attachment storage; text is extracted from PDFs and images. URLs are saved without fetching them. Email capture accepts .eml files.</p>
           </fieldset>
         </form>
         <section aria-label="Captures" className="space-y-2">

@@ -110,7 +110,7 @@ export function viewSectionLabel(view: ViewContribution): string | undefined {
   if (view.mode && canonicalMode(view.mode) === 'knowledge') {
     const stages: Record<string, string> = {
       timeline: 'Maintenance',
-      'information-intake': 'Awareness',
+      'information-intake': 'Exploration',
       'reading-annotations': 'Deep Research',
       'evidence-reproducibility': 'Iteration',
     };

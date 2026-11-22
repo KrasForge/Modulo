@@ -51,7 +51,7 @@ describe('installed-plugin navigation grouping', () => {
       ['daily-briefing', 'Awareness'],
       ['topic-watchlists', 'Awareness'],
       ['newsletter-inbox', 'Awareness'],
-      ['information-intake', 'Awareness'],
+      ['information-intake', 'Exploration'],
       ['decision-journal', 'Decision Support'],
       ['executable-runbooks', 'Externalization'],
       ['timeline', 'Maintenance'],

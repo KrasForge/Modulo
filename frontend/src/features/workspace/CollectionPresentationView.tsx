@@ -21,6 +21,8 @@ interface Props {
   create: () => void;
   /** Tool-specific controls (lookup, imports, handoffs) shown under the header. */
   band?: ReactNode;
+  /** Extra per-record control in list rows, e.g. opening a saved snapshot. */
+  rowAction?: (record: LifeRecord) => ReactNode;
 }
 
 
@@ -176,7 +178,7 @@ function BoardCard({ record, config, open, showStatus }: { record: LifeRecord; c
 
 // ── Library and quotes ───────────────────────────────────────────────────────
 
-function Catalogue({ config, records, total, statusFilter, setStatusFilter, open }: Props & { total: LifeRecord[] }) {
+function Catalogue({ config, records, total, statusFilter, setStatusFilter, open, rowAction }: Props & { total: LifeRecord[] }) {
   const counts = new Map<string, number>();
   for (const record of total) counts.set(record.status, (counts.get(record.status) ?? 0) + 1);
   const shown = statusFilter === 'All' ? records : records.filter((record) => record.status === statusFilter);
@@ -201,7 +203,7 @@ function Catalogue({ config, records, total, statusFilter, setStatusFilter, open
           </div>
         ) : (
           <ul className="mx-auto max-w-5xl divide-y divide-border">
-            {shown.map((record) => <LibraryRow key={record.id} record={record} config={config} open={open} />)}
+            {shown.map((record) => <LibraryRow key={record.id} record={record} config={config} open={open} rowAction={rowAction} />)}
           </ul>
         )}
       </ScrollArea>
@@ -209,7 +211,7 @@ function Catalogue({ config, records, total, statusFilter, setStatusFilter, open
   );
 }
 
-function LibraryRow({ record, config, open }: { record: LifeRecord; config: Props['config']; open: (id: string) => void }) {
+function LibraryRow({ record, config, open, rowAction }: { record: LifeRecord; config: Props['config']; open: (id: string) => void; rowAction?: Props['rowAction'] }) {
   const presentation = config.presentation;
   const byline = bylineOf(record, config);
   const excerpt = presentation.excerpt ? record.values[presentation.excerpt]?.trim() : '';
@@ -228,6 +230,7 @@ function LibraryRow({ record, config, open }: { record: LifeRecord; config: Prop
           {site}<ExternalLink className="size-3" aria-hidden="true" />
         </a>
       )}
+      {rowAction?.(record)}
       <StatusBadge status={record.status} completedStatuses={config.completedStatuses} />
     </li>
   );

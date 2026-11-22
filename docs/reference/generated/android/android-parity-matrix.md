@@ -27,21 +27,20 @@ server (`online`).
 | `audit-core-threats` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
 | `audit-reports` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `auto-linker` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
-| `bookmark-read-later` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
+| `bookmark-read-later` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
 | `business-contracts` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `business-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `business-directory` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `business-obligations` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `business-operations` | 1 view | CRUD | — | — | business | queue | P07 | P13 |
 | `business-reconciliation` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `caldav-sync` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P05 | P17 |
+| `caldav-sync` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
 | `calendar-view` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `canvas-board` | 1 view | CRUD | — | file-download (share sheet / SAF create) | canvas-board | queue | P07 | P14 |
-| `career-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `career-development` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `career-opportunities` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `career-portfolio` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `citation-manager` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
+| `career-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `career-development` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `career-opportunities` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `career-portfolio` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `cti-actors` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-campaigns` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-dashboard` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/cti | queue | P07 | P15 |
@@ -60,7 +59,6 @@ server (`online`).
 | `daily-briefing` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |
 | `daily-notes` | 1 view | CRUD (notes/state) | 1 editor | — | server state | queue | P05 | P13 |
 | `decision-journal` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P05 | P13 |
-| `document-inbox-ocr` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P07 | P17 |
 | `education-assignments` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `education-core` | 1 view | CRUD | — | — | education | queue | P07 | P13 |
 | `education-curriculum` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
@@ -71,15 +69,15 @@ server (`online`).
 | `electronics-parts` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `electronics-projects` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `euer-datev` | 1 view | CRUD | — | file-download (share sheet / SAF create) | euer-datev | queue | P07 | P13 |
-| `evidence-claims` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `evidence-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `evidence-library` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `evidence-reproducibility` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `evidence-claims` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `evidence-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `evidence-library` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `evidence-reproducibility` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `executable-runbooks` | 1 view | CRUD (notes/state) | 1 editor | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
-| `feeds-reading-inbox` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P07 | P17 |
+| `feeds-reading-inbox` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `finance-subscriptions` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `findings-tracker` | 1 view, 1 fence | CRUD (notes/state) | 1 editor, render | — | server state | queue | P07 | P13 |
-| `flashcards-spaced-repetition` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | foundation-settings | online | P07 | P17 |
+| `flashcards-spaced-repetition` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | foundation-settings | online | P07 | P17 |
 | `focus` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | focus | online | P05 | P13 |
 | `github-sync` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | github-sync | online | P07 | P13 |
 | `gobd-vault` | 1 view, 1 note panel | CRUD | 1 editor | — | gobd-vault | queue | P07 | P13 |
@@ -101,16 +99,16 @@ server (`online`).
 | `journal-reflection` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `kanban` | 1 view | CRUD | — | — | kanban | queue | P07 | P14 |
 | `latex` | 2 fences | read | 1 editor, render | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
-| `learning-goals` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
+| `learning-goals` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
 | `life-os-dashboard` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | life-os | online | P06 | P17 |
 | `life-os-explorer` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `life-os-portability` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `life-os-relations` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `life-os-review` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
-| `lists-rankings` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
+| `lists-rankings` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
 | `living-documents` | 1 view, 2 fences | CRUD (notes/state) | render | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `local-folder-bridge` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
-| `managed-files` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P05 | P17 |
+| `managed-files` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
 | `meal-planner` | 1 view | CRUD | — | — | meal-planner | queue | P05 | P13 |
 | `media-albums` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-animation` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
@@ -128,7 +126,7 @@ server (`online`).
 | `media-courses` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-dance` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-debates` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `media-diary-reviews` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
+| `media-diary-reviews` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
 | `media-dj-mixes` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-documentaries` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-ebooks` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
@@ -171,11 +169,11 @@ server (`online`).
 | `media-web-series` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-youtube-videos` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `mermaid` | 1 fence | read | 1 editor, render | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
-| `metadata-artwork-resolver` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
-| `mobility-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `mobility-documents` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `mobility-operations` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `mobility-vehicles` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `metadata-artwork-resolver` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
+| `mobility-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `mobility-documents` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `mobility-operations` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `mobility-vehicles` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `music-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `music-practice` | 1 view | CRUD | — | — | music | queue | P06 | P13 |
 | `music-studio-library` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
@@ -195,23 +193,23 @@ server (`online`).
 | `para-review` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `para-tasks` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `pdf-export` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
-| `pdf-toolkit` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P05 | P17 |
+| `pdf-toolkit` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
 | `personal-crm` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `personal-sops` | 1 view | CRUD | — | — | personal-sops | queue | P05 | P13 |
 | `places-library` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `praxis-tasks` | 1 view | CRUD (notes/state) | — | — | /api/praxis, /api/praxis/processes | queue | P07 | P13 |
 | `project-workspaces` | 1 view, 1 note panel | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
-| `reading-annotations` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
+| `reading-annotations` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
 | `rechnung` | 1 view, 1 fence | CRUD | 1 editor, render | file-download (share sheet / SAF create) | rechnung | queue | P07 | P13 |
-| `reminders-notifications` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P05 | P17 |
-| `remote-notification-gateway` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P05 | P17 |
+| `reminders-notifications` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P05 | P17 |
+| `remote-notification-gateway` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
 | `routines-habits` | 1 view | CRUD | — | — | routines | queue | P05 | P13 |
 | `saved-searches` | 1 view | CRUD | — | — | saved-searches | queue | P05 | P13 |
 | `scheduled-digest` | none | read | 1 workflow | — | server state | queue | P07 | P13 |
-| `security-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `security-incidents` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `security-inventory` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `security-resilience` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `security-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `security-incidents` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `security-inventory` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `security-resilience` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `semantic-search` | 1 view, 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `skill-tree` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `style-studio` | 1 view | CRUD | — | — | wardrobe | queue | P06 | P13 |
@@ -226,17 +224,16 @@ server (`online`).
 | `ttrpg-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `ttrpg-sessions` | 1 view | CRUD | — | — | ttrpg | queue | P06 | P13 |
 | `ttrpg-world` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `universal-attachments` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P05 | P17 |
+| `universal-attachments` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P05 | P17 |
 | `universal-inbox` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `vuln-kb` | 1 view, 1 note panel | CRUD (notes/state) | 1 editor | — | server state | queue | P07 | P13 |
 | `wardrobe-closet` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `wardrobe-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `wealth-balance-sheet` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `wealth-cashflow` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `wealth-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `wealth-investments-goals` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `web-archive-read-later` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P07 | P17 |
-| `web-watch` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | online | P07 | P17 |
+| `wealth-balance-sheet` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `wealth-cashflow` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `wealth-investments-goals` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `web-watch` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `web3-id` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |
 | `webhook-trigger` | none | read | 2 workflow | — | server state | queue | P07 | P13 |
 | `wishlist-purchases` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
@@ -244,8 +241,8 @@ server (`online`).
 | `workspace-briefings` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `workspace-capsules` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `workspace-time-machine` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
-| `writing-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `writing-editorial` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `writing-manuscripts` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `writing-publishing` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `writing-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `writing-editorial` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `writing-manuscripts` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `writing-publishing` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `zeiterfassung` | 1 view, 1 note panel | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | zeiterfassung | queue | P05 | P13 |

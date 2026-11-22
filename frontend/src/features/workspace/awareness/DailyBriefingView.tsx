@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Newspaper, RotateCcw, Timer, Undo2 } from 'lucide-react';
+import { Check, Compass, Newspaper, RotateCcw, Timer, Undo2 } from 'lucide-react';
 import { Button, Label, Switch } from '@/ui';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { useAction, useToolStore } from '../workspaceTools/shared';
@@ -60,7 +60,10 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
             <StoryContent story={story} navigateView={navigateView} actions={
               <Button size="sm" variant="ghost" className="shrink-0" disabled={!store.ready || action.busy} aria-label={reviewed ? 'Mark unreviewed' : 'Reviewed — dismiss from briefing'}
                 onClick={() => toggleReviewed(story.key, story.revision, reviewed)}>{reviewed ? <><Undo2 />Restore</> : <><Check />Done</>}</Button>} />
-            {watchNames.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Watching: {watchNames.join(', ')}</p>}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {watchNames.length > 0 && <p className="text-xs text-muted-foreground">Watching: {watchNames.join(', ')}</p>}
+              {story.signals[0].url && <Button size="sm" variant="ghost" className="ml-auto h-7" onClick={() => navigateView(`information-intake?${new URLSearchParams({ explore: story.signals[0].url, title: story.title })}`)}><Compass />Explore in Noesis</Button>}
+            </div>
           </article>;
         })}
         {stories.length > limit && <Button variant="outline" size="sm" className="w-full" onClick={() => setLimit(limit + 20)}>Show next 20</Button>}

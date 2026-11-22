@@ -20,11 +20,9 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'cti-disclosures': SAVE,
   // Self-hosted integrations that call remote services
   'feeds-reading-inbox': ['remote.fetch'],
-  'web-archive-read-later': ['remote.fetch', 'links.external'],
   'web-watch': ['remote.fetch', 'notifications.local'],
   'caldav-sync': ['remote.fetch'],
   'remote-notification-gateway': ['remote.fetch', 'credentials.secure'],
-  'document-inbox-ocr': ['files.pick', 'documents.ocr'],
   'pdf-toolkit': ['files.pick', 'files.save', 'pdf.tools'],
   'managed-files': ['device.folders'],
   // Foundation tools
@@ -34,8 +32,7 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'media-diary-reviews': SAVE_AND_LINKS,
   'lists-rankings': SAVE,
   'reading-annotations': SAVE_AND_LINKS,
-  'bookmark-read-later': SAVE_AND_LINKS,
-  'citation-manager': SAVE_AND_LINKS,
+  'bookmark-read-later': ['remote.fetch', ...SAVE_AND_LINKS],
   'learning-goals': SAVE,
   'flashcards-spaced-repetition': SAVE,
   // Life OS: every Life OS view module imports the shared LifeOsViews surface,

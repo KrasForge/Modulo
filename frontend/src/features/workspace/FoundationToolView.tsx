@@ -7,10 +7,8 @@ import {
   Brain,
   Check,
   ChevronRight,
-  Download,
   ExternalLink,
   FileArchive,
-  FileText,
   Image as ImageIcon,
   Library,
   Loader2,
@@ -22,8 +20,8 @@ import {
 } from 'lucide-react';
 import { Button, Input, Label, ScrollArea, Textarea, cn } from '@/ui';
 import { LifeCollectionView } from './LifeCollectionView';
+import { ReadLaterArchive, SnapshotAction } from './ReadLaterArchive';
 import {
-  CITATION_MANAGER_PLUGIN_ID,
   FLASHCARDS_PLUGIN_ID,
   LEARNING_GOALS_PLUGIN_ID,
   LISTS_RANKINGS_PLUGIN_ID,
@@ -37,7 +35,6 @@ import {
 } from './foundationTools';
 import {
   bookmarkToMedia,
-  lookupDoi,
   promoteAnnotationToFlashcard,
   saveMetadataToMedia,
   scheduleFlashcard,
@@ -47,7 +44,6 @@ import {
   type MetadataProvider,
   type MetadataResult,
 } from './foundationActions';
-import type { CslItem, CslStyle } from './citationEngine';
 import { lifeRecordOccursOn, newLifeId, type LifeRecord } from './lifeStore';
 import { useLifeCollection } from './useLifeCollection';
 import { isoDate } from './planner';
@@ -75,14 +71,13 @@ export function FoundationToolView({ definition, workspace }: { definition: Foun
     [REMINDERS_PLUGIN_ID]: <ReminderControl definition={definition} />,
     [UNIVERSAL_ATTACHMENTS_PLUGIN_ID]: <AttachmentControl definition={definition} />,
     [READING_ANNOTATIONS_PLUGIN_ID]: <AnnotationActions definition={definition} />,
-    [READ_LATER_PLUGIN_ID]: <ReadLaterActions definition={definition} />,
-    [CITATION_MANAGER_PLUGIN_ID]: <CitationControl definition={definition} />,
+    [READ_LATER_PLUGIN_ID]: <><ReadLaterArchive config={definition.config} /><ReadLaterActions definition={definition} /></>,
     [LISTS_RANKINGS_PLUGIN_ID]: <RankingPreview definition={definition} />,
     [MEDIA_DIARY_PLUGIN_ID]: <DiaryStrip definition={definition} />,
     [LEARNING_GOALS_PLUGIN_ID]: <GoalStrip definition={definition} />,
   };
   // Collections with their own layout show the tool band under their header instead of above it.
-  if (definition.config.presentation) return <div className="flex min-h-0 min-w-0 flex-1 bg-background"><LifeCollectionView config={definition.config} band={tools[definition.pluginId]} /></div>;
+  if (definition.config.presentation) return <div className="flex min-h-0 min-w-0 flex-1 bg-background"><LifeCollectionView config={definition.config} band={tools[definition.pluginId]} rowAction={definition.pluginId === READ_LATER_PLUGIN_ID ? (record) => <SnapshotAction record={record} /> : undefined} /></div>;
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">{tools[definition.pluginId]}<div className="flex min-h-0 flex-1"><LifeCollectionView config={definition.config} /></div></div>;
 }
 
@@ -366,36 +361,6 @@ function CompactActions({ records, empty, action, onAction }: { records: LifeRec
   return <div className="flex gap-2 overflow-x-auto pb-0.5">{records.map((record) => <div key={record.id} className="flex min-w-64 items-center gap-2 rounded-md border border-border bg-background px-3 py-2"><span className="min-w-0 flex-1 truncate text-sm">{record.title}</span><Button size="sm" variant="ghost" onClick={() => onAction(record)}>{action}<ChevronRight /></Button></div>)}</div>;
 }
 
-function CitationControl({ definition }: { definition: FoundationToolDefinition }) {
-  const [data, persist] = useLifeCollection(definition.pluginId);
-  const [doi, setDoi] = useState('');
-  const [source, setSource] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [style, setStyle] = useState<CslStyle>('APA');
-  const [message, setMessage] = useState('');
-  const addItems = async (items: CslItem[]) => {
-    const { citationDuplicate, cslToRecordValues, uniqueCitationKey } = await import('./citationEngine');
-    let added = 0; let duplicates = 0; let conflicts = 0;
-    persist((current) => {
-      const records = [...current.records];
-      for (const item of items) {
-        if (citationDuplicate(item, records)) { duplicates += 1; continue; }
-        const converted = cslToRecordValues(item);
-        const key = uniqueCitationKey(converted.values.citationKey || citationKey(converted.title, converted.values.year), records);
-        if (key !== converted.values.citationKey.toLocaleLowerCase()) conflicts += 1;
-        records.unshift(createRecord(definition, converted.title, converted.category, { ...converted.values, citationKey: key }, { status: 'Verified' })); added += 1;
-      }
-      return { ...current, records };
-    });
-    setDoi(''); setSource(''); setMessage(`Added ${added}; skipped ${duplicates} duplicate${duplicates === 1 ? '' : 's'}${conflicts ? `; renamed ${conflicts} conflicting key${conflicts === 1 ? '' : 's'}` : ''}.`);
-  };
-  const lookup = async () => { setBusy(true); setMessage(''); try { const item = await lookupDoi(doi); await addItems([{ id: citationKey(item.title || item.doi || 'source', item.year), type: 'article-journal', title: item.title, author: item.authors?.split(/,\s*/).filter(Boolean).map((literal) => ({ literal })), issued: item.year ? { 'date-parts': [[Number(item.year)]] } : undefined, 'container-title': item.container, DOI: item.doi, URL: item.url }]); } catch (reason) { setMessage(reason instanceof Error ? reason.message : 'Lookup failed.'); } finally { setBusy(false); } };
-  const importText = async () => { try { const { parseCitationText } = await import('./citationEngine'); await addItems(parseCitationText(source)); } catch (reason) { setMessage(reason instanceof Error ? reason.message : 'Import failed.'); } };
-  const exportAll = async (format: 'bibtex' | 'ris' | 'csl-json') => { const { exportCitations } = await import('./citationEngine'); downloadText(`modulo-citations.${format === 'bibtex' ? 'bib' : format === 'csl-json' ? 'json' : 'ris'}`, exportCitations(data.records, format)); };
-  const formatAll = async () => { try { const { formatCslBibliography, lifeRecordToCsl } = await import('./citationEngine'); const formatted = formatCslBibliography(data.records, style); persist((current) => ({ ...current, records: current.records.map((record, index) => ({ ...record, values: { ...record.values, style, formatted: formatted[index] ?? '', cslJson: JSON.stringify(lifeRecordToCsl(record)) } })) })); setMessage(`Formatted ${data.records.length} citation${data.records.length === 1 ? '' : 's'} with the ${style} CSL style.`); } catch (reason) { setMessage(reason instanceof Error ? reason.message : 'Formatting failed.'); } };
-  return <ToolBand icon={<FileText />} title="CSL citation workspace"><div className="grid gap-2 xl:grid-cols-[minmax(16rem,0.8fr)_minmax(20rem,1.2fr)_auto]"><div className="flex gap-2"><Input value={doi} onChange={(event) => setDoi(event.target.value)} placeholder="10.xxxx/… or doi.org URL" className="h-9" /><Button size="sm" onClick={() => void lookup()} disabled={busy || !doi.trim()}>{busy ? <Loader2 className="animate-spin" /> : <Search />}Lookup</Button></div><div className="flex gap-2"><Textarea value={source} onChange={(event) => setSource(event.target.value)} placeholder="Paste BibTeX, RIS, or Zotero CSL JSON" rows={1} className="min-h-9 resize-none" /><Button size="sm" variant="outline" onClick={() => void importText()} disabled={!source.trim()}><Upload />Import</Button></div><div className="flex flex-wrap gap-1"><ChoiceInline label="CSL style" value={style} onChange={(value) => setStyle(value as CslStyle)} options={['APA', 'Harvard', 'Vancouver']} className="min-w-32" /><Button size="sm" variant="outline" onClick={() => void formatAll()} disabled={!data.records.length}>Format</Button><Button size="sm" variant="outline" onClick={() => void exportAll('bibtex')} disabled={!data.records.length}><Download />BibTeX</Button><Button size="sm" variant="outline" onClick={() => void exportAll('ris')} disabled={!data.records.length}>RIS</Button><Button size="sm" variant="outline" onClick={() => void exportAll('csl-json')} disabled={!data.records.length}>CSL JSON</Button></div></div>{message && <p className={cn('mt-2 text-xs', /failed|enter|found/i.test(message) ? 'text-destructive' : 'text-muted-foreground')}>{message}</p>}</ToolBand>;
-}
-
 /**
  * Thumbnail of a picked image, decoded and drawn into a canvas: no URL built from
  * the user's file ever reaches markup.
@@ -462,7 +427,6 @@ function CompactSummary({ records, empty }: { records: LifeRecord[]; empty: stri
   return <div className="flex gap-2 overflow-x-auto">{records.map((record) => <div key={record.id} className="min-w-52 rounded-md border border-border bg-background px-3 py-2"><p className="truncate text-sm font-medium">{record.title}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{record.date || record.category}</p></div>)}</div>;
 }
 
-function citationKey(title: string, year?: string): string { return `${title.split(/\s+/)[0] || 'source'}${year || ''}`.replace(/[^a-z0-9]/gi, '').toLowerCase(); }
 function reminderReady(record: LifeRecord, now: Date): boolean {
   if (!record.date) return false;
   const today = isoDate(now);
@@ -482,4 +446,3 @@ function reminderDueAt(record: LifeRecord): string {
 function formatBytes(bytes: number): string { if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`; return `${(bytes / 1024 ** 2).toFixed(1)} MB`; }
 function metadataQueries(value: string): string[] { return value.split(/\r?\n/).map((term) => term.trim()).filter(Boolean).slice(0, 20); }
 function dedupeMetadata(results: MetadataResult[]): MetadataResult[] { const seen = new Set<string>(); return results.filter((result) => { const key = `${result.provider}:${result.externalId}`; if (seen.has(key)) return false; seen.add(key); return true; }); }
-function downloadText(name: string, content: string) { const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' })); const anchor = document.createElement('a'); anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url); }

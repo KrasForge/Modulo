@@ -117,7 +117,6 @@ import { WORKSPACE_TOOLS } from './workspaceTools/definitions';
 
 export { MEDIA_TYPE_PLUGIN_IDS } from './mediaLibrary';
 export {
-  CITATION_MANAGER_PLUGIN_ID,
   DECISION_JOURNAL_PLUGIN_ID,
   SKILL_TREE_PLUGIN_ID,
   FLASHCARDS_PLUGIN_ID,
@@ -135,13 +134,11 @@ export {
 } from './foundationTools';
 export {
   CALDAV_SYNC_PLUGIN_ID,
-  DOCUMENT_INBOX_PLUGIN_ID,
   FEEDS_READING_PLUGIN_ID,
   MANAGED_FILES_PLUGIN_ID,
   NOTIFICATION_GATEWAY_PLUGIN_ID,
   PDF_TOOLKIT_PLUGIN_ID,
   SELF_HOSTED_PLUGIN_IDS,
-  WEB_ARCHIVE_PLUGIN_ID,
   WEB_WATCH_PLUGIN_ID,
 } from './selfHostedTools';
 
@@ -494,7 +491,7 @@ export const PLUGINS: PluginInfo[] = [
   { id: WEALTH_CASHFLOW_PLUGIN_ID, name: 'Cash Flow & Savings', desc: 'Recurring income, expenses, transfers, budgets, and savings contributions.', category: 'wealth', subcategory: 'Cash Flow', downloads: '0', rating: 'New', icon: PiggyBank },
   { id: WEALTH_INVESTMENTS_PLUGIN_ID, name: 'Investments & Goals', desc: 'Holdings, portfolios, savings goals, retirement targets, allocation notes, and snapshots.', category: 'wealth', subcategory: 'Investing', downloads: '0', rating: 'New', icon: ChartNetwork },
   { id: WEALTH_DASHBOARD_PLUGIN_ID, name: 'Wealth Dashboard', desc: 'Tracked net value, cash-flow obligations, investment reviews, and savings-goal status.', category: 'wealth', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },
-  { id: EVIDENCE_LIBRARY_PLUGIN_ID, name: 'Sources & Bibliography', desc: 'Papers, books, web sources, datasets, quotations, citation data, and stable locators.', category: 'evidence', subcategory: 'Sources', downloads: '0', rating: 'New', icon: LibraryBig },
+  { id: EVIDENCE_LIBRARY_PLUGIN_ID, name: 'Sources & Citations', desc: 'Papers, books, web sources and datasets with authors, identifiers, citation keys and formatted references.', category: 'evidence', subcategory: 'Sources', downloads: '0', rating: 'New', icon: LibraryBig },
   { id: EVIDENCE_CLAIMS_PLUGIN_ID, name: 'Claims & Evidence Map', desc: 'Claims, supporting and opposing evidence, confidence, dependencies, and synthesis.', category: 'evidence', subcategory: 'Reasoning', downloads: '0', rating: 'New', icon: ChartNetwork },
   { id: EVIDENCE_REPRO_PLUGIN_ID, name: 'Reproducibility Records', desc: 'Procedures, environments, datasets, runs, commits, outputs, and replication results.', category: 'evidence', subcategory: 'Reproducibility', downloads: '0', rating: 'New', icon: FlaskConical },
   { id: EVIDENCE_DASHBOARD_PLUGIN_ID, name: 'Evidence Lab Dashboard', desc: 'Source extraction, claim support, contested evidence, citations, and reproducibility status.', category: 'evidence', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },

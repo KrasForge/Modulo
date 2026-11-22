@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
+import { saveDecisionToJournal } from '../../decisionJournalBridge';
 
 type Pointer = { namespace: string; decisionId?: string; revision?: number;
   pendingKey?: string; pendingContent?: DecisionContent };
@@ -109,6 +110,7 @@ export function NoesisDecisionView({ namespace, available, originSession, onWork
   const [comparison, setComparison] = useState<SensitivityReceipt>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [journalNote, setJournalNote] = useState<string>();
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -256,6 +258,12 @@ export function NoesisDecisionView({ namespace, available, originSession, onWork
       await pointer.set({ namespace, decisionId: next.decision_id, revision: next.revision });
       setDecision(next); setDraft(draftFromDecision(next)); setComparison(undefined);
       await linkWorkflow(next);
+      try {
+        await saveDecisionToJournal(await plugins.state('decision-journal'), next);
+        setJournalNote('Saved to the Decision Journal for review against the outcome.');
+      } catch (cause) {
+        setJournalNote(`Not added to the Decision Journal: ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally { setBusy(false); }
@@ -295,6 +303,7 @@ export function NoesisDecisionView({ namespace, available, originSession, onWork
     {pointer.conflict && <p role="alert">The decision link has a sync conflict. Resolve it before editing.</p>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {decision && <p className="text-xs text-muted-foreground">Noesis {decision.decision_id} · v{decision.revision}</p>}
+    {journalNote && <p role="status" className="text-xs text-muted-foreground">{journalNote}</p>}
     {linkedSession && <p className="text-xs text-muted-foreground">Decision Support session
       {' '}{linkedSession.session_id} · {linkedSession.status}</p>}
     {pointer.pending && <p role="status">Decision link is waiting to sync across devices.</p>}

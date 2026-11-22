@@ -2,10 +2,10 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 234,
-    "runnable": 234,
+    "catalog": 231,
+    "runnable": 231,
     "contributions": {
-      "views": 226,
+      "views": 223,
       "notePanels": 16,
       "noteFences": 8,
       "editorActions": 13,
@@ -16,7 +16,7 @@
       "P14": 9,
       "P15": 21,
       "P16": 0,
-      "P17": 23
+      "P17": 20
     },
     "registeredKeys": 54,
     "disallowedStorageReferences": 0,
@@ -469,13 +469,13 @@
       "storage": [],
       "schemas": [],
       "capabilities": [
+        "remote.fetch",
         "files.save",
         "links.external"
       ],
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -713,12 +713,7 @@
         "file-download",
         "file-picker"
       ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P05",
         "android": "P17"
@@ -822,7 +817,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -849,7 +846,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -876,7 +875,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -903,51 +904,13 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
-      }
-    },
-    {
-      "id": "citation-manager",
-      "name": "Citation Manager",
-      "category": "education",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [
-        "evidence-library"
-      ],
-      "contributions": {
-        "views": [
-          "citation-manager"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/foundationToolPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [
-        "files.save",
-        "links.external"
-      ],
-      "nativeDependencies": [
-        "desktop-native-services",
-        "external-links",
-        "file-download",
-        "file-picker",
-        "notifications"
-      ],
-      "backendEndpoints": [
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P17"
       }
     },
     {
@@ -1531,47 +1494,6 @@
       }
     },
     {
-      "id": "document-inbox-ocr",
-      "name": "Document Inbox & OCR",
-      "category": "knowledge",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [
-        "universal-attachments"
-      ],
-      "contributions": {
-        "views": [
-          "document-inbox-ocr"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/selfHostedToolPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [
-        "files.pick",
-        "documents.ocr"
-      ],
-      "nativeDependencies": [
-        "desktop-native-services",
-        "file-download",
-        "file-picker"
-      ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P17"
-      }
-    },
-    {
       "id": "education-assignments",
       "name": "Assignments & Assessments",
       "category": "education",
@@ -1955,7 +1877,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -1986,7 +1910,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -1995,7 +1921,7 @@
     },
     {
       "id": "evidence-library",
-      "name": "Sources & Bibliography",
+      "name": "Sources & Citations",
       "category": "evidence",
       "builtin": false,
       "runnable": true,
@@ -2013,7 +1939,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -2040,7 +1968,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -2085,6 +2015,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -2129,12 +2060,7 @@
         "file-download",
         "file-picker"
       ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P17"
@@ -2241,7 +2167,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -3086,7 +3011,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -3325,7 +3249,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -3376,6 +3299,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -3427,6 +3351,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -3471,12 +3396,7 @@
         "file-download",
         "file-picker"
       ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P05",
         "android": "P17"
@@ -4026,7 +3946,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -5327,7 +5246,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -5364,7 +5282,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -5391,7 +5311,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -5418,7 +5340,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -5445,7 +5369,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -6209,12 +6135,7 @@
         "file-download",
         "file-picker"
       ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P05",
         "android": "P17"
@@ -6388,6 +6309,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -6431,7 +6353,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -6522,7 +6443,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -6564,12 +6484,7 @@
         "file-download",
         "file-picker"
       ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P05",
         "android": "P17"
@@ -6710,7 +6625,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -6737,7 +6654,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -6764,7 +6683,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -6791,7 +6712,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -7335,7 +7258,6 @@
       "nativeDependencies": [
         "desktop-native-services",
         "external-links",
-        "file-download",
         "file-picker",
         "notifications"
       ],
@@ -7383,6 +7305,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -7510,7 +7433,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -7537,7 +7462,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -7568,7 +7495,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -7595,53 +7524,13 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
-      }
-    },
-    {
-      "id": "web-archive-read-later",
-      "name": "Web Archive & Read Later",
-      "category": "knowledge",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [
-        "bookmark-read-later",
-        "universal-attachments"
-      ],
-      "contributions": {
-        "views": [
-          "web-archive-read-later"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/selfHostedToolPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [
-        "remote.fetch",
-        "links.external"
-      ],
-      "nativeDependencies": [
-        "desktop-native-services",
-        "file-download",
-        "file-picker"
-      ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P17"
       }
     },
     {
@@ -7674,12 +7563,7 @@
         "file-download",
         "file-picker"
       ],
-      "backendEndpoints": [
-        "/api/attachments",
-        "/api/attachments/note",
-        "/api/attachments/upload",
-        "/api/knowledge/extract"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P17"
@@ -7877,6 +7761,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -7928,6 +7813,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -7979,6 +7865,7 @@
         "/api/attachments/note",
         "/api/attachments/upload",
         "/api/blueprints",
+        "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
         "/api/note-properties/document",
@@ -8018,7 +7905,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -8045,7 +7934,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -8072,7 +7963,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
@@ -8099,7 +7992,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",

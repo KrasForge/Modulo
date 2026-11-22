@@ -52,10 +52,17 @@ test('attachment extraction is reviewed and retained in its source note', async 
   await page.getByRole('button', { name: 'Add reviewed text to note' }).click();
   await expect.poll(() => state.notes[1].content).toContain('Reviewed report'); expect(state.notes[1].content).toContain('modulo-attachment:9:abc');
 });
-test('browser document import creates a searchable note and uploads the original', async ({ page }) => {
-  const state = await installWorkspaceToolsFixture(page, ['document-inbox-ocr', 'universal-attachments']); let uploads = 0;
+test('universal inbox extracts text from a captured PDF and uploads the original', async ({ page }) => {
+  const state = await installWorkspaceToolsFixture(page, ['universal-inbox']); let uploads = 0;
   await page.route('**/api/knowledge/extract', route => route.fulfill({ json: { text: 'Browser source text', checksum: 'abc123' } }));
   await page.route('**/api/attachments/upload', route => { uploads++; return route.fulfill({ json: { success: true } }); });
+  await page.goto('/app/universal-inbox');
+  await page.getByLabel('Capture file', { exact: true }).setInputFiles({ name: 'evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+  await expect.poll(() => state.notes.length).toBe(3);
+  expect(state.notes[2].content).toContain('Browser source text');
+  await expect.poll(() => uploads).toBe(1);
+  await expect(page.getByRole('button', { name: /evidence\.pdf · Document · Needs review/ })).toBeVisible();
+});
   await page.goto('/app/document-inbox-ocr');
   await page.getByLabel('Import document file').setInputFiles({ name: 'evidence.txt', mimeType: 'text/plain', buffer: Buffer.from('Browser source text') });
   await expect(page.getByText('Document and extracted text saved in its source note.')).toBeVisible();

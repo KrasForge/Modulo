@@ -16,9 +16,9 @@ export type NoesisMode = (typeof NOESIS_MODES)[number];
 
 /** Which dedicated plugins can start which modes (issue #474, "Dedicated Modulo plugin surfaces"). */
 export const MODE_PLUGINS: Readonly<Record<NoesisMode, readonly string[]>> = {
-  Awareness: ['feeds-reading-inbox', 'web-watch', 'document-inbox-ocr', 'universal-inbox', 'bookmark-read-later'],
-  Exploration: ['bookmark-read-later', 'web-archive-read-later', 'reading-annotations', 'notes-editor', 'canvas-board'],
-  'Deep Research': ['evidence-library', 'evidence-claims', 'reading-annotations', 'citation-manager', 'notes-editor', 'canvas-board'],
+  Awareness: ['feeds-reading-inbox', 'web-watch', 'universal-inbox', 'bookmark-read-later'],
+  Exploration: ['bookmark-read-later', 'reading-annotations', 'notes-editor', 'canvas-board'],
+  'Deep Research': ['evidence-library', 'evidence-claims', 'reading-annotations', 'notes-editor', 'canvas-board'],
   'Decision Support': ['decision-journal', 'evidence-claims', 'notes-editor', 'todo-lists'],
   'Problem-Solving': ['evidence-reproducibility', 'executable-runbooks', 'notes-editor', 'todo-lists'],
   Creation: ['notes-editor', 'writing-manuscripts', 'writing-editorial', 'writing-publishing', 'living-documents'],

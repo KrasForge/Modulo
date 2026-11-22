@@ -39,10 +39,21 @@ export const WEALTH_INVESTMENTS_CONFIG: LifePluginConfig = {
 };
 
 export const EVIDENCE_LIBRARY_CONFIG: LifePluginConfig = {
-  id: 'evidence-library', title: 'Sources & Bibliography', singular: 'source', description: 'Papers, books, web sources, datasets, quotations, citation data, and stable locators.', icon: Library,
-  statuses: ['Inbox', 'Reading', 'Extracted', 'Cited', 'Archived'], categories: ['Paper', 'Book', 'Web', 'Dataset', 'Quotation'], ratingLabel: 'Source quality', checklistLabel: 'Extraction checklist', logLabel: 'Reading notes', completedStatuses: ['Cited', 'Archived'], calendarSource: 'Evidence',
-  presentation: { layout: 'library', byline: ['authors', 'publicationDate'], excerpt: 'quotation', link: 'url' },
-  fields: [{ key: 'authors', label: 'Authors', type: 'text' }, { key: 'publicationDate', label: 'Publication date', type: 'date' }, { key: 'url', label: 'URL', type: 'url' }, { key: 'doi', label: 'DOI or stable identifier', type: 'text' }, { key: 'citationKey', label: 'Citation key', type: 'text' }, { key: 'locator', label: 'Page, section, or timestamp', type: 'text' }, { key: 'quotation', label: 'Quotation or extract', type: 'textarea' }],
+  id: 'evidence-library', title: 'Sources & Citations', singular: 'source', description: 'Papers, books, web sources and datasets with authors, identifiers, citation keys and formatted references.', icon: Library,
+  statuses: ['Inbox', 'Verified', 'Reading', 'Extracted', 'Cited', 'Archived'], categories: ['Journal article', 'Book', 'Chapter', 'Web', 'Dataset', 'Report', 'Thesis'], ratingLabel: 'Source quality', checklistLabel: 'Extraction checklist', logLabel: 'Reading notes and citation usage', completedStatuses: ['Cited', 'Archived'], calendarSource: 'Evidence',
+  presentation: { layout: 'library', byline: ['authors', 'year', 'container'], link: 'url' },
+  fields: [
+    { key: 'authors', label: 'Authors', type: 'textarea' },
+    { key: 'year', label: 'Year', type: 'number' },
+    { key: 'container', label: 'Journal, publisher, or collection', type: 'text' },
+    { key: 'doi', label: 'DOI or stable identifier', type: 'text' },
+    { key: 'isbn', label: 'ISBN', type: 'text' },
+    { key: 'url', label: 'URL', type: 'url' },
+    { key: 'citationKey', label: 'Citation key', type: 'text' },
+    { key: 'style', label: 'Citation style', type: 'select', options: ['APA', 'Harvard', 'Vancouver'] },
+    { key: 'formatted', label: 'Formatted citation', type: 'textarea' },
+    { key: 'cslJson', label: 'Zotero-compatible CSL JSON', type: 'textarea' },
+  ],
 };
 export const EVIDENCE_CLAIMS_CONFIG: LifePluginConfig = {
   id: 'evidence-claims', title: 'Claims & Evidence Map', singular: 'claim', description: 'Claims, supporting and opposing evidence, confidence, dependencies, and synthesis.', icon: FileSearch,

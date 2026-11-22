@@ -140,7 +140,6 @@ import {
 } from '../plugins';
 import { MEDIA_TYPE_PLUGIN_DEFINITIONS } from '../mediaLibrary';
 import {
-  CITATION_MANAGER_PLUGIN_ID,
   DECISION_JOURNAL_PLUGIN_ID,
   SKILL_TREE_PLUGIN_ID,
   FLASHCARDS_PLUGIN_ID,
@@ -156,13 +155,11 @@ import {
 } from '../foundationTools';
 import {
   CALDAV_SYNC_PLUGIN_ID,
-  DOCUMENT_INBOX_PLUGIN_ID,
   FEEDS_READING_PLUGIN_ID,
   MANAGED_FILES_PLUGIN_ID,
   NOTIFICATION_GATEWAY_PLUGIN_ID,
   PDF_TOOLKIT_PLUGIN_ID,
   SELF_HOSTED_TOOL_DEFINITIONS,
-  WEB_ARCHIVE_PLUGIN_ID,
   WEB_WATCH_PLUGIN_ID,
 } from '../selfHostedTools';
 import type { PluginManifest, PluginModule } from './types';
@@ -200,13 +197,10 @@ const FOUNDATION_DEPENDENCIES: Record<string, string[]> = {
   [FLASHCARDS_PLUGIN_ID]: [EDUCATION_CORE_PLUGIN_ID],
   [LEARNING_GOALS_PLUGIN_ID]: [EDUCATION_CORE_PLUGIN_ID, PARA_CORE_PLUGIN_ID],
   [READ_LATER_PLUGIN_ID]: [],
-  [CITATION_MANAGER_PLUGIN_ID]: [EVIDENCE_LIBRARY_PLUGIN_ID],
 };
 const SELF_HOSTED_DEPENDENCIES: Record<string, string[]> = {
   [FEEDS_READING_PLUGIN_ID]: [READ_LATER_PLUGIN_ID],
-  [WEB_ARCHIVE_PLUGIN_ID]: [READ_LATER_PLUGIN_ID, UNIVERSAL_ATTACHMENTS_PLUGIN_ID],
   [WEB_WATCH_PLUGIN_ID]: [REMINDERS_PLUGIN_ID],
-  [DOCUMENT_INBOX_PLUGIN_ID]: [UNIVERSAL_ATTACHMENTS_PLUGIN_ID],
   [PDF_TOOLKIT_PLUGIN_ID]: [UNIVERSAL_ATTACHMENTS_PLUGIN_ID],
   [MANAGED_FILES_PLUGIN_ID]: [UNIVERSAL_ATTACHMENTS_PLUGIN_ID],
   [CALDAV_SYNC_PLUGIN_ID]: [PLANNER_PLUGIN_ID, CALENDAR_PLUGIN_ID],
@@ -537,6 +531,12 @@ CATALOG.push({
  * plugin's legacy importer.
  */
 export const RETIRED_PLUGIN_REPLACEMENTS: Readonly<Record<string, string>> = Object.freeze({
+  // Citation Manager merged into the Sources library.
+  'citation-manager': EVIDENCE_LIBRARY_PLUGIN_ID,
+  // Web Archive merged into Bookmarks & Read Later (snapshots and imports live there).
+  'web-archive-read-later': READ_LATER_PLUGIN_ID,
+  // Document Inbox merged into Universal Inbox, which extracts text from captured PDFs and images.
+  'document-inbox-ocr': 'universal-inbox',
   'information-workbench': INFORMATION_INTAKE_PLUGIN_ID,
   'information-outputs': INFORMATION_INTAKE_PLUGIN_ID,
   'information-dashboard': INFORMATION_INTAKE_PLUGIN_ID,
