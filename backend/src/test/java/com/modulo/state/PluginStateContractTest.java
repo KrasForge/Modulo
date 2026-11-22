@@ -465,4 +465,24 @@ class PluginStateContractTest {
         () -> grants.delegate(store, issued.token(), renewed.token())
             .get("personal", "paperless", "record"));
   }
+
+  @Test
+  void workloadRenewsARecentlyExpiredGrantButNotAnOldOrRevokedOne() {
+    var issued = grants.createWorkload(new PluginStateGrantService.WorkloadRequest(
+        "knowledge-flow", Set.of("state.read", "state.write"), 86400));
+    var slept = grants.create("personal", new PluginStateGrantService.GrantRequest(
+        "knowledge-flow", Set.of("state.read", "state.write"), 300));
+    jdbc.update("UPDATE plugin_state_grants SET expires_at=? WHERE token_hash=?",
+        java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofHours(10))), slept.grant().id());
+    var renewed = grants.renew(issued.token(), slept.token(), 600);
+    assertEquals("knowledge-flow", renewed.grant().namespace());
+    assertThrows(ResponseStatusException.class, () -> grants.renew(issued.token(), slept.token(), 600),
+        "the renewed grant is revoked and cannot renew again");
+
+    var stale = grants.create("personal", new PluginStateGrantService.GrantRequest(
+        "knowledge-flow", Set.of("state.read"), 300));
+    jdbc.update("UPDATE plugin_state_grants SET expires_at=? WHERE token_hash=?",
+        java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31))), stale.grant().id());
+    assertThrows(ResponseStatusException.class, () -> grants.renew(issued.token(), stale.token(), 600));
+  }
 }

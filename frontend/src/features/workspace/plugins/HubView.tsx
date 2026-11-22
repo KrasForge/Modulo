@@ -9,6 +9,7 @@ import { viewSectionLabel, type ModeInfo } from './modes';
 import { STAGE_GUIDES, stageGuideText, type StageGuide } from './stageGuides';
 import { StageRhythmButton } from './StageRhythmButton';
 import { IncomingButton } from '../FlowControls';
+import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
 import { isStage } from '../knowledgeFlow';
 import { HubViewPicker } from '../mobile/HubViewPicker';
 import { usePhoneScreen } from '../mobile/phoneScreen';
@@ -138,6 +139,7 @@ export function HubView({
         </nav>
       </aside>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {mode.id === 'knowledge' && <FlowCaptureProcessor />}
         {stage && guide && <StageStrip stage={stage} guide={guide} onOpen={onSelectTab} />}
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           <PluginErrorBoundary name={activeTab.label}>

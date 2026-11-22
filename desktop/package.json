@@ -18,10 +18,11 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "serve": "node serve.js",
-    "test": "node --test native-services.test.js browser-extension/capture-queue.test.mjs",
-    "test:browser-extension": "node --test browser-extension/capture-queue.test.mjs",
+    "test": "node --test native-services.test.js browser-extension/flow-capture.test.mjs",
+    "test:browser-extension": "node --test browser-extension/flow-capture.test.mjs",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "package:browser-extension": "cd browser-extension && mkdir -p ../../frontend/public/downloads && rm -f ../../frontend/public/downloads/modulo-capture.zip && zip -q -X ../../frontend/public/downloads/modulo-capture.zip manifest.json background.mjs flow-capture.mjs popup.html popup.mjs popup.css README.md"
   },
   "devDependencies": {
     "electron": "^43.1.1",

@@ -11,7 +11,8 @@
 //                 MAINTENANCE (in parallel)
 
 export const FLOW_PLUGIN_ID = 'knowledge-flow';
-export const HANDOFF_SCHEMA = 'modulo.knowledge.handoff';
+// User-registered schema ids may not use the reserved "modulo." prefix.
+export const HANDOFF_SCHEMA = 'knowledge-handoff';
 
 export const STAGES = ['Awareness', 'Exploration', 'Deep Research', 'Problem-Solving', 'Decision Support', 'Creation',
   'Externalization', 'Internalization', 'Iteration', 'Maintenance'] as const;
@@ -130,4 +131,32 @@ export const HANDOFF_JSON_SCHEMA = {
   additionalProperties: false,
   properties: Object.fromEntries(['id', 'from', 'to', 'kind', 'title', 'url', 'note', 'selection', 'ref', 'origin', 'topic', 'createdAt', 'updatedAt', 'status', 'outcome']
     .map((key) => [key, { type: 'string', maxLength: key === 'note' || key === 'selection' ? 4000 : 2000 }])),
+};
+
+// ── Browser-extension captures and the shared flow status ─────────────────
+
+export const CAPTURE_SCHEMA = 'knowledge-capture';
+export const STATUS_SCHEMA = 'knowledge-flow-status';
+
+export interface Capture { id: string; intent: 'read-later' | 'save-source'; title: string; url: string; selection?: string; note?: string; createdAt: string }
+
+export function parseCapture(value: unknown): Capture | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const item = value as Record<string, unknown>;
+  if (typeof item.id !== 'string' || !['read-later', 'save-source'].includes(String(item.intent)) || typeof item.title !== 'string'
+    || typeof item.url !== 'string' || !/^https?:\/\//i.test(item.url)) return null;
+  return item as unknown as Capture;
+}
+
+/** What the browser extension shows on its badge: whether an Exploration is running and until when. */
+export interface FlowStatus { [key: string]: string | boolean | undefined; explorationActive: boolean; explorationEndsAt?: string; sessionTitle?: string; updatedAt: string }
+
+export const CAPTURE_JSON_SCHEMA = {
+  type: 'object', required: ['id', 'intent', 'title', 'url', 'createdAt'], additionalProperties: false,
+  properties: { id: { type: 'string', maxLength: 200 }, intent: { type: 'string', enum: ['read-later', 'save-source'] }, title: { type: 'string', maxLength: 2000 },
+    url: { type: 'string', maxLength: 2000 }, selection: { type: 'string', maxLength: 4000 }, note: { type: 'string', maxLength: 4000 }, createdAt: { type: 'string', maxLength: 100 } },
+};
+export const STATUS_JSON_SCHEMA = {
+  type: 'object', required: ['explorationActive', 'updatedAt'], additionalProperties: false,
+  properties: { explorationActive: { type: 'boolean' }, explorationEndsAt: { type: 'string', maxLength: 100 }, sessionTitle: { type: 'string', maxLength: 500 }, updatedAt: { type: 'string', maxLength: 100 } },
 };

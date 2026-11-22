@@ -1,59 +1,46 @@
-# Modulo → Noesis browser capture
+# Modulo capture (browser extension)
 
-This is a small Manifest V3 WebExtension for the Desktop-tagged browsing
-workflow. It adds a `Send to Noesis` context menu and a popup with explicit
-actions:
+A small Manifest V3 extension for Firefox and Chromium that feeds Modulo's **Knowledge flow**. It is the
+browser's way into Awareness and Exploration:
 
-- Save source
-- Research page
-- Verify claim
-- Find original
-- Find related work
-- Find counterarguments
-- Explain
-- Deep research
-- Monitor topic
+| Action | Knowledge flow | What happens in Modulo |
+| --- | --- | --- |
+| Flag for Exploration | Awareness → Exploration | Queued for your next Exploration session; nothing opens now |
+| Add to trail | Awareness → Exploration | Added to the running Exploration session's trail (flagged when none runs) |
+| Research this (+ question) | Awareness → Deep Research | Incoming for Deep Research and filed in Sources; Verify the claim, Find the original, Find related work, Find counterarguments and Explain it travel as the research question |
+| This is a problem | Awareness → Problem-Solving | Incoming for Problem-Solving |
+| Read later | — | Filed in Bookmarks & Read Later |
+| Save source | — | Filed in Sources & Citations |
 
-The capture unit is always explicit: page, selected text, PDF URL, or selected
-tabs. A capture is sent as the Noesis `document-ingest-v1` `web` document to
-`POST /api/v1/documents/ingest`. The selected action and its bounded request
-are retained in `metadata`, together with the bounded `information-intake`
-return route; the extension does not invent a free-form command.
+The context menu (**Modulo ▸ …**) works on pages, selections and links; the popup can also send several
+selected tabs at once. The badge shows how many items are flagged for Exploration, or the minutes left
+while an Exploration session runs.
 
-## Load locally
+## Connect
 
-1. Start Noesis locally, or configure a reachable HTTPS Noesis endpoint.
-2. Open Firefox `about:debugging#/runtime/this-firefox` (or the Chromium
-   extensions page with developer mode enabled).
-3. Load `desktop/browser-extension/manifest.json` as a temporary/unpacked
-   extension.
-4. Open the extension popup, set the endpoint and optional API key, and save.
+1. In Modulo open **Knowledge → Awareness → Browser extension** and download the extension (or use this
+   folder).
+2. Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* → `manifest.json`.
+   Chromium: extensions page → developer mode → *Load unpacked* → this folder.
+3. In Modulo choose **Create pairing code** and paste it into the extension popup.
 
-The default endpoint is `http://127.0.0.1:8100/api/v1/documents/ingest`. Plain
-HTTP is rejected for non-loopback hosts. A remote HTTPS origin requires an
-explicit browser permission grant the first time it is used.
+The pairing code holds Modulo's address, a **workload token** limited to the `knowledge-flow` state
+namespace (read and write, 90 days) and a one-hour **grant** the extension renews itself; after sleep it can
+still renew a grant that expired within 30 days. Revoke a browser in Modulo at any time; the extension then
+stops working until paired again. Plain HTTP is accepted only for `localhost`, `*.localhost` and the
+ZeroTier `*.zt` network; anything else needs HTTPS.
 
-## Capture and privacy boundary
+## Privacy
 
-- Page text is read only after the user invokes the action. The `activeTab`
-  permission avoids a permanent all-sites read permission.
-- A selected tab group sends URL/title provenance for non-active tabs; only the
-  active tab's visible text is read. This prevents a group capture from
-  silently reading every open page.
-- Private browsing, browser-internal pages, file URLs, URL credentials, and
-  non-HTTP(S) sources are rejected. The manifest is not enabled in private
-  windows.
-- Requests use `credentials: omit`, `no-referrer`, and `no-store`. Cookies,
-  authorization headers from the page, history, and unrelated tabs are never
-  copied. The API key stays in extension storage and is not exposed to page
-  JavaScript.
-- A bounded local queue retains at most 50 explicitly captured documents. A
-  failed request remains queued with an exponential retry delay; successful
-  delivery removes it. Duplicate document IDs are not submitted twice.
-- Context fields are optional metadata only (`projectId`, `areaId`, `noteId`,
-  `taskId`, and a question). They let the eventual Noesis result route back to
-  Modulo without putting private page content in a URL.
+- Nothing is read until you act; the `activeTab` permission avoids a permanent read-all-sites permission.
+- Only the **title, address and the text you selected** are sent, never the page itself. Noesis fetches a
+  page on its own when research needs it.
+- Private windows, browser-internal pages, `file:` URLs and URLs with credentials are refused; the extension
+  is disabled in private windows.
+- Requests omit cookies and referrers. The tokens stay in extension storage and are never exposed to pages.
+- Offline, up to 50 captures wait in a local queue and retry with back-off; nothing is sent twice.
 
-The extension is intentionally a capture and handoff surface. It does not
-automatically browse, poll sources, capture authenticated sessions, or start a
-research run without the user's selected action.
+## Develop
+
+`npm test` in `desktop/` runs `flow-capture.test.mjs`. `npm run package:browser-extension` writes
+`frontend/public/downloads/modulo-capture.zip`, which Modulo serves from the Browser extension page.

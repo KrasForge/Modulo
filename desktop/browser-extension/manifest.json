@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Modulo → Noesis capture",
-  "version": "0.1.0",
-  "description": "Capture an explicitly selected page, selection, PDF, or tab set for cited Noesis research.",
+  "name": "Modulo capture",
+  "version": "0.2.0",
+  "description": "Flag pages for Exploration, add them to a running trail, send them to Deep Research or Problem-Solving, or file them as bookmarks and sources in Modulo.",
   "permissions": [
     "activeTab",
     "alarms",
@@ -13,23 +13,25 @@
   ],
   "host_permissions": [
     "http://localhost/*",
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "http://*.localhost/*"
   ],
   "optional_host_permissions": [
-    "https://*/*"
+    "https://*/*",
+    "http://*.zt/*"
   ],
   "background": {
     "service_worker": "background.mjs",
     "type": "module"
   },
   "action": {
-    "default_title": "Send to Noesis",
+    "default_title": "Modulo capture",
     "default_popup": "popup.html"
   },
   "incognito": "not_allowed",
   "browser_specific_settings": {
     "gecko": {
-      "id": "modulo-noesis-capture@ikey168.github.io",
+      "id": "modulo-capture@ikey168.github.io",
       "strict_min_version": "109.0"
     }
   }

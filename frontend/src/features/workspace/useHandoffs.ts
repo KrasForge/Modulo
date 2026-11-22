@@ -3,16 +3,27 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { PluginStateClient, StateJson } from '../../services/pluginStateClient';
 import { useOptionalPlugins } from './plugins/PluginProvider';
-import { FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, newHandoff, parseHandoff, type Handoff } from './knowledgeFlow';
+import { CAPTURE_JSON_SCHEMA, CAPTURE_SCHEMA, FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, STATUS_JSON_SCHEMA, STATUS_SCHEMA, newHandoff, parseCapture, parseHandoff, type Capture, type FlowStatus, type Handoff } from './knowledgeFlow';
 import { request } from './workspaceTools/shared';
 
 let schemaRegistered: Promise<unknown> | null = null;
-const registerSchema = () => (schemaRegistered ??= request(`/api/workspaces/personal/plugin-state-schemas/${FLOW_PLUGIN_ID}/${HANDOFF_SCHEMA}/1`, HANDOFF_JSON_SCHEMA, 'PUT')
-  .catch((error) => { schemaRegistered = null; throw error; }));
+const STATUS_KEY = 'flow-status';
+const schemaPath = (id: string) => `/api/workspaces/personal/plugin-state-schemas/${FLOW_PLUGIN_ID}/${id}/1`;
+/** Registers the handoff, capture and status schemas (also used by the browser extension) once per session. */
+const registerSchema = () => (schemaRegistered ??= Promise.all([
+  request(schemaPath(HANDOFF_SCHEMA), HANDOFF_JSON_SCHEMA, 'PUT'),
+  request(schemaPath(CAPTURE_SCHEMA), CAPTURE_JSON_SCHEMA, 'PUT'),
+  request(schemaPath(STATUS_SCHEMA), STATUS_JSON_SCHEMA, 'PUT'),
+]).catch((error) => { schemaRegistered = null; throw error; }));
 
 export interface HandoffStore {
   ready: boolean;
   handoffs: Handoff[];
+  /** Read later / Save source captures from the browser extension, waiting to be filed. */
+  captures: Capture[];
+  removeCapture: (id: string) => Promise<void>;
+  status: FlowStatus | null;
+  setStatus: (status: FlowStatus) => Promise<void>;
   add: (input: Parameters<typeof newHandoff>[0]) => Promise<Handoff>;
   update: (id: string, patch: Partial<Pick<Handoff, 'status' | 'outcome' | 'note' | 'topic'>>) => Promise<void>;
 }
@@ -35,9 +46,20 @@ export function useHandoffs(): HandoffStore {
 
   const active = client && client.status !== 'closed' ? client : undefined;
   const handoffs = active ? active.list().filter((view) => view.schemaId === HANDOFF_SCHEMA).map((view) => parseHandoff(view.value)).filter((item): item is Handoff => Boolean(item)) : [];
+  const captures = active ? active.list().filter((view) => view.schemaId === CAPTURE_SCHEMA).map((view) => parseCapture(view.value)).filter((item): item is Capture => Boolean(item)) : [];
+  const statusView = active?.get(STATUS_KEY);
+  const status = statusView && !statusView.deleted ? statusView.value as unknown as FlowStatus : null;
   return {
     ready: Boolean(active),
     handoffs,
+    captures,
+    removeCapture: async (id) => { if (active?.get(id)) await active.delete(id); },
+    status,
+    setStatus: async (next) => {
+      if (!active) return;
+      await registerSchema();
+      await active.set(STATUS_KEY, next as unknown as StateJson, STATUS_SCHEMA, 1);
+    },
     add: async (input) => {
       if (!active) throw new Error('Knowledge flow is not available.');
       await registerSchema();

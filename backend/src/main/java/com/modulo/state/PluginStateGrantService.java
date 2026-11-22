@@ -229,6 +229,9 @@ public class PluginStateGrantService {
     return new PluginStateStore.Access(owners.get(0), plugin);
   }
 
+  /** How long after expiry a workload may still renew its grant. */
+  static final java.time.Duration RENEWAL_GRACE = java.time.Duration.ofDays(30);
+
   public IssuedGrant renew(String workloadToken, String grantToken, int lifetimeSeconds) {
     if (lifetimeSeconds < 60 || lifetimeSeconds > 3600) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "STATE_INVALID_GRANT");
@@ -238,10 +241,13 @@ public class PluginStateGrantService {
     return transactions.execute(status -> {
       lockOwner(workload.owner());
       var rows = jdbc.queryForList(
+          // A recently expired grant may still be renewed while its workload is valid, so a client that
+          // slept past the grant lifetime (a closed laptop) recovers without re-pairing. Revoked grants never renew.
           "SELECT token_hash,workspace_id,namespace,can_read,can_write FROM plugin_state_grants"
               + " WHERE token_hash=? AND owner_id=? AND plugin_id=? AND NOT revoked"
-              + " AND expires_at>CURRENT_TIMESTAMP FOR UPDATE",
-          hash(grantToken), workload.owner(), workload.pluginId());
+              + " AND expires_at>? FOR UPDATE",
+          hash(grantToken), workload.owner(), workload.pluginId(),
+          java.sql.Timestamp.from(Instant.now().minus(RENEWAL_GRACE)));
       if (rows.size() != 1) throw denied();
       var row = rows.get(0);
       boolean canRead = Boolean.TRUE.equals(row.get("can_read"));
