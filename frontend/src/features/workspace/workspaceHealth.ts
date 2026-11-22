@@ -61,3 +61,25 @@ export function linkTargets(bookmarks: LifeRecord[], sources: LifeRecord[]): { i
     ...sources.filter((item) => item.status !== 'Archived').map((item) => ({ id: item.id, url: item.values.url ?? '', title: item.title, collection: 'evidence-library' })),
   ].filter((item) => /^https?:\/\//i.test(item.url)).slice(0, 25);
 }
+
+const DAY = 86_400_000;
+const PROCEDURE_TAGS = /^(sop|procedure|procedures|playbook|playbooks|runbook|runbooks|checklist|how-?to)$/i;
+const PROCEDURE_TITLE = /^(sop|runbook|playbook|procedure|checklist|how to)\b/i;
+
+/** Procedure notes (tagged or titled SOP/runbook/playbook/…) not updated for `days` days. */
+export function staleProcedures(notes: CoreNote[], now: Date, days = 180): CoreNote[] {
+  return notes.filter((note) => (note.tags.some((tag) => PROCEDURE_TAGS.test(tag.name)) || PROCEDURE_TITLE.test(note.title.trim()))
+    && note.updatedAt && now.getTime() - Date.parse(note.updatedAt) > days * DAY);
+}
+
+/** Active research topics opened more than `days` days ago: review them, park them or close them. */
+export function dormantTopics(projects: LifeRecord[], now: Date, days = 60): LifeRecord[] {
+  return projects.filter((project) => project.status === 'Active' && project.values.startedAt
+    && now.getTime() - Date.parse(project.values.startedAt) > days * DAY);
+}
+
+/** Days since the last finished maintenance run, or null when none has been recorded. */
+export function daysSinceRun(runs: LifeRecord[], now: Date): number | null {
+  const last = runs.filter((run) => run.status === 'Done' && run.date).map((run) => Date.parse(`${run.date}T00:00:00`)).sort((a, b) => b - a)[0];
+  return last === undefined ? null : Math.floor((now.getTime() - last) / DAY);
+}

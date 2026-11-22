@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CoreNote } from '@modulo/core';
-import { linkTargets, workspaceHealth } from '../workspaceHealth';
+import { daysSinceRun, dormantTopics, linkTargets, staleProcedures, workspaceHealth } from '../workspaceHealth';
 import type { LifeRecord } from '../lifeStore';
 
 const note = (id: number, title: string, content: string, tags: string[] = []): CoreNote => ({ id, title, content, tags: tags.map((name) => ({ id: name, name })) });
@@ -35,5 +35,16 @@ describe('workspace health', () => {
   it('collects only web URLs of active bookmarks and sources', () => {
     expect(linkTargets([rec('a', 'Article', 'Inbox', { url: 'https://a.org' }), rec('b', 'Article', 'Archived', { url: 'https://b.org' })],
       [rec('c', 'Web', 'Inbox', { url: 'ftp://c.org' })]).map((item) => item.id)).toEqual(['a']);
+  });
+  it('finds stale procedures, dormant topics and the last maintenance run', () => {
+    const now = new Date('2026-11-22T12:00:00Z');
+    const old = { ...note(10, 'Runbook: restore backups', 'steps'), updatedAt: '2026-01-01T00:00:00Z' };
+    const fresh = { ...note(11, 'SOP: weekly review', 'steps'), updatedAt: '2026-11-01T00:00:00Z' };
+    const taggedOld = { ...note(12, 'Deploy', 'steps', ['playbook']), updatedAt: '2025-12-01T00:00:00Z' };
+    const plainOld = { ...note(13, 'Thoughts', 'text'), updatedAt: '2025-01-01T00:00:00Z' };
+    expect(staleProcedures([old, fresh, taggedOld, plainOld], now).map((item) => item.id)).toEqual([10, 12]);
+    expect(dormantTopics([rec('p1', 'Deep Research', 'Active', { startedAt: '2026-08-01T00:00:00Z' }), rec('p2', 'Deep Research', 'Active', { startedAt: '2026-11-10T00:00:00Z' }), rec('p3', 'Deep Research', 'Parked', { startedAt: '2026-01-01T00:00:00Z' })], now).map((item) => item.id)).toEqual(['p1']);
+    expect(daysSinceRun([], now)).toBeNull();
+    expect(daysSinceRun([{ ...rec('r', 'Run', 'Done', {}), date: '2026-10-22' }], now)).toBe(31);
   });
 });
