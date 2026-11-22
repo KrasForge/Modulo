@@ -5,6 +5,9 @@ import type { WorkspaceViewProps } from './plugins/types';
 import { EmptyPanel, Field, Panel, SearchInput, ViewShell } from './viewkit';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { HandOffMenu } from './FlowControls';
+import { sopSuggestions } from './batchThreeInsights';
+import { useLifeCollection } from './useLifeCollection';
+import { newLifeId } from './lifeStore';
 import { flowFrom, useIncomingHandoff } from './useIncomingHandoff';
 import { SOPS_STORE_KEY, emptySops, finishSopRun, parseSops, startSopRun, type SopData, type SopProcedure, type SopRun } from './sops';
 
@@ -13,6 +16,10 @@ export function PersonalSopsView({ data: workspace, onOpenNote }: WorkspaceViewP
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [editor, setEditor] = useState<SopProcedure | 'new' | null>(null);
+  // Runs that left notes or stopped part-way suggest updating their procedure; reviewed runs are remembered.
+  const [reviews, persistReviews] = useLifeCollection('sop-run-reviews');
+  const reviewedRuns = new Set(reviews.records.map((record) => record.values.runId));
+  const markReviewed = (runId: string, title: string) => persistReviews((current) => ({ ...current, records: [{ id: newLifeId('record'), title: title.slice(0, 200), status: 'Reviewed', category: 'SOP run', recurrence: 'Once', favorite: false, tags: [], checklist: [], log: [], values: { runId, reviewedAt: new Date().toISOString() } }, ...current.records] }));
   const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [error, setError] = useState('');
   // Creation, Problem-Solving and Iteration hand procedures over: open them as prefilled drafts.
@@ -85,6 +92,18 @@ export function PersonalSopsView({ data: workspace, onOpenNote }: WorkspaceViewP
             <Button size="sm" variant="outline" disabled={!!editor} onClick={() => setEditor(procedure)}>Edit</Button>
             <Button size="sm" variant="ghost" onClick={() => save((current) => ({ ...current, procedures: current.procedures.map((p) => p.id === procedure.id ? { ...p, archived: !p.archived, updatedAt: new Date().toISOString() } : p) }))}>{procedure.archived ? 'Restore' : 'Archive'}</Button>
           </div>
+          {!procedure.archived && sopSuggestions(procedure, data.runs, reviewedRuns).map((suggestion) => <div key={`${suggestion.runId}-${suggestion.kind}`} role="status" className="space-y-1 rounded-md border border-warning/40 bg-warning/5 p-2 text-sm">
+            <p className="font-medium">{suggestion.title} <span className="text-xxs font-normal text-muted-foreground">· {new Date(suggestion.at).toLocaleDateString()}</span></p>
+            <p className="whitespace-pre-wrap text-xs text-muted-foreground">{suggestion.detail}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {suggestion.kind === 'notes' && <>
+                <Button size="sm" variant="outline" className="h-7" onClick={() => { if (save((current) => ({ ...current, procedures: current.procedures.map((p) => p.id === procedure.id ? { ...p, steps: [...p.steps, suggestion.detail.split('\n')[0].slice(0, 500)], updatedAt: new Date().toISOString() } : p) }))) markReviewed(suggestion.runId, procedure.title); }}>Add as last step</Button>
+                <Button size="sm" variant="outline" className="h-7" onClick={() => { if (save((current) => ({ ...current, procedures: current.procedures.map((p) => p.id === procedure.id ? { ...p, description: [p.description, `Note from a run: ${suggestion.detail}`].filter(Boolean).join('\n\n').slice(0, 10000), updatedAt: new Date().toISOString() } : p) }))) markReviewed(suggestion.runId, procedure.title); }}>Add to description</Button>
+              </>}
+              {suggestion.kind === 'stopped' && <Button size="sm" variant="outline" className="h-7" disabled={!!editor} onClick={() => { setEditor(procedure); markReviewed(suggestion.runId, procedure.title); }}>Edit the procedure</Button>}
+              <Button size="sm" variant="ghost" className="h-7" onClick={() => markReviewed(suggestion.runId, procedure.title)}>Keep as is</Button>
+            </div>
+          </div>)}
           <details><summary className="cursor-pointer text-sm text-muted-foreground">{procedure.steps.length} steps</summary><ol className="list-decimal space-y-1 py-2 pl-6 text-sm">{procedure.steps.map((step, i) => <li key={i} className="break-words">{step}</li>)}</ol></details>
           {linkedNotes(procedure.noteIds)}
         </li>)}</ul>}

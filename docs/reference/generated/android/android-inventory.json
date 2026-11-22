@@ -6,7 +6,7 @@
     "runnable": 230,
     "contributions": {
       "views": 236,
-      "notePanels": 17,
+      "notePanels": 18,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
@@ -2987,7 +2987,9 @@
           "topic-threads",
           "browser-extension"
         ],
-        "notePanels": [],
+        "notePanels": [
+          "source-check"
+        ],
         "noteFences": [],
         "editorActions": [],
         "blueprintNodes": []

@@ -1,6 +1,58 @@
 import { useEffect, useState } from 'react';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
+import { Link } from 'react-router-dom';
+import { hypothesisLog, playbookFromLog, similarWork, type HypothesisResult, type SimilarItem } from '../../batchThreeInsights';
+import { useServerWorkspaceStore } from '../../useWorkspaceStore';
+import { SOPS_STORE_KEY, emptySops, parseSops } from '../../sops';
+import { useToolStore } from '../../workspaceTools/shared';
+import { emptyDecisions, validateDecisions } from '../../workspaceTools/decisions';
+import { useFlowSend } from '../../useFlowSend';
+import { useOptionalPlugins } from '../PluginProvider';
+
+const RESULT_LABEL: Record<HypothesisResult, string> = { worked: 'Worked', failed: 'Ruled out', tried: 'Tried, not verified', untested: 'Not tested yet' };
+const RESULT_CLASS: Record<HypothesisResult, string> = { worked: 'text-success', failed: 'text-destructive', tried: 'text-warning', untested: 'text-muted-foreground' };
+
+/** Past problems, procedures and problem decisions resembling a symptom, so a known fix is found first. */
+/** Hands what worked (as steps) and what was ruled out to Externalization as a playbook draft. */
+function CapturePlaybook({ symptom, sessionId, log }: { symptom: string; sessionId: string; log: ReturnType<typeof hypothesisLog> }) {
+  const { send } = useFlowSend();
+  const [sent, setSent] = useState(false);
+  return <button className={buttonClass} disabled={!log.some((item) => item.result === 'worked') || sent}
+    title="Hands what worked (as steps) and what was ruled out to Externalization"
+    onClick={() => { void send('Problem-Solving', 'Externalization', { title: `Fix: ${symptom || 'problem'}`.slice(0, 500), note: playbookFromLog(symptom, log), kind: 'procedure', ref: `noesis-problem:${sessionId}` }, 'hypothesis log'); setSent(true); }}>
+    {sent ? 'Sent to Externalization' : 'Capture as playbook'}</button>;
+}
+
+function SeenBefore(props: { symptom: string; namespace: string; available: boolean }) {
+  return useOptionalPlugins() ? <SeenBeforeList {...props} /> : null;
+}
+function SeenBeforeList({ symptom, namespace, available }: { symptom: string; namespace: string; available: boolean }) {
+  const [sops] = useServerWorkspaceStore('personal-sops', 'data', 'modulo.workspace.personal-sops', emptySops(), parseSops, SOPS_STORE_KEY, 'Personal SOPs');
+  const decisions = useToolStore('decision-journal', emptyDecisions, validateDecisions);
+  const [past, setPast] = useState<ProblemSession[]>([]);
+  useEffect(() => {
+    if (!available) return;
+    let active = true;
+    void intakeCall<{ sessions: ProblemSession[] }>('list_intake_modes', { namespace, mode: 'Problem-Solving', limit: 100 })
+      .then((result) => { if (active) setPast(Array.isArray(result.sessions) ? result.sessions : []); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [available, namespace]);
+  const matches: SimilarItem[] = symptom.trim().length < 12 ? [] : similarWork(symptom, [
+    ...past.map((item) => ({ kind: 'problem' as const, id: item.session_id, title: item.inputs.symptom ?? 'Problem', route: 'noesis-problem',
+      detail: `${item.status === 'completed' ? 'Resolved' : item.status}${item.data.problem_trail?.some((step) => step.kind === 'verification' && step.passed) ? ' · has a verified fix' : ''}`,
+      text: [item.inputs.symptom, item.inputs.environment, ...(item.data.problem_trail ?? []).map((step) => step.summary)].join(' ') })),
+    ...sops.procedures.filter((item) => !item.archived).map((item) => ({ kind: 'procedure' as const, id: item.id, title: item.title, route: 'personal-sops', detail: `${item.steps.length} steps`, text: [item.title, item.description, ...item.steps].join(' ') })),
+    ...decisions.value.records.filter((item) => item.category === 'Problem').map((item) => ({ kind: 'decision' as const, id: item.id, title: item.title, route: `decision-journal?decision=${item.id}`, detail: item.values.choice ?? '', text: [item.title, item.values.choice, item.values.alternatives, item.values.evidence].join(' ') })),
+  ]);
+  if (!matches.length) return null;
+  return <div role="status" className="space-y-1 rounded-md border border-primary/40 bg-primary/5 p-2 text-xs sm:col-span-2">
+    <p className="font-medium">Seen this before?</p>
+    <ul className="space-y-0.5">{matches.map((item) => <li key={`${item.kind}-${item.id}`}>
+      <Link className="hover:underline" to={`/app/${item.route}`}>{item.title.slice(0, 120)}</Link>
+      <span className="text-muted-foreground"> · {item.kind}{item.detail ? ` · ${item.detail.slice(0, 80)}` : ''} · shares {item.shared.slice(0, 4).join(', ')}</span></li>)}</ul>
+  </div>;
+}
 
 type StepKind = 'hypothesis' | 'proposal' | 'reported_attempt' | 'verification';
 type ProblemStep = { kind: StepKind; summary: string; observation: string | null;
@@ -40,6 +92,8 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [refresh, setRefresh] = useState(0);
+  const log = hypothesisLog(session?.data.problem_trail ?? []);
+  const hasPlugins = !!useOptionalPlugins();
 
   useEffect(() => {
     setSession(undefined); setError(undefined);
@@ -150,6 +204,7 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
       <label className="grid gap-1 sm:col-span-2">Symptom
         <textarea className={fieldClass} rows={2} value={draft.symptom}
           onChange={event => setDraft(value => ({ ...value, symptom: event.target.value }))} /></label>
+      <SeenBefore symptom={draft.symptom} namespace={namespace} available={available} />
       <label className="grid gap-1">Environment and version
         <input className={fieldClass} value={draft.environment}
           onChange={event => setDraft(value => ({ ...value, environment: event.target.value }))} /></label>
@@ -194,15 +249,22 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
         <button className={buttonClass} disabled={busy || !!pointer.conflict}
           onClick={() => void record()}>{pointer.value.pendingStep ? 'Retry pending step' : 'Add step'}</button>
       </div>}
-      <ol className="divide-y divide-border">
-        {session.data.problem_trail?.map((step, index) => <li key={`${step.at_ms}-${index}`} className="py-2">
-          <div className="flex justify-between gap-2"><strong>{step.kind.replace('_', ' ')}</strong>
-            <span className="text-xs text-muted-foreground">{new Date(step.at_ms).toLocaleString()}</span></div>
-          <p>{step.summary}</p>
-          {step.observation && <p className="text-muted-foreground">Observed: {step.observation}</p>}
-          {step.kind === 'verification' && <p>{step.passed ? 'Check passed' : 'Check failed'}</p>}
-          {step.next_action && <p className="text-muted-foreground">Next: {step.next_action}</p>}
+      {!!session.data.problem_trail?.length && <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Hypothesis log</h3>
+          {hasPlugins && <CapturePlaybook symptom={session.inputs.symptom ?? ''} sessionId={session.session_id} log={log} />}
+        </div>
+        <ol className="space-y-2">{log.map((item, index) => <li key={index} className="rounded-md border border-border p-2">
+          <div className="flex justify-between gap-2"><p className="font-medium">{item.summary}</p><span className={`shrink-0 text-xs font-medium ${RESULT_CLASS[item.result]}`}>{RESULT_LABEL[item.result]}</span></div>
+          {item.steps.length > 0 && <ul className="mt-1 space-y-1 border-l border-border pl-3">{item.steps.map((step, stepIndex) => <li key={`${step.at_ms}-${stepIndex}`} className="text-xs">
+            <span className="text-muted-foreground">{step.kind.replace('_', ' ')} · {new Date(step.at_ms).toLocaleString()}</span>
+            <p>{step.summary}</p>
+            {step.observation && <p className="text-muted-foreground">Observed: {step.observation}</p>}
+            {step.kind === 'verification' && <p className={step.passed ? 'text-success' : 'text-destructive'}>{step.passed ? 'Check passed' : 'Check failed'}</p>}
+            {step.next_action && <p className="text-muted-foreground">Next: {step.next_action}</p>}
+          </li>)}</ul>}
         </li>)}</ol>
+      </div>}
     </div>}
   </section>;
 }
