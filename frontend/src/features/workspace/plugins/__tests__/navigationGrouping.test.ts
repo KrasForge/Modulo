@@ -56,7 +56,9 @@ describe('installed-plugin navigation grouping', () => {
       ['canvas', 'Exploration'],
       ['noesis-decision', 'Decision Support'],
       ['noesis-problem', 'Problem-Solving'],
-      ['noesis-playbooks', 'Problem-Solving'],
+      ['noesis-playbooks', 'Externalization'],
+      ['personal-sops', 'Externalization'],
+      ['project-workspaces', 'Creation'],
       ['noesis-practice', 'Internalization'],
       ['noesis-creation', 'Creation'],
       ['noesis-maintenance', 'Maintenance'],
@@ -68,7 +70,7 @@ describe('installed-plugin navigation grouping', () => {
       ['education-core', 'Internalization'],
       ['flashcards-spaced-repetition', 'Internalization'],
       ['evidence-library', 'Deep Research'],
-      ['evidence-reproducibility', 'Iteration'],
+      ['evidence-reproducibility', 'Deep Research'],
     ]) {
       const tab = researchTabs.find((view) => view.id === id);
       expect(tab, `${id} should be directly accessible`).toBeDefined();

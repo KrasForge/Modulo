@@ -113,7 +113,7 @@ export function viewSectionLabel(view: ViewContribution): string | undefined {
       timeline: 'Maintenance',
       'information-intake': 'Exploration',
       'reading-annotations': 'Deep Research',
-      'evidence-reproducibility': 'Iteration',
+      'evidence-reproducibility': 'Deep Research',
     };
     if (stages[view.id]) return stages[view.id];
     if (HUB_SECTIONS.knowledge.some(stage => stage.label === view.section)) return view.section;

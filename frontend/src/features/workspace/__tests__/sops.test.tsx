@@ -78,7 +78,7 @@ describe('Personal SOPs', () => {
     await memory.current.flush();
     expect(memory.current.value('personal-sops', 'data')).toEqual({ ...emptySops(), runs: [{ id: 'invalid' }] });
   });
-  it('is installable and registers its Planning view', async () => {
+  it('is installable and registers its Externalization view', async () => {
     const manifest = CATALOG.find((p) => p.id === 'personal-sops')!;
     expect(manifest.dependencies).toContain('notes-editor');
     const loaded = await manifest.load!();
@@ -86,7 +86,7 @@ describe('Personal SOPs', () => {
     const addView = vi.fn();
     await module.activate({ state: async () => { throw new Error('State not used by this fixture'); },
       addView, addNotePanel: vi.fn(), addNoteFence: vi.fn(), addEditorAction: vi.fn(), addBlueprintNode: vi.fn() });
-    expect(addView).toHaveBeenCalledWith(expect.objectContaining({ id: 'personal-sops', mode: 'productivity' }));
+    expect(addView).toHaveBeenCalledWith(expect.objectContaining({ id: 'personal-sops', mode: 'research', section: 'Externalization' }));
   });
   it('creates, resumes after remount, records evidence, completes and archives without losing history', async () => {
     const props = { data: { notes: [{ id: 7, title: 'Backup instructions' }] }, onOpenNote: vi.fn() } as unknown as WorkspaceViewProps;

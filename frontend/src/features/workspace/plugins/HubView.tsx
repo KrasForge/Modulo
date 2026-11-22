@@ -6,6 +6,7 @@ import { usePlugins } from './PluginProvider';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { viewSectionLabel, type ModeInfo } from './modes';
+import { STAGE_GUIDES, stageGuideText, type StageGuide } from './stageGuides';
 import { HubViewPicker } from '../mobile/HubViewPicker';
 import { usePhoneScreen } from '../mobile/phoneScreen';
 import type { ViewContribution, WorkspaceViewProps } from './types';
@@ -40,6 +41,9 @@ export function HubView({
   }, [mode.id, activeTab.id, preferences]);
 
   const ActiveComponent = activeTab.component;
+  // Knowledge stages carry the information-mode guide (question, cadence, done when) above their views.
+  const stage = mode.id === 'knowledge' ? viewSectionLabel(activeTab) : undefined;
+  const guide = stage ? STAGE_GUIDES[stage] : undefined;
   const ModeIcon = mode.icon;
   const sectionCounts = new Map<string, number>();
   const sectionDashboards = new Map<string, ViewContribution>();
@@ -96,7 +100,7 @@ export function HubView({
                     <span className="truncate">{section}</span>
                   </button>
                 ) : (
-                  <span className={cn('px-2 pb-1 pt-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground', index > 0 && 'mt-2 border-t border-border pt-3')}>
+                  <span title={mode.id === 'knowledge' && section && STAGE_GUIDES[section] ? stageGuideText(STAGE_GUIDES[section]) : undefined} className={cn('px-2 pb-1 pt-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground', index > 0 && 'mt-2 border-t border-border pt-3')}>
                     {section}
                   </span>
                 ))}
@@ -130,11 +134,25 @@ export function HubView({
           })}
         </nav>
       </aside>
-      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <PluginErrorBoundary name={activeTab.label}>
-          <ActiveComponent {...viewProps} />
-        </PluginErrorBoundary>
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {stage && guide && <StageStrip stage={stage} guide={guide} onOpen={onSelectTab} />}
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <PluginErrorBoundary name={activeTab.label}>
+            <ActiveComponent {...viewProps} />
+          </PluginErrorBoundary>
+        </div>
       </div>
     </div>
   );
+}
+
+/** One quiet line naming the stage's question, rhythm and finish line. */
+function StageStrip({ stage, guide, onOpen }: { stage: string; guide: StageGuide; onOpen: (view: string) => void }) {
+  return <div aria-label={`${stage} stage`} className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border bg-muted/20 px-4 py-1 text-xxs text-muted-foreground">
+    <span className="font-semibold uppercase tracking-wider text-foreground/80">{stage}</span>
+    <span className="italic">{guide.question}</span>
+    <span>{guide.cadence}</span>
+    <span>Done when: {guide.doneWhen}</span>
+    {guide.links?.map((link) => <button key={link.view} type="button" className="text-primary hover:underline" onClick={() => onOpen(link.view)}>{link.label} →</button>)}
+  </div>;
 }

@@ -4,7 +4,7 @@ import type { PluginModule } from '../types';
 
 const plugin: PluginModule = {
   activate(ctx) {
-    ctx.addView({ id: 'personal-sops', label: 'Personal SOPs', icon: ClipboardCheck, order: 35, mode: 'productivity', section: 'Procedures', component: PersonalSopsView });
+    ctx.addView({ id: 'personal-sops', label: 'Personal SOPs', icon: ClipboardCheck, order: 35, mode: 'research', section: 'Externalization', component: PersonalSopsView });
   },
 };
 export default plugin;
