@@ -10,6 +10,8 @@ import { RESEARCH_PROJECTS_ID, trackProject } from './researchProjects';
 import { cn } from '@/ui';
 import { trailTree, treeOrder, type SuggestionAction, type TrailVisit } from './explorationTrail';
 import { useDeadEnds } from './useExplorationHistory';
+import { PaperLinks } from './PaperLinks';
+import type { ScholarWork } from '@/platform';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
@@ -380,6 +382,18 @@ export function NoesisIntakeView() {
     setSession(next);
     setCaptureUrl(''); setCaptureTitle(''); setCaptureNote('');
     setCaptureSaved(false); setFetchReadable(false);
+  });
+
+  // A cited or citing paper added from the selected page branches from it in the trail.
+  const addPaper = (work: ScholarWork, from: TrailVisit) => run(async () => {
+    if (!session || session.mode !== 'Exploration' || session.status !== 'active') return;
+    const next = await intakeCall<Session>('capture_exploration_page', {
+      namespace, session_id: session.session_id, command_key: `modulo-paper-${session.session_id}-${work.doi || work.openalexId}`,
+      expected_revision: session.revision, url: work.url, title: work.title.slice(0, 1000) || work.url,
+      note: [work.authors.slice(0, 3).join(', '), work.year, work.venue].filter(Boolean).join(' · ').slice(0, 2000), saved: false, fetch_readable: false,
+      ...(from.visit_id ? { from_visit_id: from.visit_id } : {}),
+    });
+    setSession(next);
   });
 
   const updateExploration = (action: 'pause' | 'resume' | 'complete') => run(async () => {
@@ -776,6 +790,7 @@ export function NoesisIntakeView() {
                     {deadEnds.marks.has(`${session.session_id}|${selectedNode.key}`) ? 'Not a dead end' : 'Mark dead end'}</button>}
                 </div>
                 {filedNote && <p role="status" className="text-xs text-success">{filedNote}</p>}
+                {session.status === 'active' && <PaperLinks url={selectedVisit.url} disabled={busy} onAdd={work => addPaper(work, selectedVisit)} />}
               </> : <p className="text-xs text-muted-foreground">Select a page in the trail to take notes, branch from it, research it, bookmark it or mark it a dead end.</p>}
             </section>
 

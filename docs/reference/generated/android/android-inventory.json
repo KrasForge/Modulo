@@ -5,8 +5,8 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 237,
-      "notePanels": 18,
+      "views": 239,
+      "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
@@ -2985,11 +2985,14 @@
         "views": [
           "knowledge-flow",
           "topic-threads",
+          "literature-search",
+          "review-comments",
           "source-signal",
           "browser-extension"
         ],
         "notePanels": [
-          "source-check"
+          "source-check",
+          "citations"
         ],
         "noteFences": [],
         "editorActions": [],
@@ -3000,7 +3003,8 @@
       "schemas": [],
       "capabilities": [],
       "nativeDependencies": [
-        "clipboard"
+        "clipboard",
+        "file-download"
       ],
       "backendEndpoints": [
         "/api/plugin-state/grants",

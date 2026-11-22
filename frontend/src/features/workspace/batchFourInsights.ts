@@ -27,7 +27,7 @@ export function sourceScores({ feeds, newsletters, handoffs, bookmarks }: { feed
   };
   for (const item of feeds) {
     const feed = item.values.feedUrl || item.values.feed || '';
-    count(`feed:${feed || host(item.values.url)}`, host(feed) || host(item.values.url) || 'Unknown feed', 'Feed', item.status === 'Saved' || actedUrls.has(canonical(item.values.url)), item.values.publishedAt ?? '');
+    count(`feed:${feed || host(item.values.url)}`, item.values.source || host(feed) || host(item.values.url) || 'Unknown feed', 'Feed', item.status === 'Saved' || actedUrls.has(canonical(item.values.url)), item.values.publishedAt ?? '');
   }
   for (const item of newsletters) count(`newsletter:${item.sender.toLowerCase()}`, item.sender || 'Unknown sender', 'Newsletter', item.status === 'Saved' || actedUrls.has(canonical(item.url)), item.receivedAt);
   return [...scores.values()].map((score) => {

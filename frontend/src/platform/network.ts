@@ -33,6 +33,12 @@ export interface NetworkServices {
 
 /** Server error codes as sentences a user can act on. */
 const MESSAGES: Record<string, string> = {
+  IDENTIFIER_NOT_RECOGNIZED: 'Paste a DOI, an arXiv ID or a paper link (doi.org, arxiv.org, a publisher page with the DOI in it).',
+  WORK_NOT_FOUND: 'Neither OpenAlex nor Crossref knows this work.',
+  REFERENCES_UNAVAILABLE: 'OpenAlex has no reference list for this work.',
+  CITATIONS_UNAVAILABLE: 'OpenAlex has no citation data for this work.',
+  SCHOLARLY_RATE_LIMITED: 'OpenAlex or Crossref is rate-limiting requests. Try again in a minute, or store an OpenAlex API key as the “openalexKey” credential.',
+  QUERY_INVALID: 'Enter a search query of up to 500 characters.',
   URL_INVALID: 'Enter a valid web address.',
   URL_SCHEME_NOT_ALLOWED: 'Use an http:// or https:// address.',
   URL_CREDENTIALS_NOT_ALLOWED: 'Remove the user name and password from the address; save them as a credential instead.',
@@ -162,3 +168,23 @@ export async function runPdfOnServer(operation: 'Merge' | 'Split' | 'Rotate' | '
   return { file: new File([blob], name ? decodeURIComponent(name) : 'result', { type: blob.type }),
     details: response.headers.get('X-Modulo-Details') ?? '' };
 }
+
+/** A scholarly work as Modulo's server normalizes it from OpenAlex or Crossref. */
+export interface ScholarWork {
+  openalexId: string; doi: string; title: string; authors: string[]; year: number | null; venue: string; type: string; url: string;
+  openAccessUrl: string; abstract: string; isRetracted: boolean; citedByCount: number; referencesCount: number; isPreprint: boolean;
+  publishedDoi?: string; source: 'OpenAlex' | 'Crossref';
+}
+export interface ScholarPage { count: number; page: number; works: ScholarWork[] }
+export interface ScholarCheck { input: string; doi?: string; title?: string; retracted?: boolean; isPreprint?: boolean; publishedDoi?: string;
+  notices?: { type: string; doi: string; date: string }[]; error?: string; noticeError?: string }
+
+/** OpenAlex/Crossref lookups through the server (no user identity is sent to them). */
+export const scholarServer = {
+  work: (id: string) => call<ScholarWork>(`/scholar/work?id=${encodeURIComponent(id)}`),
+  references: (id: string) => call<ScholarPage>(`/scholar/references?id=${encodeURIComponent(id)}`),
+  citing: (id: string, page = 1, since?: string) => call<ScholarPage>(`/scholar/citing?id=${encodeURIComponent(id)}&page=${page}${since ? `&since=${since}` : ''}`),
+  search: (query: string, options: { from?: number; to?: number; type?: string; page?: number } = {}) => call<ScholarPage>(`/scholar/search?${new URLSearchParams({
+    q: query, page: String(options.page ?? 1), ...(options.from ? { from: String(options.from) } : {}), ...(options.to ? { to: String(options.to) } : {}), ...(options.type ? { type: options.type } : {}) })}`),
+  check: (dois: string[]) => post<ScholarCheck[]>('/scholar/check', { dois }),
+};

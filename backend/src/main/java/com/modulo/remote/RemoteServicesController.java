@@ -31,13 +31,15 @@ public class RemoteServicesController {
   private final RemoteCredentialStore credentials;
   private final WorkspaceFileStore files;
   private final CalDavService caldav;
+  private final ScholarlyService scholarly;
 
   public RemoteServicesController(RemoteServices services, RemoteCredentialStore credentials, WorkspaceFileStore files,
-      CalDavService caldav) {
+      CalDavService caldav, ScholarlyService scholarly) {
     this.services = services;
     this.credentials = credentials;
     this.files = files;
     this.caldav = caldav;
+    this.scholarly = scholarly;
   }
 
   private static String text(Map<String, Object> body, String key) {
@@ -145,6 +147,38 @@ public class RemoteServicesController {
   public Map<String, String> caldavRetime(@RequestBody Map<String, Object> body) {
     text(body, "href");
     return caldav.retimeSeries(body);
+  }
+
+  /** Scholarly lookups (OpenAlex, Crossref): a work by DOI, arXiv ID or URL; its references and citing works; search; integrity check. */
+  @GetMapping("/scholar/work")
+  public Map<String, Object> scholarWork(@RequestParam("id") String id) {
+    return scholarly.work(id);
+  }
+
+  @GetMapping("/scholar/references")
+  public Map<String, Object> scholarReferences(@RequestParam("id") String id) {
+    return scholarly.references(id);
+  }
+
+  @GetMapping("/scholar/citing")
+  public Map<String, Object> scholarCiting(@RequestParam("id") String id, @RequestParam(value = "page", defaultValue = "1") int page,
+      @RequestParam(value = "since", required = false) String since) {
+    return scholarly.citing(id, page, since);
+  }
+
+  @GetMapping("/scholar/search")
+  public Map<String, Object> scholarSearch(@RequestParam("q") String query, @RequestParam(value = "from", required = false) Integer from,
+      @RequestParam(value = "to", required = false) Integer to, @RequestParam(value = "type", required = false) String type,
+      @RequestParam(value = "page", defaultValue = "1") int page) {
+    return scholarly.search(query, from, to, type, page);
+  }
+
+  @PostMapping("/scholar/check")
+  public List<Map<String, Object>> scholarCheck(@RequestBody Map<String, Object> body) {
+    if (!(body.get("dois") instanceof List<?> items) || items.size() > ScholarlyService.MAX_CHECK || !items.stream().allMatch(String.class::isInstance)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CHECK_ITEMS_INVALID");
+    }
+    return scholarly.check(items.stream().map(String.class::cast).toList());
   }
 
   @PostMapping("/ntfy")

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createCoreAPI } from '@modulo/core';
-import { AlertTriangle, Brain, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Map as MapIcon, Pause, Play, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, Brain, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Pause, Play, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { claimFlashcards, criteriaProgress, evidenceAlerts, parseCriteria, type EvidenceAlert } from '../../researchInsights';
 import { Button, Input, Progress, Textarea, cn } from '@/ui';
 import type { WorkspaceViewProps } from '../types';
@@ -189,7 +189,7 @@ function ProjectCard({ record, refresh, bundle, allSources, alerts, cardsMade, o
         onClick={() => setCarded(onCards())}><Brain />{carded === null ? `Practice this${cardsMade ? ` (${cardsMade} cards)` : ''}` : carded ? `${carded} cards added` : 'All claims already carded'}</Button>
       <Button size="sm" variant="outline" onClick={() => void api.createNote(bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).title, bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).content, ['research-bundle']).then((created) => setNote({ id: created.id, title: created.title }))}><FileText />Write bundle note</Button>
       {note && <Link className="self-center text-xs text-primary hover:underline" to={`/app/notes?note=${note.id}`}>Open “{note.title}”</Link>}
-      <Button size="sm" variant="ghost" asChild><Link to="/app/canvas"><MapIcon />Map</Link></Button>
+      <Button size="sm" variant="outline" asChild><Link to={`/app/literature-search?topic=${encodeURIComponent(record.id)}`}><BookOpenCheck />Literature</Link></Button>
       {record.status === 'Active'
         ? <><Button size="sm" variant="ghost" onClick={() => onStatus('Parked')}><Pause />Park</Button><Button size="sm" variant="ghost" onClick={() => onStatus('Done')}><CheckCircle2 />Done</Button></>
         : <Button size="sm" variant="ghost" onClick={() => onStatus('Active')}><Play />{record.status === 'Done' ? 'Reopen' : 'Activate'}</Button>}
