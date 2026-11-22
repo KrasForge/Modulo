@@ -189,7 +189,6 @@ it('runs Exploration capture, related reading, and follow from the plugin', asyn
     return {};
   });
   render(<NoesisIntakeView />);
-  fireEvent.click(screen.getByRole('button', { name: 'Start a session' }));
   fireEvent.click(screen.getByRole('button', { name: 'Start Exploration' }));
   expect(await screen.findByText('Exploration trail')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Page URL'), { target: { value: visit.url } });

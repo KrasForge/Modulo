@@ -1,18 +1,11 @@
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Newspaper } from 'lucide-react';
+import { Compass } from 'lucide-react';
 import { cn } from '@/ui';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
 import { intakeCall, intakePreflight, type IntakeReadiness } from './noesisIntakeApi';
-import { NoesisDecisionView } from './NoesisDecisionView';
-import { NoesisProblemView } from './NoesisProblemView';
-import { NoesisPlaybookView } from './NoesisPlaybookView';
-import { NoesisPracticeView } from './NoesisPracticeView';
-import { NoesisCreationView } from './NoesisCreationView';
-import { NoesisMaintenanceView } from './NoesisMaintenanceView';
-import { NoesisIterationView } from './NoesisIterationView';
 import { importLegacyIntake, LEGACY_INTAKE_KEY, planLegacyIntakeMigration, undoLegacyIntake,
   type LegacyIntakePlan } from './legacyIntakeMigration';
 
@@ -77,18 +70,7 @@ function migratedRecords(client: PluginStateClient): MigratedRecord[] {
 
 type IntakeTab = 'start' | 'session' | 'setup';
 const INTAKE_TABS: { id: IntakeTab; label: string }[] = [
-  { id: 'start', label: 'Start a session' }, { id: 'session', label: 'Current session' }, { id: 'setup', label: 'Setup' },
-];
-type SessionModeId = 'exploration' | 'decision' | 'problem' | 'playbook' | 'practice' | 'creation' | 'maintenance' | 'iteration';
-const SESSION_MODES: { id: SessionModeId; label: string; session: string; hint: string }[] = [
-  { id: 'exploration', label: 'Exploration', session: 'Exploration', hint: 'Browse with curiosity inside a time box' },
-  { id: 'decision', label: 'Decision Support', session: 'Decision Support', hint: 'Make a bounded choice with stakes and a stop rule' },
-  { id: 'problem', label: 'Problem-Solving', session: 'Problem-Solving', hint: 'Work a problem step by step' },
-  { id: 'playbook', label: 'Playbooks', session: 'Playbook', hint: 'Reuse a procedure that worked before' },
-  { id: 'practice', label: 'Retrieval practice', session: 'Internalization', hint: 'Review what you want to keep' },
-  { id: 'creation', label: 'Creation', session: 'Creation', hint: 'Turn sources into a draft' },
-  { id: 'maintenance', label: 'Maintenance', session: 'Maintenance', hint: 'Keep notes and sources current' },
-  { id: 'iteration', label: 'Iteration', session: 'Iteration', hint: 'Improve an earlier result' },
+  { id: 'start', label: 'Explore' }, { id: 'session', label: 'Current session' }, { id: 'setup', label: 'Setup' },
 ];
 const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
 const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
@@ -100,7 +82,6 @@ const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
 export function NoesisIntakeView() {
   const plugins = usePlugins();
   const [tab, setTab] = useState<IntakeTab>('start');
-  const [mode, setMode] = useState<SessionModeId>('exploration');
   const preferences = usePluginState<Preferences>(
     'information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
   const namespace = preferences.value.namespace;
@@ -123,7 +104,7 @@ export function NoesisIntakeView() {
     const params = new URLSearchParams(window.location.search);
     const url = params.get('explore'); if (!url) return;
     const title = params.get('title') ?? '';
-    setTab('start'); setMode('exploration'); setCuriosity(title); setCaptureUrl(url); setCaptureTitle(title);
+    setTab('start'); setCuriosity(title); setCaptureUrl(url); setCaptureTitle(title);
     params.delete('explore'); params.delete('title');
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
   }, []);
@@ -466,10 +447,10 @@ export function NoesisIntakeView() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
-        <Newspaper className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <Compass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold">Information Intake</h1>
-          <p className="truncate text-xs text-muted-foreground">Noesis sessions: explore, decide, solve, practice, create, maintain · namespace {namespace}</p>
+          <h1 className="truncate text-sm font-semibold">Explore</h1>
+          <p className="truncate text-xs text-muted-foreground">Time-boxed Exploration with Noesis: follow your curiosity, keep a trail, escalate to research · namespace {namespace}</p>
         </div>
       </header>
       <nav aria-label="Information Intake sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5">
@@ -516,14 +497,7 @@ export function NoesisIntakeView() {
       </>}
 
       <div hidden={tab !== 'start'} className="space-y-4">
-      <nav aria-label="Session modes" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {SESSION_MODES.map(item => <button key={item.id} type="button" aria-pressed={mode === item.id} onClick={() => setMode(item.id)}
-          className={cn('rounded-lg border p-3 text-left transition-colors', mode === item.id ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-border-strong')}>
-          <span className="flex items-center justify-between text-sm font-medium">{item.label}{session?.mode === item.session && <span className="size-1.5 rounded-full bg-primary" aria-label="Session running" />}</span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">{item.hint}</span>
-        </button>)}
-      </nav>
-      <section hidden={mode !== 'exploration'} className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <section className="space-y-2 rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-semibold">Start with curiosity</h2>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid min-w-64 flex-1 gap-1">What are you exploring?
@@ -544,52 +518,6 @@ export function NoesisIntakeView() {
         </div>
       </section>
 
-      <div hidden={mode !== 'decision'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisDecisionView namespace={namespace} available={preflight?.available === true}
-        originSession={session} onWorkflowLinked={async next => {
-          await preferences.set({ namespace, lastSessionId: next.session_id });
-          setSession(await intakeCall<Session>('inspect_intake_mode', {
-            namespace, session_id: next.session_id,
-          }));
-        }} />
-      </div>
-
-      <div hidden={mode !== 'problem'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisProblemView namespace={namespace} available={preflight?.available === true}
-        originSession={session} onWorkflowLinked={async next => {
-          await preferences.set({ namespace, lastSessionId: next.session_id });
-          setSession(await intakeCall<Session>('inspect_intake_mode', {
-            namespace, session_id: next.session_id,
-          }));
-        }} />
-      </div>
-
-      <div hidden={mode !== 'playbook'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisPlaybookView namespace={namespace} available={preflight?.available === true}
-        problemSession={session} />
-      </div>
-      <div hidden={mode !== 'practice'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisPracticeView namespace={namespace} available={preflight?.available === true}
-        references={session?.references ?? []} />
-      </div>
-      <div hidden={mode !== 'creation'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisCreationView namespace={namespace} available={preflight?.available === true}
-        origin={session} />
-      </div>
-      <div hidden={mode !== 'maintenance'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisMaintenanceView namespace={namespace} available={preflight?.available === true}
-        onSessionChanged={async next => {
-          await preferences.set({ namespace, lastSessionId: next.session_id });
-          setSession(next as Session);
-        }} />
-      </div>
-      <div hidden={mode !== 'iteration'} className="rounded-lg border border-border bg-card p-4">
-      <NoesisIterationView namespace={namespace} available={preflight?.available === true}
-        onSessionChanged={async next => {
-          await preferences.set({ namespace, lastSessionId: next.session_id });
-          setSession(next as Session);
-        }} />
-      </div>
       </div>
 
       {tab === 'session' && <>

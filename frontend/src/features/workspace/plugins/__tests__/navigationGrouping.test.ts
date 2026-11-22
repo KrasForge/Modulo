@@ -43,15 +43,24 @@ describe('installed-plugin navigation grouping', () => {
     ]);
     expect(modeInfo('knowledge')?.label).toBe('Knowledge');
     const researchTabs = hubTabs(views, 'research');
-    const separateIds = ['notes', 'graph', 'canvas', 'tags', 'saved-searches'];
-    expect(researchTabs.slice(0, 5).map(view => view.id)).toEqual(separateIds);
-    expect(researchTabs.slice(0, 5).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
+    const separateIds = ['notes', 'tags', 'saved-searches'];
+    expect(researchTabs.slice(0, 3).map(view => view.id)).toEqual(separateIds);
+    expect(researchTabs.slice(0, 3).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
     expect(modeInfo('knowledge-tools')?.id).toBe('knowledge');
     for (const [id, section] of [
       ['daily-briefing', 'Awareness'],
       ['topic-watchlists', 'Awareness'],
       ['newsletter-inbox', 'Awareness'],
       ['information-intake', 'Exploration'],
+      ['graph', 'Exploration'],
+      ['canvas', 'Exploration'],
+      ['noesis-decision', 'Decision Support'],
+      ['noesis-problem', 'Problem-Solving'],
+      ['noesis-playbooks', 'Problem-Solving'],
+      ['noesis-practice', 'Internalization'],
+      ['noesis-creation', 'Creation'],
+      ['noesis-maintenance', 'Maintenance'],
+      ['noesis-iteration', 'Iteration'],
       ['decision-journal', 'Decision Support'],
       ['executable-runbooks', 'Externalization'],
       ['timeline', 'Maintenance'],
