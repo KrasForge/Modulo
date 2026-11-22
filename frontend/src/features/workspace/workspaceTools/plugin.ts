@@ -1,5 +1,6 @@
 import type { PluginModule, WorkspaceViewProps } from '../plugins/types';
 import type { ComponentType } from 'react';
+import { HeartPulse } from 'lucide-react';
 import { WORKSPACE_TOOLS, type WorkspaceToolId } from './definitions';
 
 const loaders: Record<WorkspaceToolId, () => Promise<{ default: ComponentType<WorkspaceViewProps> }>> = {
@@ -17,8 +18,11 @@ export async function workspaceToolPlugin(id: WorkspaceToolId): Promise<PluginMo
   const view = await loaders[id]();
   const membership = id === 'project-workspaces' ? await import('./ProjectMembershipPanel') : undefined;
   const living = id === 'living-documents' ? await import('./LivingDocumentsView') : undefined;
+  // What Changed? also brings Workspace Health: both are about keeping the workspace in shape.
+  const health = id === 'workspace-briefings' ? await import('./HealthView') : undefined;
   return { activate(ctx) {
     ctx.addView({ id, label: definition.name, icon: definition.icon, order: 100 + WORKSPACE_TOOLS.findIndex(tool => tool.id === id), mode: ['executable-runbooks', 'living-documents'].includes(id) ? 'externalization' : id === 'universal-inbox' ? 'reading-capture' : ['workspace-time-machine', 'workspace-briefings'].includes(id) ? 'maintenance' : 'productivity', section: ['executable-runbooks', 'living-documents'].includes(id) ? 'Externalization' : id === 'universal-inbox' ? 'Awareness' : ['workspace-time-machine', 'workspace-briefings'].includes(id) ? 'Maintenance' : 'Workspace', component: view.default });
+    if (health) ctx.addView({ id: 'workspace-health', label: 'Workspace Health', icon: HeartPulse, order: 99, mode: 'maintenance', section: 'Maintenance', component: health.default });
     if (membership) ctx.addNotePanel({ id: 'project-membership', title: 'Projects', order: 20, component: membership.default });
     if (living) {
       ctx.addNoteFence({ language: 'living-query', component: living.LivingQuery });
