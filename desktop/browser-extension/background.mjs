@@ -1,6 +1,6 @@
 import {
   ACTIONS, FLOW_NAMESPACE, RESEARCH_QUESTIONS, badgeFor, buildRecords, dueQueue, enqueue, grantNeedsRenewal,
-  markFailure, normalizeQueue, parsePairingCode, removeFromQueue, safeCaptureUrl,
+  markFailure, normalizeQueue, originPattern, parsePairingCode, removeFromQueue, safeCaptureUrl,
 } from './flow-capture.mjs';
 
 const api = globalThis.browser || globalThis.chrome;
@@ -19,7 +19,7 @@ async function writeQueue(queue) { await api.storage.local.set({ [QUEUE_KEY]: no
 /** The popup asks for access (prompts need a click); here we only check it, waiting briefly for the grant. */
 async function ensureOrigin(base) {
   if (!api.permissions?.contains) return;
-  const origins = [`${base}/*`];
+  const origins = [originPattern(base)];
   for (let waited = 0; waited < 120_000; waited += 1000) {
     if (await api.permissions.contains({ origins })) return;
     await new Promise((resolve) => setTimeout(resolve, 1000));

@@ -1,4 +1,4 @@
-import { ACTIONS, RESEARCH_QUESTIONS, parsePairingCode } from './flow-capture.mjs';
+import { ACTIONS, RESEARCH_QUESTIONS, originPattern, parsePairingCode } from './flow-capture.mjs';
 
 const api = globalThis.browser || globalThis.chrome;
 const byId = (id) => document.getElementById(id);
@@ -63,7 +63,7 @@ byId('pair-button').addEventListener('click', () => {
   try { pairing = parsePairingCode(byId('code').value); } catch (error) { setStatus(error.message, true); return; }
   // Firefox only shows the permission prompt when it is requested directly in the click handler (no await
   // before it). The prompt may close this popup; the background finishes pairing once access is granted.
-  const allowed = api.permissions.request({ origins: [`${pairing.base}/*`] });
+  const allowed = api.permissions.request({ origins: [originPattern(pairing.base)] });
   setStatus(`Allow access to ${pairing.base} to connect…`);
   void (async () => {
     try {

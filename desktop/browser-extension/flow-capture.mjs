@@ -58,6 +58,9 @@ export function safeModuloBase(value) {
   return url.origin;
 }
 
+/** Host permission pattern for Modulo's address. No port: Firefox only matches portless patterns, and they cover every port. */
+export const originPattern = (base) => { const url = new URL(base); return `${url.protocol}//${url.hostname}/*`; };
+
 /** The pairing code Modulo shows: base64url JSON with the address, a workload token and a grant. */
 export function parsePairingCode(code) {
   let raw;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ACTIONS, CAPTURE_SCHEMA, HANDOFF_SCHEMA, STATUS_KEY, badgeFor, buildRecords, dueQueue, enqueue, grantNeedsRenewal,
-  markFailure, parsePairingCode, queueLimits, removeFromQueue, safeCaptureUrl, safeModuloBase,
+  markFailure, originPattern, parsePairingCode, queueLimits, removeFromQueue, safeCaptureUrl, safeModuloBase,
 } from './flow-capture.mjs';
 
 const tab = (overrides = {}) => ({ title: 'Heat islands', url: 'https://example.test/a?x=1', selection: 'Cities are warmer.', ...overrides });
@@ -15,6 +15,8 @@ test('only safe page URLs and Modulo addresses are accepted', () => {
   assert.equal(safeModuloBase('http://modulo.localhost:8080'), 'http://modulo.localhost:8080');
   assert.equal(safeModuloBase('http://modulo.zt:8081'), 'http://modulo.zt:8081');
   assert.equal(safeModuloBase('http://modulo.example.test'), '');
+  assert.equal(originPattern('http://modulo.localhost:8080'), 'http://modulo.localhost/*');
+  assert.equal(originPattern('https://modulo.example.test'), 'https://modulo.example.test/*');
 });
 
 test('pairing codes carry address, workload and grant', () => {
