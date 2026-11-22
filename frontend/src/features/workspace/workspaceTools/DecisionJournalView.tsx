@@ -8,6 +8,7 @@ import { FilterTabs, ToolEmpty, ToolPage } from './ToolPage';
 import { Archive, ArchiveRestore, Download, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { Button, Input, Label, Textarea, cn } from '@/ui';
 import { SearchInput } from '../viewkit';
+import { DecisionMatrixPanel } from './DecisionMatrixPanel';
 import { download, field, useAction, useToolStore } from './shared';
 import { emptyDecisions, validateDecisions } from './decisions';
 
@@ -73,6 +74,8 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
       </div>
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{[...fields, ['actualOutcome', 'Actual outcome'], ['lessons', 'Lessons learned']].map(([key, label]) => <div key={key} className={key === 'expectedOutcome' || key === 'actualOutcome' ? 'rounded-md bg-muted/40 p-3' : ''}><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className={cn('whitespace-pre-wrap text-sm', !decision.values[key] && 'text-muted-foreground')}>{decision.values[key] || 'Not recorded'}</dd></div>)}</dl>
       {decision.values.sourceNoteId && <Button size="sm" variant="outline" onClick={() => onOpenNote(Number(decision.values.sourceNoteId))}>Open evidence note</Button>}
+      <DecisionMatrixPanel key={decision.id} decision={decision} disabled={action.busy || !store.ready}
+        onSave={values => void action.run(() => store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? { ...record, values: { ...record.values, ...values } } : record) })))} />
       <fieldset disabled={action.busy || !store.ready} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
         <legend className="sr-only">Review</legend>
         <div className="grid gap-1.5"><Label htmlFor="decision-actual">Actual outcome</Label><Textarea id="decision-actual" rows={2} value={outcome} onChange={e => setOutcome(e.target.value)} /></div>
