@@ -84,3 +84,17 @@ test('the offline queue is bounded, deduplicated and backs off', () => {
   for (let index = 0; index < queueLimits.MAX_QUEUE_ITEMS; index += 1) full = enqueue(full, { ...record, key: `k${index}` }, 0);
   assert.throws(() => enqueue(full, { ...record, key: 'one-more' }, 0));
 });
+
+test('trail pages carry the visit they branch from, and the popup sees the running trail', async () => {
+  const { TRAIL_KEY, trailFrom } = await import('./flow-capture.mjs');
+  const visit = `visit:${'a'.repeat(32)}`;
+  const [record] = buildRecords({ actionId: 'add-to-trail', fromVisitId: visit, tabs: [tab()] });
+  assert.equal(record.value.ref, visit);
+  assert.equal(buildRecords({ actionId: 'flag-exploration', fromVisitId: visit, tabs: [tab()] })[0].value.ref, undefined);
+  assert.equal(buildRecords({ actionId: 'add-to-trail', fromVisitId: 'nope', tabs: [tab()] })[0].value.ref, undefined);
+  const now = Date.parse('2026-11-22T12:00:00Z');
+  const status = { key: STATUS_KEY, value: { explorationActive: true, explorationEndsAt: '2026-11-22T13:00:00Z' } };
+  const trail = { key: TRAIL_KEY, value: { sessionTitle: 'Heat', visits: [{ visitId: visit, title: 'Root' }, { visitId: `visit:${'b'.repeat(32)}`, title: 'Child' }] } };
+  assert.deepEqual(trailFrom([status, trail], now).visits.map((item) => item.title), ['Child', 'Root']);
+  assert.equal(trailFrom([trail], now), null);
+});

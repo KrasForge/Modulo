@@ -166,6 +166,18 @@ export const CAPTURE_JSON_SCHEMA = {
   properties: { id: { type: 'string', maxLength: 200 }, intent: { type: 'string', enum: ['read-later', 'save-source'] }, title: { type: 'string', maxLength: 2000 },
     url: { type: 'string', maxLength: 2000 }, selection: { type: 'string', maxLength: 4000 }, note: { type: 'string', maxLength: 4000 }, createdAt: { type: 'string', maxLength: 100 } },
 };
+/** The running Exploration trail, published for the browser extension's "branch from" picker. */
+export const TRAIL_SCHEMA = 'knowledge-exploration-trail';
+export interface ExplorationTrail { [key: string]: unknown; sessionTitle: string; updatedAt: string; visits: { visitId: string; title: string; url: string }[] }
+export const TRAIL_JSON_SCHEMA = {
+  type: 'object', required: ['sessionTitle', 'updatedAt', 'visits'], additionalProperties: false,
+  properties: {
+    sessionTitle: { type: 'string', maxLength: 500 }, updatedAt: { type: 'string', maxLength: 100 },
+    visits: { type: 'array', maxItems: 40, items: { type: 'object', required: ['visitId', 'title', 'url'], additionalProperties: false,
+      properties: { visitId: { type: 'string', maxLength: 128 }, title: { type: 'string', maxLength: 300 }, url: { type: 'string', maxLength: 2000 } } } },
+  },
+};
+
 export const STATUS_JSON_SCHEMA = {
   type: 'object', required: ['explorationActive', 'updatedAt'], additionalProperties: false,
   properties: { explorationActive: { type: 'boolean' }, explorationEndsAt: { type: 'string', maxLength: 100 }, sessionTitle: { type: 'string', maxLength: 500 }, updatedAt: { type: 'string', maxLength: 100 } },

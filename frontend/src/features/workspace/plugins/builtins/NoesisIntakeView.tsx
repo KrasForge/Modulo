@@ -230,6 +230,17 @@ export function NoesisIntakeView() {
     // Only session changes should rewrite the status record.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flow.ready, exploring?.session_id, endsAt]);
+  // Publish the running trail so the extension can offer "branch from" in its popup; clear it afterwards.
+  const trailKey = exploring ? `${exploring.session_id}:${exploring.revision}` : '';
+  useEffect(() => {
+    if (!flow.ready) return;
+    if (!exploring) { if (flow.hasTrail) void flow.setTrail(null).catch(() => undefined); return; }
+    const visits = (exploring.data.trail ?? []).filter(visit => visit.visit_id).slice(-40)
+      .map(visit => ({ visitId: visit.visit_id!, title: (visit.title || visit.url).slice(0, 300), url: visit.url.slice(0, 2000) }));
+    void flow.setTrail({ sessionTitle: (exploring.inputs.intent ?? '').slice(0, 500), updatedAt: new Date().toISOString(), visits }).catch(() => undefined);
+    // Only when the session or its trail changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flow.ready, trailKey]);
   const trailInbox = exploring ? waitingFor(flow.handoffs, 'Exploration').filter(item => item.origin === 'extension:trail' && !ingested.current.has(item.id)) : [];
   useEffect(() => {
     if (!exploring || !trailInbox.length) return;
@@ -319,10 +330,13 @@ export function NoesisIntakeView() {
 
   const captureSeed = async (current: Session, seed: Handoff): Promise<Session> => {
     if (!seed.url) return current;
+    // A page added from the browser extension branches from the trail page chosen in its popup.
+    const from = seed.ref?.startsWith('visit:') && current.data.trail?.some(visit => visit.visit_id === seed.ref) ? seed.ref : undefined;
     return intakeCall<Session>('capture_exploration_page', {
       namespace, session_id: current.session_id, command_key: `modulo-handoff-${seed.id}`,
       expected_revision: current.revision, url: seed.url, title: seed.title,
       note: [seed.selection, seed.note].filter(Boolean).join('\n\n').slice(0, 2000), saved: false, fetch_readable: false,
+      ...(from ? { from_visit_id: from } : {}),
     });
   };
   const startExploration = (seedItems: Handoff[] = []) => run(async () => {

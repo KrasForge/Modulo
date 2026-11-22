@@ -1,11 +1,13 @@
 import {
-  ACTIONS, FLOW_NAMESPACE, RESEARCH_QUESTIONS, badgeFor, buildRecords, dueQueue, enqueue, grantNeedsRenewal,
+  ACTIONS, FLOW_NAMESPACE, RESEARCH_QUESTIONS, badgeFor, trailFrom, buildRecords, dueQueue, enqueue, grantNeedsRenewal,
   markFailure, normalizeQueue, originPattern, parsePairingCode, removeFromQueue, safeCaptureUrl,
 } from './flow-capture.mjs';
 
 const api = globalThis.browser || globalThis.chrome;
 const PAIRING_KEY = 'moduloPairing';
 const QUEUE_KEY = 'moduloCaptureQueue';
+const BRANCH_KEY = 'moduloTrailBranch';
+const readBranch = async () => (await api.storage.local.get(BRANCH_KEY))?.[BRANCH_KEY] || '';
 const ALARM = 'modulo-capture-sync';
 
 const readable = (error) => (error instanceof Error ? error.message : String(error || 'Request failed.'));
@@ -90,11 +92,12 @@ async function refreshBadge() {
   try {
     const pairing = await freshPairing();
     const page = await call(pairing, 'GET', `${statePath(pairing)}?limit=200`);
-    const badge = badgeFor(page?.records || []);
+    const records = page?.records || [];
+    const badge = badgeFor(records);
     await api.action.setBadgeText({ text: badge.text });
     await api.action.setBadgeBackgroundColor?.({ color: badge.exploring ? '#16a34a' : '#ea580c' });
     await api.action.setTitle({ title: badge.title });
-    return badge;
+    return { badge, trail: trailFrom(records) };
   } catch {
     await api.action.setBadgeText({ text: '' });
     return null;
@@ -121,7 +124,8 @@ async function tabsFor({ tabIds, selectionOverride }) {
 }
 
 async function capture(message) {
-  const records = buildRecords({ actionId: message.actionId, questionId: message.questionId, note: message.note, tabs: await tabsFor(message) });
+  const fromVisitId = typeof message.fromVisitId === 'string' ? message.fromVisitId : await readBranch();
+  const records = buildRecords({ actionId: message.actionId, questionId: message.questionId, note: message.note, fromVisitId, tabs: await tabsFor(message) });
   return send(records);
 }
 
@@ -140,7 +144,8 @@ async function state() {
 async function handle(message) {
   if (!message || typeof message !== 'object') return { ok: false, error: 'Invalid request.' };
   switch (message.type) {
-    case 'state': return { ok: true, ...(await state()), badge: await refreshBadge() };
+    case 'state': { const live = await refreshBadge(); return { ok: true, ...(await state()), badge: live?.badge ?? null, trail: live?.trail ?? null, branch: await readBranch() }; }
+    case 'branch': await api.storage.local.set({ [BRANCH_KEY]: typeof message.visitId === 'string' ? message.visitId : '' }); return { ok: true };
     case 'pair': {
       const pairing = parsePairingCode(message.code);
       await ensureOrigin(pairing.base);
@@ -178,7 +183,7 @@ api.contextMenus.onClicked.addListener((info, tab) => {
   const [, actionId, questionId] = info.menuItemId.split(':');
   const link = info.linkUrl && safeCaptureUrl(info.linkUrl);
   const tabs = link ? Promise.resolve([{ title: info.selectionText || link, url: link, selection: '' }]) : tabsFor({ tabIds: [tab.id], selectionOverride: info.selectionText || '' });
-  void tabs.then((items) => send(buildRecords({ actionId, questionId, tabs: items }))).catch(() => undefined);
+  void Promise.all([tabs, readBranch()]).then(([items, fromVisitId]) => send(buildRecords({ actionId, questionId, fromVisitId, tabs: items }))).catch(() => undefined);
 });
 
 const schedule = () => api.alarms.create(ALARM, { periodInMinutes: 5 });

@@ -5,7 +5,7 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 236,
+      "views": 237,
       "notePanels": 18,
       "noteFences": 8,
       "editorActions": 13,
@@ -2985,6 +2985,7 @@
         "views": [
           "knowledge-flow",
           "topic-threads",
+          "source-signal",
           "browser-extension"
         ],
         "notePanels": [

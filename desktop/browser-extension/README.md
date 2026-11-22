@@ -44,3 +44,7 @@ ZeroTier `*.zt` network; anything else needs HTTPS.
 
 `npm test` in `desktop/` runs `flow-capture.test.mjs`. `npm run package:browser-extension` writes
 `frontend/public/downloads/modulo-capture.zip`, which Modulo serves from the Browser extension page.
+
+## Branching the Exploration trail
+
+While an Exploration runs in Modulo, the popup shows its trail. Choose the page that new pages branch from (“Add to trail” in the popup and the context menu both use it); Modulo records the link in Noesis so the trail map shows which page led to which. “A new starting point” adds pages without a parent.

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, HeartPulse, Loader2, Timer, Unlink } from 'lucide-react';
 import { Button, Checkbox, cn } from '@/ui';
-import { checkWatchesOnServer } from '@/platform';
+import { checkWatchesOnServer, serverNetworkServices } from '@/platform';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { useLifeCollection, useLifeCollections } from '../useLifeCollection';
 import { newLifeId } from '../lifeStore';
 import { daysSinceRun, dormantTopics, linkTargets, staleProcedures, workspaceHealth } from '../workspaceHealth';
 import { deadEnds, stuckHandoffs } from '../flowInsights';
+import { LINK_RECHECK_DAYS, duplicateSources, linksToCheck, mergeSources, needsArchive } from '../batchFourInsights';
+import type { LifeRecord } from '../lifeStore';
 import { takeRoute } from '../flowRoutes';
 import { useFlowSend } from '../useFlowSend';
 import { useToolStore } from './shared';
@@ -28,8 +30,21 @@ export default function HealthView({ data, onOpenNote, navigateView }: Workspace
   const claims = useMemo(() => collections['evidence-claims']?.records ?? [], [collections]);
   const bookmarks = collections['bookmark-read-later']?.records ?? [];
   const report = useMemo(() => workspaceHealth(data.notes, data.links, data.tags, sources, claims), [data.notes, data.links, data.tags, sources, claims]);
-  const [dead, setDead] = useState<{ title: string; url: string; collection: string; reason: string }[]>();
   const [checking, setChecking] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [, persistSources] = useLifeCollection('evidence-library');
+  const [, persistBookmarks] = useLifeCollection('bookmark-read-later');
+  const [, persistClaims] = useLifeCollection('evidence-claims');
+  // Link status is stored on each source and bookmark, so it survives reloads and feeds evidence alerts.
+  const dead = [...sources.map((record) => ({ record, collection: 'evidence-library' })), ...bookmarks.map((record) => ({ record, collection: 'bookmark-read-later' }))]
+    .filter(({ record }) => record.values.linkStatus === 'dead');
+  const dueLinks = [...linksToCheck(sources), ...linksToCheck(bookmarks)];
+  const toArchive = needsArchive(sources, bookmarks, claims);
+  const duplicates = duplicateSources(sources);
+  const stamp = (collection: string, updates: Map<string, Record<string, string>>) => {
+    const apply = (current: { records: LifeRecord[] }) => ({ ...current, records: current.records.map((record) => updates.has(record.id) ? { ...record, values: { ...record.values, ...updates.get(record.id) } } : record) });
+    if (collection === 'evidence-library') persistSources((current) => apply(current) as typeof current); else persistBookmarks((current) => apply(current) as typeof current);
+  };
   const [error, setError] = useState('');
   const targets = linkTargets(bookmarks, sources);
   const stale = staleProcedures(data.notes, now);
@@ -46,20 +61,47 @@ export default function HealthView({ data, onOpenNote, navigateView }: Workspace
   const toggle = (title: string) => updateRun({ checked: JSON.stringify(checked.includes(title) ? checked.filter((item) => item !== title) : [...checked, title]) });
   const finishRun = () => updateRun({ finishedAt: now.toISOString(), checkedCount: String(checked.length) }, 'Done', now.toISOString().slice(0, 10));
   const sectionProps = (title: string) => run ? { checked: checked.includes(title), onCheck: () => toggle(title) } : {};
-  const SECTION_COUNT = 12;
+  const SECTION_COUNT = 14;
 
-  const checkLinks = async () => {
+  // Checks links in server-sized batches (25), only those unchecked for 30 days unless `all`.
+  const checkLinks = async (all = false) => {
+    setChecking(true); setError('');
+    const due = new Set((all ? [...sources, ...bookmarks] : dueLinks).map((record) => record.id));
+    const queue = targets.filter((item) => due.has(item.id));
+    try {
+      for (let index = 0; index < queue.length; index += 25) {
+        setProgress(`${index}/${queue.length}`);
+        const batch = queue.slice(index, index + 25);
+        const results = await checkWatchesOnServer(batch.map((item) => ({ id: item.id, url: item.url })));
+        const at = new Date().toISOString();
+        for (const collection of ['evidence-library', 'bookmark-read-later']) {
+          const updates = new Map(results.filter((result) => batch.find((item) => item.id === result.id)?.collection === collection)
+            .map((result) => [String(result.id), { linkStatus: result.status === 'Failed' ? 'dead' : 'ok', linkCheckedAt: at, linkError: result.status === 'Failed' ? String(result.error || 'Unreachable').slice(0, 300) : '' }]));
+          if (updates.size) stamp(collection, updates);
+        }
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setChecking(false); setProgress(''); }
+  };
+  // Saves a server copy of important pages (cited sources, favourite bookmarks) into workspace files.
+  const archivePages = async () => {
     setChecking(true); setError('');
     try {
-      const results = await checkWatchesOnServer(targets.map((item) => ({ id: item.id, url: item.url })));
-      setDead(results.filter((result) => result.status === 'Failed').map((result) => {
-        const target = targets.find((item) => item.id === result.id)!;
-        return { title: target.title, url: target.url, collection: target.collection, reason: result.error || 'Unreachable' };
-      }));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setChecking(false); }
+      for (const [index, record] of toArchive.slice(0, 25).entries()) {
+        setProgress(`archiving ${index + 1}/${Math.min(25, toArchive.length)}`);
+        const copy = await serverNetworkServices.archive.capture(record.values.url) as { fileId?: string; archivedAt?: string };
+        if (!copy.fileId) continue;
+        stamp(sources.includes(record) ? 'evidence-library' : 'bookmark-read-later', new Map([[record.id, { archiveFileId: copy.fileId, archivedAt: copy.archivedAt ?? new Date().toISOString() }]]));
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setChecking(false); setProgress(''); }
+  };
+  const merge = (group: LifeRecord[]) => {
+    const result = mergeSources(group, claims);
+    persistSources((current) => ({ ...current, records: current.records.filter((record) => !result.removed.includes(record.id)).map((record) => record.id === result.kept.id ? result.kept : record) }));
+    const changed = new Map(result.claims.map((claim) => [claim.id, claim]));
+    persistClaims((current) => ({ ...current, records: current.records.map((claim) => changed.get(claim.id) ?? claim) }));
   };
   const noteButton = (id: number, label: ReactNode) => <button type="button" className="text-left text-sm hover:text-primary hover:underline" onClick={() => onOpenNote(id)}>{label}</button>;
-  const issues = stuck.length + ends.length + stale.length + dormant.length + report.brokenLinks.length + report.orphans.length + report.empty.length + report.duplicates.length + report.unusedTags.length + report.uncitableSources.length + report.unsupportedClaims.length + (dead?.length ?? 0);
+  const issues = dead.length + duplicates.length + stuck.length + ends.length + stale.length + dormant.length + report.brokenLinks.length + report.orphans.length + report.empty.length + report.duplicates.length + report.unusedTags.length + report.uncitableSources.length + report.unsupportedClaims.length + (dead?.length ?? 0);
 
   return <ToolPage title="Workspace Health" icon={HeartPulse} wide
     description={data.loading ? 'Reading the workspace…' : issues ? `${issues} things to tidy · ${data.notes.length} notes checked` : `All clear · ${data.notes.length} notes checked`}
@@ -73,7 +115,7 @@ export default function HealthView({ data, onOpenNote, navigateView }: Workspace
         </span>
         <Button size="sm" variant={since === null || since >= 30 ? 'primary' : 'outline'} className="ml-auto h-7" onClick={startRun}><Timer />Start 45-minute run</Button>
       </div>}
-    actions={<Button size="sm" variant="outline" disabled={checking || !targets.length} onClick={() => void checkLinks()}>{checking ? <Loader2 className="animate-spin" /> : <Unlink />}Check {targets.length} links</Button>}>
+    actions={<Button size="sm" variant="outline" disabled={checking || !dueLinks.length} onClick={() => void checkLinks()}>{checking ? <Loader2 className="animate-spin" /> : <Unlink />}{checking && progress ? progress : `Check ${dueLinks.length} links`}</Button>}>
     <div className="grid gap-4 lg:grid-cols-2">
       <Check {...sectionProps('Broken [[links]]')} title="Broken [[links]]" hint="Links to note titles that do not exist. Fix the title or create the note." count={report.brokenLinks.length}>
         {report.brokenLinks.slice(0, SHOWN).map((item, index) => <li key={`${item.note.id}:${index}`}>{noteButton(item.note.id, <><span className="font-medium">{item.note.title}</span> <span className="text-muted-foreground">→ [[{item.target}]]</span></>)}</li>)}
@@ -114,9 +156,24 @@ export default function HealthView({ data, onOpenNote, navigateView }: Workspace
       <Check {...sectionProps('Unused tags')} title="Unused tags" hint="Tags no note carries any more." count={report.unusedTags.length}>
         {report.unusedTags.length > 0 && <li className="flex flex-wrap gap-1.5">{report.unusedTags.slice(0, 40).map((tag) => <span key={tag.id} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">#{tag.name}</span>)}</li>}
       </Check>
-      <Check {...sectionProps('Dead links')} title="Dead links" hint={dead ? 'Bookmark and source URLs that did not answer.' : `Run “Check ${targets.length} links” to test bookmark and source URLs.`} count={dead?.length ?? 0} pending={!dead}>
+      <Check {...sectionProps('Dead links')} title="Dead links" hint={`Bookmark and source URLs that did not answer. ${dueLinks.length ? `${dueLinks.length} not checked in ${LINK_RECHECK_DAYS} days.` : 'All checked recently.'}`} count={dead.length}>
+        <li className="flex flex-wrap gap-2 pb-1">
+          <Button size="sm" variant="outline" disabled={checking || !dueLinks.length} onClick={() => void checkLinks()}>{checking && progress && !progress.startsWith('archiving') ? `Checking ${progress}` : `Check ${dueLinks.length} due links`}</Button>
+          <Button size="sm" variant="ghost" disabled={checking} onClick={() => void checkLinks(true)}>Recheck all</Button>
+        </li>
         {error && <li role="alert" className="text-sm text-destructive">{error}</li>}
-        {dead?.map((item) => <li key={item.url} className="text-sm"><Link className="hover:text-primary hover:underline" to={`/app/${item.collection}`}>{item.title}</Link> <span className="text-xs text-muted-foreground">· {item.reason}</span></li>)}
+        {dead.map(({ record, collection }) => <li key={record.id} className="text-sm"><Link className="hover:text-primary hover:underline" to={`/app/${collection}`}>{record.title}</Link>
+          <span className="text-xs text-muted-foreground"> · {record.values.linkError || 'Unreachable'}{record.values.archiveFileId ? ' · archived copy saved' : ''} · </span>
+          <a className="text-xs text-primary hover:underline" href={`https://web.archive.org/web/*/${record.values.url}`} target="_blank" rel="noreferrer">look for an archived copy</a></li>)}
+      </Check>
+      <Check {...sectionProps('Pages to archive')} title="Pages to archive" hint="Sources your settled claims cite and favourite bookmarks without a saved copy. Archiving stores the page in your workspace files." count={toArchive.length}>
+        {toArchive.length > 0 && <li className="pb-1"><Button size="sm" variant="outline" disabled={checking} onClick={() => void archivePages()}>{checking && progress.startsWith('archiving') ? progress : `Archive ${Math.min(25, toArchive.length)} pages`}</Button></li>}
+        {toArchive.slice(0, 8).map((record) => <li key={record.id} className="truncate text-sm">{record.title} <span className="text-xs text-muted-foreground">· {record.values.url}</span></li>)}
+      </Check>
+      <Check {...sectionProps('Duplicate sources')} title="Duplicate sources" hint="The same work saved more than once (same DOI, address, or title and year). Merging keeps the fullest record and repoints the claims that cite the others." count={duplicates.length}>
+        {duplicates.slice(0, 10).map((group) => <li key={group.map((item) => item.id).join('|')} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="min-w-0 flex-1">{group.map((item) => item.title).join(' · ')}</span>
+          <Button size="sm" variant="outline" className="h-7" onClick={() => merge(group)}>Merge {group.length}</Button></li>)}
       </Check>
     </div>
   </ToolPage>;

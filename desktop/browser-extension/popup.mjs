@@ -32,6 +32,15 @@ function render(next) {
     row.append(title, detail); return row;
   }));
   if (!state.queue.length) byId('queue').textContent = 'Nothing waiting offline.';
+  // While an Exploration runs, choose which trail page new pages branch from (remembered, also for the context menu).
+  const trail = state.trail;
+  byId('trail').classList.toggle('hidden', !trail);
+  if (trail) {
+    byId('trail-title').textContent = `Exploring: ${trail.title || 'free browsing'}`;
+    const options = [new Option('A new starting point', ''), ...trail.visits.map((visit) => new Option(visit.title.slice(0, 80), visit.visitId))];
+    byId('branch').replaceChildren(...options);
+    byId('branch').value = trail.visits.some((visit) => visit.visitId === state.branch) ? state.branch : '';
+  }
 }
 
 function renderActions() {
@@ -57,6 +66,8 @@ async function capture(action) {
     render(await send({ type: 'state' }));
   } catch (error) { setStatus(error instanceof Error ? error.message : 'Capture failed.', true); }
 }
+
+byId('branch').addEventListener('change', () => { void send({ type: 'branch', visitId: byId('branch').value }).catch(() => undefined); });
 
 byId('pair-button').addEventListener('click', () => {
   let pairing;

@@ -14,6 +14,19 @@ export const FLOW_NAMESPACE = 'knowledge-flow';
 export const HANDOFF_SCHEMA = 'knowledge-handoff';
 export const CAPTURE_SCHEMA = 'knowledge-capture';
 export const STATUS_KEY = 'flow-status';
+/** The running Exploration trail Modulo publishes, so "Add to trail" can branch from a chosen page. */
+export const TRAIL_KEY = 'exploration-trail';
+const VISIT_ID = /^visit:[0-9a-f]{32}$/;
+
+/** The running trail (most recent page first), or null when no Exploration runs. */
+export function trailFrom(records, now = Date.now()) {
+  const status = records.find((record) => record.key === STATUS_KEY)?.value;
+  const trail = records.find((record) => record.key === TRAIL_KEY)?.value;
+  const running = status?.explorationActive && (!status.explorationEndsAt || Date.parse(status.explorationEndsAt) > now - 30 * 60_000);
+  if (!running || !trail || !Array.isArray(trail.visits)) return null;
+  const visits = trail.visits.filter((visit) => visit && VISIT_ID.test(visit.visitId) && typeof visit.title === 'string').slice(-40).reverse();
+  return { title: typeof trail.sessionTitle === 'string' ? trail.sessionTitle : '', visits };
+}
 
 /** Research questions that travel with "Research this" (formerly separate Noesis actions). */
 export const RESEARCH_QUESTIONS = Object.freeze([
@@ -83,7 +96,7 @@ function newId(prefix) {
 }
 
 /** Build the plugin-state records for an action on one or more captured tabs. */
-export function buildRecords({ actionId, questionId = 'research', tabs = [], note = '', now = new Date() }) {
+export function buildRecords({ actionId, questionId = 'research', tabs = [], note = '', fromVisitId = '', now = new Date() }) {
   const action = actionById(actionId);
   if (!action) throw new Error('Choose a supported action.');
   const items = tabs.map((tab) => ({ title: bounded(tab?.title, MAX_TITLE), url: safeCaptureUrl(tab?.url), selection: bounded(tab?.selection, MAX_TEXT), incognito: tab?.incognito === true }))
@@ -106,6 +119,8 @@ export function buildRecords({ actionId, questionId = 'research', tabs = [], not
     const value = { id, from: action.from, to: action.to, kind: item.selection ? 'story' : 'page', title, url: item.url,
       origin: action.trail ? 'extension:trail' : 'extension', createdAt: at, updatedAt: at, status: 'waiting' };
     if (item.selection) value.selection = item.selection;
+    // Trail pages remember which page they branch from (an Exploration visit ID).
+    if (action.trail && VISIT_ID.test(fromVisitId)) value.ref = fromVisitId;
     const combined = [action.to === 'Deep Research' ? question : '', userNote].filter(Boolean).join('\n\n').slice(0, MAX_TEXT);
     if (combined) value.note = combined;
     return { key: id, schemaId: HANDOFF_SCHEMA, value };

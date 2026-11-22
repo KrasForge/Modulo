@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { PluginStateClient, StateJson } from '../../services/pluginStateClient';
 import { useOptionalPlugins } from './plugins/PluginProvider';
-import { CAPTURE_JSON_SCHEMA, CAPTURE_SCHEMA, FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, STATUS_JSON_SCHEMA, STATUS_SCHEMA, newHandoff, parseCapture, parseHandoff, type Capture, type FlowStatus, type Handoff } from './knowledgeFlow';
+import { CAPTURE_JSON_SCHEMA, CAPTURE_SCHEMA, FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, STATUS_JSON_SCHEMA, STATUS_SCHEMA, TRAIL_JSON_SCHEMA, TRAIL_SCHEMA, newHandoff, parseCapture, parseHandoff, type Capture, type ExplorationTrail, type FlowStatus, type Handoff } from './knowledgeFlow';
 import { request } from './workspaceTools/shared';
 
 let schemaRegistered: Promise<unknown> | null = null;
@@ -22,12 +22,14 @@ function poll(state: PluginStateClient): () => void {
   };
 }
 const STATUS_KEY = 'flow-status';
+const TRAIL_KEY = 'exploration-trail';
 const schemaPath = (id: string) => `/api/workspaces/personal/plugin-state-schemas/${FLOW_PLUGIN_ID}/${id}/1`;
 /** Registers the handoff, capture and status schemas (also used by the browser extension) once per session. */
 const registerSchema = () => (schemaRegistered ??= Promise.all([
   request(schemaPath(HANDOFF_SCHEMA), HANDOFF_JSON_SCHEMA, 'PUT'),
   request(schemaPath(CAPTURE_SCHEMA), CAPTURE_JSON_SCHEMA, 'PUT'),
   request(schemaPath(STATUS_SCHEMA), STATUS_JSON_SCHEMA, 'PUT'),
+  request(schemaPath(TRAIL_SCHEMA), TRAIL_JSON_SCHEMA, 'PUT'),
 ]).catch((error) => { schemaRegistered = null; throw error; }));
 
 export interface HandoffStore {
@@ -38,6 +40,9 @@ export interface HandoffStore {
   removeCapture: (id: string) => Promise<void>;
   status: FlowStatus | null;
   setStatus: (status: FlowStatus) => Promise<void>;
+  /** Publish (or clear, with null) the running Exploration trail for the browser extension. */
+  setTrail: (trail: ExplorationTrail | null) => Promise<void>;
+  hasTrail: boolean;
   add: (input: Parameters<typeof newHandoff>[0]) => Promise<Handoff>;
   update: (id: string, patch: Partial<Pick<Handoff, 'status' | 'outcome' | 'note' | 'topic'>>) => Promise<void>;
 }
@@ -76,6 +81,13 @@ export function useHandoffs(): HandoffStore {
       if (!active) return;
       await registerSchema();
       await active.set(STATUS_KEY, next as unknown as StateJson, STATUS_SCHEMA, 1);
+    },
+    hasTrail: Boolean(active?.get(TRAIL_KEY) && !active.get(TRAIL_KEY)?.deleted),
+    setTrail: async (trail) => {
+      if (!active) return;
+      if (!trail) { if (active.get(TRAIL_KEY) && !active.get(TRAIL_KEY)?.deleted) await active.delete(TRAIL_KEY); return; }
+      await registerSchema();
+      await active.set(TRAIL_KEY, trail as unknown as StateJson, TRAIL_SCHEMA, 1);
     },
     add: async (input) => {
       if (!active) throw new Error('Knowledge flow is not available.');
