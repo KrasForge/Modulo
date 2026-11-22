@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { GitBranch, NotebookPen, Plus } from 'lucide-react';
 import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Textarea } from '@/ui';
 import type { WorkspaceViewProps } from './plugins/types';
-import { DECISION_JOURNAL_PLUGIN_ID, SKILL_TREE_PLUGIN_ID } from './foundationTools';
+import { DECISION_JOURNAL_PLUGIN_ID, SKILL_TREE_CATEGORIES, SKILL_TREE_PLUGIN_ID } from './foundationTools';
 import { lifeStoreKey, type LifeRecord } from './lifeStore';
 import { useRemoveLifeOsRelations } from './useLifeOsRelations';
 import { CrossPluginLinks } from './CrossPluginLinks';
@@ -141,7 +141,7 @@ export function SkillTreeView(workspace: WorkspaceViewProps) {
   const [minutes, setMinutes] = useState('30');
   const selected = data.records.find((record) => record.id === selectedId) ?? null;
   const records = data.records.filter((record) => `${record.title} ${record.category} ${record.values.practicePlan || ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
-  const start = () => { setError(''); setDraft(newLearningRecord('Planned', 'Education')); };
+  const start = () => { setError(''); setDraft(newLearningRecord('Planned', SKILL_TREE_CATEGORIES[0])); };
   const save = () => {
     if (!draft) return;
     if (commit((current) => {
@@ -197,7 +197,7 @@ export function SkillTreeView(workspace: WorkspaceViewProps) {
     </RecordSheet>
     {draft && <LearningEditor title={data.records.some((record) => record.id === draft.id) ? 'Edit skill' : 'New skill'} error={error} onClose={() => setDraft(null)} onSave={save}>
       <Field label="Skill name"><Input required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></Field>
-      <Choice label="Domain" value={draft.category} options={['Education', 'Career', 'Hobby']} onChange={(category) => setDraft({ ...draft, category })} />
+      <Choice label="Category" value={draft.category} options={[...SKILL_TREE_CATEGORIES]} onChange={(category) => setDraft({ ...draft, category })} />
       <Choice label="Status" value={draft.status} options={['Planned', 'Practicing', 'Mastered', 'Paused']} onChange={(status) => setDraft({ ...draft, status })} />
       {(['targetEvidence', 'practicePlan', 'evidence'] as const).map((key, index) => <Field key={key} label={['Mastery criteria', 'Practice plan', 'Evidence of mastery'][index]}><Textarea value={draft.values[key] || ''} onChange={(event) => setDraft({ ...draft, values: { ...draft.values, [key]: event.target.value } })} /></Field>)}
       <Field label="Target date"><Input type="date" value={draft.date || ''} onChange={(event) => setDraft({ ...draft, date: event.target.value || undefined })} /></Field>

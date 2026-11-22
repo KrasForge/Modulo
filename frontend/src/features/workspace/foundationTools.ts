@@ -27,6 +27,7 @@ export const READ_LATER_PLUGIN_ID = 'bookmark-read-later';
 export const CITATION_MANAGER_PLUGIN_ID = 'citation-manager';
 export const DECISION_JOURNAL_PLUGIN_ID = 'decision-journal';
 export const SKILL_TREE_PLUGIN_ID = 'skill-tree';
+export const SKILL_TREE_CATEGORIES = ['Cognition', 'Mathematics', 'Software', 'Infrastructure', 'Hardware', 'Security', 'Music', 'Visual', 'Science', 'Philosophy', 'Psychology', 'Languages', 'Rhetoric', 'Fitness', 'Domestic', 'Discipline'] as const;
 
 export interface FoundationToolDefinition {
   pluginId: string;
@@ -70,8 +71,8 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
       { key: 'lessons', label: 'Lessons learned', type: 'textarea' },
     ],
   }, NotebookPen),
-  tool(SKILL_TREE_PLUGIN_ID, 'Skill Tree', 'Connect skills and prerequisites across education, career, and hobbies; record practice and evidence of mastery.', 'education', 'Practice', 'education', 'Education', 58, {
-    singular: 'skill', statuses: ['Planned', 'Practicing', 'Mastered', 'Paused'], categories: ['Cognition', 'Mathematics', 'Software', 'Infrastructure', 'Hardware', 'Security', 'Music', 'Visual', 'Science', 'Philosophy', 'Psychology', 'Languages', 'Rhetoric', 'Fitness', 'Domestic', 'Discipline'], completedStatuses: ['Mastered', 'Paused'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', logLabel: 'Practice history',
+  tool(SKILL_TREE_PLUGIN_ID, 'Skill Tree', 'Connect skills and prerequisites across every domain; record practice and evidence of mastery.', 'education', 'Practice', 'education', 'Education', 58, {
+    singular: 'skill', statuses: ['Planned', 'Practicing', 'Mastered', 'Paused'], categories: [...SKILL_TREE_CATEGORIES], completedStatuses: ['Mastered', 'Paused'], calendarSource: 'Evidence', schedule: true, dateLabel: 'Target date', logLabel: 'Practice history',
     fields: [
       { key: 'targetEvidence', label: 'Mastery criteria', type: 'textarea' },
       { key: 'practicePlan', label: 'Practice plan', type: 'textarea' },
