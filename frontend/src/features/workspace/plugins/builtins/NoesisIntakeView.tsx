@@ -2,6 +2,9 @@ import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorag
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
 import { CuriosityBacklog, ExplorationRecap } from './ExplorationExtras';
+import { ExplorationQueue, FlaggedOutcomes, type FlaggedDecision } from './ExplorationQueue';
+import { useFlowSend } from '../../useFlowSend';
+import { waitingFor, type Handoff } from '../../knowledgeFlow';
 import { useLifeCollection } from '../../useLifeCollection';
 import { RESEARCH_PROJECTS_ID, trackProject } from './researchProjects';
 import { cn } from '@/ui';
@@ -87,6 +90,11 @@ export function NoesisIntakeView() {
   const [tab, setTab] = useState<IntakeTab>('start');
   // Research topics started here are listed in Deep Research → Research projects.
   const [, persistProjects] = useLifeCollection(RESEARCH_PROJECTS_ID);
+  // Exploration is fed by Awareness: flagged items wait here and seed a session's trail.
+  const { flow, send: sendOn, readLater } = useFlowSend();
+  const [seeds, setSeeds] = useState<Set<string>>(new Set());
+  const ingested = useRef(new Set<string>());
+  const queue = waitingFor(flow.handoffs, 'Exploration').filter(item => item.origin !== 'extension:trail');
   const preferences = usePluginState<Preferences>(
     'information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
   const namespace = preferences.value.namespace;
@@ -203,6 +211,48 @@ export function NoesisIntakeView() {
   }, [namespace, preflight?.available, session?.mode, session?.inputs.research_project_id,
     researchProjectRefresh]);
 
+  // The browser extension shows a running Exploration on its badge and can add pages to its trail.
+  const exploring = session?.mode === 'Exploration' && session.status === 'active' ? session : undefined;
+  const [sessionSeenAt, setSessionSeenAt] = useState(() => Date.now());
+  useEffect(() => setSessionSeenAt(Date.now()), [session?.session_id, session?.revision]);
+  const endsAt = exploring ? new Date(sessionSeenAt + Math.max(0, exploring.remaining_minutes ?? exploring.duration_minutes) * 60_000).toISOString() : undefined;
+  useEffect(() => {
+    if (!flow.ready) return;
+    const current = flow.status;
+    if (exploring && (current?.explorationEndsAt !== endsAt || !current?.explorationActive)) {
+      void flow.setStatus({ explorationActive: true, explorationEndsAt: endsAt, sessionTitle: (exploring.inputs.intent ?? '').slice(0, 400), updatedAt: new Date().toISOString() }).catch(() => undefined);
+    } else if (!exploring && current?.explorationActive) {
+      void flow.setStatus({ explorationActive: false, updatedAt: new Date().toISOString() }).catch(() => undefined);
+    }
+    // Only session changes should rewrite the status record.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flow.ready, exploring?.session_id, endsAt]);
+  const trailInbox = exploring ? waitingFor(flow.handoffs, 'Exploration').filter(item => item.origin === 'extension:trail' && !ingested.current.has(item.id)) : [];
+  useEffect(() => {
+    if (!exploring || !trailInbox.length) return;
+    void (async () => {
+      let current: Session = exploring;
+      for (const item of trailInbox) {
+        ingested.current.add(item.id);
+        try {
+          current = await captureSeed(current, item);
+          await flow.update(item.id, { status: 'taken', outcome: `Exploration ${exploring.session_id}` });
+        } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
+      }
+      setSession(current);
+    })();
+    // Each extension page is added once (tracked in `ingested`).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exploring?.session_id, trailInbox.map(item => item.id).join('|')]);
+  const flaggedInSession = session ? flow.handoffs.filter(item => item.status === 'taken' && item.outcome === `Exploration ${session.session_id}`) : [];
+  const decideFlagged = (item: Handoff, decision: FlaggedDecision) => void (async () => {
+    if (decision === 'bookmarked') readLater({ title: item.title, url: item.url, note: item.note ?? item.selection });
+    if (decision === 'Deep Research' || decision === 'Decision Support') {
+      await sendOn('Exploration', decision, { title: item.title, url: item.url, note: item.note, selection: item.selection, kind: item.kind, topic: item.topic }, 'exploration wrap-up');
+    }
+    await flow.update(item.id, { status: 'done', outcome: decision === 'nothing' ? 'Explored: nothing' : decision === 'bookmarked' ? 'Explored: bookmarked' : `Explored: escalated to ${decision}` });
+  })().catch(cause => setError(String(cause)));
+  const minutesLeft = exploring ? Math.max(0, Math.round((Date.parse(endsAt!) - Date.now()) / 60_000)) : 0;
   const run = async (action: () => Promise<void>) => {
     setBusy(true); setError(undefined);
     try { await action(); await load(); }
@@ -238,17 +288,32 @@ export function NoesisIntakeView() {
     finally { setBusy(false); }
   };
 
-  const startExploration = () => run(async () => {
+  const captureSeed = async (current: Session, seed: Handoff): Promise<Session> => {
+    if (!seed.url) return current;
+    return intakeCall<Session>('capture_exploration_page', {
+      namespace, session_id: current.session_id, command_key: `modulo-handoff-${seed.id}`,
+      expected_revision: current.revision, url: seed.url, title: seed.title,
+      note: [seed.selection, seed.note].filter(Boolean).join('\n\n').slice(0, 2000), saved: false, fetch_readable: false,
+    });
+  };
+  const startExploration = (seedItems: Handoff[] = []) => run(async () => {
     const requestKey = preferences.value.pendingExploreKey ?? `modulo-exploration-${crypto.randomUUID()}`;
     if (!preferences.value.pendingExploreKey) {
       await preferences.set({ ...preferences.value, pendingExploreKey: requestKey });
     }
     const next = await intakeCall<Session>('start_intake_mode', {
       namespace, mode: 'Exploration', request_key: requestKey,
-      intent: curiosity.trim() || 'Browse freely', duration_minutes: explorationMinutes,
+      intent: curiosity.trim() || (seedItems.length ? `Explore: ${seedItems.map(item => item.title).join('; ').slice(0, 400)}` : 'Browse freely'),
+      duration_minutes: explorationMinutes,
     });
     await preferences.set({ namespace, lastSessionId: next.session_id });
-    setSession(next); setTab('session');
+    let current = next;
+    for (const seed of seedItems) {
+      current = await captureSeed(current, seed);
+      await flow.update(seed.id, { status: 'taken', outcome: `Exploration ${next.session_id}` });
+    }
+    setSeeds(new Set());
+    setSession(current); setTab('session');
   });
 
   const capturePage = () => run(async () => {
@@ -505,6 +570,11 @@ export function NoesisIntakeView() {
       </>}
 
       <div hidden={tab !== 'start'} className="space-y-4">
+      <ExplorationQueue queue={queue} selected={seeds} disabled={busy || preflight?.available === false}
+        onToggle={id => setSeeds(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
+        onExplore={items => void startExploration(items)}
+        onReturn={item => { readLater({ title: item.title, url: item.url, note: item.note ?? item.selection }); void flow.update(item.id, { status: 'done', outcome: 'Back to Bookmarks' }); }}
+        onDrop={item => void flow.update(item.id, { status: 'dropped', outcome: 'Dropped' })} />
       <CuriosityBacklog draft={curiosity} onExplore={question => setCuriosity(question)} />
       <section className="space-y-2 rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-semibold">Start with curiosity</h2>
@@ -523,7 +593,7 @@ export function NoesisIntakeView() {
             </select>
           </label>
           <button className={buttonClass} disabled={busy || preflight?.available === false}
-            onClick={() => void startExploration()}>Start Exploration</button>
+            onClick={() => void startExploration(queue.filter(item => seeds.has(item.id)))}>Start Exploration{seeds.size ? ` with ${seeds.size} flagged` : ''}</button>
         </div>
       </section>
 
@@ -584,6 +654,8 @@ export function NoesisIntakeView() {
               onClick={() => void updateExploration('complete')}>Finish Exploration</button>}
           </div>
         </div>
+        {exploring && minutesLeft <= Math.max(5, exploring.duration_minutes * 0.25) && <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+          {minutesLeft > 0 ? `${minutesLeft} minutes left: anything worth escalating? Start wrapping up.` : 'Time’s up. Finish the page you are on, then wrap up below: close the flagged items and write the recap.'}</p>}
         {session.status === 'active' && <div className="space-y-3 border-b border-border pb-5">
           <h3 className="font-medium">Add a page</h3>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -712,6 +784,7 @@ export function NoesisIntakeView() {
             <button className={buttonClass} disabled={busy || !escalationReason.trim()}
               onClick={() => void recordEscalation()}>Record escalation</button>
           </div>}
+        <FlaggedOutcomes items={flaggedInSession} onDecide={decideFlagged} />
         <ExplorationRecap intent={session.inputs.intent ?? curiosity} visits={session.data.trail ?? []} minutes={session.duration_minutes} />
       </section>}
       </>}

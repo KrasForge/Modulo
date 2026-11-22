@@ -26,7 +26,9 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   const stories = grouped.filter(story => (scope === 'all' || isMatch(story)) && (showReviewed || store.value.reviewed[story.key] !== story.revision));
   const reviewedCount = Object.keys(store.value.reviewed).length;
   // Awareness flags work for other stages without leaving the scan: Exploration, Deep Research, Problem-Solving.
-  const { send, readLater, ready: flowReady } = useFlowSend();
+  const { send, readLater, ready: flowReady, flow } = useFlowSend();
+  // Keep Exploration's queue small: past 20 waiting, suggest reading later instead of flagging.
+  const flaggedWaiting = flow.handoffs.filter((item) => item.to === 'Exploration' && item.status === 'waiting').length;
   const decide = (story: (typeof grouped)[number], decision: 'later' | 'explore-now' | Stage) => {
     const first = story.signals[0];
     const item = { title: story.title, url: first.url, note: first.body.slice(0, 600), kind: 'story' as const, topic: topics.value.items.find((watch) => story.signals.some((signal) => matches(watch, signal)))?.name };
@@ -47,6 +49,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
       : <>{deadline > 0 && <span role="timer" className="text-xs text-muted-foreground">Time is up. Finish this item and stop.</span>}
         <Button size="sm" variant="outline" disabled={!store.ready || action.busy} onClick={() => void action.run(() => store.save(previous => ({ ...previous, day, deadline: Date.now() + 15 * 60 * 1000 })))}><Timer />Start 15-minute scan</Button></>}
     toolbar={<>
+      {flaggedWaiting >= 20 && <span className="text-xs text-warning">{flaggedWaiting} flagged for Exploration already: prefer Read later.</span>}
       <FilterTabs label="Stories" value={scope} onChange={value => { setScope(value); setLimit(20); }}
         options={[{ value: 'all', label: 'Everything', count: unreviewed.length }, { value: 'matches', label: 'Watchlist matches', count: unreviewed.filter(isMatch).length }]} />
       <div className="ml-auto flex items-center gap-2">

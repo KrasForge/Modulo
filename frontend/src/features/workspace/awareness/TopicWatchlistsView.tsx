@@ -28,6 +28,7 @@ export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps
       <div className="grid gap-1.5"><Label htmlFor="watch-area">PARA Area</Label><select id="watch-area" className={field} value={draft.areaId} onChange={e => setDraft({ ...draft, areaId: e.target.value })}><option value="">No area</option>{para.areas.filter(area => !area.archivedAt || area.id === draft.areaId).map(area => <option key={area.id} value={area.id}>{area.parentId ? `${para.areas.find(parent => parent.id === area.parentId)?.name ?? ''} / ` : ''}{area.name}</option>)}{draft.areaId && !para.areas.some(area => area.id === draft.areaId) && <option value={draft.areaId}>Unavailable area</option>}</select></div>
       <div className="grid gap-1.5"><Label htmlFor="watch-terms">Keywords or phrases (comma-separated)</Label><Input id="watch-terms" value={keywords} onChange={e => setKeywords(e.target.value)} required placeholder="climate adaptation, urban gardening" /></div>
       <div className="grid gap-1.5"><Label htmlFor="watch-exclude">Exclude keywords</Label><Input id="watch-exclude" value={excluded} onChange={e => setExcluded(e.target.value)} /></div>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="size-4 accent-primary" checked={draft.autoFlag === true} onChange={e => setDraft({ ...draft, autoFlag: e.target.checked })} />Flag new matches for Exploration automatically</label>
       <div className="flex gap-2 sm:col-span-2"><Button size="sm" disabled={!store.ready || action.busy}>Save watchlist</Button><Button size="sm" type="button" variant="ghost" onClick={() => setDraft(undefined)}>Cancel</Button></div>
     </form>}
 
@@ -47,7 +48,7 @@ export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps
             </button>
             <div className="mt-1 flex flex-wrap gap-1">{watch.terms.map(term => <span key={term} className="rounded bg-background px-1.5 py-0.5 text-xxs text-muted-foreground">{term}</span>)}</div>
             <div className="mt-1 flex items-center gap-1 text-xxs text-muted-foreground">
-              <span className="min-w-0 flex-1 truncate">{watch.areaId ? areaName(watch.areaId) : ''}</span>
+              <span className="min-w-0 flex-1 truncate">{watch.areaId ? areaName(watch.areaId) : ''}{watch.autoFlag ? `${watch.areaId ? ' · ' : ''}auto-flags for Exploration` : ''}</span>
               <Button size="sm" variant="ghost" className="h-6 px-1.5" onClick={() => edit(watch)} aria-label={`Edit ${watch.name}`}><Pencil /></Button>
               <Button size="sm" variant="ghost" className="h-6 px-1.5" disabled={!store.ready || action.busy} aria-label={watch.enabled ? 'Pause' : 'Resume'}
                 onClick={() => void action.run(() => store.save(previous => ({ items: previous.items.map(item => item.id === watch.id ? { ...item, enabled: !item.enabled } : item) })))}>{watch.enabled ? <Pause /> : <Play />}</Button>

@@ -2,7 +2,7 @@ import type { LifeRecord } from '../lifeStore';
 
 export interface Newsletter { id: string; title: string; sender: string; body: string; url: string; receivedAt: string; messageId: string; status: 'Unread' | 'Saved' | 'Archived' }
 export interface Newsletters { items: Newsletter[] }
-export interface Watchlist { id: string; name: string; terms: string[]; exclude: string[]; areaId: string; enabled: boolean }
+export interface Watchlist { id: string; name: string; terms: string[]; exclude: string[]; areaId: string; enabled: boolean; /** Flag new matches for Exploration without a daily decision. */ autoFlag?: boolean }
 export interface Watchlists { items: Watchlist[] }
 export interface Briefing { reviewed: Record<string, string>; deadline: number; day: string }
 export interface Signal { id: string; source: 'Feeds' | 'Newsletters' | 'Page change'; title: string; body: string; url: string; date: string; route: string }
@@ -30,7 +30,7 @@ export function validateNewsletters(value: unknown): Newsletters {
 export function validateWatchlists(value: unknown): Watchlists {
   const ids = new Set<string>();
   for (const raw of items(value)) { const item = record(raw); const id = str(item.id); if (!id || ids.has(id)) throw new Error('Duplicate watchlist ID.'); ids.add(id); str(item.name); str(item.areaId);
-    if (typeof item.enabled !== 'boolean') throw new Error('Invalid watchlist status.');
+    if (typeof item.enabled !== 'boolean' || (item.autoFlag !== undefined && typeof item.autoFlag !== 'boolean')) throw new Error('Invalid watchlist status.');
     for (const key of ['terms', 'exclude']) { const list = item[key]; if (!Array.isArray(list) || list.length > 100 || (key === 'terms' && !list.length)) throw new Error('Add at least one keyword or phrase.'); for (const term of list) if (!str(term, 200).trim()) throw new Error('Keywords cannot be blank.'); }
   } return value as Watchlists;
 }
@@ -59,4 +59,14 @@ export function mergeNewsletters(current: Newsletter[], incoming: Newsletter[]):
   const result = [...current];
   for (const item of incoming) if (!result.some(existing => item.messageId ? existing.messageId === item.messageId : existing.title === item.title && existing.sender === item.sender && existing.body === item.body)) result.unshift(item);
   return result;
+}
+
+/** Stories matching an auto-flag watchlist that have not been handed to Exploration yet (one handoff per story). */
+export function storiesToAutoFlag(stories: Story[], watchlists: Watchlist[], flaggedRefs: Set<string>): { story: Story; watch: Watchlist }[] {
+  const auto = watchlists.filter(watch => watch.enabled && watch.autoFlag);
+  return stories.flatMap(story => {
+    if (flaggedRefs.has(`story:${story.key}`)) return [];
+    const watch = auto.find(candidate => story.signals.some(signal => matches(candidate, signal)));
+    return watch ? [{ story, watch }] : [];
+  });
 }
