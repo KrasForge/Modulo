@@ -205,13 +205,14 @@ it('runs Exploration capture, related reading, and follow from the plugin', asyn
   await waitFor(() => expect(mock.call).toHaveBeenCalledWith('decide_exploration_suggestion',
     expect.objectContaining({ suggestion_id: suggestion.suggestion_id,
       decision: 'follow', expected_revision: 2, expected_candidate_version: 1 })));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Notes' })[1]);
+  // Selecting a trail page opens its notes and actions beside the trail.
+  fireEvent.click(screen.getAllByRole('button', { name: /^Climate adaptation/ })[0]);
   fireEvent.change(await screen.findByLabelText('Add a source note'),
     { target: { value: 'Check the method' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
   await waitFor(() => expect(mock.call).toHaveBeenCalledWith('annotate_exploration_source',
     expect.objectContaining({ source_id: visit.source_id, body: 'Check the method' })));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Research this source' })[1]);
+  fireEvent.click(screen.getByRole('button', { name: 'Research this source' }));
   expect(mock.call).not.toHaveBeenCalledWith('start_intake_research_topic', expect.anything());
   fireEvent.change(screen.getByLabelText('Research question'),
     { target: { value: 'Which adaptation methods work?' } });
@@ -267,4 +268,30 @@ it('shows signed-in migrated Research Workflow records without a local browser c
   expect(screen.queryByText('Do not show')).not.toBeInTheDocument();
   expect(screen.queryByText('Not yet synced')).not.toBeInTheDocument();
   expect(client.refreshAll).toHaveBeenCalledOnce();
+});
+
+it('branches a new page from the selected one and shows the trail as a tree', async () => {
+  const first = { source_id: `explore:${'d'.repeat(32)}`, visit_id: `visit:${'1'.repeat(32)}`, url: 'https://example.org/root',
+    title: 'Root page', version: 1, saved: false, visited_at_ms: Date.parse('2027-01-01T00:00:00Z') };
+  const second = { ...first, source_id: `explore:${'e'.repeat(32)}`, visit_id: `visit:${'2'.repeat(32)}`, url: 'https://example.org/child', title: 'Child page', from_visit_id: first.visit_id };
+  let trail = [first];
+  mock.call.mockImplementation(async (tool: string) => {
+    if (tool === 'start_intake_mode') return { session_id: 'intake:tree', mode: 'Exploration', status: 'active', revision: 1, duration_minutes: 60, remaining_minutes: 60, inputs: { intent: 'Trees' }, data: {} };
+    if (tool === 'capture_exploration_page') { const result = { session_id: 'intake:tree', mode: 'Exploration', status: 'active', revision: trail.length + 1, duration_minutes: 60, remaining_minutes: 59, inputs: { intent: 'Trees' }, data: { trail } }; trail = [first, second]; return result; }
+    if (tool === 'inspect_exploration_source') return { version: 1, annotations: [] };
+    if (tool === 'suggest_exploration_sources') return { suggestions: [] };
+    return {};
+  });
+  render(<NoesisIntakeView />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start Exploration' }));
+  fireEvent.change(await screen.findByLabelText('Page URL'), { target: { value: first.url } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add to trail' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Root page/ }));
+  expect(await screen.findByText(/from “Root page”/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Page URL'), { target: { value: second.url } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add to trail' }));
+  await waitFor(() => expect(mock.call).toHaveBeenCalledWith('capture_exploration_page',
+    expect.objectContaining({ url: second.url, from_visit_id: first.visit_id })));
+  const child = (await screen.findByRole('button', { name: /^Child page/ })).closest('li')!;
+  expect(child.getAttribute('style')).toContain('padding-left: 1.1rem');
 });

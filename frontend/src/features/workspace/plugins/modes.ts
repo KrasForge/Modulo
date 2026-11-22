@@ -106,8 +106,8 @@ export function modeSectionLabel(id: string | undefined): string | undefined {
  * different workflows that would otherwise expose duplicate Findings/Reports
  * labels in one undifferentiated list. */
 export function viewSectionLabel(view: ViewContribution): string | undefined {
-  // Graph and Canvas are ways to explore what you know, so they sit with Exploration.
-  if (view.mode === 'knowledge-tools') return view.section === 'Explore' ? 'Exploration' : 'Notes & Tools';
+  // Notes tools (notes, tags, the notes Graph and Canvas) stay together; Exploration has its own trail map.
+  if (view.mode === 'knowledge-tools') return 'Notes & Tools';
   if (view.mode && canonicalMode(view.mode) === 'knowledge') {
     const stages: Record<string, string> = {
       timeline: 'Maintenance',

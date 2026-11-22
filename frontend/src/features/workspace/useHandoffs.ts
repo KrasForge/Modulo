@@ -7,6 +7,20 @@ import { CAPTURE_JSON_SCHEMA, CAPTURE_SCHEMA, FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEM
 import { request } from './workspaceTools/shared';
 
 let schemaRegistered: Promise<unknown> | null = null;
+/** One refresh loop per state client, however many components read the flow. */
+const pollers = new Map<PluginStateClient, { users: number; timer: number }>();
+function poll(state: PluginStateClient): () => void {
+  const refresh = () => { if (state.status !== 'closed') void state.refreshAll().catch(() => undefined); };
+  const current = pollers.get(state);
+  if (current) { current.users += 1; }
+  else { refresh(); pollers.set(state, { users: 1, timer: window.setInterval(refresh, 60_000) }); }
+  return () => {
+    const entry = pollers.get(state);
+    if (!entry) return;
+    entry.users -= 1;
+    if (entry.users <= 0) { window.clearInterval(entry.timer); pollers.delete(state); }
+  };
+}
 const STATUS_KEY = 'flow-status';
 const schemaPath = (id: string) => `/api/workspaces/personal/plugin-state-schemas/${FLOW_PLUGIN_ID}/${id}/1`;
 /** Registers the handoff, capture and status schemas (also used by the browser extension) once per session. */
@@ -36,17 +50,15 @@ export function useHandoffs(): HandoffStore {
   useEffect(() => {
     if (!plugins || !enabled) { setClient(undefined); return; }
     let disposed = false; let stop: (() => void) | undefined;
-    let timer: number | undefined;
+    let release: (() => void) | undefined;
     void plugins.state(FLOW_PLUGIN_ID).then((state) => {
       if (disposed) return;
       setClient(state); stop = state.watch(rerender);
       void registerSchema().catch(() => undefined);
       // Load the namespace, then poll: the browser extension writes handoffs from outside this tab.
-      const refresh = () => { if (!disposed && state.status !== 'closed') void state.refreshAll().catch(() => undefined); };
-      refresh();
-      timer = window.setInterval(refresh, 60_000);
+      release = poll(state);
     }).catch(() => { if (!disposed) setClient(undefined); });
-    return () => { disposed = true; stop?.(); if (timer) window.clearInterval(timer); };
+    return () => { disposed = true; stop?.(); release?.(); };
   }, [plugins, plugins?.stateSessionKey, enabled]);
 
   const active = client && client.status !== 'closed' ? client : undefined;

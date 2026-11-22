@@ -12,7 +12,7 @@ function CanvasSurface(p: WorkspaceViewProps) {
 
 const canvasPlugin: PluginModule = {
   activate(ctx) {
-    ctx.addView({ id: 'canvas', label: 'Canvas', icon: Frame, order: 30, mode: 'knowledge-tools', section: 'Explore', component: CanvasSurface });
+    ctx.addView({ id: 'canvas', label: 'Canvas', icon: Frame, order: 80, mode: 'knowledge-tools', section: 'Notes', component: CanvasSurface });
   },
 };
 

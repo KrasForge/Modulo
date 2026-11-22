@@ -18,7 +18,7 @@ function GraphSurface(p: WorkspaceViewProps) {
 
 const graphPlugin: PluginModule = {
   activate(ctx) {
-    ctx.addView({ id: 'graph', label: 'Graph', icon: Waypoints, order: 20, mode: 'knowledge-tools', section: 'Explore', component: GraphSurface });
+    ctx.addView({ id: 'graph', label: 'Graph', icon: Waypoints, order: 70, mode: 'knowledge-tools', section: 'Notes', component: GraphSurface });
   },
 };
 

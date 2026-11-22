@@ -5,7 +5,7 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 232,
+      "views": 235,
       "notePanels": 17,
       "noteFences": 8,
       "editorActions": 13,
@@ -2812,6 +2812,9 @@
       "contributions": {
         "views": [
           "information-intake",
+          "exploration-map",
+          "exploration-log",
+          "exploration-questions",
           "deep-research-projects",
           "noesis-decision",
           "noesis-problem",

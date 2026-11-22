@@ -1,13 +1,15 @@
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
-import { CuriosityBacklog, ExplorationRecap } from './ExplorationExtras';
+import { ExplorationRecap } from './ExplorationExtras';
 import { ExplorationQueue, FlaggedOutcomes, type FlaggedDecision } from './ExplorationQueue';
 import { useFlowSend } from '../../useFlowSend';
 import { waitingFor, type Handoff } from '../../knowledgeFlow';
 import { useLifeCollection } from '../../useLifeCollection';
 import { RESEARCH_PROJECTS_ID, trackProject } from './researchProjects';
 import { cn } from '@/ui';
+import { trailTree, treeOrder, type SuggestionAction, type TrailVisit } from './explorationTrail';
+import { useDeadEnds } from './useExplorationHistory';
 import { usePlugins } from '../PluginProvider';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
@@ -15,8 +17,7 @@ import { intakeCall, intakePreflight, type IntakeReadiness } from './noesisIntak
 import { importLegacyIntake, LEGACY_INTAKE_KEY, planLegacyIntakeMigration, undoLegacyIntake,
   type LegacyIntakePlan } from './legacyIntakeMigration';
 
-type TrailVisit = { source_id: string; url: string; title: string; version: number;
-  note?: string; saved: boolean; discovered_via?: string };
+
 type SourceReference = { kind: string; id: string; namespace: string; version: number;
   locator: { url: string } };
 type RelatedSuggestion = { suggestion_id: string; method: string; cross_domain: boolean;
@@ -34,7 +35,7 @@ type Session = {
     urgency?: string; success_check?: string; research_project_id?: string;
     research_project_revision?: number; definition_of_done?: string[];
     research_budget?: { requests: number; tokens: number; usd_micros: number } };
-  data: { decisions?: Record<string, string>; trail?: TrailVisit[] };
+  data: { decisions?: Record<string, string>; trail?: TrailVisit[]; suggestion_actions?: Record<string, SuggestionAction> };
   references?: { kind: string; id: string; namespace: string; version: number;
     locator?: { url?: string; page?: number; start?: number; end?: number; section?: string } }[];
   workspace_links?: { system: 'modulo'; workspace_id: string; kind: string;
@@ -75,9 +76,8 @@ function migratedRecords(client: PluginStateClient): MigratedRecord[] {
 }
 
 type IntakeTab = 'start' | 'session' | 'setup';
-const INTAKE_TABS: { id: IntakeTab; label: string }[] = [
-  { id: 'start', label: 'Explore' }, { id: 'session', label: 'Current session' }, { id: 'setup', label: 'Setup' },
-];
+const inputClass = 'rounded-md border border-input bg-background px-2.5 py-1.5 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
+const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
 const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
   const bytes = new TextEncoder().encode(JSON.stringify([sessionId, visit.source_id, visit.version, body]));
@@ -90,6 +90,9 @@ export function NoesisIntakeView() {
   const [tab, setTab] = useState<IntakeTab>('start');
   // Research topics started here are listed in Deep Research → Research projects.
   const [, persistProjects] = useLifeCollection(RESEARCH_PROJECTS_ID);
+  // Questions (the curiosity backlog) offer themselves as starting points; starting one marks it explored.
+  const [backlog, persistBacklog] = useLifeCollection('curiosity-backlog');
+  const openQuestions = backlog.records.filter(item => item.status !== 'Explored');
   // Exploration is fed by Awareness: flagged items wait here and seed a session's trail.
   const { flow, send: sendOn, readLater } = useFlowSend();
   const [seeds, setSeeds] = useState<Set<string>>(new Set());
@@ -244,6 +247,32 @@ export function NoesisIntakeView() {
     // Each extension page is added once (tracked in `ingested`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exploring?.session_id, trailInbox.map(item => item.id).join('|')]);
+  const liveExploration = session?.mode === 'Exploration' && (session.status === 'active' || session.status === 'paused');
+  const trailNodes = session?.mode === 'Exploration' ? treeOrder(trailTree(session.data.trail ?? [], session.data.suggestion_actions)) : [];
+  const branchPoints = trailNodes.filter(node => node.children.length > 1).length;
+  const selectedNode = selectedVisit ? trailNodes.find(node => node.visit === selectedVisit || (!!selectedVisit.visit_id && node.visit.visit_id === selectedVisit.visit_id)) : undefined;
+  // A page added while another is selected branches from it (recorded in Noesis as from_visit_id).
+  const captureFrom = selectedVisit?.visit_id ? selectedVisit : undefined;
+  const deadEnds = useDeadEnds();
+  const [filedNote, setFiledNote] = useState('');
+  useEffect(() => setFiledNote(''), [selectedVisit]);
+  // Open on the running session; the log links here with ?session=<id>.
+  const openedLive = useRef(false);
+  useEffect(() => {
+    if (openedLive.current || !liveExploration) return;
+    openedLive.current = true;
+    if (!new URLSearchParams(window.location.search).has('explore') && !new URLSearchParams(window.location.search).has('curiosity')) setTab('session');
+  }, [liveExploration]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search); const requested = params.get('session');
+    if (!requested || !preferences.ready) return;
+    params.delete('session');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+    if (requested !== preferences.value.lastSessionId) void preferences.set({ namespace, lastSessionId: requested }).catch(cause => setError(String(cause)));
+    setTab('session');
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preferences.ready]);
   const flaggedInSession = session ? flow.handoffs.filter(item => item.status === 'taken' && item.outcome === `Exploration ${session.session_id}`) : [];
   const decideFlagged = (item: Handoff, decision: FlaggedDecision) => void (async () => {
     if (decision === 'bookmarked') readLater({ title: item.title, url: item.url, note: item.note ?? item.selection });
@@ -307,6 +336,8 @@ export function NoesisIntakeView() {
       duration_minutes: explorationMinutes,
     });
     await preferences.set({ namespace, lastSessionId: next.session_id });
+    const asked = openQuestions.find(item => item.title === curiosity.trim());
+    if (asked) persistBacklog(collection => ({ ...collection, records: collection.records.map(item => item.id === asked.id ? { ...item, status: 'Explored' } : item) }));
     let current = next;
     for (const seed of seedItems) {
       current = await captureSeed(current, seed);
@@ -328,6 +359,7 @@ export function NoesisIntakeView() {
       expected_revision: session.revision, url: captureUrl.trim(),
       title: captureTitle.trim() || captureUrl.trim(), note: captureNote.trim(),
       saved: captureSaved, fetch_readable: fetchReadable,
+      ...(captureFrom?.visit_id ? { from_visit_id: captureFrom.visit_id } : {}),
     });
     const clean = { ...preferences.value }; delete clean.pendingCaptureKey;
     await preferences.set(clean);
@@ -523,15 +555,15 @@ export function NoesisIntakeView() {
         <Compass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-semibold">Explore</h1>
-          <p className="truncate text-xs text-muted-foreground">Time-boxed Exploration with Noesis: follow your curiosity, keep a trail, escalate to research · namespace {namespace}</p>
+          <p className="truncate text-xs text-muted-foreground">Time-boxed: follow your curiosity, keep a trail, escalate what matters · namespace {namespace}</p>
+        </div>
+        <div className="flex gap-2">
+          {tab !== 'session' && liveExploration && <button className={cn(buttonClass, 'border-primary/50')} onClick={() => setTab('session')}>
+            <span className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-hidden="true" />Back to session</button>}
+          {tab === 'session' && <button className={buttonClass} onClick={() => setTab('start')}>New exploration</button>}
+          <button className={buttonClass} aria-pressed={tab === 'setup'} onClick={() => setTab(tab === 'setup' ? (liveExploration ? 'session' : 'start') : 'setup')}>Setup</button>
         </div>
       </header>
-      <nav aria-label="Information Intake sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5">
-        {INTAKE_TABS.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}
-          className={cn('shrink-0 rounded-md px-2.5 py-1 text-xs transition-colors', tab === item.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-          {item.label}{item.id === 'session' && session?.status === 'active' ? <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-label="Session running" /> : null}
-        </button>)}
-      </nav>
       <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-4xl space-y-6 p-4 text-sm sm:p-6">
 
@@ -575,7 +607,6 @@ export function NoesisIntakeView() {
         onExplore={items => void startExploration(items)}
         onReturn={item => { readLater({ title: item.title, url: item.url, note: item.note ?? item.selection }); void flow.update(item.id, { status: 'done', outcome: 'Back to Bookmarks' }); }}
         onDrop={item => void flow.update(item.id, { status: 'dropped', outcome: 'Dropped' })} />
-      <CuriosityBacklog draft={curiosity} onExplore={question => setCuriosity(question)} />
       <section className="space-y-2 rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-semibold">Start with curiosity</h2>
         <div className="flex flex-wrap items-end gap-2">
@@ -595,6 +626,12 @@ export function NoesisIntakeView() {
           <button className={buttonClass} disabled={busy || preflight?.available === false}
             onClick={() => void startExploration(queue.filter(item => seeds.has(item.id)))}>Start Exploration{seeds.size ? ` with ${seeds.size} flagged` : ''}</button>
         </div>
+        {openQuestions.length > 0 && <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
+          <span className="text-muted-foreground">From your questions:</span>
+          {openQuestions.slice(0, 6).map(question => <button key={question.id} type="button" aria-pressed={curiosity === question.title}
+            className={cn('rounded-full border px-2 py-0.5 hover:border-primary', curiosity === question.title ? 'border-primary bg-primary/10' : 'border-border')}
+            onClick={() => setCuriosity(question.title)}>{question.title.length > 60 ? `${question.title.slice(0, 59)}…` : question.title}</button>)}
+        </div>}
       </section>
 
       </div>
@@ -637,157 +674,158 @@ export function NoesisIntakeView() {
 
 
 
-      {tab === 'session' && <>
-      {session?.mode === 'Exploration' && <section className="space-y-5 border-t border-border pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">Exploration trail</h2>
-            <p className="text-muted-foreground">{session.status} · {Math.ceil(session.remaining_minutes ?? session.duration_minutes)} minutes remaining</p>
+      {tab === 'session' && session?.mode === 'Exploration' && <div className="space-y-4">
+        <section aria-label="Session" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xxs font-semibold uppercase tracking-wide text-muted-foreground">Exploring</p>
+            <h2 className="text-base font-semibold leading-snug">{session.inputs.intent || 'Browse freely'}</h2>
+          </div>
+          <div className="text-right">
+            <p className={cn('text-lg font-semibold tabular-nums', exploring && minutesLeft <= 10 && 'text-warning')}>{session.status === 'completed' ? 'Done' : `${Math.ceil(exploring ? minutesLeft : session.remaining_minutes ?? session.duration_minutes)} min`}</p>
+            <p className="text-xxs text-muted-foreground">{session.status === 'paused' ? 'paused' : session.status === 'active' ? `left of ${session.duration_minutes}` : session.status}{flaggedInSession.length ? ` · ${flaggedInSession.length} flagged` : ''}</p>
           </div>
           <div className="flex gap-2">
-            {session.status === 'active' && <button className={buttonClass} disabled={busy}
-              onClick={() => void updateExploration('pause')}>Pause</button>}
-            {session.status === 'paused' && <button className={buttonClass} disabled={busy}
-              onClick={() => void updateExploration('resume')}>Resume</button>}
-            {session.status === 'active' && <button className={buttonClass}
-              disabled={busy || !!session.unmet_completion_checks?.length}
+            {session.status === 'active' && <button className={buttonClass} disabled={busy} onClick={() => void updateExploration('pause')}>Pause</button>}
+            {session.status === 'paused' && <button className={buttonClass} disabled={busy} onClick={() => void updateExploration('resume')}>Resume</button>}
+            {session.status === 'active' && <button className={buttonClass} disabled={busy || !!session.unmet_completion_checks?.length}
+              title={session.unmet_completion_checks?.length ? 'Finish when the time box ends, or record why you end early below' : undefined}
               onClick={() => void updateExploration('complete')}>Finish Exploration</button>}
           </div>
-        </div>
+        </section>
         {exploring && minutesLeft <= Math.max(5, exploring.duration_minutes * 0.25) && <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
           {minutesLeft > 0 ? `${minutesLeft} minutes left: anything worth escalating? Start wrapping up.` : 'Time’s up. Finish the page you are on, then wrap up below: close the flagged items and write the recap.'}</p>}
-        {session.status === 'active' && <div className="space-y-3 border-b border-border pb-5">
-          <h3 className="font-medium">Add a page</h3>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1">Page URL
-              <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" type="url"
-                value={captureUrl} onChange={event => setCaptureUrl(event.target.value)} />
-            </label>
-            <label className="grid gap-1">Title
-              <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={captureTitle} onChange={event => setCaptureTitle(event.target.value)} />
-            </label>
-          </div>
-          <label className="grid gap-1">Your note
-            <textarea className="min-h-20 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={captureNote} onChange={event => setCaptureNote(event.target.value)} />
-          </label>
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={captureSaved}
-              onChange={event => setCaptureSaved(event.target.checked)} />Save</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={fetchReadable}
-              onChange={event => setFetchReadable(event.target.checked)} />Fetch readable text</label>
-            <button className={buttonClass} disabled={busy || !captureUrl.trim()}
-              onClick={() => void capturePage()}>Add to trail</button>
-          </div>
-        </div>}
-        <ul className="divide-y divide-border">
-          {session.data.trail?.slice(-20).reverse().map((visit, index) =>
-            <li key={`${visit.source_id}-${visit.version}-${index}`} className="space-y-2 py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <a href={visit.url} target="_blank" rel="noopener noreferrer"
-                  className="font-medium underline-offset-2 hover:underline">{visit.title}</a>
-                <span className="text-xs text-muted-foreground">v{visit.version} · {visit.saved ? 'Saved' : 'Visited'}</span>
-              </div>
-              {visit.note && <p className="text-muted-foreground">{visit.note}</p>}
-              <div className="flex flex-wrap gap-2">
-                <button className={buttonClass} disabled={busy} onClick={() => void inspectVisit(visit)}>Notes</button>
-                {visit.saved && <button className={buttonClass} disabled={busy || !!researchPending.value.request}
-                  onClick={() => { setResearchSource(visit); setResearchQuestion(''); setResearchDone(''); }}>
-                  Research this source</button>}
-              </div>
-            </li>)}
-        </ul>
-        {!session.data.trail?.length && <p className="text-muted-foreground">No pages visited yet. Finishing without a discovery is valid when the time box ends.</p>}
-        {(researchSource || pendingResearchRequest) &&
-          <div className="space-y-3 border-t border-border pt-4">
-            <h3 className="font-medium">Start a research topic</h3>
-            {pendingResearchRequest ? <p role="status" className="text-sm text-muted-foreground">
-              A topic start may already be committed in Noesis. Retry the saved request before starting another.
-            </p> : <>
-              <p className="text-sm text-muted-foreground">Source: {researchSource?.title} · Scope: {namespace}</p>
-              <label className="grid gap-1">Research question
-                <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  value={researchQuestion} onChange={event => setResearchQuestion(event.target.value)} />
-              </label>
-              <label className="grid gap-1">Definition of Done
-                <textarea className="min-h-20 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  placeholder="One reviewable criterion per line" value={researchDone}
-                  onChange={event => setResearchDone(event.target.value)} />
-              </label>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="grid gap-1">Request budget
-                  <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    type="number" min="1" step="1" value={researchRequests}
-                    onChange={event => setResearchRequests(event.target.value)} />
-                </label>
-                <label className="grid gap-1">Token budget
-                  <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    type="number" min="1" step="1" value={researchTokens}
-                    onChange={event => setResearchTokens(event.target.value)} />
-                </label>
-                <label className="grid gap-1">Max paid spend (USD)
-                  <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    type="number" min="0" step="0.01" value={researchUsd}
-                    onChange={event => setResearchUsd(event.target.value)} />
-                </label>
-              </div>
-            </>}
-            {researchPending.error && <p role="alert">Research start state: {researchPending.error}</p>}
-            {researchPending.conflict && <p role="alert">Resolve the research start sync conflict before retrying.</p>}
-            <div className="flex gap-2">
-              <button className={buttonClass} disabled={busy || !researchPending.ready || !!researchPending.conflict}
-                onClick={() => void startResearch()}>{pendingResearchRequest ? 'Retry saved topic start' : 'Start topic and project'}</button>
-              {pendingResearchRequest && <button className={buttonClass} disabled={busy || !researchPending.ready}
-                onClick={() => void run(async () => { await researchPending.set({ namespace }); })}>
-                Abandon pending start</button>}
-              {!pendingResearchRequest && <button className={buttonClass} disabled={busy}
-                onClick={() => setResearchSource(undefined)}>Cancel</button>}
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold">Exploration trail</h2>
+              <span className="text-xs text-muted-foreground">{trailNodes.length} pages{branchPoints ? ` · ${branchPoints} branch points` : ''}</span>
             </div>
-          </div>}
-        {selectedVisit && !session.access_degraded && <div className="space-y-2 border-t border-border pt-4">
-          <h3 className="font-medium">Notes on {selectedVisit.title} · v{selectedVisit.version}</h3>
-          {sourceAnnotations.map((annotation, index) =>
-            <p key={`${annotation.source_version}-${index}`} className="text-muted-foreground">{annotation.body}</p>)}
-          {!sourceAnnotations.length && <p className="text-muted-foreground">No source notes yet.</p>}
-          <label className="grid gap-1">Add a source note
-            <textarea className="min-h-20 rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={annotationBody} onChange={event => setAnnotationBody(event.target.value)} />
-          </label>
-          <button className={buttonClass} disabled={busy || !annotationBody.trim()}
-            onClick={() => void annotateVisit()}>Save note</button>
-        </div>}
-        {session.status === 'active' && <div className="space-y-2 border-t border-border pt-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-medium">Related reading</h3>
-            <button className={buttonClass} disabled={busy}
-              onClick={() => setSuggestionRefresh(value => value + 1)}>Refresh suggestions</button>
-          </div>
-          {!suggestions.length && <p className="text-muted-foreground">No related pages in your captured sources yet.</p>}
-          {suggestions.map(suggestion => <div key={suggestion.suggestion_id} className="space-y-1 py-2">
-            <a href={suggestion.candidate.url} target="_blank" rel="noopener noreferrer"
-              className="font-medium underline-offset-2 hover:underline">{suggestion.candidate.title}</a>
-            <p className="text-xs text-muted-foreground">Shared with {suggestion.anchor.title}: {suggestion.shared_terms.join(', ')}
-              {suggestion.cross_domain ? ' · Different sites' : ''}</p>
-            <div className="flex gap-2">
-              <button className={buttonClass} disabled={busy} onClick={() => void decideSuggestion(suggestion, 'follow')}>Follow and save</button>
-              <button className={buttonClass} disabled={busy} onClick={() => void decideSuggestion(suggestion, 'dismiss')}>Dismiss</button>
+            {session.status === 'active' && <form className="space-y-2 rounded-md bg-muted/40 p-3" onSubmit={event => { event.preventDefault(); if (captureUrl.trim()) void capturePage(); }}>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="grid gap-1 text-xs">Page URL
+                  <input className={inputClass} type="url" placeholder="https://…" value={captureUrl} onChange={event => setCaptureUrl(event.target.value)} />
+                </label>
+                <label className="grid gap-1 text-xs">Title
+                  <input className={inputClass} value={captureTitle} onChange={event => setCaptureTitle(event.target.value)} placeholder="Optional" />
+                </label>
+              </div>
+              <label className="grid gap-1 text-xs">Your note
+                <input className={inputClass} value={captureNote} onChange={event => setCaptureNote(event.target.value)} placeholder="Why it caught your eye (optional)" />
+              </label>
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                {captureFrom ? <span className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5">from “{captureFrom.title.slice(0, 40)}”
+                  <button type="button" aria-label="Add as a new starting point" className="text-muted-foreground hover:text-foreground" onClick={() => setSelectedVisit(undefined)}>×</button></span>
+                  : <span className="text-muted-foreground">New starting point (select a page to branch from it)</span>}
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={captureSaved} onChange={event => setCaptureSaved(event.target.checked)} />Save</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={fetchReadable} onChange={event => setFetchReadable(event.target.checked)} />Fetch readable text</label>
+                <button type="submit" className={cn(buttonClass, 'ml-auto')} disabled={busy || !captureUrl.trim()}>Add to trail</button>
+              </div>
+            </form>}
+            {trailNodes.length ? <ol className="space-y-0.5">{trailNodes.map(node => {
+              const dead = deadEnds.marks.has(`${session.session_id}|${node.key}`);
+              const chosen = selectedVisit && (selectedVisit.visit_id ? selectedVisit.visit_id === node.visit.visit_id : selectedVisit === node.visit);
+              return <li key={node.key} style={{ paddingLeft: `${Math.min(node.depth, 8) * 1.1}rem` }}>
+                <button type="button" onClick={() => void inspectVisit(node.visit)} aria-pressed={!!chosen}
+                  className={cn('flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted/50', chosen && 'bg-primary/10 ring-1 ring-primary/40')}>
+                  <span aria-hidden="true" className={cn('mt-1.5 size-2 shrink-0 rounded-full', dead ? 'bg-destructive' : node.visit.saved ? 'bg-warning' : 'bg-muted-foreground/60')} />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block truncate font-medium', dead && 'text-muted-foreground line-through')}>{node.visit.title}</span>
+                    <span className="block truncate text-xxs text-muted-foreground">
+                      {[hostOf(node.visit.url), node.edge === 'suggested' && 'via suggestion', node.edge === 'inferred' && 'link not recorded', node.visit.saved && 'saved', dead && 'dead end', node.visit.note].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                </button>
+              </li>;
+            })}</ol> : <p className="text-muted-foreground">No pages yet. Add the first one above, or use “Add to trail” in the browser extension. Finishing without a discovery is valid when the time box ends.</p>}
+          </section>
+
+          <aside className="space-y-4">
+            <section aria-label="Selected page" className="space-y-2 rounded-lg border border-border bg-card p-4">
+              {selectedVisit ? <>
+                <a href={selectedVisit.url} target="_blank" rel="noopener noreferrer" className="block font-medium leading-snug underline-offset-2 hover:underline">{selectedVisit.title}</a>
+                <p className="text-xxs text-muted-foreground">{hostOf(selectedVisit.url)} · v{selectedVisit.version} · {selectedVisit.saved ? 'Saved' : 'Visited'}</p>
+                {selectedVisit.note && <p className="text-xs text-muted-foreground">{selectedVisit.note}</p>}
+                {!session.access_degraded && <>
+                  {sourceAnnotations.map((annotation, index) => <p key={`${annotation.source_version}-${index}`} className="rounded bg-muted/50 px-2 py-1 text-xs">{annotation.body}</p>)}
+                  <label className="grid gap-1 text-xs">Add a source note
+                    <textarea className={cn(inputClass, 'min-h-16')} value={annotationBody} onChange={event => setAnnotationBody(event.target.value)} />
+                  </label>
+                  <button className={buttonClass} disabled={busy || !annotationBody.trim()} onClick={() => void annotateVisit()}>Save note</button>
+                </>}
+                <div className="flex flex-wrap gap-2 border-t border-border pt-2">
+                  {selectedVisit.saved && <button className={buttonClass} disabled={busy || !!researchPending.value.request}
+                    onClick={() => { setResearchSource(selectedVisit); setResearchQuestion(''); setResearchDone(''); }}>Research this source</button>}
+                  <button className={buttonClass} onClick={() => { readLater({ title: selectedVisit.title, url: selectedVisit.url, note: selectedVisit.note || `Found while exploring: ${session.inputs.intent ?? ''}` }); setFiledNote('Bookmarked'); }}>Bookmark</button>
+                  <button className={buttonClass} onClick={() => { void sendOn('Exploration', 'Decision Support', { title: selectedVisit.title, url: selectedVisit.url, note: selectedVisit.note, kind: 'page', topic: session.inputs.intent }, 'exploration'); setFiledNote('Sent to Decision Support'); }}>Decide on this</button>
+                  {selectedNode && <button className={buttonClass} onClick={() => deadEnds.toggle(session.session_id, selectedNode.key, selectedVisit.title)}>
+                    {deadEnds.marks.has(`${session.session_id}|${selectedNode.key}`) ? 'Not a dead end' : 'Mark dead end'}</button>}
+                </div>
+                {filedNote && <p role="status" className="text-xs text-success">{filedNote}</p>}
+              </> : <p className="text-xs text-muted-foreground">Select a page in the trail to take notes, branch from it, research it, bookmark it or mark it a dead end.</p>}
+            </section>
+
+            {session.status === 'active' && <section aria-label="Related reading" className="space-y-2 rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Related reading</h3>
+                <button className="text-xs text-muted-foreground hover:text-foreground" disabled={busy} onClick={() => setSuggestionRefresh(value => value + 1)}>Refresh</button>
+              </div>
+              {!suggestions.length && <p className="text-xs text-muted-foreground">Nothing related in your captured sources yet.</p>}
+              {suggestions.map(suggestion => <div key={suggestion.suggestion_id} className="space-y-1 border-t border-border pt-2 first:border-0 first:pt-0">
+                <a href={suggestion.candidate.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline-offset-2 hover:underline">{suggestion.candidate.title}</a>
+                <p className="text-xxs text-muted-foreground">From {suggestion.anchor.title}: {suggestion.shared_terms.join(', ')}{suggestion.cross_domain ? ' · other site' : ''}</p>
+                <div className="flex gap-2">
+                  <button className={buttonClass} disabled={busy} onClick={() => void decideSuggestion(suggestion, 'follow')}>Follow and save</button>
+                  <button className={buttonClass} disabled={busy} onClick={() => void decideSuggestion(suggestion, 'dismiss')}>Dismiss</button>
+                </div>
+              </div>)}
+            </section>}
+          </aside>
+        </div>
+
+        {(researchSource || pendingResearchRequest) && <section className="space-y-3 rounded-lg border border-primary/40 bg-card p-4">
+          <h3 className="font-medium">Start a research topic</h3>
+          {pendingResearchRequest ? <p role="status" className="text-sm text-muted-foreground">A topic start may already be committed in Noesis. Retry the saved request before starting another.</p> : <>
+            <p className="text-sm text-muted-foreground">Source: {researchSource?.title} · Scope: {namespace}</p>
+            <label className="grid gap-1">Research question
+              <input className={inputClass} value={researchQuestion} onChange={event => setResearchQuestion(event.target.value)} />
+            </label>
+            <label className="grid gap-1">Definition of Done
+              <textarea className={cn(inputClass, 'min-h-20')} placeholder="One reviewable criterion per line" value={researchDone} onChange={event => setResearchDone(event.target.value)} />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="grid gap-1">Request budget
+                <input className={inputClass} type="number" min="1" step="1" value={researchRequests} onChange={event => setResearchRequests(event.target.value)} />
+              </label>
+              <label className="grid gap-1">Token budget
+                <input className={inputClass} type="number" min="1" step="1" value={researchTokens} onChange={event => setResearchTokens(event.target.value)} />
+              </label>
+              <label className="grid gap-1">Max paid spend (USD)
+                <input className={inputClass} type="number" min="0" step="0.01" value={researchUsd} onChange={event => setResearchUsd(event.target.value)} />
+              </label>
             </div>
-          </div>)}
-        </div>}
+          </>}
+          {researchPending.error && <p role="alert">Research start state: {researchPending.error}</p>}
+          {researchPending.conflict && <p role="alert">Resolve the research start sync conflict before retrying.</p>}
+          <div className="flex gap-2">
+            <button className={buttonClass} disabled={busy || !researchPending.ready || !!researchPending.conflict}
+              onClick={() => void startResearch()}>{pendingResearchRequest ? 'Retry saved topic start' : 'Start topic and project'}</button>
+            {pendingResearchRequest && <button className={buttonClass} disabled={busy || !researchPending.ready}
+              onClick={() => void run(async () => { await researchPending.set({ namespace }); })}>Abandon pending start</button>}
+            {!pendingResearchRequest && <button className={buttonClass} disabled={busy} onClick={() => setResearchSource(undefined)}>Cancel</button>}
+          </div>
+        </section>}
+
         {session.status === 'active' && session.unmet_completion_checks?.includes('timebox_or_escalation') &&
-          <div className="flex flex-wrap items-end gap-2 border-t border-border pt-4">
+          <section className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card p-4">
             <label className="grid min-w-64 flex-1 gap-1">Reason to end early
-              <input className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={escalationReason} onChange={event => setEscalationReason(event.target.value)} />
+              <input className={inputClass} value={escalationReason} onChange={event => setEscalationReason(event.target.value)} placeholder="Found what I needed, escalating to research, …" />
             </label>
-            <button className={buttonClass} disabled={busy || !escalationReason.trim()}
-              onClick={() => void recordEscalation()}>Record escalation</button>
-          </div>}
+            <button className={buttonClass} disabled={busy || !escalationReason.trim()} onClick={() => void recordEscalation()}>Record escalation</button>
+          </section>}
         <FlaggedOutcomes items={flaggedInSession} onDecide={decideFlagged} />
         <ExplorationRecap intent={session.inputs.intent ?? curiosity} visits={session.data.trail ?? []} minutes={session.duration_minutes} />
-      </section>}
-      </>}
+      </div>}
 
       {tab === 'setup' && <>
       <section className="space-y-3 border-t border-border pt-5">

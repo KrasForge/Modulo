@@ -94,7 +94,7 @@ server (`online`).
 | `homelab-assets` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `homelab-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `homelab-operations` | 1 view | CRUD | — | — | homelab | queue | P07 | P13 |
-| `information-intake` | 9 views, 1 note panel | CRUD | — | — | information-intake | online | P07 | P13 |
+| `information-intake` | 12 views, 1 note panel | CRUD | — | — | information-intake | online | P07 | P13 |
 | `ipfs-attach` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `journal-reflection` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `kanban` | 1 view | CRUD | — | — | kanban | queue | P07 | P14 |
