@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LifeRecord } from '../lifeStore';
-import { skillCategoryGroups, skillDomainGroups, skillLineage, skillTreeLayout } from '../skillTreeLayout';
+import { categoryTiers, skillCategoryGroups, skillDomainGroups, skillLineage, skillTreeLayout } from '../skillTreeLayout';
 
 const skill = (id: string, prerequisites: string[] = []): LifeRecord => ({
   id, title: id, status: 'Planned', category: 'Education', recurrence: 'Once', favorite: false, tags: [],
@@ -45,5 +45,12 @@ describe('skillDomainGroups', () => {
     const domains = skillDomainGroups([make('a', 'Fitness'), make('b', 'Odd'), make('c', 'Security'), make('d', 'Software'), make('e', 'Cognition')]);
     expect(domains.map((entry) => entry.domain)).toEqual(['Mind', 'Technology', 'Life', 'Other']);
     expect(domains[1].categories.map((group) => group.category)).toEqual(['Software', 'Security']);
+  });
+});
+
+describe('categoryTiers', () => {
+  it('orders a category by prerequisites inside it, ignoring prerequisites from other categories', () => {
+    const tiers = categoryTiers([skill('c', ['b', 'outside']), skill('a', ['outside']), skill('b', ['a']), skill('d')]);
+    expect(tiers.map((tier) => tier.map((item) => item.id))).toEqual([['a', 'd'], ['b'], ['c']]);
   });
 });

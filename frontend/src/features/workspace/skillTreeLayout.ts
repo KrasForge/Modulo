@@ -110,3 +110,25 @@ export function skillDomainGroups(skills: LifeRecord[]): { domain: string; categ
   const rank = (name: string) => { const index = SKILL_TREE_DOMAINS.findIndex((entry) => entry.domain === name); return index < 0 ? SKILL_TREE_DOMAINS.length : index; };
   return domains.sort((a, b) => rank(a.domain) - rank(b.domain));
 }
+
+/**
+ * A category's skills as progression tiers: tier 0 needs nothing inside the category, and each later
+ * tier builds on a skill of an earlier one. Prerequisites from other categories do not shift a tier.
+ */
+export function categoryTiers(members: LifeRecord[]): LifeRecord[][] {
+  const byId = new Map(members.map((skill) => [skill.id, skill]));
+  const depths = new Map<string, number>();
+  const depth = (id: string, path: Set<string>): number => {
+    const known = depths.get(id);
+    if (known !== undefined) return known;
+    if (path.has(id)) return 0;
+    const parents = skillPrerequisites(byId.get(id)!).filter((parent) => parent !== id && byId.has(parent));
+    const next = new Set(path).add(id);
+    const value = parents.length ? 1 + Math.max(...parents.map((parent) => depth(parent, next))) : 0;
+    depths.set(id, value);
+    return value;
+  };
+  const tiers: LifeRecord[][] = [];
+  for (const skill of members) (tiers[depth(skill.id, new Set())] ??= []).push(skill);
+  return tiers.filter((tier) => tier !== undefined);
+}
