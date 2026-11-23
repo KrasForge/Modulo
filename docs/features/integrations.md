@@ -354,6 +354,84 @@ Refresh tokens are encrypted with AES-GCM using owner-bound authenticated
 data and never reach plugin state or the frontend. Requests use fixed Google
 endpoints with bounded response sizes and timeouts.
 
+## Bank connections (Enable Banking)
+
+The Money section can sync balances and booked transactions from banks through
+[Enable Banking](https://enablebanking.com), a licensed PSD2 account-information
+provider (ING, Revolut and most EU banks). Statement import (CSV, CAMT.053) keeps
+working without it.
+
+### What is stored where
+
+- **Never stored:** bank logins. The user approves read-only access in the bank's
+  own app; Modulo only receives an approval code.
+- **Server (`bank_auth_requests`, `bank_sessions`, `bank_session_accounts`, V34):**
+  which Enable Banking session and account ids belong to which user, and when the
+  consent expires. Balances and transactions are relayed, not stored.
+- **Client (finance plugin state):** the link from a Modulo account to a bank
+  account, and the synced transactions. Sync runs through the statement importer,
+  so overlapping syncs never duplicate and the encrypted finance vault still works.
+
+### Configure
+
+1. Create an RSA key and a certificate for it:
+
+   ```sh
+   openssl genrsa -out enablebanking.pem 4096
+   openssl req -new -x509 -days 3650 -key enablebanking.pem -out enablebanking.crt -subj "/CN=Modulo"
+   ```
+
+2. In the [Enable Banking control panel](https://enablebanking.com/cp/applications),
+   register a **production** application, upload `enablebanking.crt`, and add the
+   redirect URL: the Net worth view of this deployment, for example
+   `http://modulo.localhost:8080/app/wealth-balance-sheet`. If the panel refuses that
+   URL, register any URL you control; the user can paste the address the bank
+   returns to into **Bank connections → Came back to a page that did not finish?**.
+3. Use **Activate by linking accounts** and link every account you want to sync.
+   In this free, restricted mode (personal, non-commercial use) only linked accounts
+   are returned.
+4. Give the backend the application id, the key file and the same redirect URL:
+
+   | Variable | Value |
+   |---|---|
+   | `MODULO_ENABLEBANKING_APP_ID` | Application id from the control panel (the JWT `kid`) |
+   | `MODULO_ENABLEBANKING_PRIVATE_KEY_FILE` | Path to `enablebanking.pem` inside the container (PKCS#8 or PKCS#1 PEM), readable only by the backend user |
+   | `MODULO_ENABLEBANKING_REDIRECT_URL` | Exactly the redirect URL registered in step 2 |
+   | `MODULO_ENABLEBANKING_API_URL` | Optional; defaults to `https://api.enablebanking.com` |
+
+   Keep the private key in the secret store and mount it as a file; never bake it
+   into an image or send it to a client.
+5. Restart the backend. **Net worth → Bank connections** stops saying "not set up"
+   and offers **Connect bank**.
+
+### Use it
+
+- **Connect bank:** pick the country and bank, approve in the bank's app, and link
+  each returned account to a Modulo account (proposed by IBAN ending) or create one.
+  The first sync reads a year back; later syncs overlap by a week.
+- **Sync:** per bank on Net worth, or **Sync banks** on Transactions. Pending
+  bookings are counted but only imported once booked.
+- **Renew access:** consent lasts up to the bank's maximum (usually 180 days). The
+  connection shows **Renew soon** two weeks before it ends.
+- **Disconnect:** closes the consent at the bank; synced data stays.
+
+### API
+
+All routes require a signed-in user and only return that user's connections.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/banking/status` | Whether it is configured, and which variables are missing |
+| `GET /api/banking/aspsps?country=DE` | Banks offering account information |
+| `POST /api/banking/auth` | Start an approval: `{aspspName, aspspCountry, days?}` → `{url, state, validUntil}` |
+| `POST /api/banking/sessions` | Redeem the returned `{code, state}` (one-time, one hour, same user) |
+| `GET /api/banking/sessions`, `DELETE /api/banking/sessions/{id}` | List or disconnect |
+| `GET /api/banking/accounts/{uid}/transactions?dateFrom=` | Booked transactions, all pages |
+| `GET /api/banking/accounts/{uid}/balance` | Booked balance (closing booked preferred) |
+
+Errors are stable codes such as `BANKING_NOT_CONFIGURED`,
+`BANK_AUTH_STATE_UNKNOWN_OR_EXPIRED` or `BANK_EXPIRED_SESSION`.
+
 ## Blockchain anchoring and IPFS
 
 Modulo can register a note's content hash in the `NoteRegistry` smart contract
