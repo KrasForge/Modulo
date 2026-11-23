@@ -1,10 +1,9 @@
-import { Activity, BookOpenCheck, FlaskConical, GraduationCap, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
+import { BookOpenCheck, FlaskConical, GraduationCap, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
 import type { PluginModule } from '../types';
 import { BrowserExtensionView } from '../../BrowserExtensionView';
 import { KnowledgeFlowView } from '../../KnowledgeFlowView';
 import { TopicThreadsView } from '../../TopicThreadsView';
 import { SourceCheckNotePanel } from '../../SourceCheckNotePanel';
-import { SourceSignalView } from '../../awareness/SourceSignalView';
 import { LiteratureView } from '../../LiteratureView';
 import { ReviewCommentsView } from '../../ReviewCommentsView';
 import { CitationsNotePanel } from '../../CitationsNotePanel';
@@ -39,7 +38,6 @@ const knowledgeFlowPlugin: PluginModule = {
     ctx.addView({ id: 'recurring-problems', label: 'Recurring problems', icon: Repeat, order: 7, mode: 'research', section: 'Iteration', component: RecurringProblemsView });
     // Internalization: self-designed learning tracks (units, resources, key questions → flashcards).
     ctx.addView({ id: 'personal-curriculum', label: 'Personal curriculum', icon: GraduationCap, order: 3, mode: 'research', section: 'Internalization', component: PersonalCurriculumView });
-    ctx.addView({ id: 'source-signal', label: 'Source signal', icon: Activity, order: 85, mode: 'research', section: 'Awareness', component: SourceSignalView });
     ctx.addView({ id: 'browser-extension', label: 'Browser extension', icon: Plug, order: 90, mode: 'research', section: 'Awareness', component: BrowserExtensionView });
   },
 };

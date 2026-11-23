@@ -1,41 +1,8 @@
-// Awareness and Maintenance helpers: how much each feed or newsletter is worth acting on, duplicate
-// sources and how to merge them, and which saved pages need a link check or an archived copy.
+// Maintenance helpers: duplicate sources and how to merge them, and which saved pages need a link
+// check or an archived copy.
 import type { LifeRecord } from './lifeStore';
-import type { Newsletter } from './awareness/model';
-import type { Handoff } from './knowledgeFlow';
 
 const canonical = (url: string | undefined) => { if (!url) return ''; try { const parsed = new URL(url); parsed.hash = ''; parsed.searchParams.forEach((_value, key) => { if (/^utm_|^(fbclid|gclid|ref)$/.test(key)) parsed.searchParams.delete(key); }); return parsed.href.replace(/\/$/, '').replace(/^http:/, 'https:'); } catch { return ''; } };
-const host = (url: string | undefined) => { try { return new URL(url ?? '').hostname.replace(/^www\./, ''); } catch { return ''; } };
-
-// ── Awareness: source signal score ─────────────────────────────────────────
-export interface SourceScore { key: string; label: string; kind: 'Feed' | 'Newsletter'; seen: number; acted: number; rate: number; lastAt: string; hint?: string }
-
-/**
- * Per feed (by feed address) and per newsletter sender: how many items arrived and how many you acted on
- * (saved, bookmarked, or handed to Exploration, Deep Research or Problem-Solving and not dropped).
- */
-export function sourceScores({ feeds, newsletters, handoffs, bookmarks }: { feeds: LifeRecord[]; newsletters: Newsletter[]; handoffs: Handoff[]; bookmarks: LifeRecord[] }): SourceScore[] {
-  const actedUrls = new Set([
-    ...handoffs.filter((handoff) => handoff.from === 'Awareness' && handoff.status !== 'dropped').map((handoff) => canonical(handoff.url)),
-    ...bookmarks.map((record) => canonical(record.values.url)),
-  ].filter(Boolean));
-  const scores = new Map<string, SourceScore>();
-  const count = (key: string, label: string, kind: SourceScore['kind'], acted: boolean, at: string) => {
-    const score = scores.get(key) ?? { key, label, kind, seen: 0, acted: 0, rate: 0, lastAt: '' };
-    score.seen += 1; if (acted) score.acted += 1; if (at > score.lastAt) score.lastAt = at;
-    scores.set(key, score);
-  };
-  for (const item of feeds) {
-    const feed = item.values.feedUrl || item.values.feed || '';
-    count(`feed:${feed || host(item.values.url)}`, item.values.source || host(feed) || host(item.values.url) || 'Unknown feed', 'Feed', item.status === 'Saved' || actedUrls.has(canonical(item.values.url)), item.values.publishedAt ?? '');
-  }
-  for (const item of newsletters) count(`newsletter:${item.sender.toLowerCase()}`, item.sender || 'Unknown sender', 'Newsletter', item.status === 'Saved' || actedUrls.has(canonical(item.url)), item.receivedAt);
-  return [...scores.values()].map((score) => {
-    const rate = score.seen ? score.acted / score.seen : 0;
-    const hint = score.seen >= 10 && rate < 0.05 ? `Nothing acted on in ${score.seen} items: unsubscribe?` : score.seen >= 10 && rate >= 0.3 ? 'High signal: consider a watchlist for it' : undefined;
-    return { ...score, rate, hint };
-  }).sort((a, b) => a.rate - b.rate || b.seen - a.seen);
-}
 
 // ── Maintenance: duplicate sources ─────────────────────────────────────────
 const doiKey = (value: string | undefined) => (value ?? '').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '').trim();

@@ -1,23 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { LifeRecord } from '../lifeStore';
-import { newHandoff } from '../knowledgeFlow';
-import { duplicateSources, linksToCheck, mergeSources, needsArchive, sourceScores } from '../batchFourInsights';
+import { duplicateSources, linksToCheck, mergeSources, needsArchive } from '../batchFourInsights';
 
 const rec = (id: string, values: Record<string, string> = {}, extra: Partial<LifeRecord> = {}): LifeRecord =>
   ({ id, title: id, status: 'Inbox', category: 'Web', recurrence: 'Once', favorite: false, tags: [], checklist: [], log: [], values, ...extra });
-
-describe('source signal', () => {
-  it('scores feeds and newsletters by what you acted on', () => {
-    const feeds = Array.from({ length: 10 }, (_, index) => rec(`f${index}`, { feedUrl: 'https://noise.example/feed', url: `https://noise.example/${index}` }));
-    feeds.push(rec('g1', { feedUrl: 'https://good.example/rss', url: 'https://good.example/a' }), rec('g2', { feedUrl: 'https://good.example/rss', url: 'https://good.example/b' }, { status: 'Saved' }));
-    const handoff = newHandoff({ from: 'Awareness', to: 'Exploration', kind: 'story', title: 'a', url: 'https://good.example/a?utm_source=x', origin: 'feeds' });
-    const scores = sourceScores({ feeds, newsletters: [{ id: 'n', title: 't', sender: 'Weekly', body: '', url: '', receivedAt: '2026-11-01', messageId: 'm', status: 'Unread' }], handoffs: [handoff], bookmarks: [] });
-    const byLabel = Object.fromEntries(scores.map((score) => [score.label, score]));
-    expect(byLabel['noise.example']).toMatchObject({ seen: 10, acted: 0, hint: 'Nothing acted on in 10 items: unsubscribe?' });
-    expect(byLabel['good.example']).toMatchObject({ seen: 2, acted: 2, rate: 1 });
-    expect(byLabel.Weekly).toMatchObject({ kind: 'Newsletter', seen: 1, acted: 0 });
-  });
-});
 
 describe('maintenance', () => {
   it('finds and merges duplicate sources, remapping claims', () => {

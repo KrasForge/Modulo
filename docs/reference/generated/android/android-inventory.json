@@ -5,7 +5,7 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 243,
+      "views": 242,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
@@ -2991,7 +2991,6 @@
           "analysis-decisions",
           "recurring-problems",
           "personal-curriculum",
-          "source-signal",
           "browser-extension"
         ],
         "notePanels": [
