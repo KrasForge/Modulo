@@ -32,9 +32,11 @@ public class RemoteServicesController {
   private final WorkspaceFileStore files;
   private final CalDavService caldav;
   private final ScholarlyService scholarly;
+  private final EmbeddingService embeddings;
 
   public RemoteServicesController(RemoteServices services, RemoteCredentialStore credentials, WorkspaceFileStore files,
-      CalDavService caldav, ScholarlyService scholarly) {
+      CalDavService caldav, ScholarlyService scholarly, EmbeddingService embeddings) {
+    this.embeddings = embeddings;
     this.services = services;
     this.credentials = credentials;
     this.files = files;
@@ -171,6 +173,16 @@ public class RemoteServicesController {
       @RequestParam(value = "to", required = false) Integer to, @RequestParam(value = "type", required = false) String type,
       @RequestParam(value = "page", defaultValue = "1") int page) {
     return scholarly.search(query, from, to, type, page);
+  }
+
+  /** Multilingual sentence embeddings (base64 float32, normalised) for cross-lingual deduplication. */
+  @PostMapping("/embeddings")
+  public Map<String, Object> embeddings(@RequestBody Map<String, Object> body) {
+    if (!(body.get("texts") instanceof List<?> items) || items.size() > EmbeddingService.MAX_TEXTS || !items.stream().allMatch(String.class::isInstance)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "EMBEDDING_TEXTS_INVALID");
+    }
+    EmbeddingService.Result result = embeddings.embed(items.stream().map(String.class::cast).toList());
+    return Map.of("model", result.model(), "vectors", result.vectors());
   }
 
   @PostMapping("/scholar/check")

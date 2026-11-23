@@ -179,6 +179,15 @@ export interface ScholarPage { count: number; page: number; works: ScholarWork[]
 export interface ScholarCheck { input: string; doi?: string; title?: string; retracted?: boolean; isPreprint?: boolean; publishedDoi?: string;
   notices?: { type: string; doi: string; date: string }[]; error?: string; noticeError?: string }
 
+/** Multilingual sentence embeddings computed on the Modulo server (no text leaves it). */
+export const embeddingServer = {
+  /** L2-normalised vectors, in order; a dot product is the cosine similarity. */
+  embed: async (texts: string[]): Promise<Float32Array[]> => {
+    const result = await post<{ model: string; vectors: string[] }>('/embeddings', { texts });
+    return result.vectors.map((encoded) => { const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)); return new Float32Array(bytes.buffer, 0, bytes.byteLength / 4); });
+  },
+};
+
 /** OpenAlex/Crossref lookups through the server (no user identity is sent to them). */
 export const scholarServer = {
   work: (id: string) => call<ScholarWork>(`/scholar/work?id=${encodeURIComponent(id)}`),

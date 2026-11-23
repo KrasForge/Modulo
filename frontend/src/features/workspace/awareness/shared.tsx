@@ -2,7 +2,7 @@ import { useLifeCollections } from '../useLifeCollection';
 import { useMemo } from 'react';
 import { useNewsletterStore } from './useNewsletterStore';
 import { collectSignals, type Signal, type Story } from './model';
-import { originOf, type DedupedStory } from './dedupe';
+import { decodeEntities, originOf, type DedupedStory } from './dedupe';
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { cn } from '@/ui';
@@ -39,14 +39,14 @@ export function StoryContent({ story, navigateView, actions }: { story: Story; n
       {latest && <span className="ml-auto">{ago(latest)}</span>}
     </div>
     <div className="flex items-start gap-3">
-      <h2 className="min-w-0 flex-1 text-sm font-medium leading-snug">{first.url ? <a className="hover:underline" href={first.url} target="_blank" rel="noreferrer">{story.title}</a> : story.title}</h2>
+      <h2 className="min-w-0 flex-1 text-sm font-medium leading-snug">{first.url ? <a className="hover:underline" href={first.url} target="_blank" rel="noreferrer">{decodeEntities(story.title)}</a> : decodeEntities(story.title)}</h2>
       {actions}
     </div>
-    {first.body && <p className="line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{first.body}</p>}
+    {first.body && <p className="line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{decodeEntities(first.body)}</p>}
     {deduped && deduped.coverage.length > 0 && <details className="text-xs">
       <summary className="cursor-pointer text-muted-foreground">Also covered by {extra.join(', ')}</summary>
       <ul className="mt-1 space-y-0.5 border-l border-border pl-2">{deduped.coverage.map(signal => <li key={signal.id}>
-        <span className="text-muted-foreground">{originOf(signal)}: </span>{signal.url ? <a className="hover:underline" href={signal.url} target="_blank" rel="noreferrer">{signal.title}</a> : signal.title}
+        <span className="text-muted-foreground">{originOf(signal)}: </span>{signal.url ? <a className="hover:underline" href={signal.url} target="_blank" rel="noreferrer">{decodeEntities(signal.title)}</a> : decodeEntities(signal.title)}
         {signal.date && <span className="text-muted-foreground"> · {ago(signal.date)}</span>}</li>)}</ul>
     </details>}
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupStories, type Signal } from '../model';
-import { collapseStories, cosine, fingerprint, hamming, nearCopy, sameStory, tfidf } from '../dedupe';
+import { capitalised, collapseStories, cosine, decodeEntities, fingerprint, hamming, nearCopy, sameStory, tfidf } from '../dedupe';
 
 let next = 0;
 const signal = (origin: string, title: string, body: string, date: string, url = `https://${origin.replace(/\W+/g, '').toLowerCase()}.example/${(next += 1)}`): Signal =>
@@ -56,5 +56,32 @@ describe('cross-feed deduplication', () => {
     expect(collapseStories(groupStories([transmitter, repost]))).toHaveLength(2);
     const late = signal('Nature Biotechnology', nature.title, nature.body, '2026-11-25T10:00:00Z');
     expect(collapseStories(groupStories([stat, late]))).toHaveLength(2);
+  });
+
+  it('decodes entities and finds language-independent names', () => {
+    expect(decodeEntities('R&#252;stungsfirma &amp; Berlin&#8217;s venue &#x2014; ok')).toBe('Rüstungsfirma & Berlin’s venue — ok');
+    expect([...capitalised('Das Kraftwerk in Berlin-Mitte zeigte COP 31 und VX-880.')]).toEqual(expect.arrayContaining(['kraftwerk', 'berlin-mitte', 'berlin', 'mitte', 'cop', 'cop31', 'vx-880']));
+    expect(capitalised('The court ruled.').has('the')).toBe(false);
+  });
+
+  it('joins the same story across languages with embeddings and shared names, but not same-topic stories', () => {
+    const quietus = signal('The Quietus', 'Kraftwerk Berlin Issues Apology After Hosting Military AI Event',
+      'The Berlin venue\'s head of sales has described it as "a serious error of judgement" Kraftwerk Berlin, the venue that hosts Berlin Atonal, rented its space to the defence firm Helsing.', '2026-11-19T12:38:00Z');
+    const rbb = signal('rbb24 — Kultur (DE)', 'Veranstaltung von R&#252;stungsfirma Helsing: Kraftwerk Berlin sieht &quot;Fehler&quot;',
+      'Das Kraftwerk in Berlin-Mitte ist bekannt als Ort für Partys. Im November wurden die Räumlichkeiten an die Rüstungsfirma Helsing vermietet.', '2026-11-20T13:05:00Z');
+    const battery = signal('Canary Media', 'It’s another banner year for batteries in the US', 'Utilities installed record amounts of storage this year, led by Texas and California.', '2026-11-20T10:00:00Z');
+    const battery2 = signal('Technology Review', 'What a billion-dollar deal says about the US battery market', 'A billion-dollar acquisition shows investors still believe in grid storage, despite tariffs.', '2026-11-20T15:00:00Z');
+    const stories = groupStories([quietus, rbb, battery, battery2]);
+    const lexical = collapseStories(stories);
+    expect(lexical).toHaveLength(4);
+    // Unit vectors with chosen dot products: Kraftwerk pair 0.47 (cross-lingual), batteries 0.72 (same topic).
+    const unit = (values: number[]) => new Float32Array(values);
+    const byTitle = new Map<string, Float32Array>([[quietus.title, unit([1, 0, 0, 0])], [rbb.title, unit([0.47, 0, Math.sqrt(1 - 0.47 ** 2), 0])],
+      [battery.title, unit([0, 1, 0, 0])], [battery2.title, unit([0, 0.72, 0, Math.sqrt(1 - 0.72 ** 2)])]]);
+    const embeddings = new Map(stories.map((story) => [story.key, byTitle.get(story.title)!]));
+    const semantic = collapseStories(stories, embeddings);
+    expect(semantic).toHaveLength(3);
+    const kraftwerk = semantic.find((story) => story.signals.some((item) => item.id === quietus.id))!;
+    expect(kraftwerk.extraSources).toEqual(['rbb24 — Kultur (DE)']);
   });
 });

@@ -10,6 +10,7 @@ import { FilterTabs, ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { EMPTY_BRIEFING, EMPTY_WATCHLISTS, groupStories, matches, validateBriefing, validateWatchlists } from './model';
 import { StoryContent, useAwarenessSignals } from './shared';
 import { collapseStories } from './dedupe';
+import { useStoryEmbeddings } from './useStoryEmbeddings';
 import { exploreRoute } from '../explore';
 import { useFlowSend } from '../useFlowSend';
 import { arrowLabel, type Stage } from '../knowledgeFlow';
@@ -25,7 +26,10 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   const remaining = Math.max(0, Math.ceil((deadline - tick) / 1000));
   useEffect(() => { const timer = window.setInterval(() => setTick(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   // Same story from several feeds within 48 hours: one primary card with "+N sources".
-  const grouped = useMemo(() => collapseStories(groupStories(signals)), [signals]);
+  // Cross-lingual: multilingual embeddings from the server join the same story in another language.
+  const baseStories = useMemo(() => groupStories(signals), [signals]);
+  const storyEmbeddings = useStoryEmbeddings(baseStories);
+  const grouped = useMemo(() => collapseStories(baseStories, storyEmbeddings), [baseStories, storyEmbeddings]);
   const isMatch = (story: (typeof grouped)[number]) => story.signals.some(signal => topics.value.items.some(watch => matches(watch, signal)));
   const unreviewed = grouped.filter(story => store.value.reviewed[story.key] !== story.revision);
   const stories = grouped.filter(story => (scope === 'all' || isMatch(story)) && (showReviewed || store.value.reviewed[story.key] !== story.revision));
