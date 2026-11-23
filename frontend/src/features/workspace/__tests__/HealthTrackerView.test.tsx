@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HealthMeasurementsView, HealthOverviewView, HealthSymptomsView } from '../HealthTrackerView';
+import { HealthMeasurementsView, HealthMedicationsView, HealthSymptomsView } from '../HealthTrackerView';
 import healthTrackerPlugin from '../plugins/builtins/healthTrackerPlugin';
 import { placedMode } from '../plugins/modes';
 import type { ViewContribution } from '../plugins/types';
@@ -33,17 +33,11 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Health tracker view', () => {
-  it('surfaces attention items and logs today’s dose to plugin state', async () => {
+  it('logs today’s dose to plugin state from the Medications tab', async () => {
     memory.current.seed(HEALTH_TRACKER_NAMESPACE, 'data', seed(), HEALTH_TRACKER_SCHEMA);
     const user = userEvent.setup();
-    const navigateView = vi.fn();
-    render(<HealthOverviewView navigateView={navigateView} />);
+    render(<HealthMedicationsView />);
     await settle();
-
-    expect(screen.getByText('Blood pressure above range')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Blood pressure above range: open measurements/ }));
-    expect(navigateView).toHaveBeenCalledWith('health-measurements');
-    expect(screen.getByText('Unlogged doses yesterday')).toBeInTheDocument();
 
     const slot = screen.getByRole('group', { name: 'Ramipril at 08:00' });
     await user.click(within(slot).getByRole('button', { name: 'Taken' }));
@@ -80,11 +74,11 @@ describe('Health tracker view', () => {
     expect(screen.getAllByText('Headache').length).toBeGreaterThan(0);
   });
 
-  it('registers one Health hub tab per job, keeping health-tracker as the overview route', () => {
+  it('registers one Health hub tab per job, with health-tracker as the Measurements route', () => {
     const views: ViewContribution[] = [];
     void healthTrackerPlugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     expect(views.map((view) => [view.id, view.label])).toEqual([
-      ['health-tracker', 'Health overview'], ['health-measurements', 'Measurements'], ['health-medications', 'Medications'],
+      ['health-tracker', 'Measurements'], ['health-medications', 'Medications'],
       ['health-symptoms', 'Symptoms'], ['health-appointments', 'Appointments'], ['health-profile', 'Health profile'], ['health-care-items', 'Care items'],
     ]);
     expect(views.every((view) => placedMode(view) === 'health')).toBe(true);

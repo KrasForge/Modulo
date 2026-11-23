@@ -123,7 +123,7 @@ describe('installed-plugin navigation grouping', () => {
       .map(viewSectionLabel)
       .filter((section, index, sections) => section && section !== sections[index - 1]);
     expect(dailyLifeSections).toEqual(['Home', 'People & Places', 'Travel & Mobility']);
-    expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Health overview', 'Measurements', 'Medications', 'Symptoms', 'Appointments', 'Health profile', 'Care items']);
+    expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Measurements', 'Medications', 'Symptoms', 'Appointments', 'Health profile', 'Care items']);
     expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
     expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
     expect(hubTabs(views, 'productivity').some((view) => ['life-os-review', 'para-review'].includes(view.id))).toBe(false);

@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   Activity,
-  CalendarClock,
   ClipboardList,
   HeartPulse,
   IdCard,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Textarea, cn } from '@/ui';
-import type { WorkspaceViewProps } from './plugins/types';
 import {
   CardGrid,
   Choice,
@@ -57,7 +55,6 @@ import {
   formatDuration,
   formatRange,
   formatReading,
-  healthAttention,
   healthTimeline,
   isOutOfRange,
   logAsNeededDose,
@@ -92,11 +89,6 @@ import {
 } from './healthTracker';
 
 type Persist = (update: (current: HealthTrackerData) => HealthTrackerData) => boolean;
-type HealthViewId = 'health-tracker' | 'health-measurements' | 'health-medications' | 'health-symptoms' | 'health-appointments' | 'health-profile';
-const ATTENTION_VIEW: Record<'measurements' | 'medications' | 'appointments' | 'profile', HealthViewId> = {
-  measurements: 'health-measurements', medications: 'health-medications', appointments: 'health-appointments', profile: 'health-profile',
-};
-
 const num = (value: string): number | undefined => {
   if (value.trim() === '') return undefined;
   const parsed = Number(value.replace(',', '.'));
@@ -128,10 +120,6 @@ function HealthPage({ title, icon, subtitle, render }: { title: string; icon: Lu
   return <ViewShell title={title} icon={icon} subtitle={subtitle}>{render(data, persist, today)}</ViewShell>;
 }
 
-export function HealthOverviewView({ navigateView }: Partial<WorkspaceViewProps>) {
-  const open = (view: HealthViewId) => navigateView?.(view);
-  return <HealthPage title="Health overview" icon={HeartPulse} subtitle="Today's doses and what needs attention across measurements, medications, visits and vaccinations." render={(data, persist, today) => <OverviewTab data={data} persist={persist} today={today} openView={open} />} />;
-}
 export const HealthMeasurementsView = () => <HealthPage title="Measurements" icon={Activity} subtitle="Metric series with personal target ranges, trends and out-of-range flags." render={(data, persist, today) => <MeasurementsTab data={data} persist={persist} today={today} />} />;
 export const HealthMedicationsView = () => <HealthPage title="Medications" icon={Pill} subtitle="Dose schedules, adherence, stock and refills." render={(data, persist, today) => <MedicationsTab data={data} persist={persist} today={today} />} />;
 export const HealthSymptomsView = () => <HealthPage title="Symptoms" icon={Thermometer} subtitle="Symptom diary and a timeline next to medication changes, doses, readings and visits." render={(data, persist, today) => <SymptomsTab data={data} persist={persist} today={today} />} />;
@@ -140,52 +128,6 @@ export const HealthProfileView = () => <HealthPage title="Health profile" icon={
 export const HealthCareItemsView = () => <LifeCollectionView config={HEALTH_CONFIG} />;
 
 // ── Overview ───────────────────────────────────────────────────────────────
-
-function OverviewTab({ data, persist, today, openView }: { data: HealthTrackerData; persist: Persist; today: string; openView: (view: HealthViewId) => void }) {
-  const attention = healthAttention(data, today);
-  const slots = dosesOn(data, today);
-  const logged = slots.filter((slot) => slot.dose && slot.dose.status !== 'Skipped').length;
-  const scheduled = data.medications.filter((medication) => medication.active && !medication.asNeeded);
-  const month = scheduled.map((medication) => medicationAdherence(data, medication, addDays(today, -29), today, today));
-  const due = month.reduce((sum, item) => sum + item.scheduled, 0);
-  const adherent = month.reduce((sum, item) => sum + item.taken + item.late, 0);
-  const percent = due ? Math.round((adherent / due) * 100) : null;
-  const next = data.appointments.filter((item) => item.status === 'Planned' && item.date >= today).sort((a, b) => when(a).localeCompare(when(b)))[0];
-
-  return (
-    <div className="flex flex-col gap-4">
-      <MetricRow>
-        <Metric label="Doses today" value={slots.length ? `${logged}/${slots.length}` : '—'} detail={slots.length ? 'taken or late' : 'nothing scheduled'} icon={Pill} onOpen={() => openView('health-medications')} />
-        <Metric label="30-day adherence" value={percent === null ? '—' : `${percent}%`} tone={percent === null ? 'default' : percent >= 90 ? 'success' : percent >= 70 ? 'warning' : 'danger'} detail={due ? `${adherent} of ${due} doses` : 'no scheduled doses'} icon={Activity} />
-        <Metric label="Next appointment" value={next ? next.date : '—'} detail={next ? [next.title, next.providerName].filter(Boolean).join(' · ') : 'none planned'} icon={CalendarClock} onOpen={() => openView('health-appointments')} />
-        <Metric label="Needs attention" value={attention.length} tone={attention.some((item) => item.tone === 'danger') ? 'danger' : attention.length ? 'warning' : 'success'} icon={ClipboardList} />
-      </MetricRow>
-
-      <Panel title="Needs attention" icon={ClipboardList} bodyClassName="p-0">
-        {attention.length === 0 ? (
-          <EmptyPanel title="Nothing needs attention" description="Refills, unlogged doses, out-of-range readings, boosters and upcoming visits show up here." />
-        ) : (
-          <ListRows>
-            {attention.map((item) => (
-              <ListRow
-                key={item.id}
-                title={item.title}
-                detail={item.detail}
-                onOpen={() => openView(ATTENTION_VIEW[item.tab])}
-                openLabel={`${item.title}: open ${item.tab}`}
-                meta={<Badge variant={item.tone === 'info' ? 'info' : item.tone === 'danger' ? 'destructive' : 'warning'}>{item.tone === 'danger' ? 'Urgent' : item.tone === 'info' ? 'Upcoming' : 'Soon'}</Badge>}
-              />
-            ))}
-          </ListRows>
-        )}
-      </Panel>
-
-      <Panel title="Today's doses" icon={Pill} bodyClassName="p-0">
-        <DoseChecklist data={data} persist={persist} day={today} />
-      </Panel>
-    </div>
-  );
-}
 
 function DoseChecklist({ data, persist, day }: { data: HealthTrackerData; persist: Persist; day: string }) {
   const slots = dosesOn(data, day);

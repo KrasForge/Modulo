@@ -95,7 +95,7 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
 const VIEW_PLACEMENT: Record<string, string | null> = {
   'routines-habits': 'health', 'meal-planner': 'health', 'workout-planner': 'health', 'health-tracker': 'health',
   // Health Tracker is one store with a tab per job (2026-11-23).
-  'health-measurements': 'health', 'health-medications': 'health', 'health-symptoms': 'health',
+  'health-medications': 'health', 'health-symptoms': 'health',
   'health-appointments': 'health', 'health-profile': 'health', 'health-care-items': 'health',
   'finance-subscriptions': 'wealth', 'wishlist-purchases': 'wealth',
   'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
