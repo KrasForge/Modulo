@@ -925,8 +925,8 @@ function VisitBrief({ data, appointment, today }: { data: HealthTrackerData; app
     <Panel
       title="Visit brief"
       icon={ClipboardList}
-      description={`${brief.since} → ${brief.until} · ${brief.previous ? `since your last visit with ${brief.previous.providerName || 'this provider'} (${brief.previous.date})` : 'last 90 days (no earlier visit with this provider)'}`}
-    >
+>
+      <p className="mb-3 text-xs text-muted-foreground">{`${brief.since} → ${brief.until} · ${brief.previous ? `since your last visit with ${brief.previous.providerName || 'this provider'} (${brief.previous.date})` : 'last 90 days (no earlier visit with this provider)'}`}</p>
       {empty ? (
         <p className="text-sm text-muted-foreground">Nothing recorded in this window yet.</p>
       ) : (

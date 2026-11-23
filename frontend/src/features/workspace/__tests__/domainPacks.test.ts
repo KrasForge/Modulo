@@ -76,7 +76,9 @@ describe('specialist domain packs', () => {
         const module = await manifest!.load!();
         const plugin = 'default' in module ? module.default : module;
         await plugin.activate(context);
-        expect(views).toEqual([expect.objectContaining({ id, mode: domain.id })]);
+        // Wealth plugins also carry sibling finance tabs (Budget, Tax & business, Savings goals).
+        expect(views).toContainEqual(expect.objectContaining({ id, mode: domain.id }));
+        expect(views.every((view) => view.mode === domain.id), id).toBe(true);
       }
     }
   });

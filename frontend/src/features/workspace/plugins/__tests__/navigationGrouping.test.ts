@@ -129,7 +129,7 @@ describe('installed-plugin navigation grouping', () => {
     expect(sectionsOf('life')).toEqual(['Home', 'Wardrobe & Style']);
     expect(sectionsOf('productivity')).toEqual(['Planning', 'People & Places', 'Travel & Mobility']);
     expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Measurements', 'Medications', 'Symptoms', 'Appointments', 'Health profile', 'Care items']);
-    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
+    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Net worth', 'Transactions', 'Budget', 'Subscriptions & contracts', 'Investments', 'Savings goals', 'Tax & business', 'Wishlist']);
     expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
     expect(hubTabs(views, 'productivity').some((view) => ['life-os-review', 'para-review'].includes(view.id))).toBe(false);
     // Section dashboards leave the navigation; their routes stay addressable.

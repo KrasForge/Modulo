@@ -255,9 +255,10 @@ const RUNNABLE: Record<string, Runnable> = {
   [SECURITY_RESILIENCE_PLUGIN_ID]: collection(SECURITY_RESILIENCE_PLUGIN_ID, 'security', 30),
   [SECURITY_INCIDENTS_PLUGIN_ID]: collection(SECURITY_INCIDENTS_PLUGIN_ID, 'security', 40),
   [SECURITY_DASHBOARD_PLUGIN_ID]: dashboard('security', [SECURITY_INVENTORY_PLUGIN_ID, SECURITY_RESILIENCE_PLUGIN_ID, SECURITY_INCIDENTS_PLUGIN_ID]),
-  [WEALTH_BALANCE_PLUGIN_ID]: collection(WEALTH_BALANCE_PLUGIN_ID, 'wealth', 20),
-  [WEALTH_CASHFLOW_PLUGIN_ID]: collection(WEALTH_CASHFLOW_PLUGIN_ID, 'wealth', 30),
-  [WEALTH_INVESTMENTS_PLUGIN_ID]: collection(WEALTH_INVESTMENTS_PLUGIN_ID, 'wealth', 40),
+  // Personal finance (2026-11-23): one structured store behind the Money tabs.
+  [WEALTH_BALANCE_PLUGIN_ID]: { load: () => import('./builtins/financePlugins').then((module) => ({ default: module.netWorthPlugin })) },
+  [WEALTH_CASHFLOW_PLUGIN_ID]: { load: () => import('./builtins/financePlugins').then((module) => ({ default: module.cashflowPlugin })) },
+  [WEALTH_INVESTMENTS_PLUGIN_ID]: { load: () => import('./builtins/financePlugins').then((module) => ({ default: module.investmentsPlugin })) },
   [WEALTH_DASHBOARD_PLUGIN_ID]: dashboard('wealth', [WEALTH_BALANCE_PLUGIN_ID, WEALTH_CASHFLOW_PLUGIN_ID, WEALTH_INVESTMENTS_PLUGIN_ID]),
   [EVIDENCE_LIBRARY_PLUGIN_ID]: collection(EVIDENCE_LIBRARY_PLUGIN_ID, 'evidence', 20),
   [EVIDENCE_CLAIMS_PLUGIN_ID]: collection(EVIDENCE_CLAIMS_PLUGIN_ID, 'evidence', 30),
