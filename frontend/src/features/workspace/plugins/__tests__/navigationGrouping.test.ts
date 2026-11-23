@@ -34,9 +34,9 @@ describe('installed-plugin navigation grouping', () => {
     expect(sidebarViews(views)).toEqual([]);
     expect(activeModes(views).map((mode) => mode.id)).toEqual([
       'knowledge',
+      'productivity',
       'life',
       'media',
-      'productivity',
       'hobbies',
       'work',
       'tools',

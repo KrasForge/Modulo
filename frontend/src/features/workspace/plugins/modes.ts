@@ -15,9 +15,10 @@ export interface ModeInfo {
 
 export const HUB_MODES: ModeInfo[] = [
   { id: 'knowledge', label: 'Knowledge', icon: BookMarked, order: 35 },
+  // Planning right after Knowledge: calendar, focus and PARA (projects, tasks, arcs, review).
+  { id: 'productivity', label: 'Planning', icon: CalendarCheck, order: 36 },
   { id: 'life', label: 'Life', icon: Heart, order: 40 },
   { id: 'media', label: 'Media', icon: BookOpen, order: 41 },
-  { id: 'productivity', label: 'Planning', icon: CalendarCheck, order: 42 },
   { id: 'hobbies', label: 'Hobbies', icon: Gamepad2, order: 43 },
   { id: 'work', label: 'Work', icon: BriefcaseBusiness, order: 48 },
   { id: 'tools', label: 'Tools', icon: Wrench, order: 60 },
@@ -44,7 +45,6 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'maintenance', label: 'Maintenance' },
   ],
   life: [
-    { id: 'para', label: 'PARA' },
     { id: 'life-home', label: 'Home & Wellbeing' },
     { id: 'wealth', label: 'Finance & Wealth' },
     { id: 'life-personal', label: 'People & Leisure' },
@@ -62,7 +62,11 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'Played', label: 'Played' },
     { id: 'Live', label: 'Live' },
   ],
-  productivity: [{ id: 'productivity', label: 'Planning' }],
+  productivity: [
+    { id: 'productivity', label: 'Planning' },
+    // PARA moved from Life (2026-11-23): its projects, tasks and reviews are planning; Life keeps the areas.
+    { id: 'para', label: 'PARA' },
+  ],
   hobbies: [
     { id: 'hobbies', label: 'Hobby Studio' },
     { id: 'music', label: 'Music' },

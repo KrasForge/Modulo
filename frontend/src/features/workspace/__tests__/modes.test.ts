@@ -61,15 +61,14 @@ describe('mode partition', () => {
     ]);
   });
 
-  it('combines Life domains into one sectioned hub while keeping Planning separate', () => {
+  it('combines Life domains into one sectioned hub, with PARA under Planning', () => {
     expect(hubTabs(VIEWS, 'life').map((v) => v.id)).toEqual([
-      'para-dashboard',
       'health',
       'life-os-dashboard',
     ]);
-    expect(hubTabs(VIEWS, 'para')).toEqual(hubTabs(VIEWS, 'life'));
     expect(hubTabs(VIEWS, 'life-os')).toEqual(hubTabs(VIEWS, 'life'));
-    expect(hubTabs(VIEWS, 'productivity').map((v) => v.id)).toEqual(['planner']);
+    expect(hubTabs(VIEWS, 'para')).toEqual(hubTabs(VIEWS, 'productivity'));
+    expect(hubTabs(VIEWS, 'productivity').map((v) => v.id)).toEqual(['planner', 'para-dashboard']);
   });
 
   it('keeps the consolidated Life sections contiguous instead of one Daily Life bucket', () => {
@@ -96,13 +95,13 @@ describe('mode partition', () => {
   });
 
   it('activeModes emits only umbrella hubs, in nav order', () => {
-    expect(activeModes(VIEWS).map((m) => m.id)).toEqual(['knowledge', 'life', 'media', 'productivity', 'hobbies', 'work']);
+    expect(activeModes(VIEWS).map((m) => m.id)).toEqual(['knowledge', 'productivity', 'life', 'media', 'hobbies', 'work']);
     expect(activeModes([view('notes', 40)])).toEqual([]);
   });
 
   it('modeOfView resolves a tab to its mode and sidebar/unknown views to undefined', () => {
     expect(modeOfView(VIEWS, 'calendar')).toBe('productivity');
-    expect(modeOfView(VIEWS, 'para-dashboard')).toBe('life');
+    expect(modeOfView(VIEWS, 'para-dashboard')).toBe('productivity');
     expect(modeOfView(VIEWS, 'life-os-dashboard')).toBe('life');
     expect(modeOfView(VIEWS, 'notes')).toBe('knowledge');
     expect(modeOfView(VIEWS, 'findings')).toBe('work');
@@ -137,7 +136,7 @@ describe('mode partition', () => {
   });
 
   it('keeps all legacy domain routes pointed at their umbrella hubs', () => {
-    expect(modeInfo('para')?.id).toBe('life');
+    expect(modeInfo('para')?.id).toBe('productivity');
     expect(modeInfo('life-os')?.id).toBe('life');
     expect(modeInfo('productivity')?.id).toBe('productivity');
     expect(modeInfo('music')?.id).toBe('hobbies');
