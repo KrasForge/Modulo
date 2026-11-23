@@ -1,4 +1,4 @@
-import { Activity, BookOpenCheck, FlaskConical, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
+import { Activity, BookOpenCheck, FlaskConical, GraduationCap, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
 import type { PluginModule } from '../types';
 import { BrowserExtensionView } from '../../BrowserExtensionView';
 import { KnowledgeFlowView } from '../../KnowledgeFlowView';
@@ -16,6 +16,7 @@ const deferred = (load: () => Promise<{ default: ComponentType<WorkspaceViewProp
   return (props: WorkspaceViewProps) => <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Loading…</p>}><View {...props} /></Suspense>;
 };
 const AnalysisDecisionsView = deferred(() => import('../../AnalysisDecisionsView').then((module) => ({ default: module.AnalysisDecisionsView })));
+const PersonalCurriculumView = deferred(() => import('../../PersonalCurriculumView').then((module) => ({ default: module.PersonalCurriculumView })));
 const RecurringProblemsView = deferred(() => import('../../RecurringProblemsView').then((module) => ({ default: module.RecurringProblemsView })));
 
 // Owns the knowledge-flow state namespace (handoffs between stages, extension captures, flow status).
@@ -36,6 +37,8 @@ const knowledgeFlowPlugin: PluginModule = {
     ctx.addView({ id: 'analysis-decisions', label: 'Analysis decisions', icon: FlaskConical, order: 45, mode: 'research', section: 'Decision Support', component: AnalysisDecisionsView });
     // Iteration: root causes of resolved problems that keep coming back.
     ctx.addView({ id: 'recurring-problems', label: 'Recurring problems', icon: Repeat, order: 7, mode: 'research', section: 'Iteration', component: RecurringProblemsView });
+    // Internalization: self-designed learning tracks (units, resources, key questions → flashcards).
+    ctx.addView({ id: 'personal-curriculum', label: 'Personal curriculum', icon: GraduationCap, order: 3, mode: 'research', section: 'Internalization', component: PersonalCurriculumView });
     ctx.addView({ id: 'source-signal', label: 'Source signal', icon: Activity, order: 85, mode: 'research', section: 'Awareness', component: SourceSignalView });
     ctx.addView({ id: 'browser-extension', label: 'Browser extension', icon: Plug, order: 90, mode: 'research', section: 'Awareness', component: BrowserExtensionView });
   },
