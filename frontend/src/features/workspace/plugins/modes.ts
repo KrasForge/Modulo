@@ -101,8 +101,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
   'personal-crm': 'life-personal', 'places-library': 'life-personal',
   'travel-planner': 'mobility',
-  // Journal joins the planning rhythm; Weekly Review sits beside PARA's Review.
-  'journal-reflection': 'productivity', 'life-os-review': 'para',
+  // Journal joins the planning rhythm and covers reviews: PARA Review and Weekly Review are hidden (both were empty).
+  'journal-reflection': 'productivity', 'para-review': null, 'life-os-review': null,
   // Integrations, files and workspace administration live in Tools.
   'caldav-sync': 'integrations', 'remote-notification-gateway': 'integrations', 'local-folder-bridge': 'integrations',
   'browser-extension': 'integrations', 'github-sync': 'integrations', 'web3-id': 'integrations',
@@ -119,7 +119,6 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
 
 /** Order overrides (view id → order) for tabs that must sit next to a tab from another plugin. */
 const VIEW_ORDER: Record<string, number> = {
-  'life-os-review': 47.5, // right after PARA Review
   'semantic-search': 99, // last in Notes & Tools
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,

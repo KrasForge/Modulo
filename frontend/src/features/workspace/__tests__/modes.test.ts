@@ -87,7 +87,7 @@ describe('mode partition', () => {
     expect(hubTabs(views, 'life').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
       ['home-maintenance', 'Home'], ['personal-crm', 'People & Places'], ['security-dashboard', 'Security & Identity']]);
     expect(hubTabs(views, 'productivity').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
-      ['journal-reflection', 'Planning'], ['life-os-review', 'PARA']]);
+      ['journal-reflection', 'Planning']]);
     expect(modeOfView(views, 'routines-habits')).toBe('health');
     expect(modeOfView(views, 'hobby-studio')).toBe('life');
     expect(activeModes(views).map((mode) => mode.id)).toEqual(['productivity', 'health', 'money', 'life']);

@@ -126,7 +126,7 @@ describe('installed-plugin navigation grouping', () => {
     expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Health']);
     expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
     expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
-    expect(hubTabs(views, 'productivity').some((view) => view.id === 'life-os-review')).toBe(true);
+    expect(hubTabs(views, 'productivity').some((view) => ['life-os-review', 'para-review'].includes(view.id))).toBe(false);
     // Section dashboards leave the navigation; their routes stay addressable.
     for (const mode of activeModes(views)) {
       expect(hubTabs(views, mode.id).filter((view) => view.label === 'Dashboard').map((view) => view.id), mode.id).toEqual([]);
@@ -154,7 +154,6 @@ describe('installed-plugin navigation grouping', () => {
       ['para-areas', 'Areas'],
       ['para-goals', 'Arcs'],
       ['para-resources', 'Resources'],
-      ['para-review', 'Review'],
       ['para-archive', 'Archive'],
     ]);
     expect(hubTabs(views, 'tools').some((view) => view.id === 'para-migration')).toBe(true);
