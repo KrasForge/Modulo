@@ -16,6 +16,9 @@ import { download, field, useAction, useToolStore } from './shared';
 import { emptyDecisions, validateDecisions } from './decisions';
 import { DecisionCalibration } from './DecisionCalibration';
 import { useHandoffs } from '../useHandoffs';
+import { DecisionConsult, DecisionEvidence, DecisionReadiness, DecisionScenarios, DecisionTripwires, DecisionTriageFields, OutsideViewPanel } from './DecisionSupportPanels';
+import { useTripwireSync } from './useTripwireSync';
+import { hasTripped } from '../decisionSupport';
 
 const id = 'decision-journal';
 const fields = [['choice', 'Chosen option'], ['alternatives', 'Alternatives'], ['evidence', 'Supporting evidence'], ['assumptions', 'Assumptions'], ['expectedOutcome', 'Expected outcome'], ['premortem', 'Pre-mortem: a year from now this failed. Why?']] as const;
@@ -31,6 +34,9 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
   const [legacy, setLegacy] = useState(() => readLegacyValue(lifeStoreKey(id)));
   useEffect(() => { setSelected(params.get('decision') ?? ''); setDraft(undefined); setOutcome(''); setLessons(''); setHeld(''); }, [params]);
   const decision = store.value.records.find(record => record.id === selected);
+  // Tripwires whose condition is met are tripped and saved here (and on the Hub), so the decision comes up early.
+  useTripwireSync(store.value.records, store.ready, updates => void store.save(previous => ({ ...previous, records: previous.records.map(record => updates.has(record.id) ? { ...record, values: { ...record.values, ...updates.get(record.id) } } : record) })).catch(() => undefined));
+  const saveValues = (id: string, values: Record<string, string>) => void action.run(() => store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === id ? { ...record, values: { ...record.values, ...values } } : record) })));
   const records = store.value.records.filter(record => (filter === 'All' || (filter === 'Due' ? decisionIsDue(record) : record.status === filter)) && `${record.title} ${Object.values(record.values).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
   const FILTERS = ['All', 'Due', 'Pending review', 'Reviewed', 'Archived'];
   const countOf = (value: string) => store.value.records.filter(record => value === 'All' || (value === 'Due' ? decisionIsDue(record) : record.status === value)).length;
@@ -76,16 +82,18 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
         {!records.length ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No matching decisions.</p> : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">{records.map(record => <li key={record.id} className={cn('px-3 py-2', record.id === selected && !draft ? 'bg-muted' : 'hover:bg-muted/40')}>
             <button className="w-full text-left text-sm font-medium" disabled={action.busy} onClick={() => { setSelected(record.id); setDraft(undefined); setOutcome(''); setLessons(''); }}>{record.title}</button>
-            <p className="flex gap-2 text-xxs text-muted-foreground"><span className={decisionIsDue(record) ? 'text-warning' : ''}>{decisionIsDue(record) ? 'Due for review' : record.status}</span>{record.date && <span>Review {record.date}</span>}{record.values.confidence && <span>{record.values.confidence}% sure</span>}</p>
+            <p className="flex gap-2 text-xxs text-muted-foreground"><span className={decisionIsDue(record) ? 'text-warning' : ''}>{hasTripped(record) && record.status === 'Pending review' ? 'Tripwire tripped' : decisionIsDue(record) ? 'Due for review' : record.status}</span>{record.date && <span>Review {record.date}</span>}{record.values.confidence && <span>{record.values.confidence}% sure</span>}</p>
           </li>)}</ul>
         )}
       </section>
       <div className="min-w-0">
     {draft && <form className="rounded-lg border border-border bg-card p-4" onSubmit={e => { e.preventDefault(); void action.run(async () => {
-      validateDecision(draft); await store.save(previous => ({ ...previous, records: [{ ...draft, title: draft.title.trim() }, ...previous.records.filter(record => record.id !== draft.id)] })); setSelected(draft.id); setDraft(undefined);
+      validateDecision(draft); const saved = { ...draft, title: draft.title.trim(), values: { ...draft.values, decidedAt: draft.values.decidedAt || new Date().toISOString() } }; await store.save(previous => ({ ...previous, records: [saved, ...previous.records.filter(record => record.id !== draft.id)] })); setSelected(draft.id); setDraft(undefined);
       if (fromHandoff.current) { incoming.complete(fromHandoff.current, `Became decision: ${draft.title.trim()}`); fromHandoff.current = null; }
     }); }}><fieldset disabled={!store.ready || action.busy} className="grid gap-3 sm:grid-cols-2"><legend className="mb-3 text-base font-semibold">{store.value.records.some(record => record.id === draft.id) ? 'Edit decision' : 'New decision'}</legend>
       <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-title">Title</Label><Input id="decision-title" required value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></div>
+      <DecisionTriageFields draft={draft} onChange={setDraft} />
+      <OutsideViewPanel draft={draft} records={store.value.records} onOpen={id => { setSelected(id); setDraft(undefined); }} />
       {fields.map(([key, label]) => <div key={key} className={cn('grid gap-1.5', (key === 'choice' || key === 'expectedOutcome' || key === 'premortem') && 'sm:col-span-2')}><Label htmlFor={`decision-${key}`}>{label}</Label><Textarea id={`decision-${key}`} rows={2} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></div>)}
       <div className="grid gap-1.5"><Label htmlFor="decision-confidence">Confidence (%)</Label><Input id="decision-confidence" type="number" min="0" max="100" value={draft.values.confidence ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, confidence: e.target.value } })} /></div>
       <div className="grid gap-1.5"><Label htmlFor="decision-date">Review date</Label><Input id="decision-date" type="date" value={draft.date ?? ''} onChange={e => setDraft({ ...draft, date: e.target.value || undefined })} /></div>
@@ -103,13 +111,18 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
       </div>
       {decision.values.held && <p className="text-xs"><span className="text-muted-foreground">Outcome check: </span><span className={decision.values.held === 'yes' ? 'text-success' : decision.values.held === 'no' ? 'text-destructive' : 'text-warning'}>{HELD.find(([value]) => value === decision.values.held)?.[1]}</span>{decision.values.confidence && <span className="text-muted-foreground"> at {decision.values.confidence}% confidence</span>}</p>}
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{[...fields, ['actualOutcome', 'Actual outcome'], ['lessons', 'Lessons learned']].map(([key, label]) => <div key={key} className={key === 'expectedOutcome' || key === 'actualOutcome' ? 'rounded-md bg-muted/40 p-3' : ''}><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className={cn('whitespace-pre-wrap text-sm', !decision.values[key] && 'text-muted-foreground')}>{decision.values[key] || 'Not recorded'}</dd></div>)}</dl>
+      <DecisionReadiness decision={decision} />
       {decision.values.flowFrom && <p className="text-xs text-muted-foreground">Came from {decision.values.flowFrom}</p>}
       <div className="flex flex-wrap gap-2">
         {decision.values.sourceNoteId && <Button size="sm" variant="outline" onClick={() => onOpenNote(Number(decision.values.sourceNoteId))}>Open evidence note</Button>}
         <HandOffMenu from="Decision Support" origin="decision journal" variant="outline" item={{ title: decision.title, note: [decision.values.choice && `Decision: ${decision.values.choice}`, decision.values.expectedOutcome && `Expected: ${decision.values.expectedOutcome}`].filter(Boolean).join('\n'), ref: `decision-journal:${decision.id}`, kind: 'decision' }} />
       </div>
       <DecisionMatrixPanel key={decision.id} decision={decision} disabled={action.busy || !store.ready}
-        onSave={values => void action.run(() => store.save(previous => ({ ...previous, records: previous.records.map(record => record.id === decision.id ? { ...record, values: { ...record.values, ...values } } : record) })))} />
+        onSave={values => saveValues(decision.id, values)} />
+      <DecisionEvidence decision={decision} disabled={action.busy || !store.ready} onSave={values => saveValues(decision.id, values)} />
+      <DecisionTripwires decision={decision} disabled={action.busy || !store.ready} onSave={values => saveValues(decision.id, values)} />
+      <DecisionScenarios key={`${decision.id}:${decision.values.choice}:${decision.values.alternatives}`} decision={decision} disabled={action.busy || !store.ready} onSave={values => saveValues(decision.id, values)} />
+      <DecisionConsult key={decision.id} decision={decision} disabled={action.busy || !store.ready} onSave={values => saveValues(decision.id, values)} onOpenNote={onOpenNote} />
       <fieldset disabled={action.busy || !store.ready} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
         <legend className="sr-only">Review</legend>
         <div className="grid gap-1.5"><Label htmlFor="decision-actual">Actual outcome</Label><Textarea id="decision-actual" rows={2} value={outcome} onChange={e => setOutcome(e.target.value)} /></div>

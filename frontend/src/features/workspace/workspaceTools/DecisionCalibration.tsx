@@ -1,6 +1,7 @@
 // How well-calibrated your decisions are: reviewed outcomes against the confidence you recorded.
 import { calibration } from '../flowThreads';
 import type { LifeRecord } from '../lifeStore';
+import { calibrationByCategory } from '../decisionSupport';
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 export function DecisionCalibration({ records }: { records: LifeRecord[] }) {
@@ -19,5 +20,20 @@ export function DecisionCalibration({ records }: { records: LifeRecord[] }) {
         <div className="absolute inset-y-[-2px] w-0.5 bg-foreground" style={{ left: pct(bucket.confidence) }} title="Your confidence" />
       </div>
     </li>)}</ul>
+    <ByCategory records={records} />
   </section>;
+}
+
+/** Over- or underconfidence per decision category, once a category has two reviewed decisions. */
+function ByCategory({ records }: { records: LifeRecord[] }) {
+  const rows = calibrationByCategory(records);
+  if (rows.length < 2) return null;
+  return <div className="space-y-0.5 border-t border-border pt-2">
+    <p className="text-xxs font-medium text-muted-foreground">By category</p>
+    {rows.map(({ category, result }) => {
+      const gap = result.meanConfidence - result.hitRate;
+      return <p key={category} className="flex justify-between gap-2 text-xs"><span>{category}</span>
+        <span className={Math.abs(gap) < 0.08 ? 'text-success' : 'text-warning'}>{Math.abs(gap) < 0.08 ? 'calibrated' : gap > 0 ? `overconfident ${Math.round(gap * 100)}` : `underconfident ${Math.round(-gap * 100)}`} · Brier {result.brier.toFixed(2)} · {result.reviewed}</span></p>;
+    })}
+  </div>;
 }

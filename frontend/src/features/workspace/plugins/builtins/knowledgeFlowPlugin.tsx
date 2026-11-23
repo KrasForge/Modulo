@@ -1,4 +1,4 @@
-import { Activity, BookOpenCheck, MessageSquareQuote, Plug, Waypoints, Workflow } from 'lucide-react';
+import { Activity, BookOpenCheck, FlaskConical, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
 import type { PluginModule } from '../types';
 import { BrowserExtensionView } from '../../BrowserExtensionView';
 import { KnowledgeFlowView } from '../../KnowledgeFlowView';
@@ -8,6 +8,15 @@ import { SourceSignalView } from '../../awareness/SourceSignalView';
 import { LiteratureView } from '../../LiteratureView';
 import { ReviewCommentsView } from '../../ReviewCommentsView';
 import { CitationsNotePanel } from '../../CitationsNotePanel';
+import { lazy, Suspense, type ComponentType } from 'react';
+import type { WorkspaceViewProps } from '../types';
+
+const deferred = (load: () => Promise<{ default: ComponentType<WorkspaceViewProps> }>) => {
+  const View = lazy(load);
+  return (props: WorkspaceViewProps) => <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Loading…</p>}><View {...props} /></Suspense>;
+};
+const AnalysisDecisionsView = deferred(() => import('../../AnalysisDecisionsView').then((module) => ({ default: module.AnalysisDecisionsView })));
+const RecurringProblemsView = deferred(() => import('../../RecurringProblemsView').then((module) => ({ default: module.RecurringProblemsView })));
 
 // Owns the knowledge-flow state namespace (handoffs between stages, extension captures, flow status).
 const knowledgeFlowPlugin: PluginModule = {
@@ -23,6 +32,10 @@ const knowledgeFlowPlugin: PluginModule = {
     ctx.addView({ id: 'literature-search', label: 'Literature', icon: BookOpenCheck, order: 16, mode: 'research', section: 'Deep Research', component: LiteratureView });
     ctx.addView({ id: 'review-comments', label: 'Reviewer comments', icon: MessageSquareQuote, order: 6, mode: 'research', section: 'Iteration', component: ReviewCommentsView });
     ctx.addNotePanel({ id: 'citations', title: 'Citations', order: 34, component: CitationsNotePanel });
+    // Decision Support: method choices of a research project, logged as they are made.
+    ctx.addView({ id: 'analysis-decisions', label: 'Analysis decisions', icon: FlaskConical, order: 45, mode: 'research', section: 'Decision Support', component: AnalysisDecisionsView });
+    // Iteration: root causes of resolved problems that keep coming back.
+    ctx.addView({ id: 'recurring-problems', label: 'Recurring problems', icon: Repeat, order: 7, mode: 'research', section: 'Iteration', component: RecurringProblemsView });
     ctx.addView({ id: 'source-signal', label: 'Source signal', icon: Activity, order: 85, mode: 'research', section: 'Awareness', component: SourceSignalView });
     ctx.addView({ id: 'browser-extension', label: 'Browser extension', icon: Plug, order: 90, mode: 'research', section: 'Awareness', component: BrowserExtensionView });
   },

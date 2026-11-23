@@ -5,7 +5,7 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 239,
+      "views": 242,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
@@ -2816,6 +2816,7 @@
           "exploration-log",
           "exploration-questions",
           "deep-research-projects",
+          "problem-board",
           "noesis-decision",
           "noesis-problem",
           "noesis-playbooks",
@@ -2987,6 +2988,8 @@
           "topic-threads",
           "literature-search",
           "review-comments",
+          "analysis-decisions",
+          "recurring-problems",
           "source-signal",
           "browser-extension"
         ],

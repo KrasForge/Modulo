@@ -190,6 +190,7 @@ function ProjectCard({ record, refresh, bundle, allSources, alerts, cardsMade, o
       <Button size="sm" variant="outline" onClick={() => void api.createNote(bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).title, bundleMarkdown({ ...record, values: { ...record.values, brief, mentalModel: model } }, bundle, allSources).content, ['research-bundle']).then((created) => setNote({ id: created.id, title: created.title }))}><FileText />Write bundle note</Button>
       {note && <Link className="self-center text-xs text-primary hover:underline" to={`/app/notes?note=${note.id}`}>Open “{note.title}”</Link>}
       <Button size="sm" variant="outline" asChild><Link to={`/app/literature-search?topic=${encodeURIComponent(record.id)}`}><BookOpenCheck />Literature</Link></Button>
+      <Button size="sm" variant="outline" asChild><Link to={`/app/analysis-decisions?topic=${encodeURIComponent(record.id)}`}><FlaskConical />Analysis decisions</Link></Button>
       {record.status === 'Active'
         ? <><Button size="sm" variant="ghost" onClick={() => onStatus('Parked')}><Pause />Park</Button><Button size="sm" variant="ghost" onClick={() => onStatus('Done')}><CheckCircle2 />Done</Button></>
         : <Button size="sm" variant="ghost" onClick={() => onStatus('Active')}><Play />{record.status === 'Done' ? 'Reopen' : 'Activate'}</Button>}

@@ -1,4 +1,4 @@
-import { BookOpenText, Compass, FlaskConical, HelpCircle, Map as MapIcon } from 'lucide-react';
+import { BookOpenText, Compass, FlaskConical, HelpCircle, KanbanSquare, Map as MapIcon } from 'lucide-react';
 import { lazy, Suspense, type ComponentType } from 'react';
 import type { PluginModule, WorkspaceViewProps } from '../types';
 
@@ -9,6 +9,7 @@ const deferred = (load: () => Promise<{ default: ComponentType<WorkspaceViewProp
 };
 const ExplorationMapView = deferred(() => import('./ExplorationMapView').then((module) => ({ default: module.ExplorationMapView })));
 const ExplorationLogView = deferred(() => import('./ExplorationLogView').then((module) => ({ default: module.ExplorationLogView })));
+const ProblemBoardView = deferred(() => import('./ProblemBoardView').then((module) => ({ default: module.ProblemBoardView })));
 const ExplorationQuestionsView = deferred(() => import('./ExplorationQuestionsView').then((module) => ({ default: module.ExplorationQuestionsView })));
 import { NoesisIntakeView } from './NoesisIntakeView';
 import { NoesisStageView } from './NoesisStageView';
@@ -27,6 +28,8 @@ const noesisIntakePlugin: PluginModule = {
     ctx.addView({ id: 'deep-research-projects', label: 'Research projects', icon: FlaskConical,
       order: 15, mode: 'research', section: 'Deep Research', component: ResearchProjectsView });
     ctx.addNotePanel({ id: 'explore-note', title: 'Explore', order: 40, component: ExploreNotePanel });
+    // Problem-Solving: every open and resolved problem, next to "Solve a problem".
+    ctx.addView({ id: 'problem-board', label: 'Problems', icon: KanbanSquare, order: 29, mode: 'research', section: 'Problem-Solving', component: ProblemBoardView });
     // Each remaining Noesis mode sits in its own Knowledge stage.
     NOESIS_STAGE_VIEWS.forEach((view, index) => ctx.addView({ id: view.id, label: view.label, icon: view.icon,
       order: 30 + index, mode: 'research', section: view.section, component: () => <NoesisStageView stage={view.stage} /> }));

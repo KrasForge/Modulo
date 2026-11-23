@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
 import { Link } from 'react-router-dom';
-import { hypothesisLog, playbookFromLog, similarWork, type HypothesisResult, type SimilarItem } from '../../batchThreeInsights';
+import { hypothesisLog, playbookFromLog, similarWork, type HypothesisResult, type ProblemStepLike, type SimilarItem } from '../../batchThreeInsights';
 import { useServerWorkspaceStore } from '../../useWorkspaceStore';
 import { SOPS_STORE_KEY, emptySops, parseSops } from '../../sops';
 import { useToolStore } from '../../workspaceTools/shared';
 import { emptyDecisions, validateDecisions } from '../../workspaceTools/decisions';
 import { useFlowSend } from '../../useFlowSend';
 import { useOptionalPlugins } from '../PluginProvider';
+import { ProblemSessionExtras, ProblemTypeFields } from './ProblemExtras';
+import { blankChoices, environmentWithExtras, problemType, type ProblemOrigin, type StartChoices } from '../../problemSupport';
 
 const RESULT_LABEL: Record<HypothesisResult, string> = { worked: 'Worked', failed: 'Ruled out', tried: 'Tried, not verified', untested: 'Not tested yet' };
 const RESULT_CLASS: Record<HypothesisResult, string> = { worked: 'text-success', failed: 'text-destructive', tried: 'text-warning', untested: 'text-muted-foreground' };
@@ -57,7 +59,7 @@ function SeenBeforeList({ symptom, namespace, available }: { symptom: string; na
 type StepKind = 'hypothesis' | 'proposal' | 'reported_attempt' | 'verification';
 type ProblemStep = { kind: StepKind; summary: string; observation: string | null;
   next_action: string | null; passed: boolean | null; at_ms: number };
-type ProblemSession = { session_id: string; mode: string; status: string; revision: number;
+type ProblemSession = { session_id: string; mode: string; status: string; revision: number; created_at_ms?: number;
   inputs: { symptom?: string; environment?: string; urgency?: string; success_check?: string };
   data: { problem_trail?: ProblemStep[]; redacted?: boolean };
   unmet_completion_checks?: string[]; access_degraded?: boolean };
@@ -73,8 +75,14 @@ const fieldClass = 'w-full rounded-md border border-input bg-background px-2.5 p
 const buttonClass = 'min-h-8 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50';
 
 /** A Modulo return pointer with Noesis as the authoritative troubleshooting trail. */
-export function NoesisProblemView({ namespace, available, originSession, onWorkflowLinked, initialSymptom }: {
+export function NoesisProblemView({ namespace, available, originSession, onWorkflowLinked, initialSymptom, openSessionId, incomingOrigin, startNew }: {
   namespace: string; available: boolean; originSession?: Origin;
+  /** A problem picked on the Problem board. */
+  openSessionId?: string;
+  /** The work this problem interrupted, when it was handed over from another stage. */
+  incomingOrigin?: ProblemOrigin;
+  /** "New problem" on the board: drop the link to the current one. */
+  startNew?: boolean;
   /** Symptom handed over from Awareness ("This is a problem"). */
   initialSymptom?: string;
   onWorkflowLinked?: (session: ProblemSession) => Promise<void>;
@@ -94,6 +102,18 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
   const [refresh, setRefresh] = useState(0);
   const log = hypothesisLog(session?.data.problem_trail ?? []);
   const hasPlugins = !!useOptionalPlugins();
+  const [choices, setChoices] = useState<StartChoices>(blankChoices);
+  const [startedHere, setStartedHere] = useState<{ sessionId: string; choices: StartChoices; origin?: ProblemOrigin }>();
+  const type = problemType(choices.type);
+
+  // Opening a problem from the board points this view at it.
+  useEffect(() => {
+    if (startNew && pointer.ready && currentId) { void pointer.set({ namespace }); return; }
+    if (!openSessionId || !pointer.ready || openSessionId === currentId) return;
+    void pointer.set({ namespace, sessionId: openSessionId });
+    // Only when the requested session changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSessionId, startNew, pointer.ready]);
 
   useEffect(() => {
     setSession(undefined); setError(undefined);
@@ -109,7 +129,8 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
     setBusy(true); setError(undefined);
     try {
       if (!available) throw new Error('Noesis is unavailable. Retry when the connection returns.');
-      if (!Object.values(draft).every(value => value.trim()))
+      const urgency = hasPlugins ? choices.urgency : draft.urgency;
+      if (![draft.symptom, draft.environment, urgency, draft.successCheck].every(value => value.trim()))
         throw new Error('Describe the symptom, environment, urgency, and observable success check.');
       if (originSession?.access_degraded)
         throw new Error('The source session has inaccessible references. Restore access before linking it.');
@@ -119,13 +140,15 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
       await pointer.retry();
       const value = await intakeCall<ProblemSession>('start_problem_session', {
         namespace, request_key: key, symptom: draft.symptom.trim(),
-        environment: draft.environment.trim(), urgency: draft.urgency.trim(),
+        environment: hasPlugins ? environmentWithExtras(draft.environment, choices) : draft.environment.trim(), urgency: urgency.trim(),
         success_check: draft.successCheck.trim(),
         ...(originSession && originSession.mode !== 'Problem-Solving'
           ? { origin: { session_id: originSession.session_id,
             reason: 'Troubleshooting interrupted the linked intake workflow' } } : {}),
       });
       await pointer.set({ namespace, sessionId: value.session_id });
+      setStartedHere({ sessionId: value.session_id, choices, origin: incomingOrigin
+        ?? (originSession && originSession.mode !== 'Problem-Solving' ? { label: `${originSession.mode} session`, route: 'information-intake' } : undefined) });
       setSession(value);
       await onWorkflowLinked?.(value);
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
@@ -162,8 +185,8 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
     finally { setBusy(false); }
   };
 
-  const command = async (action: 'pause' | 'resume' | 'complete') => {
-    if (!session) return;
+  const command = async (action: 'pause' | 'resume' | 'complete'): Promise<boolean> => {
+    if (!session) return false;
     setBusy(true); setError(undefined);
     try {
       if (!available) throw new Error('Noesis is unavailable. Retry when the connection returns.');
@@ -173,13 +196,14 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
       });
       setSession(value);
       await onWorkflowLinked?.(value);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
+      return true;
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); return false; }
     finally { setBusy(false); }
   };
 
   const newProblem = async () => {
     setBusy(true); setError(undefined);
-    try { await pointer.set({ namespace }); setSession(undefined); setDraft(blankDraft()); }
+    try { await pointer.set({ namespace }); setSession(undefined); setDraft(blankDraft()); setChoices(blankChoices()); }
     catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   };
@@ -202,17 +226,17 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
     {pointer.value.pendingStep && <p role="status">A step may have been saved. Retry the pending step to confirm it without duplicating it.</p>}
     {!session && <div className="grid gap-2 sm:grid-cols-2">
       <label className="grid gap-1 sm:col-span-2">Symptom
-        <textarea className={fieldClass} rows={2} value={draft.symptom}
+        <textarea className={fieldClass} rows={2} value={draft.symptom} placeholder={hasPlugins ? type.symptom : undefined}
           onChange={event => setDraft(value => ({ ...value, symptom: event.target.value }))} /></label>
       <SeenBefore symptom={draft.symptom} namespace={namespace} available={available} />
       <label className="grid gap-1">Environment and version
-        <input className={fieldClass} value={draft.environment}
+        <input className={fieldClass} value={draft.environment} placeholder={hasPlugins ? type.environment : undefined}
           onChange={event => setDraft(value => ({ ...value, environment: event.target.value }))} /></label>
-      <label className="grid gap-1">Urgency
+      {hasPlugins ? <ProblemTypeFields value={choices} onChange={setChoices} /> : <label className="grid gap-1">Urgency
         <input className={fieldClass} value={draft.urgency}
-          onChange={event => setDraft(value => ({ ...value, urgency: event.target.value }))} /></label>
+          onChange={event => setDraft(value => ({ ...value, urgency: event.target.value }))} /></label>}
       <label className="grid gap-1 sm:col-span-2">Observable success check
-        <input className={fieldClass} value={draft.successCheck}
+        <input className={fieldClass} value={draft.successCheck} placeholder={hasPlugins ? type.successCheck : undefined}
           onChange={event => setDraft(value => ({ ...value, successCheck: event.target.value }))} /></label>
       <button className={buttonClass} disabled={busy || !pointer.ready || !!pointer.conflict}
         onClick={() => void start()}>Start troubleshooting</button>
@@ -227,7 +251,7 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
           onClick={() => void command('pause')}>Pause</button>}
         {session.status === 'paused' && <button className={buttonClass} disabled={busy}
           onClick={() => void command('resume')}>Resume</button>}
-        {session.status === 'active' && <button className={buttonClass}
+        {session.status === 'active' && !hasPlugins && <button className={buttonClass}
           disabled={busy || !!session.unmet_completion_checks?.length}
           onClick={() => void command('complete')}>Resolve verified problem</button>}
       </div>
@@ -249,22 +273,31 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
         <button className={buttonClass} disabled={busy || !!pointer.conflict}
           onClick={() => void record()}>{pointer.value.pendingStep ? 'Retry pending step' : 'Add step'}</button>
       </div>}
-      {!!session.data.problem_trail?.length && <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">Hypothesis log</h3>
-          {hasPlugins && <CapturePlaybook symptom={session.inputs.symptom ?? ''} sessionId={session.session_id} log={log} />}
-        </div>
+      {hasPlugins ? <>
+        <div className="flex justify-end"><CapturePlaybook symptom={session.inputs.symptom ?? ''} sessionId={session.session_id} log={log} /></div>
+        <ProblemSessionExtras session={session} log={log} busy={busy} canComplete={session.status === 'active' && !session.unmet_completion_checks?.length}
+          initial={startedHere?.sessionId === session.session_id ? startedHere : undefined}
+          onComplete={() => command('complete')} onPause={async () => { await command('pause'); }}
+          renderStep={(step, extra) => <><StepBody step={step} />{extra}</>} />
+      </> : !!session.data.problem_trail?.length && <div className="space-y-2">
+        <h3 className="text-sm font-semibold">Hypothesis log</h3>
         <ol className="space-y-2">{log.map((item, index) => <li key={index} className="rounded-md border border-border p-2">
           <div className="flex justify-between gap-2"><p className="font-medium">{item.summary}</p><span className={`shrink-0 text-xs font-medium ${RESULT_CLASS[item.result]}`}>{RESULT_LABEL[item.result]}</span></div>
           {item.steps.length > 0 && <ul className="mt-1 space-y-1 border-l border-border pl-3">{item.steps.map((step, stepIndex) => <li key={`${step.at_ms}-${stepIndex}`} className="text-xs">
-            <span className="text-muted-foreground">{step.kind.replace('_', ' ')} · {new Date(step.at_ms).toLocaleString()}</span>
-            <p>{step.summary}</p>
-            {step.observation && <p className="text-muted-foreground">Observed: {step.observation}</p>}
-            {step.kind === 'verification' && <p className={step.passed ? 'text-success' : 'text-destructive'}>{step.passed ? 'Check passed' : 'Check failed'}</p>}
-            {step.next_action && <p className="text-muted-foreground">Next: {step.next_action}</p>}
+            <StepBody step={step} />
           </li>)}</ul>}
         </li>)}</ol>
       </div>}
     </div>}
   </section>;
+}
+
+function StepBody({ step }: { step: ProblemStepLike }) {
+  return <>
+    <span className="text-muted-foreground">{step.kind.replace('_', ' ')} · {new Date(step.at_ms).toLocaleString()}</span>
+    <p>{step.summary}</p>
+    {step.observation && <p className="text-muted-foreground">Observed: {step.observation}</p>}
+    {step.kind === 'verification' && <p className={step.passed ? 'text-success' : 'text-destructive'}>{step.passed ? 'Check passed' : 'Check failed'}</p>}
+    {step.next_action && <p className="text-muted-foreground">Next: {step.next_action}</p>}
+  </>;
 }

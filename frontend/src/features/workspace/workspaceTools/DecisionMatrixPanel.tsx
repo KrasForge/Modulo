@@ -4,6 +4,7 @@ import { Plus, Table2, Trophy, X } from 'lucide-react';
 import { Button, Input, cn } from '@/ui';
 import type { LifeRecord } from '../lifeStore';
 import { emptyMatrix, matrixLeader, matrixTotals, parseMatrix, type DecisionMatrix } from '../decisionMatrix';
+import { matrixSensitivity } from '../decisionSupport';
 
 export function DecisionMatrixPanel({ decision, disabled, onSave }: { decision: LifeRecord; disabled?: boolean; onSave: (values: Record<string, string>) => void }) {
   const stored = parseMatrix(decision.values.matrix);
@@ -53,9 +54,23 @@ export function DecisionMatrixPanel({ decision, disabled, onSave }: { decision: 
         </tbody>
       </table>
     </div>
+    <MatrixSensitivity matrix={matrix} />
     <div className="flex flex-wrap gap-2">
       <Button size="sm" disabled={disabled || !dirty} onClick={() => { onSave({ matrix: JSON.stringify(matrix) }); setDirty(false); }}>Save matrix</Button>
       {leader && leader !== decision.values.choice && <Button size="sm" variant="outline" disabled={disabled} onClick={() => { onSave({ matrix: JSON.stringify(matrix), choice: leader, alternatives: matrix.options.filter((option) => option !== leader).join('\n') }); setDirty(false); }}>Choose “{leader}”</Button>}
     </div>
   </section>;
+}
+
+/** How close the winner is, and which single change would make another option win. */
+function MatrixSensitivity({ matrix }: { matrix: DecisionMatrix }) {
+  const result = matrixSensitivity(matrix);
+  if (!result) return null;
+  return <div role="status" aria-label="Sensitivity" className={cn('space-y-1 rounded-md border p-2 text-xs', result.robust ? 'border-success/40 bg-success/5' : 'border-warning/40 bg-warning/5')}>
+    <p className="font-medium">{result.robust ? `“${result.leader}” wins robustly` : `“${result.leader}” wins narrowly`} · {result.margin} points ahead{result.runnerUp ? ` of “${result.runnerUp}”` : ''}</p>
+    {result.dominant && <p>The result rests on <span className="font-medium">{result.dominant}</span>: with that criterion ignored, another option wins. Make sure its weight and scores are right.</p>}
+    {result.weightFlips.slice(0, 3).map((flip) => <p key={flip.criterion} className="text-muted-foreground">Weight of {flip.criterion} {flip.from} → {flip.to} makes “{flip.winner}” win.</p>)}
+    {result.scoreFlips.slice(0, 3).map((flip) => <p key={`${flip.option}-${flip.criterion}`} className="text-muted-foreground">One point on “{flip.option}” / {flip.criterion} ({flip.from} → {flip.to}) makes “{flip.winner}” win.</p>)}
+    {!result.weightFlips.length && !result.scoreFlips.length && <p className="text-muted-foreground">No single weight or one-point score change changes the winner.</p>}
+  </div>;
 }

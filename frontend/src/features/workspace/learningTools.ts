@@ -7,7 +7,8 @@ export function newLearningRecord(status: string, category: string): LifeRecord 
 }
 
 export function decisionIsDue(record: LifeRecord, today = dayKey(new Date())): boolean {
-  return record.status === 'Pending review' && Boolean(record.date && record.date <= today);
+  // A tripped assumption tripwire brings the review forward.
+  return record.status === 'Pending review' && (Boolean(record.date && record.date <= today) || record.values.tripped === 'yes');
 }
 
 export function validateDecision(record: LifeRecord): void {

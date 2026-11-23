@@ -15,7 +15,8 @@ import { NoesisIterationView } from './NoesisIterationView';
 import { NOESIS_STAGE_VIEWS, type NoesisStage } from './noesisStages';
 import { HandOffMenu } from '../../FlowControls';
 import { handoffText, useIncomingHandoff } from '../../useIncomingHandoff';
-import type { Stage } from '../../knowledgeFlow';
+import { COLLECTION_STAGE, STAGE_ENTRY, type Handoff, type Stage } from '../../knowledgeFlow';
+import { useSearchParams } from 'react-router-dom';
 
 const FLOW_STAGE: Record<NoesisStage, Stage> = { decision: 'Decision Support', problem: 'Problem-Solving', playbooks: 'Externalization', practice: 'Internalization', creation: 'Creation', maintenance: 'Maintenance', iteration: 'Iteration' };
 
@@ -26,7 +27,17 @@ type Session = { session_id: string; mode: string; status: string; revision: num
   inputs: Record<string, unknown>; references?: Reference[]; access_degraded?: boolean };
 
 
+/** Where a handed-over problem came from, to return there once it is fixed. */
+function originOf(handoff: Handoff) {
+  const [collection, id] = handoff.ref?.split(/:(.*)/s) ?? [];
+  const views: Record<string, string> = { 'research-projects': 'deep-research-projects', 'personal-sops': 'personal-sops', 'executable-runbooks': 'executable-runbooks' };
+  const route = collection === 'decision-journal' && id ? `decision-journal?decision=${encodeURIComponent(id)}`
+    : collection && id && (views[collection] || COLLECTION_STAGE[collection]) ? views[collection] ?? collection : STAGE_ENTRY[handoff.from];
+  return { label: `${handoff.from}: ${handoff.title}`.slice(0, 200), route, ref: handoff.ref, handoffId: handoff.id };
+}
+
 export function NoesisStageView({ stage }: { stage: NoesisStage }) {
+  const [params] = useSearchParams();
   const definition = NOESIS_STAGE_VIEWS.find((item) => item.stage === stage)!;
   const preferences = usePluginState<Preferences>('information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
   const namespace = preferences.value.namespace;
@@ -61,7 +72,8 @@ export function NoesisStageView({ stage }: { stage: NoesisStage }) {
   const intent = typeof session?.inputs.intent === 'string' ? session.inputs.intent : typeof session?.inputs.symptom === 'string' ? session.inputs.symptom : '';
   const forms: Record<NoesisStage, ReactNode> = {
     decision: <NoesisDecisionView namespace={namespace} available={ok} originSession={session} onWorkflowLinked={remember} />,
-    problem: <NoesisProblemView key={handoff?.id ?? 'blank'} namespace={namespace} available={ok} originSession={session} onWorkflowLinked={remember} initialSymptom={handoff ? `${handoff.title}\n\n${handoffText(handoff)}`.trim() : undefined} />,
+    problem: <NoesisProblemView key={handoff?.id ?? 'blank'} namespace={namespace} available={ok} originSession={session} onWorkflowLinked={remember} initialSymptom={handoff ? `${handoff.title}\n\n${handoffText(handoff)}`.trim() : undefined}
+      openSessionId={params.get('session') ?? undefined} startNew={params.get('new') === '1'} incomingOrigin={handoff ? originOf(handoff) : undefined} />,
     playbooks: <NoesisPlaybookView namespace={namespace} available={ok} problemSession={session as Parameters<typeof NoesisPlaybookView>[0]['problemSession']} />,
     practice: <NoesisPracticeView namespace={namespace} available={ok} references={session?.references ?? []} />,
     creation: <NoesisCreationView namespace={namespace} available={ok} origin={session as Parameters<typeof NoesisCreationView>[0]['origin']} />,
