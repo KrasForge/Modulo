@@ -2,7 +2,7 @@
 // tasks, the day's journal and the arcs strip. Each panel reads the shared PARA record directly.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box, CalendarPlus, FolderKanban, Inbox, ListTodo, Map as MapIcon, Pause, Play, Plus, Square, Timer, X } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Popover, PopoverContent, PopoverTrigger, ToastAction, useToast } from '@/ui';
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Popover, PopoverContent, PopoverTrigger, Progress, ToastAction, useToast } from '@/ui';
 import { ChoiceInline, FilterChips } from './viewkit';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
 import { newParaId, type InboxKind, type ParaData, type ParaInboxItem, type ParaTask, type Priority } from './para';
@@ -211,9 +211,11 @@ export function PlannerFocusBar({ target, onClose }: { target: FocusTarget; onCl
     sessions.set(addFocusSession(sessions.value, { taskId: target.taskId, taskTitle: target.title, projectId: target.projectId, minutes }));
     toast({ title: `${formatMinutes(minutes)} of focus logged`, description: target.title });
   };
+  // Completes once when the countdown reaches zero; `log` guards against a second entry.
   useEffect(() => {
     if (remaining === 0 && startedAt !== null) { log(length); setStartedAt(null); }
-  }); // eslint-disable-line react-hooks/exhaustive-deps -- completes once when the countdown reaches zero
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- log and length are read at completion time
+  }, [remaining, startedAt]);
   const display = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
   const pause = () => { setBanked(elapsed); setStartedAt(null); };
   const resume = () => { setNow(Date.now()); setStartedAt(Date.now()); };
@@ -266,5 +268,31 @@ export function PlannerFocusToday({ date }: { date: string }) {
         ))}
       </CardContent>
     </Card>
+  );
+}
+
+/** Active and closing arcs, highest level first. */
+export function activeArcs(para: ParaData) {
+  const rank = { 'Core Arc': 0, Goal: 1, Milestone: 2 } as const;
+  return para.goals.filter((goal) => !goal.archivedAt && (goal.status === 'Active' || goal.status === 'Closing'))
+    .sort((a, b) => rank[a.level] - rank[b.level] || b.progress - a.progress);
+}
+
+/** Strip above Week, Month and Year: where the active arcs stand. */
+export function PlannerArcsStrip({ onOpenArcs }: { onOpenArcs: () => void }) {
+  const [para] = useParaStore();
+  const arcs = activeArcs(para);
+  if (arcs.length === 0) return null;
+  return (
+    <div className="flex gap-2 overflow-x-auto border-b border-border px-4 py-2" role="list" aria-label="Active arcs">
+      {arcs.map((arc) => (
+        <button key={arc.id} type="button" role="listitem" onClick={onOpenArcs} title={arc.horizon ? `${arc.title} · ${arc.horizon}` : arc.title}
+          className="flex w-48 shrink-0 flex-col gap-1 rounded-md border border-border px-2.5 py-1.5 text-left hover:bg-surface-2">
+          <span className="flex items-center gap-1.5 text-xs"><span className="truncate font-medium">{arc.title}</span><span className="ml-auto tabular-nums text-muted-foreground">{Math.round(arc.progress)}%</span></span>
+          <Progress value={arc.progress} className="h-1.5" aria-label={`${arc.title} progress`} />
+          <span className="truncate text-xxs text-muted-foreground">{arc.level}{arc.status === 'Closing' ? ' · closing' : ''}</span>
+        </button>
+      ))}
+    </div>
   );
 }

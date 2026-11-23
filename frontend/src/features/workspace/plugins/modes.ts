@@ -102,7 +102,9 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'journal-reflection': 'productivity', 'para-review': null, 'life-os-review': null,
   // Capture lives in the Planner toolbar; the route stays for deep links.
   'para-capture': null, 'para-tasks': 'productivity', 'para-projects': 'productivity', 'para-areas': 'productivity',
-  'para-goals': 'productivity', 'para-resources': 'productivity', 'para-archive': 'productivity',
+  'para-goals': 'productivity', 'para-resources': 'productivity',
+  // Archived records sit under each list ("Show archived"); the Archive route stays.
+  'para-archive': null,
   // Integrations, files and workspace administration live in Tools.
   'caldav-sync': 'integrations', 'remote-notification-gateway': 'integrations', 'local-folder-bridge': 'integrations',
   'browser-extension': 'integrations', 'github-sync': 'integrations', 'web3-id': 'integrations',

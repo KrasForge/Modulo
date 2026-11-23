@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ArchivedPanel } from './ParaCoreViews';
 import { Archive, Check, ChevronsUpDown, Plus, Target } from 'lucide-react';
 import {
   Badge,
@@ -329,6 +330,7 @@ export function ParaGoalsView() {
         </CardGrid>
       )}
 
+      <ArchivedPanel type="Goal" />
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}

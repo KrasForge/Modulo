@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ArchivedPanel } from './ParaCoreViews';
 import { Archive, CheckCircle2, ListTodo, Plus } from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Textarea } from '@/ui';
 import {
@@ -392,6 +393,7 @@ export function ParaTasksView() {
         )}
       </Panel>
 
+      <ArchivedPanel type="Task" />
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}

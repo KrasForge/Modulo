@@ -35,6 +35,7 @@ import {
   type ParaArea,
   type ParaProject,
   type ParaResource,
+  type ParaData,
 } from './para';
 import { AREA_CHECKLIST_HEALTH, newRequirement, requirementsFor, withRequirements } from './areaRequirements';
 import { focusMinutesFor, formatMinutes, useFocusSessions } from './focusSessions';
@@ -293,6 +294,7 @@ export function ParaProjectsView() {
         </CardGrid>
       )}
 
+      <ArchivedPanel type="Project" />
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}
@@ -654,6 +656,7 @@ export function ParaAreasView() {
         </div>
       )}
 
+      <ArchivedPanel type="Area" />
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}
@@ -887,6 +890,7 @@ export function ParaResourcesView() {
         </CardGrid>
       )}
 
+      <ArchivedPanel type="Resource" />
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}
@@ -937,7 +941,68 @@ export function ParaResourcesView() {
   );
 }
 
-type ArchiveKind = 'Project' | 'Area' | 'Resource' | 'Task' | 'Goal';
+export type ArchiveKind = 'Project' | 'Area' | 'Resource' | 'Task' | 'Goal';
+
+/** Returns a record to its list (an archived arc becomes Emerging again). Nothing archived is ever deleted. */
+export function restoreArchived(current: ParaData, type: ArchiveKind, id: string): ParaData {
+  const clear = <T extends { id: string; archivedAt?: string }>(items: T[]) =>
+    items.map((item) => (item.id === id ? { ...item, archivedAt: undefined } : item));
+  if (type === 'Project') return { ...current, projects: clear(current.projects) };
+  if (type === 'Area') return { ...current, areas: clear(current.areas) };
+  if (type === 'Resource') return { ...current, resources: clear(current.resources) };
+  if (type === 'Task') return { ...current, tasks: clear(current.tasks) };
+  return {
+    ...current,
+    goals: current.goals.map((goal) =>
+      goal.id === id ? { ...goal, archivedAt: undefined, status: goal.status === 'Archived' ? 'Emerging' : goal.status } : goal,
+    ),
+  };
+}
+
+const archivedOf = (data: ParaData, type: ArchiveKind): Array<{ id: string; title: string; archivedAt: string }> => {
+  const rows = type === 'Project' ? data.projects.map((row) => ({ id: row.id, title: row.name, archivedAt: row.archivedAt }))
+    : type === 'Area' ? data.areas.map((row) => ({ id: row.id, title: row.name, archivedAt: row.archivedAt }))
+      : type === 'Resource' ? data.resources.map((row) => ({ id: row.id, title: row.title, archivedAt: row.archivedAt }))
+        : type === 'Task' ? data.tasks.map((row) => ({ id: row.id, title: row.title, archivedAt: row.archivedAt }))
+          : data.goals.map((row) => ({ id: row.id, title: row.title, archivedAt: row.archivedAt }));
+  return rows.filter((row): row is { id: string; title: string; archivedAt: string } => Boolean(row.archivedAt))
+    .sort((a, b) => b.archivedAt.localeCompare(a.archivedAt));
+};
+
+/** "Show archived" at the foot of a PARA list (replaces the Archive tab, 2026-11-23). */
+export function ArchivedPanel({ type }: { type: ArchiveKind }) {
+  const [data, persist] = useParaStore();
+  const [open, setOpen] = useState(false);
+  const rows = useMemo(() => archivedOf(data, type), [data, type]);
+  if (rows.length === 0) return null;
+  const noun = type === 'Goal' ? 'arc' : type.toLowerCase();
+  return (
+    <Panel
+      title={`Archived ${noun}s · ${rows.length}`}
+      icon={ArchiveRestore}
+      bodyClassName="p-0"
+      actions={<Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? 'Hide archived' : 'Show archived'}</Button>}
+    >
+      {open && (
+        <ListRows>
+          {rows.map((row) => (
+            <ListRow
+              key={row.id}
+              title={row.title}
+              muted
+              detail={`Archived ${row.archivedAt.slice(0, 10)}`}
+              actions={
+                <Button size="sm" variant="ghost" onClick={() => persist((current) => restoreArchived(current, type, row.id))}>
+                  <ArchiveRestore className="size-3.5" aria-hidden="true" />Restore
+                </Button>
+              }
+            />
+          ))}
+        </ListRows>
+      )}
+    </Panel>
+  );
+}
 const ARCHIVE_KINDS: ArchiveKind[] = ['Project', 'Area', 'Resource', 'Task', 'Goal'];
 
 export function ParaArchiveView() {
@@ -966,23 +1031,7 @@ export function ParaArchiveView() {
     });
   }, [rows, query, kind]);
 
-  const restore = (type: ArchiveKind, id: string) =>
-    persist((current) => {
-      const clear = <T extends { id: string; archivedAt?: string }>(items: T[]) =>
-        items.map((item) => (item.id === id ? { ...item, archivedAt: undefined } : item));
-      if (type === 'Project') return { ...current, projects: clear(current.projects) };
-      if (type === 'Area') return { ...current, areas: clear(current.areas) };
-      if (type === 'Resource') return { ...current, resources: clear(current.resources) };
-      if (type === 'Task') return { ...current, tasks: clear(current.tasks) };
-      return {
-        ...current,
-        goals: current.goals.map((goal) =>
-          goal.id === id
-            ? { ...goal, archivedAt: undefined, status: goal.status === 'Archived' ? 'Emerging' : goal.status }
-            : goal,
-        ),
-      };
-    });
+  const restore = (type: ArchiveKind, id: string) => persist((current) => restoreArchived(current, type, id));
 
   return (
     <ViewShell

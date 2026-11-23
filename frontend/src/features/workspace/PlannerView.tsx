@@ -15,8 +15,9 @@ import { useBlocksForDates, useDayBlockEditor } from './dayBlockEditor';
 import { PlannerBlockCard, PlannerDateNav, PlannerDayOverview, type PlannerItem } from './PlannerDay';
 import { dateOf, formatDay, timeInRange, useNowTime } from './plannerDayUtils';
 import { PlannerCalendarSelect } from './PlannerCalendars';
-import { PlannerCapture, PlannerFocusBar, PlannerFocusToday, PlannerNextUp, type FocusTarget } from './PlannerParaPanels';
+import { PlannerArcsStrip, PlannerCapture, PlannerFocusBar, PlannerFocusToday, PlannerNextUp, type FocusTarget } from './PlannerParaPanels';
 import { FOCUS_PLUGIN_ID } from './focusSessions';
+import { JOURNAL_PLUGIN_ID, PlannerJournal } from './PlannerJournal';
 import { PlannerWeekGrid, type PlannerWeekDay } from './PlannerWeek';
 import { usePlannerCalendars } from './plannerCalendarEvents';
 import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
@@ -43,7 +44,7 @@ import { LIFE_PLUGIN_CONFIGS, type LifePluginConfig } from './lifeConfigs';
 import { DOMAIN_COLLECTION_CONFIGS } from './domainConfigs';
 import { REMINDERS_CONFIG, REMINDERS_PLUGIN_ID } from './foundationTools';
 import { emptyLifeCollection, lifeOccurrenceDone, lifeRecordsOn, setLifeOccurrenceDone, type LifeRecord } from './lifeStore';
-import { PARA_CORE_PLUGIN_ID, BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
+import { PARA_CORE_PLUGIN_ID, PARA_GOALS_PLUGIN_ID, BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
 import { usePlugins } from './plugins/PluginProvider';
 import { habitCount, habitStreak, habitsOn, routineDone, routinesOn, setHabitCount, setRoutineDone } from './routines';
 import { useParaStore } from './useParaStore';
@@ -355,6 +356,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
         )}
       </div>
       {focusEnabled && focusTarget && <PlannerFocusBar key={focusTarget.taskId ?? 'free'} target={focusTarget} onClose={() => setFocusTarget(null)} />}
+      {layout !== 'day' && isEnabled(PARA_GOALS_PLUGIN_ID) && <PlannerArcsStrip onOpenArcs={() => navigateView('para-goals')} />}
 
       {isCalendarLayout ? (
         <Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted-foreground">Loading calendar…</div>}>
@@ -437,6 +439,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
               )}
               {isEnabled(PARA_CORE_PLUGIN_ID) && <PlannerNextUp date={anchor} onOpenTasks={() => navigateView('para-tasks')} />}
               {focusEnabled && <PlannerFocusToday date={anchor} />}
+              {isEnabled(JOURNAL_PLUGIN_ID) && <PlannerJournal date={anchor} onOpenJournal={() => navigateView(JOURNAL_PLUGIN_ID)} />}
               {carryable.length + carryableTasks.length > 0 && (
                 <Card className="border-warning/40">
                   <CardHeader className="p-4 pb-2">

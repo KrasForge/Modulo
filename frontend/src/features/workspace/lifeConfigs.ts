@@ -89,7 +89,8 @@ export const PLACES_CONFIG: LifePluginConfig = {
 export const JOURNAL_CONFIG: LifePluginConfig = {
   id: 'journal-reflection', title: 'Journal & Reflection', singular: 'entry', description: 'Mood, energy, highlights, gratitude, prompts, and weekly patterns.', icon: NotebookPen,
   statuses: ['Draft', 'Complete'], categories: ['Daily', 'Weekly', 'Monthly', 'Event', 'Reflection'], schedule: true, dateLabel: 'Entry date', ratingLabel: 'Mood', checklistLabel: 'Prompts', logLabel: 'Highlights', completedStatuses: ['Complete'], calendarSource: 'Reflection',
-  fields: [{ key: 'energy', label: 'Energy', type: 'select', options: ['Very low', 'Low', 'Steady', 'High', 'Very high'] }, { key: 'gratitude', label: 'Gratitude', type: 'textarea' }, { key: 'lesson', label: 'Lesson or insight', type: 'textarea' }],
+  // Wins, friction and next focus carry the weekly review that used to live in PARA Review (2026-11-23).
+  fields: [{ key: 'energy', label: 'Energy', type: 'select', options: ['Very low', 'Low', 'Steady', 'High', 'Very high'] }, { key: 'gratitude', label: 'Gratitude', type: 'textarea' }, { key: 'lesson', label: 'Lesson or insight', type: 'textarea' }, { key: 'wins', label: 'Wins', type: 'textarea' }, { key: 'friction', label: 'Friction', type: 'textarea' }, { key: 'nextFocus', label: 'Next focus', type: 'textarea' }],
 };
 export const HOME_INVENTORY_CONFIG: LifePluginConfig = {
   id: 'home-inventory', title: 'Home Inventory', singular: 'item', description: 'Possessions, storage, serial numbers, receipts, lending, and insurance values.', icon: PackageSearch,

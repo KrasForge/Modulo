@@ -134,11 +134,13 @@ describe('installed-plugin navigation grouping', () => {
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label))
       .toEqual(['CV', 'Portfolio', 'Profiles', 'Opportunities']);
-    // Planning and PARA are one list in one section.
+    // Planning and PARA are one list in one section; Capture and Focus live in the Planner toolbar,
+    // archived records under each list.
     expect(hubTabs(views, 'productivity').map((view) => [viewSectionLabel(view), view.id])).toEqual([
-      'planner', 'para-capture', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources',
-      'focus', 'journal-reflection', 'para-archive',
+      'planner', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'journal-reflection',
     ].map((id) => ['Planning', id]));
+    expect(views.find((view) => view.id === 'focus')?.parentViewId).toBe('planner');
+    for (const id of ['para-capture', 'para-archive', 'focus']) expect(views.some((view) => view.id === id), id).toBe(true);
     // Reminders fold into Planner & Calendar, like Calendar itself.
     expect(views.find((view) => view.id === 'reminders-notifications')?.parentViewId).toBe('planner');
     expect(hubTabs(views, 'productivity').some((view) => view.id === 'reminders-notifications')).toBe(false);
@@ -156,13 +158,11 @@ describe('installed-plugin navigation grouping', () => {
       .every((section) => section === 'Smart Contract Auditing')).toBe(true);
 
     expect(hubTabs(views, 'para').filter((view) => view.mode === 'para').map((view) => [view.id, view.label])).toEqual([
-      ['para-capture', 'Capture'],
       ['para-tasks', 'Tasks'],
       ['para-projects', 'Projects'],
       ['para-areas', 'Areas'],
       ['para-goals', 'Arcs'],
       ['para-resources', 'Resources'],
-      ['para-archive', 'Archive'],
     ]);
     expect(hubTabs(views, 'tools').some((view) => view.id === 'para-migration')).toBe(true);
   }, 30_000);
