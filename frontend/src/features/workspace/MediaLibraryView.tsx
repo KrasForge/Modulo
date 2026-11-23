@@ -18,11 +18,13 @@ import {
   ConfirmDelete,
   EmptyPanel,
   Field,
+  FilterChips,
   SearchInput,
 } from "./viewkit";
 import {
   MEDIA_STATUSES,
   MEDIA_TYPES,
+  MEDIA_TYPE_PLUGIN_DEFINITIONS,
   defaultProgressUnit,
   filterByTags,
   filterMedia,
@@ -63,9 +65,16 @@ const STATUS_TONE: Record<
 
 export function MediaLibraryView({
   mediaType,
+  formats,
   title = "Media Library",
   icon: Icon = BookOpen,
-}: { mediaType?: MediaType; title?: string; icon?: LucideIcon } = {}) {
+}: {
+  mediaType?: MediaType;
+  /** Limit the view to these types and offer them as filter chips (a media family tab). */
+  formats?: readonly MediaType[];
+  title?: string;
+  icon?: LucideIcon;
+} = {}) {
   const [data, persist] = useMediaLibraryStore();
   const removeRelations = useRemoveLifeOsRelations();
   const [para] = useParaStore();
@@ -87,13 +96,38 @@ export function MediaLibraryView({
       window.matchMedia("(min-width: 768px)").matches,
   );
 
+  const formatKey = formats?.join("|");
+  const scopedItems = useMemo(
+    () =>
+      formats
+        ? data.items.filter((item) => formats.includes(item.type))
+        : data.items,
+    // formatKey stands in for the array, which is rebuilt on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.items, formatKey],
+  );
+  const formatChips = useMemo(
+    () =>
+      formats
+        ? [
+            { value: "All", label: "All", count: scopedItems.length },
+            ...formats.map((type) => ({
+              value: type,
+              label: MEDIA_TYPE_PLUGIN_DEFINITIONS.find((d) => d.type === type)?.label ?? type,
+              count: scopedItems.filter((item) => item.type === type).length,
+            })),
+          ]
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scopedItems, formatKey],
+  );
   const filtered = useMemo(
     () =>
       filterByTags(
-        filterMedia(data.items, query, mediaType ?? typeFilter, statusFilter),
+        filterMedia(scopedItems, query, mediaType ?? typeFilter, statusFilter),
         selectedTags,
       ),
-    [data.items, mediaType, query, selectedTags, statusFilter, typeFilter],
+    [scopedItems, mediaType, query, selectedTags, statusFilter, typeFilter],
   );
   const facets = useMemo(() => tagCounts(filtered), [filtered]);
   const toggleTag = (tag: string) =>
@@ -126,7 +160,7 @@ export function MediaLibraryView({
     (draft?.id === selectedId ? draft : null);
   const savedCount = mediaType
     ? data.items.filter((item) => item.type === mediaType).length
-    : data.items.length;
+    : scopedItems.length;
 
   useEffect(() => {
     setSelectedId(null);
@@ -135,7 +169,8 @@ export function MediaLibraryView({
     setSaveError("");
     setSelectedTags([]);
     setPage(0);
-  }, [mediaType]);
+    setTypeFilter("All");
+  }, [mediaType, formatKey]);
 
   useEffect(() => {
     setPage(0);
@@ -146,7 +181,10 @@ export function MediaLibraryView({
   }, [page, pageCount]);
 
   const create = () => {
-    const type = mediaType ?? "Book";
+    const type =
+      mediaType ??
+      (typeFilter !== "All" ? typeFilter : formats?.[0]) ??
+      "Book";
     const item: MediaItem = {
       id: newMediaId(),
       title: `Untitled ${type.toLowerCase()}`,
@@ -237,7 +275,7 @@ export function MediaLibraryView({
             label="Search media"
             placeholder="Search titles, creators, and tags"
           />
-          {!mediaType && (
+          {!mediaType && !formats && (
             <ChoiceInline
               label="Filter by media type"
               prefix="Type"
@@ -293,6 +331,15 @@ export function MediaLibraryView({
             )}
           </Button>
         </div>
+        {formats && formats.length > 1 && (
+          <FilterChips
+            label="Filter by media type"
+            value={typeFilter}
+            onChange={(value) => setTypeFilter(value as MediaType | "All")}
+            options={formatChips}
+            className="border-t border-border px-4 py-1.5"
+          />
+        )}
         <nav
           className="flex min-w-0 overflow-x-auto px-4"
           aria-label="Media status"

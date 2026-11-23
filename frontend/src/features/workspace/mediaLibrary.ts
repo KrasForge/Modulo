@@ -76,6 +76,13 @@ export const MEDIA_TYPE_PLUGIN_DEFINITIONS: readonly MediaTypePluginDefinition[]
   { type: 'Stand-up', pluginId: 'media-standup', label: 'Stand-up', family: 'Live' },
 ] as const;
 
+export const MEDIA_FAMILIES = ['Written', 'Seen', 'Watched', 'Listened', 'Spoken', 'Played', 'Live'] as const;
+export type MediaFamily = typeof MEDIA_FAMILIES[number];
+/** The family tab (e.g. `media-family-watched`) that a family's per-type views fold into. */
+export const mediaFamilyViewId = (family: MediaFamily): string => `media-family-${family.toLowerCase()}`;
+export const mediaFamilyTypes = (family: MediaFamily): MediaTypePluginDefinition[] =>
+  MEDIA_TYPE_PLUGIN_DEFINITIONS.filter((definition) => definition.family === family);
+
 export const MEDIA_TYPE_PLUGIN_IDS = MEDIA_TYPE_PLUGIN_DEFINITIONS.map((definition) => definition.pluginId);
 
 export const MEDIA_STATUSES = ['Inbox', 'Backlog', 'Active', 'Paused', 'Finished', 'Dropped'] as const;

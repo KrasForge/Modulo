@@ -11,7 +11,7 @@ function BooksSurface(p: WorkspaceViewProps) {
 
 const euerPlugin: PluginModule = {
   activate(ctx) {
-    ctx.addView({ id: 'books', label: 'Books', icon: BookText, order: 50, mode: 'business', component: BooksSurface });
+    ctx.addView({ id: 'books', label: 'Bookkeeping', icon: BookText, order: 50, mode: 'business', component: BooksSurface });
   },
 };
 

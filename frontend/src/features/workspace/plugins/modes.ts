@@ -54,16 +54,13 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'life-personal', label: 'People & Places' },
     { id: 'security', label: 'Security & Identity' },
     { id: 'mobility', label: 'Travel & Mobility' },
+    // Wardrobe & Style moved from Hobbies (2026-11-23): clothes are household inventory.
+    { id: 'style', label: 'Wardrobe & Style' },
   ],
   media: [
     { id: 'media-library', label: 'Library' },
-    { id: 'Written', label: 'Written' },
-    { id: 'Seen', label: 'Seen' },
-    { id: 'Watched', label: 'Watched' },
-    { id: 'Listened', label: 'Listened' },
-    { id: 'Spoken', label: 'Spoken' },
-    { id: 'Played', label: 'Played' },
-    { id: 'Live', label: 'Live' },
+    // One tab per family (Written, Watched, …) with type chips; the per-type views fold into it (2026-11-23).
+    { id: 'media-formats', label: 'By format' },
   ],
   productivity: [
     { id: 'productivity', label: 'Planning' },
@@ -75,8 +72,8 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'music', label: 'Music' },
     { id: 'electronics', label: 'Electronics' },
     { id: 'homelab', label: 'Homelab' },
-    { id: 'style', label: 'Wardrobe & Style' },
-    { id: 'ttrpg', label: 'TTRPG' },
+    // "Campaigns" separates running a game here from logging one you played (Media → Played → TTRPGs).
+    { id: 'ttrpg', label: 'TTRPG Campaigns' },
   ],
   work: [
     { id: 'audit', label: 'Smart Contract Auditing' },
@@ -84,10 +81,13 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'business', label: 'Business Admin' },
     { id: 'career', label: 'Career' },
   ],
+  // Integrations and workspace administration gathered from Planning and Knowledge (2026-11-23).
   tools: [
-    { id: 'tools', label: 'Tools' },
-    // Life OS works across the whole workspace (explorer, relations, export), so it lives with the tools.
-    { id: 'life-os', label: 'Life OS' },
+    { id: 'integrations', label: 'Integrations' },
+    // Life OS works across the whole workspace (explorer, relations, export), so it sits with the admin tools.
+    { id: 'workspace-admin', label: 'Workspace' },
+    { id: 'files', label: 'Files' },
+    { id: 'automation', label: 'Automation' },
   ],
 };
 
@@ -99,11 +99,34 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'routines-habits': 'health', 'meal-planner': 'health', 'workout-planner': 'health', 'health-tracker': 'health',
   'finance-subscriptions': 'wealth', 'wishlist-purchases': 'wealth',
   'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
-  'personal-crm': 'life-personal', 'travel-planner': 'life-personal', 'places-library': 'life-personal', 'journal-reflection': 'life-personal',
-  // Weekly Review sits with PARA's Review in Planning; the Hobbies tab duplicated the Hobbies hub.
-  'life-os-review': 'productivity',
-  'hobby-studio': null,
+  'personal-crm': 'life-personal', 'places-library': 'life-personal',
+  'travel-planner': 'mobility',
+  // Journal joins the planning rhythm; Weekly Review sits beside PARA's Review.
+  'journal-reflection': 'productivity', 'life-os-review': 'para',
+  // Integrations, files and workspace administration live in Tools.
+  'caldav-sync': 'integrations', 'remote-notification-gateway': 'integrations', 'local-folder-bridge': 'integrations',
+  'browser-extension': 'integrations', 'github-sync': 'integrations', 'web3-id': 'integrations',
+  'workspace-capsules': 'workspace-admin', 'workspace-health': 'workspace-admin', 'workspace-time-machine': 'workspace-admin',
+  'workspace-briefings': 'workspace-admin', 'graph-stats': 'workspace-admin', 'para-migration': 'workspace-admin',
+  'life-os-dashboard': 'workspace-admin', 'life-os-explorer': 'workspace-admin', 'life-os-relations': 'workspace-admin', 'life-os-portability': 'workspace-admin',
+  'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
+  'praxis-tasks': 'automation',
+  'semantic-search': 'knowledge-tools',
+  // Duplicates: PARA Tasks and PARA Capture hold the data; Todo and Universal Inbox stay addressable by route.
+  // The Hobbies tab duplicated the Hobbies hub.
+  todo: null, 'universal-inbox': null, 'hobby-studio': null,
 };
+
+/** Order overrides (view id → order) for tabs that must sit next to a tab from another plugin. */
+const VIEW_ORDER: Record<string, number> = {
+  'life-os-review': 47.5, // right after PARA Review
+  'semantic-search': 99, // last in Notes & Tools
+  // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
+  'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
+  findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,
+  'audit-reports': 30, 'audit-core-report': 31, 'audit-core-remediation': 32, 'vuln-kb': 40,
+};
+const viewOrder = (view: ViewContribution): number => VIEW_ORDER[view.id] ?? view.order;
 /** The mode a view is shown under, after placement; null when hidden from the navigation. */
 export function placedMode(view: ViewContribution): string | undefined | null {
   return view.id in VIEW_PLACEMENT ? VIEW_PLACEMENT[view.id] : view.mode;
@@ -118,6 +141,9 @@ for (const hub of HUB_MODES) {
 // Preserve the former organization route after replacing its sidebar section.
 MODE_TO_HUB.set('organize', 'knowledge');
 MODE_TO_HUB.set('research', 'knowledge');
+// Former section ids, still declared by plugins as their mode.
+MODE_TO_HUB.set('life-os', 'tools');
+for (const family of ['Written', 'Seen', 'Watched', 'Listened', 'Spoken', 'Played', 'Live']) MODE_TO_HUB.set(family, 'media');
 
 export function canonicalMode(id: string): string {
   return MODE_TO_HUB.get(id) ?? id;
@@ -159,7 +185,8 @@ export function viewSectionLabel(view: ViewContribution): string | undefined {
     return modeSectionLabel(view.mode) ?? 'Deep Research';
   }
   if (view.section) return view.section;
-  if (view.mode === 'audit') return view.id.startsWith('audit-core-') ? 'Audit Core Output' : 'Audit Workspace';
+  // Audit Core and the audit workspace share one section, ordered as one flow by VIEW_ORDER.
+  if (view.mode === 'audit') return modeSectionLabel('audit');
   return modeSectionLabel(view.mode);
 }
 
@@ -185,14 +212,19 @@ export function hubTabs(views: ViewContribution[], mode: string): ViewContributi
   }
   const viewIds = new Set(views.map((view) => view.id));
   return views
-    .filter((v) => { const mode = placedMode(v); return Boolean(mode) && (!v.parentViewId || !viewIds.has(v.parentViewId)) && canonicalMode(mode!) === canonical; })
+    .filter((v) => {
+      const mode = placedMode(v);
+      if (!mode || canonicalMode(mode) !== canonical) return false;
+      if (v.parentViewId && viewIds.has(v.parentViewId)) return false;
+      return !v.hideWithoutChildren || views.some((child) => child.parentViewId === v.id);
+    })
     .sort((a, b) => {
       const aSection = viewSectionLabel(a);
       const bSection = viewSectionLabel(b);
       const sectionDifference = (sectionOrder.get(aSection ?? '') ?? sectionOrder.get(placedMode(a)!) ?? 0)
         - (sectionOrder.get(bSection ?? '') ?? sectionOrder.get(placedMode(b)!) ?? 0);
       if (sectionDifference !== 0) return sectionDifference;
-      return a.order - b.order;
+      return viewOrder(a) - viewOrder(b);
     });
 }
 

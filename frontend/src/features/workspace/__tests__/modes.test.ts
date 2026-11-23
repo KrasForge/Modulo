@@ -69,7 +69,7 @@ describe('mode partition', () => {
     expect(hubTabs(VIEWS, 'productivity').map((v) => v.id)).toEqual(['planner', 'para-dashboard']);
   });
 
-  it('places the former Life tabs into Health, Money, Home, Planning, and hides the duplicate Hobbies tab', () => {
+  it('places the former Life tabs into Health, Money, Home, Planning, and hides the duplicate tabs', () => {
     const views = [
       view('journal-reflection', 130, 'life', undefined, 'People & Leisure'),
       view('finance-subscriptions', 70, 'life', undefined, 'Finance & Wealth'),
@@ -85,8 +85,9 @@ describe('mode partition', () => {
     expect(hubTabs(views, 'health').map((tab) => tab.id)).toEqual(['routines-habits', 'meal-planner']);
     expect(hubTabs(views, 'money').map((tab) => tab.id)).toEqual(['wealth-dashboard', 'finance-subscriptions']);
     expect(hubTabs(views, 'life').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
-      ['home-maintenance', 'Home'], ['personal-crm', 'People & Places'], ['journal-reflection', 'People & Places'], ['security-dashboard', 'Security & Identity']]);
-    expect(hubTabs(views, 'productivity').map((tab) => tab.id)).toEqual(['life-os-review']);
+      ['home-maintenance', 'Home'], ['personal-crm', 'People & Places'], ['security-dashboard', 'Security & Identity']]);
+    expect(hubTabs(views, 'productivity').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
+      ['journal-reflection', 'Planning'], ['life-os-review', 'PARA']]);
     expect(modeOfView(views, 'routines-habits')).toBe('health');
     expect(modeOfView(views, 'hobby-studio')).toBe('life');
     expect(activeModes(views).map((mode) => mode.id)).toEqual(['productivity', 'health', 'money', 'life']);
@@ -144,9 +145,9 @@ describe('mode partition', () => {
     expect(modeInfo('writing')?.id).toBe('knowledge');
     expect(modeInfo('audit')?.id).toBe('work');
     expect(modeSectionLabel('wealth')).toBe('Finance & Wealth');
-    expect(modeSectionLabel('ttrpg')).toBe('TTRPG');
-    expect(viewSectionLabel(view('audit-core-findings', 10, 'audit'))).toBe('Audit Core Output');
-    expect(viewSectionLabel(view('findings', 20, 'audit'))).toBe('Audit Workspace');
+    expect(modeSectionLabel('ttrpg')).toBe('TTRPG Campaigns');
+    expect(viewSectionLabel(view('audit-core-findings', 10, 'audit'))).toBe('Smart Contract Auditing');
+    expect(viewSectionLabel(view('findings', 20, 'audit'))).toBe('Smart Contract Auditing');
   });
 });
 

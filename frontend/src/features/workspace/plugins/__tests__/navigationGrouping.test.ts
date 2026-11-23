@@ -2,7 +2,7 @@ import { PLUGINS } from '../../plugins';
 import { replaceRetiredInstallations } from '../installationState';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CATALOG } from '../catalog';
-import { activeModes, hubTabs, sidebarViews, viewSectionLabel, modeInfo, canonicalMode, HUB_SECTIONS } from '../modes';
+import { activeModes, hubTabs, sidebarViews, viewSectionLabel, modeInfo, canonicalMode, placedMode, HUB_SECTIONS } from '../modes';
 import { PluginRuntime } from '../runtime';
 
 beforeEach(() => localStorage.clear());
@@ -84,7 +84,7 @@ describe('installed-plugin navigation grouping', () => {
     // Cover every installed contribution, including views nested under a
     // workflow overview, so new plugins cannot restore the old groupings.
     const workflowStages = HUB_SECTIONS.knowledge.map((stage) => stage.label);
-    for (const view of views.filter((view) => view.mode && canonicalMode(view.mode) === 'knowledge')) {
+    for (const view of views.filter((view) => { const mode = placedMode(view); return mode && canonicalMode(mode) === 'knowledge'; })) {
       expect(workflowStages, `${view.id} must belong to a workflow stage`).toContain(viewSectionLabel(view));
     }
     expect(workflowStages).toEqual(['Notes & Tools', 'Awareness', 'Exploration', 'Deep Research', 'Decision Support',
@@ -102,78 +102,43 @@ describe('installed-plugin navigation grouping', () => {
     expect(planningTabs.some((view) => view.id === 'calendar')).toBe(false);
     expect(planningTabs.find((view) => view.id === 'planner')?.label).toBe('Planner & Calendar');
 
+    // Per-type media views fold into one tab per family; their routes stay addressable.
     expect(hubTabs(views, 'media').map((view) => view.id)).toEqual([
       'media-library',
       'media-diary-reviews',
       'lists-rankings',
       'metadata-artwork-resolver',
-      'media-books',
-      'media-ebooks',
-      'media-short-stories',
-      'media-novellas',
-      'media-essays',
-      'media-articles',
-      'media-comics-graphic-novels',
-      'media-manga',
-      'media-magazines-zines',
-      'media-poetry',
-      'media-photography',
-      'media-visual-art',
-      'media-graphic-design',
-      'media-architecture',
-      'media-product-design',
-      'media-illustration',
-      'media-movies',
-      'media-tv-series',
-      'media-documentaries',
-      'media-short-films',
-      'media-animation',
-      'media-music-videos',
-      'media-experimental-film',
-      'media-youtube-videos',
-      'media-web-series',
-      'media-commercials-titles',
-      'media-courses',
-      'media-audiobooks',
-      'media-albums',
-      'media-songs',
-      'media-podcasts',
-      'media-radio-drama',
-      'media-radio-documentaries',
-      'media-dj-mixes',
-      'media-live-recordings',
-      'media-interviews',
-      'media-speeches-lectures',
-      'media-debates',
-      'media-oral-histories',
-      'media-readings',
-      'media-video-games',
-      'media-board-games',
-      'media-ttrpgs',
-      'media-card-games',
-      'media-puzzles',
-      'media-args',
-      'media-theatre',
-      'media-musicals',
-      'media-opera',
-      'media-dance',
-      'media-concerts',
-      'media-performance-art',
-      'media-circus',
-      'media-magic',
-      'media-live-performances',
-      'media-standup',
+      'media-family-written',
+      'media-family-seen',
+      'media-family-watched',
+      'media-family-listened',
+      'media-family-spoken',
+      'media-family-played',
+      'media-family-live',
     ]);
+    expect(views.find((view) => view.id === 'media-courses')?.parentViewId).toBe('media-family-watched');
 
     const dailyLifeSections = hubTabs(views, 'life')
       .filter((view) => view.mode === 'life')
       .map(viewSectionLabel)
       .filter((section, index, sections) => section && section !== sections[index - 1]);
-    expect(dailyLifeSections).toEqual(['Home', 'People & Places']);
+    expect(dailyLifeSections).toEqual(['Home', 'People & Places', 'Travel & Mobility']);
     expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Health']);
-    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Dashboard', 'Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Finance', 'Wishlist']);
+    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Dashboard', 'Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
     expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
     expect(hubTabs(views, 'productivity').some((view) => view.id === 'life-os-review')).toBe(true);
+    // Duplicates leave the navigation: PARA Tasks and Capture hold the data.
+    expect(hubTabs(views, 'productivity').some((view) => ['todo', 'universal-inbox'].includes(view.id))).toBe(false);
+    expect(hubTabs(views, 'knowledge').some((view) => view.id === 'universal-inbox')).toBe(false);
+    // Integrations and workspace administration live in Tools.
+    const toolSections = hubTabs(views, 'tools').map(viewSectionLabel)
+      .filter((section, index, sections) => section !== sections[index - 1]);
+    expect(toolSections).toEqual(['Integrations', 'Workspace', 'Files', 'Automation']);
+    for (const id of ['caldav-sync', 'remote-notification-gateway', 'local-folder-bridge', 'workspace-capsules', 'browser-extension', 'workspace-health']) {
+      expect(hubTabs(views, 'tools').some((view) => view.id === id), id).toBe(true);
+    }
+    expect(hubTabs(views, 'work').filter((view) => view.mode === 'audit').map(viewSectionLabel)
+      .every((section) => section === 'Smart Contract Auditing')).toBe(true);
 
     expect(hubTabs(views, 'para').filter((view) => view.mode === 'para').map((view) => [view.id, view.label])).toEqual([
       ['para-dashboard', 'Dashboard'],
@@ -185,7 +150,7 @@ describe('installed-plugin navigation grouping', () => {
       ['para-resources', 'Resources'],
       ['para-review', 'Review'],
       ['para-archive', 'Archive'],
-      ['para-migration', 'Migrate'],
     ]);
+    expect(hubTabs(views, 'tools').some((view) => view.id === 'para-migration')).toBe(true);
   }, 30_000);
 });

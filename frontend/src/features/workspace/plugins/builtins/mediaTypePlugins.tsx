@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- lazy plugin factory exports descriptors and view metadata */
 import { MediaLibraryView } from '../../MediaLibraryView';
-import type { MediaTypePluginDefinition } from '../../mediaLibrary';
+import { mediaFamilyViewId, type MediaTypePluginDefinition } from '../../mediaLibrary';
 import { MEDIA_TYPE_ICONS } from '../../mediaVisuals';
 import type { PluginModule } from '../types';
 
@@ -23,6 +23,8 @@ export function mediaTypePlugin(definition: MediaTypePluginDefinition, order: nu
         order,
         mode: 'media',
         section: definition.family,
+        // The family tab lists this type as a chip; this route stays for deep links and install prompts.
+        parentViewId: mediaFamilyViewId(definition.family),
         component: FocusedMediaView,
       });
     },

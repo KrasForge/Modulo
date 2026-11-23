@@ -78,6 +78,8 @@ export interface ViewContribution {
   /** Fold this route into another view's secondary-sidebar entry. The route
    *  remains addressable and lets the parent choose the appropriate surface. */
   parentViewId?: string;
+  /** Hide this view from the hub sidebar while no other view folds into it via `parentViewId`. */
+  hideWithoutChildren?: boolean;
   /** Optional group heading inside a mode's secondary sidebar. */
   section?: string;
   /** Optional second-level heading inside `section`, rendered indented under it.
