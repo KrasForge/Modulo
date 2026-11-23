@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
             with _lock:
                 vectors = model().encode(texts, normalize_embeddings=True, batch_size=64, convert_to_numpy=True) if texts else []
             encoded = [base64.b64encode(v.astype("<f4").tobytes()).decode() for v in vectors]
-            self._send(200, {"model": MODEL_NAME, "dimensions": int(model().get_sentence_embedding_dimension()), "vectors": encoded})
+            self._send(200, {"model": MODEL_NAME, "dimensions": int(len(vectors[0])) if len(vectors) else 0, "vectors": encoded})
         except Exception as error:  # noqa: BLE001 - the caller falls back to lexical matching
             self._send(500, {"error": type(error).__name__})
 
