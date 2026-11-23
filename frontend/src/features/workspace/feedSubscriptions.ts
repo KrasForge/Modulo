@@ -7,6 +7,8 @@ export const SUBSCRIPTIONS = 'feed-subscriptions';
 export const ITEMS_PER_FEED = 20;
 export const SUMMARY_CHARS = 400;
 export const ARCHIVED_KEEP_DAYS = 14;
+/** Unread items older than this are archived automatically. */
+export const UNREAD_MAX_HOURS = 72;
 /** Room left under the 1 MiB record limit for the inbox JSON. */
 export const INBOX_BYTE_BUDGET = 850_000;
 
@@ -67,6 +69,18 @@ export function itemsFromFeed(subscription: LifeRecord, items: Record<string, st
   })).sort((a, b) => time(b) - time(a)).slice(0, ITEMS_PER_FEED);
 }
 
+/** Archives unread items published (or, without a date, synced) more than 72 hours ago. */
+export function archiveStale(records: LifeRecord[], now = Date.now(), hours = UNREAD_MAX_HOURS): { records: LifeRecord[]; archived: number } {
+  const cutoff = now - hours * 3_600_000;
+  let archived = 0;
+  const next = records.map((record) => {
+    if (record.status !== 'Unread' || !time(record) || time(record) >= cutoff) return record;
+    archived += 1;
+    return { ...record, status: 'Archived', values: { ...record.values, autoArchivedAt: new Date(now).toISOString() } };
+  });
+  return { records: archived ? next : records, archived };
+}
+
 /**
  * Adds new items and keeps existing ones as they are (read, saved, archived). Then drops archived items
  * older than two weeks and, while the inbox is over its byte budget, the oldest unsaved items.
@@ -74,7 +88,7 @@ export function itemsFromFeed(subscription: LifeRecord, items: Record<string, st
 export function mergeInbox(current: LifeRecord[], incoming: LifeRecord[], now = Date.now(), budget = INBOX_BYTE_BUDGET): { records: LifeRecord[]; added: number; dropped: number } {
   const known = new Set(current.map((record) => record.values.externalId).filter(Boolean));
   const fresh = incoming.filter((record) => !known.has(record.values.externalId));
-  let records = [...fresh, ...current];
+  let records = archiveStale([...fresh, ...current], now).records;
   const before = records.length;
   const cutoff = now - ARCHIVED_KEEP_DAYS * 86_400_000;
   records = records.filter((record) => !(record.status === 'Archived' && time(record) && time(record) < cutoff));

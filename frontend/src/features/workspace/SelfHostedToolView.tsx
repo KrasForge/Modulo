@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BellRing, CalendarDays, Check, Rss, Clock3, ExternalLink, FilePlus2, FileText, Files,
   FolderOpen, FolderSearch, Inbox, Loader2, Newspaper, Play, RefreshCw, RotateCw,
@@ -21,7 +21,7 @@ import { newLifeId, type LifeRecord } from './lifeStore';
 import { useLifeCollection } from './useLifeCollection';
 import { FeedSubscriptions } from './FeedSubscriptions';
 import { useFeedSync } from './useFeedSync';
-import { mergeInbox } from './feedSubscriptions';
+import { archiveStale, mergeInbox } from './feedSubscriptions';
 import { EmptyPanel, Field, StatusBadge } from './viewkit';
 import {
   CALDAV_SYNC_PLUGIN_ID, FEEDS_READING_PLUGIN_ID, MANAGED_FILES_PLUGIN_ID,
@@ -78,6 +78,9 @@ function FeedsWorkspace({ definition }: { definition: SelfHostedToolDefinition }
   const [data, persist] = useLifeCollection(definition.pluginId); const [filter, setFilter] = useState('Unread'); const [dialog, setDialog] = useState(false); const [kind, setKind] = useSetting('feedKind', 'RSS'); const [url, setUrl] = useSetting('feedUrl', 'http://homeserver.local:1200'); const [token, setToken] = useState(''); const [busy, setBusy] = useState(false); const [notice, setNotice] = useState('');
   // Followed feeds (OPML import, per-feed status); Sync goes through all of them when there are any.
   const feedSync = useFeedSync(); const [feedsOpen, setFeedsOpen] = useState(false); const [topic, setTopic] = useState('All');
+  // Unread items older than 72 hours are archived, also between syncs.
+  const staleCount = archiveStale(data.records).archived;
+  useEffect(() => { if (staleCount) persist((current) => ({ ...current, records: archiveStale(current.records).records })); }, [staleCount, persist]);
   const topics = [...new Set(data.records.map((item) => item.values.topic).filter((value): value is string => Boolean(value)))].sort();
   const visible = data.records.filter((item) => (filter === 'All' || item.status === filter) && (topic === 'All' || item.values.topic === topic));
   const syncFeeds = async (only?: LifeRecord[]) => { try { setNotice(await feedSync.sync(only)); } catch (error) { setNotice(error instanceof Error ? error.message : 'Feed sync failed.'); } };

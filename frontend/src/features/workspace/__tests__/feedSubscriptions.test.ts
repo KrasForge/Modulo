@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LifeRecord } from '../lifeStore';
-import { importOpml, itemsFromFeed, mergeInbox, parseOpml, subscriptionRecord, toOpml } from '../feedSubscriptions';
+import { archiveStale, importOpml, itemsFromFeed, mergeInbox, parseOpml, subscriptionRecord, toOpml } from '../feedSubscriptions';
 
 const OPML = `<?xml version="1.0" encoding="utf-8"?>
 <opml version="2.0"><head><title>Radar</title></head><body>
@@ -56,5 +56,22 @@ describe('feed subscriptions', () => {
     expect(merged.records.some((record) => record.id === 'n0')).toBe(true);
     expect(merged.records.some((record) => record.id === 'n299')).toBe(false);
     expect(new TextEncoder().encode(JSON.stringify({ version: 1, records: merged.records, occurrenceCompletions: [] })).length).toBeLessThanOrEqual(60_000);
+  });
+
+  it('archives unread items older than 72 hours, on arrival and later', () => {
+    const now = Date.parse('2026-11-23T12:00:00Z');
+    const records = [
+      item({ id: 'fresh', values: { externalId: 'f', publishedAt: '2026-11-22T12:00:00Z' } }),
+      item({ id: 'stale', values: { externalId: 's', publishedAt: 'Wed, 18 Nov 2026 09:00:00 GMT' } }),
+      item({ id: 'undated', values: { externalId: 'u', syncedAt: '2026-11-19T12:00:00Z' } }),
+      item({ id: 'saved', status: 'Saved', values: { externalId: 'v', publishedAt: '2026-11-01T00:00:00Z' } }),
+      item({ id: 'nodate', values: { externalId: 'n' } }),
+    ];
+    const result = archiveStale(records, now);
+    expect(result.archived).toBe(2);
+    expect(result.records.map((record) => `${record.id}:${record.status}`)).toEqual(['fresh:Unread', 'stale:Archived', 'undated:Archived', 'saved:Saved', 'nodate:Unread']);
+    expect(archiveStale(result.records, now).records).toBe(result.records);
+    const merged = mergeInbox([], [item({ id: 'old', values: { externalId: 'o', publishedAt: '2026-11-17T00:00:00Z' } })], now);
+    expect(merged.records[0].status).toBe('Archived');
   });
 });
