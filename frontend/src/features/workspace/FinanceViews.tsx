@@ -14,6 +14,7 @@ import {
   PiggyBank,
   Plus,
   Receipt,
+  RefreshCw,
   Repeat,
   ShieldCheck,
   Sparkles,
@@ -53,6 +54,9 @@ import { useExpenseCategories } from './useBusinessSettings';
 import { PAPERLESS_DOCUMENT_SCHEMA, parsePaperlessDocument, type PaperlessDocument } from './paperless';
 import type { StateView } from '../../services/pluginStateClient';
 import { useFinance, type FinanceState, type FinanceUpdate } from './useFinance';
+import { BankConnectionsPanel } from './FinanceBankingPanel';
+import { useBankSync } from './useBankSync';
+import { consentState } from './financeBanking';
 import {
   ACCOUNT_GROUPS,
   ACCOUNT_KINDS,
@@ -399,7 +403,7 @@ function NetWorthTab({ data, persist, today }: TabProps) {
                     muted={account.archived}
                     onOpen={() => { setOpenId(account.id); setBalanceDraft({ date: today, amount: '' }); }}
                     detail={[account.kind, account.institution, account.reference, account.currency !== data.settings.currency ? `${account.currency}, not totalled` : ''].filter(Boolean).join(' · ')}
-                    meta={<Money value={accountBalance(data, account.id, today)} currency={account.currency} className="font-medium" />}
+                    meta={<>{account.bankLink && <Badge variant={consentState(account.bankLink, today) === 'ok' ? 'secondary' : 'warning'}>{consentState(account.bankLink, today) === 'ok' ? 'Synced' : 'Renew access'}</Badge>}<Money value={accountBalance(data, account.id, today)} currency={account.currency} className="font-medium" /></>}
                   />
                 ))}
               </ListRows>
@@ -407,6 +411,8 @@ function NetWorthTab({ data, persist, today }: TabProps) {
           );
         })}
       </Panel>
+
+      <BankConnectionsPanel data={data} persist={persist} today={today} />
 
       <RecordSheet
         record={open}
@@ -429,6 +435,8 @@ function NetWorthTab({ data, persist, today }: TabProps) {
               <Fact label="Reference" value={open.reference} />
               <Fact label="Transactions" value={String(data.transactions.filter((tx) => tx.accountId === open.id).length)} />
               <Fact label="Opening balance" value={<Money value={open.openingBalance} currency={open.currency} />} />
+              <Fact label="Bank connection" value={open.bankLink ? `${open.bankLink.aspspName}${open.bankLink.iban ? ` · …${open.bankLink.iban.slice(-4)}` : ''}${open.bankLink.lastSyncedAt ? ` · synced ${open.bankLink.lastSyncedAt.slice(0, 10)}` : ''}` : undefined} placeholder="Not connected" />
+              <Fact label="Bank access until" value={open.bankLink?.validUntil?.slice(0, 10)} emphasis={!!open.bankLink && consentState(open.bankLink, today) !== 'ok'} />
             </FactGrid>
             <FieldGroup legend="Record a balance" columns={2}>
               <Field label="Date"><Input type="date" value={balanceDraft.date} onChange={(event) => setBalanceDraft({ ...balanceDraft, date: event.target.value })} /></Field>
@@ -470,7 +478,9 @@ export const TransactionsView = () => <FinancePage title="Transactions" icon={Ar
 type TxFilter = 'all' | 'uncategorized' | 'business' | 'tax';
 const PAGE = 150;
 
-function TransactionsTab({ data, persist }: TabProps) {
+function TransactionsTab({ data, persist, today }: TabProps) {
+  const bankSync = useBankSync(data, persist, today);
+  const linked = data.accounts.some((account) => account.bankLink && !account.archived);
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -506,6 +516,7 @@ function TransactionsTab({ data, persist }: TabProps) {
   return (
     <div className="flex flex-col gap-4">
       <Toolbar>
+        {linked && <Button type="button" variant="outline" disabled={bankSync.busy} onClick={() => void bankSync.sync()}><RefreshCw className="size-4" aria-hidden="true" />{bankSync.busy ? 'Syncing banks…' : 'Sync banks'}</Button>}
         <Button type="button" onClick={() => setImporting(!importing)} aria-expanded={importing}><FileUp className="size-4" aria-hidden="true" />Import statement</Button>
         <SearchInput value={query} onChange={setQuery} placeholder="Search payee, purpose, amount…" label="Search transactions" />
         <FilterChips label="Filter transactions" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All', count: counts.all }, { value: 'uncategorized', label: 'Uncategorized', count: counts.uncategorized }, { value: 'business', label: 'Business', count: counts.business }, { value: 'tax', label: 'Tax-relevant', count: counts.tax }]} />
@@ -518,6 +529,7 @@ function TransactionsTab({ data, persist }: TabProps) {
 
       {importing && <ImportPanel data={data} persist={persist} onDone={(text) => { setNotice(text); setImporting(false); }} />}
       {notice && <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{notice}</p>}
+      {bankSync.summary && <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{bankSync.summary}</p>}
 
       <Panel title="Ledger" icon={ArrowLeftRight} description={filtered.length !== data.transactions.length ? `${filtered.length} of ${data.transactions.length}` : undefined} bodyClassName="p-0">
         {filtered.length === 0 ? (

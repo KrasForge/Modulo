@@ -34,6 +34,20 @@ export interface Account {
   /** Balance before the first imported transaction, used when no snapshot exists. */
   openingBalance: number;
   archived: boolean;
+  /** Live connection to the bank (Enable Banking), when linked. */
+  bankLink?: BankLink;
+}
+
+/** Which bank account (Enable Banking account uid) feeds this account, and until when access was approved. */
+export interface BankLink {
+  sessionId: string;
+  accountUid: string;
+  aspspName: string;
+  aspspCountry: string;
+  iban?: string;
+  validUntil?: string;
+  linkedAt: string;
+  lastSyncedAt?: string;
 }
 
 export interface BalanceSnapshot { id: string; accountId: string; date: string; amount: number; source: 'manual' | 'import'; }
@@ -97,7 +111,7 @@ export interface CategoryRule {
   taxCategory?: TaxCategory;
 }
 
-export interface ImportBatch { id: string; accountId: string; fileName: string; format: 'CSV' | 'CAMT.053'; importedAt: string; added: number; skipped: number; }
+export interface ImportBatch { id: string; accountId: string; fileName: string; format: 'CSV' | 'CAMT.053' | 'Bank sync'; importedAt: string; added: number; skipped: number; }
 
 export const RECURRING_KINDS = ['Subscription', 'Contract', 'Insurance', 'Utility', 'Membership', 'Other'] as const;
 export type RecurringKind = typeof RECURRING_KINDS[number];
@@ -230,6 +244,15 @@ const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback
 const optionalOneOf = <T extends string>(options: readonly T[], value: unknown): T | undefined => options.includes(value as T) ? value as T : undefined;
 export const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+function parseBankLink(value: unknown): BankLink | undefined {
+  const raw = object(value);
+  if (!text(raw.sessionId) || !text(raw.accountUid) || !text(raw.aspspName)) return undefined;
+  return {
+    sessionId: text(raw.sessionId), accountUid: text(raw.accountUid), aspspName: text(raw.aspspName), aspspCountry: text(raw.aspspCountry) || 'DE',
+    iban: optionalText(raw.iban), validUntil: optionalText(raw.validUntil), linkedAt: text(raw.linkedAt), lastSyncedAt: optionalText(raw.lastSyncedAt),
+  };
+}
+
 export function parseFinance(value: unknown): FinanceData {
   const raw = object(value);
   if (!Object.keys(raw).length) return emptyFinance();
@@ -237,6 +260,7 @@ export function parseFinance(value: unknown): FinanceData {
     id: text(item.id), name: text(item.name).trim(), kind: oneOf(ACCOUNT_KINDS, item.kind, 'Checking'),
     institution: optionalText(item.institution), reference: optionalText(item.reference),
     currency: (optionalText(item.currency) ?? 'EUR').toUpperCase(), openingBalance: finite(item.openingBalance) ?? 0, archived: item.archived === true,
+    bankLink: parseBankLink(item.bankLink),
   }));
   const accountIds = new Set(accounts.map((account) => account.id));
   const categories: Category[] = Array.isArray(raw.categories)
@@ -272,7 +296,7 @@ export function parseFinance(value: unknown): FinanceData {
       categoryId: categoryRef(item.categoryId), business: typeof item.business === 'boolean' ? item.business : undefined, taxCategory: optionalOneOf(TAX_CATEGORIES, item.taxCategory),
     })),
     imports: list(raw.imports).filter((item) => text(item.id) && accountIds.has(text(item.accountId))).map((item) => ({
-      id: text(item.id), accountId: text(item.accountId), fileName: text(item.fileName), format: item.format === 'CAMT.053' ? 'CAMT.053' : 'CSV',
+      id: text(item.id), accountId: text(item.accountId), fileName: text(item.fileName), format: item.format === 'CAMT.053' || item.format === 'Bank sync' ? item.format : 'CSV',
       importedAt: text(item.importedAt), added: Math.max(0, finite(item.added) ?? 0), skipped: Math.max(0, finite(item.skipped) ?? 0),
     })),
     recurring: list(raw.recurring).filter((item) => text(item.id) && text(item.name).trim()).map((item) => ({
