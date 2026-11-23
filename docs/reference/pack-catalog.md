@@ -203,7 +203,9 @@ Keeps durable career evidence separate from opportunity execution.
 
 **Plugins:**
 
-- Career Portfolio: roles, CV variants, accomplishments, evidence
+- CV: experience, education, certifications, skills, languages, CV documents
+- Portfolio: GitHub repositories, projects, write-ups, audit reports, talks
+- Profiles: GitHub, LinkedIn, personal site, security platforms, social media
 - Applications & Interviews: applications, contacts, interview stages, offers
 - Professional Development: skills, certifications, mentorship
 - Career Dashboard
@@ -407,7 +409,7 @@ tax records.
 
 - Modified PARA Core and PARA Tasks
 - Planner and Calendar
-- the four [Career Studio](#career-studio) plugins
+- the six [Career Studio](#career-studio) plugins
 - the [Business Administration](#business-administration) plugins, without its
   Planner and Calendar duplicates
 

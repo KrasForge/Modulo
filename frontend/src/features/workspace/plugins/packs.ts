@@ -16,6 +16,8 @@ import {
   AUDIT_CORE_THREATS_PLUGIN_ID,
   GITHUB_SYNC_PLUGIN_ID,
   CAREER_DASHBOARD_PLUGIN_ID,
+  CAREER_PROFILES_PLUGIN_ID,
+  CAREER_PROJECTS_PLUGIN_ID,
   CAREER_DEVELOPMENT_PLUGIN_ID,
   CAREER_OPPORTUNITIES_PLUGIN_ID,
   CAREER_PORTFOLIO_PLUGIN_ID,
@@ -214,8 +216,8 @@ export const PACKS: Pack[] = [
     pluginIds: [EVIDENCE_LIBRARY_PLUGIN_ID, EVIDENCE_CLAIMS_PLUGIN_ID, EVIDENCE_REPRO_PLUGIN_ID, EVIDENCE_DASHBOARD_PLUGIN_ID], blueprints: [],
   },
   {
-    id: 'pack-career-studio', name: 'Career Studio', description: 'Roles, CV variants, accomplishments, applications, interviews, offers, portfolio evidence, skills, certifications, and development.', icon: BriefcaseBusiness, category: 'career',
-    pluginIds: [CAREER_PORTFOLIO_PLUGIN_ID, CAREER_OPPORTUNITIES_PLUGIN_ID, CAREER_DEVELOPMENT_PLUGIN_ID, CAREER_DASHBOARD_PLUGIN_ID], blueprints: [],
+    id: 'pack-career-studio', name: 'Career Studio', description: 'CV, GitHub portfolio and public work, professional and social profiles, applications, interviews, offers, skills, certifications, and development.', icon: BriefcaseBusiness, category: 'career',
+    pluginIds: [CAREER_PORTFOLIO_PLUGIN_ID, CAREER_PROJECTS_PLUGIN_ID, CAREER_PROFILES_PLUGIN_ID, CAREER_OPPORTUNITIES_PLUGIN_ID, CAREER_DEVELOPMENT_PLUGIN_ID, CAREER_DASHBOARD_PLUGIN_ID], blueprints: [],
   },
   {
     id: 'pack-writing-publishing-studio', name: 'Writing & Publishing Studio', description: 'Manuscripts, drafts, editorial stages, feedback, submissions, rights, releases, publication tracking, and writing momentum.', icon: FilePenLine, category: 'writing',
@@ -395,6 +397,8 @@ export const PACKS: Pack[] = [
       PLANNER_PLUGIN_ID,
       CALENDAR_PLUGIN_ID,
       CAREER_PORTFOLIO_PLUGIN_ID,
+      CAREER_PROJECTS_PLUGIN_ID,
+      CAREER_PROFILES_PLUGIN_ID,
       CAREER_OPPORTUNITIES_PLUGIN_ID,
       CAREER_DEVELOPMENT_PLUGIN_ID,
       CAREER_DASHBOARD_PLUGIN_ID,

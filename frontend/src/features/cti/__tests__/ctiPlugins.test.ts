@@ -17,7 +17,8 @@ describe('CTI pack plugins', () => {
     // One Work section; the groups are subsections of it, overview views first.
     expect(new Set(tabs.map(viewSectionLabel))).toEqual(new Set(['Threat Intelligence']));
     expect(tabs.map(view => [view.subsection ?? '', view.id])).toEqual([
-      ['', 'cti-dashboard'], ['', 'cti-graph'], ['', 'cti-attack'],
+      // The section dashboard is hidden from the sidebar; its route stays.
+      ['', 'cti-graph'], ['', 'cti-attack'],
       ['Adversaries', 'cti-actors'], ['Adversaries', 'cti-campaigns'], ['Adversaries', 'cti-malware'],
       ['Observables', 'cti-identities'], ['Observables', 'cti-infrastructure'], ['Observables', 'cti-indicators'],
       ['Observables', 'cti-transactions'],

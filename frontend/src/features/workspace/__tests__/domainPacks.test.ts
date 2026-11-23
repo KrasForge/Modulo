@@ -9,12 +9,12 @@ import type { PluginContext, ViewContribution } from '../plugins/types';
 describe('specialist domain packs', () => {
   beforeEach(() => localStorage.clear());
 
-  it('defines three independent collections for every new domain', () => {
+  it('defines independent collections for every new domain (three each, five for Career)', () => {
     expect(DOMAIN_DEFINITIONS).toHaveLength(6);
-    expect(DOMAIN_COLLECTION_CONFIGS).toHaveLength(18);
-    expect(new Set(DOMAIN_COLLECTION_CONFIGS.map((config) => config.id)).size).toBe(18);
+    expect(DOMAIN_COLLECTION_CONFIGS).toHaveLength(20);
+    expect(new Set(DOMAIN_COLLECTION_CONFIGS.map((config) => config.id)).size).toBe(20);
     for (const domain of DOMAIN_DEFINITIONS) {
-      expect(domain.configIds).toHaveLength(3);
+      expect(domain.configIds).toHaveLength(domain.id === 'career' ? 5 : 3);
       expect(domain.configIds.every((id) => DOMAIN_COLLECTION_CONFIGS.some((config) => config.id === id))).toBe(true);
     }
   });

@@ -224,6 +224,8 @@ export const EVIDENCE_DASHBOARD_PLUGIN_ID = 'evidence-dashboard';
 export const CAREER_PORTFOLIO_PLUGIN_ID = 'career-portfolio';
 export const CAREER_OPPORTUNITIES_PLUGIN_ID = 'career-opportunities';
 export const CAREER_DEVELOPMENT_PLUGIN_ID = 'career-development';
+export const CAREER_PROJECTS_PLUGIN_ID = 'career-projects';
+export const CAREER_PROFILES_PLUGIN_ID = 'career-profiles';
 export const CAREER_DASHBOARD_PLUGIN_ID = 'career-dashboard';
 export const WRITING_MANUSCRIPTS_PLUGIN_ID = 'writing-manuscripts';
 export const WRITING_EDITORIAL_PLUGIN_ID = 'writing-editorial';
@@ -493,7 +495,9 @@ export const PLUGINS: PluginInfo[] = [
   { id: EVIDENCE_CLAIMS_PLUGIN_ID, name: 'Claims & Evidence Map', desc: 'Claims, supporting and opposing evidence, confidence, dependencies, and synthesis.', category: 'evidence', subcategory: 'Reasoning', downloads: '0', rating: 'New', icon: ChartNetwork },
   { id: EVIDENCE_REPRO_PLUGIN_ID, name: 'Reproducibility Records', desc: 'Procedures, environments, datasets, runs, commits, outputs, and replication results.', category: 'evidence', subcategory: 'Reproducibility', downloads: '0', rating: 'New', icon: FlaskConical },
   { id: EVIDENCE_DASHBOARD_PLUGIN_ID, name: 'Evidence Lab Dashboard', desc: 'Source extraction, claim support, contested evidence, citations, and reproducibility status.', category: 'evidence', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },
-  { id: CAREER_PORTFOLIO_PLUGIN_ID, name: 'Career Portfolio', desc: 'Roles, CV variants, accomplishments, portfolio evidence, and measurable impact statements.', category: 'career', subcategory: 'Portfolio', downloads: '0', rating: 'New', icon: BriefcaseBusiness },
+  { id: CAREER_PORTFOLIO_PLUGIN_ID, name: 'CV', desc: 'Experience, education, certifications, skills, languages, awards, and CV documents.', category: 'career', subcategory: 'CV', downloads: '0', rating: 'New', icon: BriefcaseBusiness },
+  { id: CAREER_PROJECTS_PLUGIN_ID, name: 'Portfolio', desc: 'GitHub repositories, projects, write-ups, audit reports, talks, and publications.', category: 'career', subcategory: 'Portfolio', downloads: '0', rating: 'New', icon: BriefcaseBusiness },
+  { id: CAREER_PROFILES_PLUGIN_ID, name: 'Profiles', desc: 'GitHub, LinkedIn, personal site, security platforms, and social media profiles.', category: 'career', subcategory: 'Profiles', downloads: '0', rating: 'New', icon: ContactRound },
   { id: CAREER_OPPORTUNITIES_PLUGIN_ID, name: 'Applications & Interviews', desc: 'Target roles, applications, interview stages, offers, contacts, and follow-ups.', category: 'career', subcategory: 'Opportunities', downloads: '0', rating: 'New', icon: ContactRound },
   { id: CAREER_DEVELOPMENT_PLUGIN_ID, name: 'Professional Development', desc: 'Skills, certifications, learning goals, mentorship, and career experiments.', category: 'career', subcategory: 'Development', downloads: '0', rating: 'New', icon: GraduationCap },
   { id: CAREER_DASHBOARD_PLUGIN_ID, name: 'Career Dashboard', desc: 'Active opportunities, interview dates, portfolio readiness, and development progress.', category: 'career', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },

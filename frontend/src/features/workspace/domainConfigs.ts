@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, BookOpenCheck, BriefcaseBusiness, Car, FilePenLine, FileSearch, GraduationCap,
+  AtSign, BadgeDollarSign, BookOpenCheck, BriefcaseBusiness, Car, FilePenLine, FileSearch, FileUser, FolderGit2, GraduationCap,
   Landmark, Library, NotebookTabs, Radar, ScrollText, Send, ShieldCheck, ShieldEllipsis, Siren,
   TrendingUp, UserRoundSearch, WalletCards, Wrench,
   type LucideIcon,
@@ -71,10 +71,25 @@ export const EVIDENCE_REPRO_CONFIG: LifePluginConfig = {
   fields: [{ key: 'sourceIds', label: 'Source or claim IDs', type: 'text' }, { key: 'repository', label: 'Repository URL', type: 'url' }, { key: 'commit', label: 'Commit or version', type: 'text' }, { key: 'environment', label: 'Environment', type: 'textarea' }, { key: 'dataset', label: 'Dataset reference', type: 'text' }, { key: 'result', label: 'Result summary', type: 'textarea' }],
 };
 
+// Career tracks your professional record (2026-11-23): CV entries, public work, and profiles.
+// The CV keeps the former Career Portfolio plugin id; that collection was empty when it was repurposed.
 export const CAREER_PORTFOLIO_CONFIG: LifePluginConfig = {
-  id: 'career-portfolio', title: 'Roles, CVs & Accomplishments', singular: 'career record', description: 'Roles, CV variants, accomplishments, portfolio evidence, and impact statements.', icon: BriefcaseBusiness,
-  statuses: ['Current', 'Draft', 'Ready', 'Past', 'Archived'], categories: ['Role', 'CV variant', 'Accomplishment', 'Portfolio item'], checklistLabel: 'Evidence checklist', logLabel: 'Revision history', completedStatuses: ['Past', 'Archived'], calendarSource: 'Career',
-  fields: [{ key: 'organization', label: 'Organization', type: 'text' }, { key: 'startedOn', label: 'Started', type: 'date' }, { key: 'endedOn', label: 'Ended', type: 'date' }, { key: 'impact', label: 'Measured impact', type: 'textarea' }, { key: 'evidenceUrl', label: 'Evidence or portfolio URL', type: 'url' }],
+  id: 'career-portfolio', title: 'CV', singular: 'CV entry', description: 'Experience, education, certifications, skills, languages, awards, and CV documents.', icon: FileUser,
+  statuses: ['Current', 'Past', 'Draft', 'Hidden'], categories: ['Experience', 'Education', 'Certification', 'Skill', 'Language', 'Award', 'Volunteering', 'CV document'], checklistLabel: 'Evidence checklist', logLabel: 'Revision history', completedStatuses: ['Past'], calendarSource: 'Career',
+  presentation: { layout: 'board', byline: ['organization', 'location'], excerpt: 'impact', link: 'evidenceUrl' },
+  fields: [{ key: 'organization', label: 'Organization or institution', type: 'text' }, { key: 'location', label: 'Location', type: 'text' }, { key: 'startedOn', label: 'Started', type: 'date' }, { key: 'endedOn', label: 'Ended', type: 'date' }, { key: 'impact', label: 'Highlights', type: 'textarea' }, { key: 'evidenceUrl', label: 'Credential or document URL', type: 'url' }],
+};
+export const CAREER_PROJECTS_CONFIG: LifePluginConfig = {
+  id: 'career-projects', title: 'Portfolio', singular: 'portfolio item', description: 'GitHub repositories, projects, write-ups, audit reports, talks, and publications you point people to.', icon: FolderGit2,
+  statuses: ['Featured', 'Public', 'Draft', 'Archived'], categories: ['Repository', 'Project', 'Contribution', 'Write-up', 'Audit report', 'Talk', 'Publication'], checklistLabel: 'Polish checklist', logLabel: 'Updates', completedStatuses: ['Archived'], calendarSource: 'Career',
+  presentation: { layout: 'board', byline: ['stack', 'role'], excerpt: 'highlight', link: 'url' },
+  fields: [{ key: 'url', label: 'Link', type: 'url' }, { key: 'repository', label: 'Repository URL', type: 'url' }, { key: 'stack', label: 'Languages & stack', type: 'text' }, { key: 'role', label: 'Your role', type: 'text' }, { key: 'highlight', label: 'Why it matters', type: 'textarea' }],
+};
+export const CAREER_PROFILES_CONFIG: LifePluginConfig = {
+  id: 'career-profiles', title: 'Profiles', singular: 'profile', description: 'GitHub, LinkedIn, personal site, security platforms, and social media profiles, with a review date.', icon: AtSign,
+  statuses: ['Active', 'Needs update', 'Inactive', 'Closed'], categories: ['Code hosting', 'Professional network', 'Social media', 'Personal site', 'Security platform', 'Community'], schedule: true, dateLabel: 'Next review', checklistLabel: 'Profile checklist', logLabel: 'Changes', completedStatuses: ['Closed'], calendarSource: 'Career',
+  presentation: { layout: 'board', byline: ['platform', 'handle'], excerpt: 'headline', link: 'profileUrl' },
+  fields: [{ key: 'platform', label: 'Platform', type: 'text' }, { key: 'handle', label: 'Handle', type: 'text' }, { key: 'profileUrl', label: 'Profile URL', type: 'url' }, { key: 'visibility', label: 'Visibility', type: 'select', options: ['Public', 'Connections only', 'Private'] }, { key: 'headline', label: 'Headline or bio', type: 'textarea' }],
 };
 export const CAREER_OPPORTUNITIES_CONFIG: LifePluginConfig = {
   id: 'career-opportunities', title: 'Applications & Interviews', singular: 'opportunity', description: 'Target roles, applications, interview stages, offers, contacts, and follow-ups.', icon: UserRoundSearch,
@@ -126,7 +141,7 @@ export const DOMAIN_COLLECTION_CONFIGS = [
   SECURITY_INVENTORY_CONFIG, SECURITY_RESILIENCE_CONFIG, SECURITY_INCIDENTS_CONFIG,
   WEALTH_BALANCE_CONFIG, WEALTH_CASHFLOW_CONFIG, WEALTH_INVESTMENTS_CONFIG,
   EVIDENCE_LIBRARY_CONFIG, EVIDENCE_CLAIMS_CONFIG, EVIDENCE_REPRO_CONFIG,
-  CAREER_PORTFOLIO_CONFIG, CAREER_OPPORTUNITIES_CONFIG, CAREER_DEVELOPMENT_CONFIG,
+  CAREER_PORTFOLIO_CONFIG, CAREER_PROJECTS_CONFIG, CAREER_PROFILES_CONFIG, CAREER_OPPORTUNITIES_CONFIG, CAREER_DEVELOPMENT_CONFIG,
   WRITING_MANUSCRIPTS_CONFIG, WRITING_EDITORIAL_CONFIG, WRITING_PUBLISHING_CONFIG,
   MOBILITY_VEHICLES_CONFIG, MOBILITY_OPERATIONS_CONFIG, MOBILITY_DOCUMENTS_CONFIG,
 ] as const;
@@ -136,7 +151,7 @@ export const DOMAIN_DEFINITIONS: DomainDefinition[] = [
   { id: 'security', title: 'Digital Security & Identity', description: 'Security posture metadata, recovery readiness, and incident procedures—never secret material.', icon: ShieldCheck, configIds: ['security-inventory', 'security-resilience', 'security-incidents'] },
   { id: 'wealth', title: 'Personal Finance & Wealth', description: 'Balance sheet, cash flow, investments, goals, and provider-neutral financial snapshots.', icon: Landmark, configIds: ['wealth-balance-sheet', 'wealth-cashflow', 'wealth-investments-goals'] },
   { id: 'evidence', title: 'Research Evidence Lab', description: 'Sources, claims, evidence relationships, bibliographies, and reproducibility.', icon: BookOpenCheck, configIds: ['evidence-library', 'evidence-claims', 'evidence-reproducibility'] },
-  { id: 'career', title: 'Career Studio', description: 'Roles, applications, CVs, interviews, accomplishments, and development.', icon: BriefcaseBusiness, configIds: ['career-portfolio', 'career-opportunities', 'career-development'] },
+  { id: 'career', title: 'Career Studio', description: 'CV, portfolio, profiles, applications, interviews, and development.', icon: BriefcaseBusiness, configIds: ['career-portfolio', 'career-projects', 'career-profiles', 'career-opportunities', 'career-development'] },
   { id: 'writing', title: 'Writing & Publishing Studio', description: 'Manuscripts, editorial stages, submissions, releases, and publication history.', icon: ScrollText, configIds: ['writing-manuscripts', 'writing-editorial', 'writing-publishing'] },
   { id: 'mobility', title: 'Travel & Mobility', description: 'Trips, vehicles, mileage, maintenance, permits, and transport passes.', icon: Car, configIds: ['mobility-vehicles', 'mobility-operations', 'mobility-documents'] },
 ];
