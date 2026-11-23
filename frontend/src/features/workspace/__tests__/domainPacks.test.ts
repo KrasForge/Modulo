@@ -4,6 +4,7 @@ import { containsProhibitedSecuritySecret, emptyLifeCollection, lifeStoreKey } f
 import { collectLifeOsEntities, createLifeOsBackup, planLifeOsRestore } from '../lifeOs';
 import { PACKS } from '../plugins/packs';
 import { CATALOG } from '../plugins/catalog';
+import { replaceRetiredInstallations } from '../plugins/installationState';
 import type { PluginContext, ViewContribution } from '../plugins/types';
 
 describe('specialist domain packs', () => {
@@ -19,11 +20,16 @@ describe('specialist domain packs', () => {
     }
   });
 
-  it('registers each requested pack and extends mobility with Travel Planner', () => {
+  it('registers each requested pack and ships Travel & Mobility as one plugin', () => {
     for (const id of ['pack-digital-security-identity', 'pack-personal-finance-wealth', 'pack-research-evidence-lab', 'pack-career-studio', 'pack-writing-publishing-studio', 'pack-travel-mobility']) {
       expect(PACKS.find((pack) => pack.id === id), id).toBeTruthy();
     }
-    expect(PACKS.find((pack) => pack.id === 'pack-travel-mobility')?.pluginIds).toContain('travel-planner');
+    const travel = PACKS.find((pack) => pack.id === 'pack-travel-mobility')?.pluginIds ?? [];
+    expect(travel).toContain('travel-mobility');
+    for (const retired of ['travel-planner', 'mobility-vehicles', 'mobility-operations', 'mobility-documents', 'mobility-dashboard']) {
+      expect(travel, retired).not.toContain(retired);
+      expect(CATALOG.some((manifest) => manifest.id === retired), retired).toBe(false);
+    }
   });
 
   it('marks every security collection metadata-only and exposes no secret fields', () => {
@@ -56,7 +62,8 @@ describe('specialist domain packs', () => {
   });
 
   it('lazy-loads every collection and dashboard into its own domain hub', async () => {
-    for (const domain of DOMAIN_DEFINITIONS) {
+    // Mobility's collections and dashboard live in the single Travel & Mobility plugin (tested below).
+    for (const domain of DOMAIN_DEFINITIONS.filter((candidate) => candidate.id !== 'mobility')) {
       for (const id of [...domain.configIds, `${domain.id}-dashboard`]) {
         const manifest = CATALOG.find((candidate) => candidate.id === id);
         expect(manifest?.load, id).toBeTypeOf('function');
@@ -72,5 +79,28 @@ describe('specialist domain packs', () => {
         expect(views).toEqual([expect.objectContaining({ id, mode: domain.id })]);
       }
     }
+  });
+
+  it('activates every Travel & Mobility tab from one plugin and keeps their view ids', async () => {
+    const manifest = CATALOG.find((candidate) => candidate.id === 'travel-mobility');
+    expect(manifest?.load).toBeTypeOf('function');
+    const views: ViewContribution[] = [];
+    const context: PluginContext = {
+      state: async () => { throw new Error('State not used by this fixture'); },
+      addView: (view) => { views.push(view); }, addNotePanel: () => undefined, addNoteFence: () => undefined,
+      addEditorAction: () => undefined, addBlueprintNode: () => undefined,
+    };
+    const module = await manifest!.load!();
+    await ('default' in module ? module.default : module).activate(context);
+    expect(views.map((view) => view.id)).toEqual(['travel-planner', 'mobility-vehicles', 'mobility-operations', 'mobility-documents', 'mobility-dashboard']);
+  });
+
+  it('moves installs of the five former plugins onto Travel & Mobility', () => {
+    expect(replaceRetiredInstallations([
+      { id: 'notes-editor', enabled: true },
+      { id: 'travel-planner', enabled: false },
+      { id: 'mobility-vehicles', enabled: true },
+      { id: 'mobility-dashboard', enabled: true },
+    ])).toEqual([{ id: 'notes-editor', enabled: true }, { id: 'travel-mobility', enabled: true }]);
   });
 });

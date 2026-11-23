@@ -96,7 +96,6 @@ import {
   Tags,
   Timer,
   Utensils,
-  WalletCards,
   Waypoints,
   Webhook,
   Wrench,
@@ -269,6 +268,8 @@ export const PERSONAL_CRM_PLUGIN_ID = 'personal-crm';
 export const FINANCE_SUBSCRIPTIONS_PLUGIN_ID = 'finance-subscriptions';
 /** Trips, bookings, itineraries, packing, and travel documents. */
 export const TRAVEL_PLANNER_PLUGIN_ID = 'travel-planner';
+/** One installable plugin for trips, vehicles, operations and permits (2026-11-23); the five ids above stay as view and collection ids. */
+export const TRAVEL_MOBILITY_PLUGIN_ID = 'travel-mobility';
 /** Appointments, medication, symptoms, measurements, and health notes. */
 export const HEALTH_TRACKER_PLUGIN_ID = 'health-tracker';
 /** Hobby projects, practice, skills, materials, and equipment. */
@@ -503,10 +504,7 @@ export const PLUGINS: PluginInfo[] = [
   { id: WRITING_EDITORIAL_PLUGIN_ID, name: 'Editorial Workflow', desc: 'Draft versions, structural edits, copy edits, feedback rounds, and approval gates.', category: 'writing', subcategory: 'Editorial', downloads: '0', rating: 'New', icon: ListChecks },
   { id: WRITING_PUBLISHING_PLUGIN_ID, name: 'Submissions & Publishing', desc: 'Pitches, submissions, publications, rights, releases, and post-publication records.', category: 'writing', subcategory: 'Publishing', downloads: '0', rating: 'New', icon: ScrollText },
   { id: WRITING_DASHBOARD_PLUGIN_ID, name: 'Writing Dashboard', desc: 'Manuscript momentum, tracked words, editorial queues, submissions, and publication status.', category: 'writing', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },
-  { id: MOBILITY_VEHICLES_PLUGIN_ID, name: 'Vehicles', desc: 'Cars, bicycles, motorcycles, shared vehicles, specifications, ownership, and condition.', category: 'mobility', subcategory: 'Fleet', downloads: '0', rating: 'New', icon: Palmtree },
-  { id: MOBILITY_OPERATIONS_PLUGIN_ID, name: 'Mileage & Maintenance', desc: 'Mileage, inspections, service, repairs, fuel, charging, and recurring maintenance.', category: 'mobility', subcategory: 'Operations', downloads: '0', rating: 'New', icon: Wrench },
-  { id: MOBILITY_DOCUMENTS_PLUGIN_ID, name: 'Permits & Transport Passes', desc: 'Licenses, registration, insurance, permits, toll products, and public-transport passes.', category: 'mobility', subcategory: 'Documents', downloads: '0', rating: 'New', icon: WalletCards },
-  { id: MOBILITY_DASHBOARD_PLUGIN_ID, name: 'Travel & Mobility Dashboard', desc: 'Trips, vehicles, service dates, mileage, expiring permits, and transport-pass status.', category: 'mobility', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },
+  { id: TRAVEL_MOBILITY_PLUGIN_ID, name: 'Travel & Mobility', desc: 'Trips and itineraries, vehicles, mileage and maintenance, licenses, permits, insurance and transport passes — one plugin, uninstall it to remove the whole section.', category: 'mobility', subcategory: 'Travel & Mobility', downloads: '0', rating: 'New', icon: Palmtree },
   { id: CHECKLISTS_PLUGIN_ID, name: 'Audit Checklists', desc: 'Methodology checklists per contract type (ERC-20, ERC-721, proxy, DeFi) with per-section progress in the note panel.', category: 'audit', subcategory: 'Methodology', downloads: '1.4k', rating: '4.8', icon: ListChecks },
   { id: RECHNUNG_PLUGIN_ID, name: 'Rechnung (German Invoicing)', desc: 'Invoices as ```invoice fences: §14 UStG field checks, VAT modes incl. reverse charge and §19, sequential numbering, ZUGFeRD (EN 16931) export.', category: 'business', subcategory: 'Invoicing', downloads: '2.3k', rating: '4.9', icon: ReceiptText },
   { id: REPORTS_PLUGIN_ID, name: 'Audit Reports', desc: 'Compile an engagement’s scope and findings into a report note; export to PDF or markdown and anchor the report on-chain.', category: 'audit', subcategory: 'Reports', downloads: '1.6k', rating: '4.9', icon: ScrollText },
@@ -542,7 +540,6 @@ export const PLUGINS: PluginInfo[] = [
   { id: HOME_MAINTENANCE_PLUGIN_ID, name: 'Home & Maintenance', desc: 'Recurring chores, rooms, appliances, repairs, warranties, manuals, checklists, and service history.', category: 'life', subcategory: 'Home', downloads: '0', rating: 'New', icon: Home },
   { id: PERSONAL_CRM_PLUGIN_ID, name: 'Personal CRM', desc: 'People, relationships, birthdays, follow-ups, interaction history, contact details, and gift ideas.', category: 'life', subcategory: 'Relationships', downloads: '0', rating: 'New', icon: ContactRound },
   { id: FINANCE_SUBSCRIPTIONS_PLUGIN_ID, name: 'Finance & Subscriptions', desc: 'Budgets, recurring bills, subscriptions, renewals, payment history, and savings goals.', category: 'life', subcategory: 'Finance', downloads: '0', rating: 'New', icon: PiggyBank },
-  { id: TRAVEL_PLANNER_PLUGIN_ID, name: 'Travel Planner', desc: 'Trips, bookings, reservations, itineraries, packing checklists, destinations, and documents.', category: 'life', subcategory: 'Travel', downloads: '0', rating: 'New', icon: Palmtree },
   { id: HEALTH_TRACKER_PLUGIN_ID, name: 'Health Tracker', desc: 'Appointments, medications, symptoms, measurements, care checklists, and private health logs.', category: 'life', subcategory: 'Health', downloads: '0', rating: 'New', icon: HeartPulse },
   { id: HOBBY_STUDIO_PLUGIN_ID, name: 'Hobby Studio', desc: 'Hobby projects, practice sessions, skill levels, materials, equipment, milestones, and practice logs.', category: 'life', subcategory: 'Hobbies', downloads: '0', rating: 'New', icon: Sparkles },
   { id: HOBBY_STACK_PLUGIN_ID, name: 'Hobby Stack', desc: 'A full-stack portfolio of active and queued hobby lanes with six-session trials, anchors, setup, energy, and next actions.', category: 'hobbies', subcategory: 'Portfolio', downloads: '0', rating: 'New', icon: Layers3 },

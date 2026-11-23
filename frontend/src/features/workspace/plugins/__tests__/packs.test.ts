@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PACKS } from '../packs';
-import { CATALOG } from '../catalog';
+import { CATALOG, RETIRED_PLUGIN_REPLACEMENTS } from '../catalog';
 import { isRunnable, type PluginContext, type ViewContribution } from '../types';
 import {
   AUDIT_CORE_BROWSER_PLUGIN_ID,
@@ -163,7 +163,8 @@ describe('packs catalog', () => {
   });
 
   it('bundles every specialist life store in both life and expanded PARA packs', () => {
-    const lifeIds = LIFE_PLUGIN_CONFIGS.map((config) => config.id);
+    // A life store whose plugin was merged ships as its successor (Travel Planner → Travel & Mobility).
+    const lifeIds = LIFE_PLUGIN_CONFIGS.map((config) => RETIRED_PLUGIN_REPLACEMENTS[config.id] ?? config.id);
     const life = PACKS.find((pack) => pack.id === 'pack-personal-life');
     const para = PACKS.find((pack) => pack.id === 'pack-modified-para');
     expect(life?.pluginIds).toEqual(expect.arrayContaining(lifeIds));

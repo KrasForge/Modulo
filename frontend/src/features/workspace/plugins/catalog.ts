@@ -85,10 +85,6 @@ import {
   LIFE_OS_REVIEW_PLUGIN_ID,
   MEAL_PLANNER_PLUGIN_ID,
   MEDIA_LIBRARY_PLUGIN_ID,
-  MOBILITY_DASHBOARD_PLUGIN_ID,
-  MOBILITY_DOCUMENTS_PLUGIN_ID,
-  MOBILITY_OPERATIONS_PLUGIN_ID,
-  MOBILITY_VEHICLES_PLUGIN_ID,
   MUSIC_DASHBOARD_PLUGIN_ID,
   MUSIC_LIBRARY_PLUGIN_ID,
   MUSIC_PRACTICE_PLUGIN_ID,
@@ -119,7 +115,7 @@ import {
   TAGS_PLUGIN_ID,
   TIMELINE_PLUGIN_ID,
   TODO_PLUGIN_ID,
-  TRAVEL_PLANNER_PLUGIN_ID,
+  TRAVEL_MOBILITY_PLUGIN_ID,
   VULN_KB_PLUGIN_ID,
   WORKOUT_PLANNER_PLUGIN_ID,
   WEALTH_BALANCE_PLUGIN_ID,
@@ -276,10 +272,6 @@ const RUNNABLE: Record<string, Runnable> = {
   [WRITING_EDITORIAL_PLUGIN_ID]: collection(WRITING_EDITORIAL_PLUGIN_ID, 'writing', 30),
   [WRITING_PUBLISHING_PLUGIN_ID]: collection(WRITING_PUBLISHING_PLUGIN_ID, 'writing', 40),
   [WRITING_DASHBOARD_PLUGIN_ID]: dashboard('writing', [WRITING_MANUSCRIPTS_PLUGIN_ID, WRITING_EDITORIAL_PLUGIN_ID, WRITING_PUBLISHING_PLUGIN_ID]),
-  [MOBILITY_VEHICLES_PLUGIN_ID]: collection(MOBILITY_VEHICLES_PLUGIN_ID, 'mobility', 20),
-  [MOBILITY_OPERATIONS_PLUGIN_ID]: collection(MOBILITY_OPERATIONS_PLUGIN_ID, 'mobility', 30),
-  [MOBILITY_DOCUMENTS_PLUGIN_ID]: collection(MOBILITY_DOCUMENTS_PLUGIN_ID, 'mobility', 40),
-  [MOBILITY_DASHBOARD_PLUGIN_ID]: dashboard('mobility', [MOBILITY_VEHICLES_PLUGIN_ID, MOBILITY_OPERATIONS_PLUGIN_ID, MOBILITY_DOCUMENTS_PLUGIN_ID, TRAVEL_PLANNER_PLUGIN_ID]),
   [NOTES_PLUGIN_ID]: {
     builtin: true,
     load: () => import('./builtins/notesPlugin'),
@@ -370,7 +362,7 @@ const RUNNABLE: Record<string, Runnable> = {
   [HOME_MAINTENANCE_PLUGIN_ID]: { load: () => import('./builtins/homeMaintenancePlugin') },
   [PERSONAL_CRM_PLUGIN_ID]: { load: () => import('./builtins/personalCrmPlugin') },
   [FINANCE_SUBSCRIPTIONS_PLUGIN_ID]: { load: () => import('./builtins/financeSubscriptionsPlugin') },
-  [TRAVEL_PLANNER_PLUGIN_ID]: { load: () => import('./builtins/travelPlannerPlugin') },
+  [TRAVEL_MOBILITY_PLUGIN_ID]: { load: () => import('./builtins/travelMobilityPlugin') },
   [HEALTH_TRACKER_PLUGIN_ID]: { load: () => import('./builtins/healthTrackerPlugin') },
   [HOBBY_STUDIO_PLUGIN_ID]: { load: () => import('./builtins/hobbyStudioPlugin') },
   [HOBBY_STACK_PLUGIN_ID]: { load: () => import('./builtins/hobbyStackPlugin') },
@@ -542,6 +534,12 @@ export const RETIRED_PLUGIN_REPLACEMENTS: Readonly<Record<string, string>> = Obj
   'web-archive-read-later': READ_LATER_PLUGIN_ID,
   // Web Watch merged into Bookmarks & Read Later: any bookmark can be watched for changes.
   'web-watch': READ_LATER_PLUGIN_ID,
+  // Travel & Mobility is one plugin (2026-11-23): its tabs keep their view ids and collection data.
+  'travel-planner': TRAVEL_MOBILITY_PLUGIN_ID,
+  'mobility-vehicles': TRAVEL_MOBILITY_PLUGIN_ID,
+  'mobility-operations': TRAVEL_MOBILITY_PLUGIN_ID,
+  'mobility-documents': TRAVEL_MOBILITY_PLUGIN_ID,
+  'mobility-dashboard': TRAVEL_MOBILITY_PLUGIN_ID,
   // Document Inbox merged into Universal Inbox, which extracts text from captured PDFs and images.
   'document-inbox-ocr': 'universal-inbox',
   // Learning Goals merged into the Skill Tree (target date, milestones, outcome, course).
