@@ -1,4 +1,5 @@
 import { DAY_BLOCKS, dayBlockPlanOf, type DayBlockId } from './dayBlocks';
+import { linkedTaskId } from './dayNoteTasks';
 import type { EducationData } from './education';
 import type { HobbyData } from './hobbies';
 import type { MealPlannerData } from './mealPlanner';
@@ -42,7 +43,8 @@ export function calendarBlockOverview(
   business?: BusinessAdminData,
 ): CalendarBlockOverview {
   const notePlan = dayBlockPlanOf(dailyBody);
-  const overview = Object.fromEntries(DAY_BLOCKS.map((block) => [block.id, notePlan[block.id].map((item, index) => ({
+  // Lines linked to a PARA task appear once, as the task below.
+  const overview = Object.fromEntries(DAY_BLOCKS.map((block) => [block.id, notePlan[block.id].filter((item) => !linkedTaskId(item.link, para.tasks)).map((item, index) => ({
     id: `plan-${block.id}-${index}`,
     title: item.text,
     source: 'Plan' as const,

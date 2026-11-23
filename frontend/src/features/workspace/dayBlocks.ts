@@ -21,7 +21,16 @@ export const DAY_BLOCKS: DayBlockDefinition[] = [
   { id: 'wind-down', label: 'Block 8: Wind-down', start: '20:30', end: '23:00', taskTypes: 'Shutdown, tomorrow prep, reading, and sleep hygiene', color: 'pink' },
 ];
 
-export interface DayBlockItem { text: string; done: boolean; }
+/** `link` is the PARA task marker of a synced item (see dayNoteTasks.ts); `text` never contains it. */
+export interface DayBlockItem { text: string; done: boolean; link?: string; }
+
+/** Trailing `<!-- task:<id> open|done -->` marker that links a day-note checkbox to a PARA task. */
+export const TASK_MARKER_RE = /\s*<!--\s*task:([A-Za-z0-9_-]+)\s+(open|done)\s*-->\s*$/;
+export function splitTaskMarker(text: string): { text: string; link?: string } {
+  const match = TASK_MARKER_RE.exec(text);
+  return match ? { text: text.slice(0, match.index).trim(), link: `task:${match[1]} ${match[2]}` } : { text: text.trim() };
+}
+export const withTaskMarker = (text: string, link?: string): string => link ? `${text} <!-- ${link} -->` : text;
 export type DayBlockPlan = Record<DayBlockId, DayBlockItem[]>;
 /** Per-day block times ("HH:MM"); a block without an entry uses its default from DAY_BLOCKS. */
 export type DayBlockTimes = Partial<Record<DayBlockId, { start: string; end: string }>>;
@@ -55,7 +64,13 @@ export function dayBlockIdFromLabel(value: string): DayBlockId | undefined {
   return DAY_BLOCKS.find((block) => labelMatches(value, block) || normalized.includes(block.id.replace(/-/g, ' ')))?.id;
 }
 
-const HEADING = /^###\s+(.+?)(?:\s+\((\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})\))?\s*$/;
+export const HEADING = /^###\s+(.+?)(?:\s+\((\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})\))?\s*$/;
+
+/** The block a `### Block N: Name (hh:mm–hh:mm)` heading names; undefined when the line is not one. */
+export function dayBlockOfHeading(line: string): DayBlockId | undefined {
+  const heading = HEADING.exec(line.trim());
+  return heading ? DAY_BLOCKS.find((block) => labelMatches(heading[1], block))?.id : undefined;
+}
 
 export function dayBlockPlanOf(body: string): DayBlockPlan {
   const plan = emptyDayBlockPlan(); let inSection = false; let current: DayBlockId | undefined;
@@ -66,7 +81,7 @@ export function dayBlockPlanOf(body: string): DayBlockPlan {
     const heading = HEADING.exec(line.trim());
     if (heading) { current = DAY_BLOCKS.find((block) => labelMatches(heading[1], block))?.id; continue; }
     const item = /^\s*[-*]\s+\[([ xX])\]\s+(.+?)\s*$/.exec(line);
-    if (current && item) plan[current].push({ text: item[2].trim(), done: item[1].toLowerCase() === 'x' });
+    if (current && item) { const { text, link } = splitTaskMarker(item[2]); plan[current].push({ text, done: item[1].toLowerCase() === 'x', ...(link ? { link } : {}) }); }
   }
   return plan;
 }
@@ -94,7 +109,7 @@ export function effectiveDayBlockTimes(times: DayBlockTimes = {}): Record<DayBlo
 export function dayBlocksMarkdown(plan: DayBlockPlan = emptyDayBlockPlan(), times: DayBlockTimes = {}): string {
   const effective = effectiveDayBlockTimes(times);
   const sections = DAY_BLOCKS.map((block) => {
-    const items = plan[block.id].map((item) => `- [${item.done ? 'x' : ' '}] ${item.text}`).join('\n');
+    const items = plan[block.id].map((item) => `- [${item.done ? 'x' : ' '}] ${withTaskMarker(item.text, item.link)}`).join('\n');
     return `### ${block.label} (${effective[block.id].start}–${effective[block.id].end})\n_${block.taskTypes}_\n${items}`.trimEnd();
   });
   return `## Day blocks\n\n${sections.join('\n\n')}\n`;

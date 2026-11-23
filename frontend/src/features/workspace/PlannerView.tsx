@@ -1,6 +1,6 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Bell, Flame, NotebookPen, Plus } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, badgeVariants, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
@@ -45,6 +45,7 @@ import { BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR
 import { usePlugins } from './plugins/PluginProvider';
 import { habitCount, habitStreak, habitsOn, routineDone, routinesOn, setHabitCount, setRoutineDone } from './routines';
 import { useParaStore } from './useParaStore';
+import { applyDayNoteTaskSync, linkedTaskId, syncDayNoteTasks } from './dayNoteTasks';
 import { LIFE_COLLECTION_SCHEMA, useLifeCollections } from './useLifeCollection';
 import { useRoutinesStore } from './useRoutinesStore';
 import { useHobbyStore } from './useHobbyStore';
@@ -61,7 +62,7 @@ type PlannerLayout = 'day' | 'week' | 'month' | 'year';
 export function PlannerView({ data, onOpenNote, navigateView, currentView }: WorkspaceViewProps) {
   const { toast } = useToast();
   const { isEnabled, workspaceState } = usePlugins();
-  const [para, persistPara] = useParaStore();
+  const [para, persistPara, paraReady] = useParaStore();
   const [routineData, persistRoutines] = useRoutinesStore();
   const [hobbyData, persistHobbies] = useHobbyStore();
   const [musicData, persistMusic] = useMusicStore();
@@ -93,6 +94,31 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     () => para.tasks.filter((task) => !task.archivedAt && task.doDate === anchor),
     [para.tasks, anchor],
   );
+  // Yesterday's unfinished PARA tasks carry over with the note items (the task moves; no line is copied).
+  const carryableTasks = useMemo(
+    () => para.tasks.filter((task) => !task.archivedAt && task.doDate === previous && task.status !== 'Done'),
+    [para.tasks, previous],
+  );
+
+  // One task list: the day note's checkboxes and PARA tasks stay in step (dayNoteTasks.ts). Runs only once
+  // PARA has loaded, so an empty cache can never unlink lines; `lastSync` stops a pass repeating while
+  // its own writes are in flight.
+  const lastSync = useRef<string | null>(null);
+  useEffect(() => {
+    if (!paraReady || !selectedNote) return;
+    const sync = syncDayNoteTasks(selectedBody, anchor, para.tasks, { createTasks: anchor >= today });
+    if (!sync.changed) return;
+    const key = `${selectedNote.id}:${sync.body}:${sync.created.length}:${sync.patches.length}`;
+    if (lastSync.current === key) return;
+    lastSync.current = key;
+    if ((sync.created.length > 0 || sync.patches.length > 0) && !persistPara((current) => applyDayNoteTaskSync(current, sync))) {
+      lastSync.current = null;
+      return;
+    }
+    if (sync.body !== selectedBody) {
+      void data.updateNote(selectedNote.id, { content: sync.body, markdownContent: sync.body }).catch(() => { lastSync.current = null; });
+    }
+  }, [paraReady, selectedNote, selectedBody, para.tasks, anchor, today]); // eslint-disable-line react-hooks/exhaustive-deps -- data/persist are stable per render
   const week = useMemo(() => weekOf(anchor), [anchor]);
   const weekBlocks = useBlocksForDates(data, week);
   const routinesEnabled = isEnabled(ROUTINES_PLUGIN_ID);
@@ -160,14 +186,21 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const patchBusinessCorrespondence = (id: string, update: Partial<BusinessCorrespondence>) => persistBusiness((current) => ({ ...current, correspondence: current.correspondence.map((item) => item.id === id ? { ...item, ...update } : item) }));
 
   const carryOver = async () => {
-    if (carryable.length === 0) return;
+    if (carryableTasks.length > 0) {
+      const moving = new Set(carryableTasks.map((task) => task.id));
+      persistPara((current) => ({ ...current, tasks: current.tasks.map((task) => moving.has(task.id) ? { ...task, doDate: anchor } : task) }));
+    }
+    if (carryable.length === 0) {
+      if (carryableTasks.length > 0) toast({ title: `${carryableTasks.length} task${carryableTasks.length === 1 ? '' : 's'} moved to ${anchor}` });
+      return;
+    }
     const target = await ensureNote(anchor);
     if (!target) return;
     const body = target.markdownContent ?? target.content ?? dailyTemplate(anchor);
     const next = `${body.trimEnd()}\n${carryOverBlock(carryable, previous)}`;
     await data.updateNote(target.id, { content: next, markdownContent: next });
     toast({
-      title: `${carryable.length} item${carryable.length === 1 ? '' : 's'} carried over`,
+      title: `${carryable.length + carryableTasks.length} item${carryable.length + carryableTasks.length === 1 ? '' : 's'} carried over`,
       description: `From ${previous} into ${anchor}.`,
     });
   };
@@ -182,7 +215,8 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
 
   const isToday = anchor === today;
   const blockItems = (blockId: DayBlockId): PlannerItem[] => {
-    const noteItems: PlannerItem[] = blockPlan[blockId].map((item, index) => ({
+    // A line linked to a PARA task shows once, as that task.
+    const noteItems: PlannerItem[] = blockPlan[blockId].map((item, index) => ({ item, index })).filter(({ item }) => !linkedTaskId(item.link, para.tasks)).map(({ item, index }) => ({
       key: `note-${index}-${item.text}`, label: item.text, done: item.done,
       onToggle: (done) => updateBlock(blockId, (items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, done } : entry)),
       onDelete: () => updateBlock(blockId, (items) => items.filter((_, itemIndex) => itemIndex !== index)),
@@ -388,14 +422,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                   </CardContent>
                 </Card>
               )}
-              {carryable.length > 0 && (
+              {carryable.length + carryableTasks.length > 0 && (
                 <Card className="border-warning/40">
                   <CardHeader className="p-4 pb-2">
                     <CardTitle className="text-sm">Unfinished from {formatDay(previous, 'short')}</CardTitle>
-                    <CardDescription className="text-xs">{carryable.length} open item{carryable.length === 1 ? '' : 's'} outside blocks.</CardDescription>
+                    <CardDescription className="text-xs">{carryable.length + carryableTasks.length} open item{carryable.length + carryableTasks.length === 1 ? '' : 's'}; tasks move to this day.</CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-2 p-4 pt-0">
                     <ul className="flex flex-col gap-1">
+                      {carryableTasks.map((task) => <li key={task.id} className="truncate text-xs text-muted-foreground">{task.title}</li>)}
                       {carryable.map((item, index) => <li key={`${item}-${index}`} className="truncate text-xs text-muted-foreground">{item}</li>)}
                     </ul>
                     <Button size="sm" variant="outline" onClick={() => void carryOver()}>
@@ -421,7 +456,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
               const body = note ? note.markdownContent ?? note.content ?? '' : '';
               const open = note ? uncheckedItems(body).length : 0;
               const headline = note ? headlineOf(body) : null;
-              const blockItemCount = note ? Object.values(dayBlockPlanOf(body)).flat().length : 0;
+              const blockItemCount = note ? Object.values(dayBlockPlanOf(body)).flat().filter((item) => !linkedTaskId(item.link, para.tasks)).length : 0;
               const taskCount = para.tasks.filter((task) => !task.archivedAt && task.doDate === date).length;
               const routineCount = routinesEnabled ? routinesOn(routineData, date).length + habitsOn(routineData, date).length : 0;
               const lifeCount = enabledLifeConfigs.reduce((sum, config) => sum + lifeRecordsOn(lifeCollections[config.id] ?? emptyLifeCollection(), date).length, 0);

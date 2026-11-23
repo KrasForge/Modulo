@@ -23,7 +23,7 @@ function validatedLifeCollection(pluginId: string, value: unknown): LifeCollecti
 
 export function useLifeCollection(
   pluginId: string,
-): [LifeCollectionData, (next: LifeCollectionData | ((current: LifeCollectionData) => LifeCollectionData)) => boolean] {
+): [LifeCollectionData, (next: LifeCollectionData | ((current: LifeCollectionData) => LifeCollectionData)) => boolean, boolean?] {
   const validate = useMemo(() => (value: unknown) => validatedLifeCollection(pluginId, value), [pluginId]);
   return useServerWorkspaceStore(
     'life-collections',

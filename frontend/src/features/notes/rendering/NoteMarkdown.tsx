@@ -81,6 +81,9 @@ export interface NoteMarkdownProps {
   className?: string;
 }
 
+/** Planner task links (`<!-- task:<id> open|done -->`, see workspace/dayNoteTasks.ts) are bookkeeping, never content. */
+const TASK_MARKERS = /[ \t]*<!--\s*task:[A-Za-z0-9_-]+\s+(?:open|done)\s*-->/g;
+
 /** Token-styled, sanitized markdown (and optionally HTML) renderer. */
 export function NoteMarkdown({ content, allowHtml = false, className }: NoteMarkdownProps) {
   return (
@@ -90,7 +93,7 @@ export function NoteMarkdown({ content, allowHtml = false, className }: NoteMark
         rehypePlugins={allowHtml ? SANITIZED_HTML_PLUGINS : undefined}
         components={markdownComponents}
       >
-        {content}
+        {content.replace(TASK_MARKERS, '')}
       </ReactMarkdown>
     </div>
   );

@@ -4,7 +4,8 @@ import { useWorkspaceDurableRecord } from './plugins/useDurableRecord';
 import { registerWorkspaceLegacySource } from './workspaceLegacyMigration';
 
 export type StoreUpdate<T> = T | ((current: T) => T);
-export type WorkspaceStore<T> = [T, (next: StoreUpdate<T>) => boolean];
+/** Value, setter, and whether the record has loaded (before that the value is `initial` and writes are refused). */
+export type WorkspaceStore<T> = [T, (next: StoreUpdate<T>) => boolean, boolean?];
 
 /**
  * Legacy device-local helper retained for core workspace recovery only.
@@ -67,5 +68,5 @@ export function useServerWorkspaceStore<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [durable.legacy, namespace, key, label]);
 
-  return [durable.value, durable.set];
+  return [durable.value, durable.set, durable.ready];
 }

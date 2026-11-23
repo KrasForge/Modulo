@@ -6,7 +6,7 @@ import { dayKey } from './noteDates';
 // never mutates the source.
 
 import type { CoreNote } from '@modulo/core';
-import { dayBlocksMarkdown } from './dayBlocks';
+import { dayBlocksMarkdown, splitTaskMarker } from './dayBlocks';
 
 export const DAILY_TITLE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -32,7 +32,8 @@ ${dayBlocksMarkdown()}
 `;
 }
 
-/** Unchecked `- [ ]` items in a body, with the checkbox marker stripped. */
+/** Unchecked `- [ ]` items in a body, with the checkbox marker stripped. Lines linked to a PARA task
+ * are left out: they are tasks, and the Planner shows (and carries over) the task itself. */
 export function uncheckedItems(body: string): string[] {
   const out: string[] = [];
   let inDayBlocks = false;
@@ -41,7 +42,9 @@ export function uncheckedItems(body: string): string[] {
     if (inDayBlocks && /^##\s+/.test(line.trim())) inDayBlocks = false;
     if (inDayBlocks) continue;
     const m = /^\s*[-*]\s+\[ \]\s+(.*)$/.exec(line);
-    if (m && m[1].trim() !== '') out.push(m[1].trim());
+    if (!m) continue;
+    const { text, link } = splitTaskMarker(m[1]);
+    if (text !== '' && !link) out.push(text);
   }
   return out;
 }
