@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../plugins/catalog';
-import { activeModes, canonicalMode, hubTabs, sidebarViews } from '../plugins/modes';
+import { activeModes, canonicalMode, hubTabs, placedMode, sidebarViews } from '../plugins/modes';
 import { PluginRuntime } from '../plugins/runtime';
 import type { ViewContribution } from '../plugins/types';
 
@@ -14,8 +14,9 @@ function tapPath(views: ViewContribution[], view: ViewContribution, seen = new S
   if (seen.has(view.id)) return undefined;
   seen.add(view.id);
   if (sidebarViews(views).includes(view)) return ['drawer', view.id];
-  if (view.mode) {
-    const mode = canonicalMode(view.mode);
+  const placed = placedMode(view);
+  if (placed) {
+    const mode = canonicalMode(placed);
     const hubListed = activeModes(views).some(entry => entry.id === mode);
     if (hubListed && hubTabs(views, mode).includes(view)) return ['drawer', mode, 'hub picker', view.id];
   }
@@ -31,7 +32,8 @@ describe('phone reachability', () => {
     for (const plugin of CATALOG) await runtime.install(plugin.id);
     const views = runtime.contributions().views;
     expect(views.length).toBeGreaterThan(150);
-    const unreachable = views.filter(view => !tapPath(views, view)).map(view => view.id);
+    // Views deliberately hidden from the navigation (placedMode null, e.g. a duplicate tab) are skipped.
+    const unreachable = views.filter(view => placedMode(view) !== null && !tapPath(views, view)).map(view => view.id);
     expect(unreachable).toEqual([]);
     await runtime.dispose();
   });

@@ -2,7 +2,7 @@
 // of durable sidebar hubs. The original ids remain valid routes and storage
 // keys, while the main rail stays compact as more plugins are installed.
 
-import { BookMarked, BookOpen, BriefcaseBusiness, CalendarCheck, Gamepad2, Heart, Wrench, type LucideIcon } from 'lucide-react';
+import { BookMarked, BookOpen, BriefcaseBusiness, CalendarCheck, Gamepad2, HeartPulse, House, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import type { ViewContribution } from './types';
 
 export interface ModeInfo {
@@ -17,7 +17,10 @@ export const HUB_MODES: ModeInfo[] = [
   { id: 'knowledge', label: 'Knowledge', icon: BookMarked, order: 35 },
   // Planning right after Knowledge: calendar, focus and PARA (projects, tasks, arcs, review).
   { id: 'productivity', label: 'Planning', icon: CalendarCheck, order: 36 },
-  { id: 'life', label: 'Life', icon: Heart, order: 40 },
+  // Health and Money were split out of Life (2026-11-23); Life is now Home (household, people, admin).
+  { id: 'health', label: 'Health', icon: HeartPulse, order: 37 },
+  { id: 'money', label: 'Money', icon: Wallet, order: 38 },
+  { id: 'life', label: 'Home', icon: House, order: 40 },
   { id: 'media', label: 'Media', icon: BookOpen, order: 41 },
   { id: 'hobbies', label: 'Hobbies', icon: Gamepad2, order: 43 },
   { id: 'work', label: 'Work', icon: BriefcaseBusiness, order: 48 },
@@ -44,11 +47,11 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'iteration', label: 'Iteration' },
     { id: 'maintenance', label: 'Maintenance' },
   ],
+  health: [{ id: 'health', label: 'Health' }],
+  money: [{ id: 'wealth', label: 'Finance & Wealth' }],
   life: [
-    { id: 'life-home', label: 'Home & Wellbeing' },
-    { id: 'wealth', label: 'Finance & Wealth' },
-    { id: 'life-personal', label: 'People & Leisure' },
-    { id: 'life-os', label: 'Life OS' },
+    { id: 'life-home', label: 'Home' },
+    { id: 'life-personal', label: 'People & Places' },
     { id: 'security', label: 'Security & Identity' },
     { id: 'mobility', label: 'Travel & Mobility' },
   ],
@@ -81,8 +84,30 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'business', label: 'Business Admin' },
     { id: 'career', label: 'Career' },
   ],
-  tools: [{ id: 'tools', label: 'Tools' }],
+  tools: [
+    { id: 'tools', label: 'Tools' },
+    // Life OS works across the whole workspace (explorer, relations, export), so it lives with the tools.
+    { id: 'life-os', label: 'Life OS' },
+  ],
 };
+
+/**
+ * Tabs placed in another hub section than their plugin declares (view id → section mode id), or hidden
+ * (null). Lets the navigation change without touching plugin ids, routes or stored data.
+ */
+const VIEW_PLACEMENT: Record<string, string | null> = {
+  'routines-habits': 'health', 'meal-planner': 'health', 'workout-planner': 'health', 'health-tracker': 'health',
+  'finance-subscriptions': 'wealth', 'wishlist-purchases': 'wealth',
+  'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
+  'personal-crm': 'life-personal', 'travel-planner': 'life-personal', 'places-library': 'life-personal', 'journal-reflection': 'life-personal',
+  // Weekly Review sits with PARA's Review in Planning; the Hobbies tab duplicated the Hobbies hub.
+  'life-os-review': 'productivity',
+  'hobby-studio': null,
+};
+/** The mode a view is shown under, after placement; null when hidden from the navigation. */
+export function placedMode(view: ViewContribution): string | undefined | null {
+  return view.id in VIEW_PLACEMENT ? VIEW_PLACEMENT[view.id] : view.mode;
+}
 
 const MODE_TO_HUB = new Map<string, string>();
 for (const hub of HUB_MODES) {
@@ -110,6 +135,7 @@ export function modeSectionLabel(id: string | undefined): string | undefined {
  * different workflows that would otherwise expose duplicate Findings/Reports
  * labels in one undifferentiated list. */
 export function viewSectionLabel(view: ViewContribution): string | undefined {
+  if (view.id in VIEW_PLACEMENT) { const placed = VIEW_PLACEMENT[view.id]; return placed ? modeSectionLabel(placed) : undefined; }
   // Notes tools (notes, tags, the notes Graph and Canvas) stay together; Exploration has its own trail map.
   if (view.mode === 'knowledge-tools') return 'Notes & Tools';
   if (view.mode && canonicalMode(view.mode) === 'knowledge') {
@@ -159,12 +185,12 @@ export function hubTabs(views: ViewContribution[], mode: string): ViewContributi
   }
   const viewIds = new Set(views.map((view) => view.id));
   return views
-    .filter((v) => v.mode && (!v.parentViewId || !viewIds.has(v.parentViewId)) && canonicalMode(v.mode) === canonical)
+    .filter((v) => { const mode = placedMode(v); return Boolean(mode) && (!v.parentViewId || !viewIds.has(v.parentViewId)) && canonicalMode(mode!) === canonical; })
     .sort((a, b) => {
       const aSection = viewSectionLabel(a);
       const bSection = viewSectionLabel(b);
-      const sectionDifference = (sectionOrder.get(aSection ?? '') ?? sectionOrder.get(a.mode!) ?? 0)
-        - (sectionOrder.get(bSection ?? '') ?? sectionOrder.get(b.mode!) ?? 0);
+      const sectionDifference = (sectionOrder.get(aSection ?? '') ?? sectionOrder.get(placedMode(a)!) ?? 0)
+        - (sectionOrder.get(bSection ?? '') ?? sectionOrder.get(placedMode(b)!) ?? 0);
       if (sectionDifference !== 0) return sectionDifference;
       return a.order - b.order;
     });
@@ -172,12 +198,13 @@ export function hubTabs(views: ViewContribution[], mode: string): ViewContributi
 
 /** The modes that currently have at least one active view, in nav order. */
 export function activeModes(views: ViewContribution[]): ModeInfo[] {
-  return HUB_MODES.filter((m) => views.some((v) => v.mode && canonicalMode(v.mode) === m.id));
+  return HUB_MODES.filter((m) => views.some((v) => { const mode = placedMode(v); return Boolean(mode) && canonicalMode(mode!) === m.id; }));
 }
 
 /** Mode of a view id, or undefined for sidebar views and unknown ids. */
 export function modeOfView(views: ViewContribution[], viewId: string): string | undefined {
-  const mode = views.find((v) => v.id === viewId)?.mode;
+  const view = views.find((v) => v.id === viewId);
+  const mode = view ? placedMode(view) ?? view.mode : undefined;
   return mode ? canonicalMode(mode) : undefined;
 }
 

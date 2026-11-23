@@ -86,6 +86,7 @@ import {
   isHubMode,
   modeInfo,
   modeOfView,
+  placedMode,
   resolveHubTab,
   sidebarViews,
 } from './plugins/modes';
@@ -362,7 +363,7 @@ function WorkspaceShell() {
 
   // Hub resolution (#369): `/app/<mode>` opens the mode's remembered (or first)
   // tab; `/app/<tabView>` deep links open the tab's hub with that tab active.
-  const hubModeId = isHubMode(view) ? view : activeView?.mode;
+  const hubModeId = isHubMode(view) ? view : (activeView ? placedMode(activeView) ?? activeView.mode : undefined);
   const hubMode = hubModeId ? modeInfo(hubModeId) : undefined;
   const hubViewTabs = hubModeId ? hubTabs(contributedViews, hubModeId) : [];
   const activeHubTab = hubMode

@@ -35,6 +35,8 @@ describe('installed-plugin navigation grouping', () => {
     expect(activeModes(views).map((mode) => mode.id)).toEqual([
       'knowledge',
       'productivity',
+      'health',
+      'money',
       'life',
       'media',
       'hobbies',
@@ -167,11 +169,11 @@ describe('installed-plugin navigation grouping', () => {
       .filter((view) => view.mode === 'life')
       .map(viewSectionLabel)
       .filter((section, index, sections) => section && section !== sections[index - 1]);
-    expect(dailyLifeSections).toEqual([
-      'Home & Wellbeing',
-      'Finance & Wealth',
-      'People & Leisure',
-    ]);
+    expect(dailyLifeSections).toEqual(['Home', 'People & Places']);
+    expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Health']);
+    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Dashboard', 'Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Finance', 'Wishlist']);
+    expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
+    expect(hubTabs(views, 'productivity').some((view) => view.id === 'life-os-review')).toBe(true);
 
     expect(hubTabs(views, 'para').filter((view) => view.mode === 'para').map((view) => [view.id, view.label])).toEqual([
       ['para-dashboard', 'Dashboard'],
