@@ -39,7 +39,7 @@ export function matches(watch: Watchlist, signal: Signal): boolean { const hayst
 export function collectSignals(feeds: LifeRecord[], watches: LifeRecord[], newsletters: Newsletter[]): Signal[] {
   return [
     ...feeds.filter(item => !['Archived', 'Saved'].includes(item.status)).map(item => ({ id: `feed:${item.id}`, source: 'Feeds' as const, title: item.title, body: item.values.summary ?? '', url: safeUrl(item.values.url ?? ''), date: item.values.publishedAt ?? '', route: 'feeds-reading-inbox', origin: item.values.source || undefined, ingestedAt: item.values.syncedAt || undefined })),
-    ...watches.filter(item => item.values.watchState === 'Changed').map(item => ({ id: `watch:${item.id}`, source: 'Page change' as const, title: item.title, body: item.values.diff ?? item.values.changeSummary ?? 'The watched page changed.', url: safeUrl(item.values.sourceUrl ?? item.values.url ?? ''), date: item.values.lastChanged ?? item.values.lastChecked ?? '', route: 'bookmark-read-later' })),
+    ...watches.filter(item => item.values.watchState === 'Changed').map(item => ({ id: `watch:${item.id}`, source: 'Page change' as const, title: item.title, body: item.values.diff ?? item.values.changeSummary ?? 'The watched page changed.', url: safeUrl(item.values.sourceUrl ?? item.values.url ?? ''), date: item.values.lastChanged ?? item.values.lastChecked ?? '', route: 'watched-pages' })),
     ...newsletters.filter(item => item.status !== 'Archived').map(item => ({ id: `newsletter:${item.id}`, source: 'Newsletters' as const, title: item.title, body: item.body, url: safeUrl(item.url), date: item.receivedAt, route: 'newsletter-inbox', origin: item.sender || undefined })),
   ];
 }

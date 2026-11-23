@@ -1,7 +1,8 @@
-// Change watching for bookmarks (formerly the separate Web Watch tool). A watched bookmark keeps its
-// read-queue status; the watch lives in its values: watchState is Active, Changed, Paused or Failed.
+// Change watching for pages (Awareness → Watched pages, collection `watched-pages`). The watch lives in a
+// record's values: watchState is Active, Changed, Paused or Failed. Watches used to live on bookmarks;
+// splitWatchesFromBookmarks moves them over.
 import type { WatchResult, WatchState } from '@/platform';
-import type { LifeRecord } from './lifeStore';
+import { newLifeId, type LifeRecord } from './lifeStore';
 
 export type WatchStatus = 'Active' | 'Changed' | 'Paused' | 'Failed';
 type Update = Partial<Omit<WatchResult, 'addedLines' | 'removedLines'>> & { id: string; status: string; addedLines?: string[]; removedLines?: string[]; lastSnapshot?: string };
@@ -24,7 +25,8 @@ export function setWatch(record: LifeRecord, next: 'start' | 'pause' | 'resume' 
   return { ...record, values: { ...record.values, ...extra, watchState } };
 }
 
-const WATCH_KEYS = ['watchState', 'frequencyMinutes', 'selector', 'lastHash', 'previousHash', 'lastChecked', 'lastChanged', 'changeSummary', 'materiality', 'addedLines', 'removedLines', 'sourceUrl', 'lastSnapshot', 'error'];
+export const WATCHED_PAGES = 'watched-pages';
+export const WATCH_KEYS = ['watchState', 'frequencyMinutes', 'selector', 'lastHash', 'previousHash', 'lastChecked', 'lastChanged', 'changeSummary', 'materiality', 'addedLines', 'removedLines', 'sourceUrl', 'lastSnapshot', 'error'];
 
 /** Store check results on the matching bookmarks without touching their read-queue status. */
 export function applyWatchUpdates(records: LifeRecord[], updates: Update[]): LifeRecord[] {
@@ -60,4 +62,35 @@ export function desktopWatches(records: LifeRecord[]) {
     addedLines: parseWatchLines(item.values.addedLines), removedLines: parseWatchLines(item.values.removedLines), sourceUrl: item.values.sourceUrl,
     status: item.values.watchState,
   }));
+}
+
+/** A watched-page record for a URL (watch started). */
+export function newWatchedPage(url: string, title: string, frequencyMinutes = 60, selector = '', extra: Record<string, string> = {}): LifeRecord {
+  return setWatch({ id: newLifeId('record'), title: title.slice(0, 500) || url, status: 'Active', category: 'Web page', recurrence: 'Once', favorite: false, tags: [], checklist: [], log: [],
+    values: { url, ...(selector ? { selector } : {}), frequencyMinutes: String(frequencyMinutes), ...extra } }, 'start', frequencyMinutes);
+}
+
+/**
+ * Moving watches off bookmarks, in two idempotent steps so a watch is never lost: first a watched-page
+ * copy (with its history) for every watched bookmark that has none, then, once copies exist, the watch
+ * fields come off the bookmark, and bookmarks that only existed to watch a page are removed.
+ */
+export function watchCopies(bookmarks: LifeRecord[], watched: LifeRecord[]): LifeRecord[] {
+  const copied = new Set(watched.map((record) => record.values.sourceBookmarkId).filter(Boolean));
+  return bookmarks.filter((record) => isWatched(record) && !copied.has(record.id)).map((record) => ({
+    id: newLifeId('record'), title: record.title, status: record.values.watchState || 'Active', category: 'Web page', recurrence: 'Once' as const, favorite: false, tags: [], checklist: [], log: [],
+    values: { url: record.values.url, sourceBookmarkId: record.id, ...Object.fromEntries(Object.entries(record.values).filter(([key]) => WATCH_KEYS.includes(key))) },
+  }));
+}
+export function stripCopiedWatches(bookmarks: LifeRecord[], watched: LifeRecord[]): { records: LifeRecord[]; changed: boolean } {
+  const copied = new Set(watched.map((record) => record.values.sourceBookmarkId).filter(Boolean));
+  let changed = false;
+  const records = bookmarks.flatMap((record) => {
+    if (!copied.has(record.id) || !WATCH_KEYS.some((key) => key in record.values)) return [record];
+    changed = true;
+    const values = Object.fromEntries(Object.entries(record.values).filter(([key]) => !WATCH_KEYS.includes(key)));
+    const watchOnly = Object.keys(values).every((key) => key === 'url') && !record.checklist.length && !record.log.length && !record.notes && record.status === 'Inbox';
+    return watchOnly ? [] : [{ ...record, values }];
+  });
+  return { records: changed ? records : bookmarks, changed };
 }

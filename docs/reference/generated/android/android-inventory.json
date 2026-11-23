@@ -5,18 +5,18 @@
     "catalog": 230,
     "runnable": 230,
     "contributions": {
-      "views": 242,
+      "views": 243,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
     },
     "androidIssues": {
-      "P13": 182,
+      "P13": 181,
       "P14": 9,
       "P15": 21,
       "P16": 0,
-      "P17": 18
+      "P17": 19
     },
     "registeredKeys": 54,
     "disallowedStorageReferences": 0,
@@ -2991,6 +2991,7 @@
           "analysis-decisions",
           "recurring-problems",
           "personal-curriculum",
+          "watched-pages",
           "browser-extension"
         ],
         "notePanels": [
@@ -3007,6 +3008,7 @@
       "capabilities": [],
       "nativeDependencies": [
         "clipboard",
+        "desktop-native-services",
         "external-links",
         "file-download"
       ],
@@ -3017,7 +3019,7 @@
       ],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P17"
       }
     },
     {

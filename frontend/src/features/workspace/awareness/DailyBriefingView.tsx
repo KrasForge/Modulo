@@ -76,7 +76,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
         action={<div className="flex flex-wrap justify-center gap-2">
           <Button size="sm" variant="outline" onClick={() => navigateView('feeds-reading-inbox')}>Feeds</Button>
           <Button size="sm" variant="outline" onClick={() => navigateView('newsletter-inbox')}>Newsletters</Button>
-          <Button size="sm" variant="outline" onClick={() => navigateView('bookmark-read-later')}>Watched pages</Button>
+          <Button size="sm" variant="outline" onClick={() => navigateView('watched-pages')}>Watched pages</Button>
           <Button size="sm" variant="outline" onClick={() => navigateView('topic-watchlists')}>Watchlists</Button>
         </div>}>
         {reviewedCount && scope === 'all' ? 'Everything is touched and decided: dismissed, read later, or flagged for Exploration, Deep Research or Problem-Solving.' : 'New feed items, newsletter issues and changes on watched bookmarks appear here, grouped when they share a URL or title.'}

@@ -7,15 +7,15 @@ import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { cn } from '@/ui';
 
-const SOURCES = ['feeds-reading-inbox', 'bookmark-read-later'];
+const SOURCES = ['feeds-reading-inbox', 'bookmark-read-later', 'watched-pages'];
 export function useAwarenessSignals() {
   const sources = useLifeCollections(SOURCES);
   const newsletters = useNewsletterStore();
-  const signals = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [], sources['bookmark-read-later']?.records ?? [], newsletters.value.items), [sources, newsletters.value]);
+  const signals = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [], [...(sources['watched-pages']?.records ?? []), ...(sources['bookmark-read-later']?.records ?? [])], newsletters.value.items), [sources, newsletters.value]);
   return { newsletters, signals };
 }
 const SOURCE_TONE: Record<Signal['source'], string> = { Feeds: 'bg-info/15 text-info', Newsletters: 'bg-primary/15 text-primary', 'Page change': 'bg-warning/15 text-warning' };
-const OPEN_LABEL: Record<Signal['source'], string> = { Feeds: 'Open in Feeds', Newsletters: 'Open newsletter', 'Page change': 'Open bookmark' };
+const OPEN_LABEL: Record<Signal['source'], string> = { Feeds: 'Open in Feeds', Newsletters: 'Open newsletter', 'Page change': 'Open watched page' };
 function ago(value: string) {
   const time = Date.parse(value); if (!time) return '';
   const minutes = Math.round((Date.now() - time) / 60000);

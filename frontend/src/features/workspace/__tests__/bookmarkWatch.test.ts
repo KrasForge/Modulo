@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyWatchUpdates, desktopWatches, isWatched, serverChecks, setWatch } from '../bookmarkWatch';
+import { applyWatchUpdates, desktopWatches, isWatched, newWatchedPage, serverChecks, setWatch, stripCopiedWatches, watchCopies } from '../bookmarkWatch';
 import type { LifeRecord } from '../lifeStore';
 
 const bookmark = (values: Record<string, string> = { url: 'https://example.org/page' }): LifeRecord => ({
@@ -23,5 +23,28 @@ describe('watching bookmarks for changes', () => {
   });
   it('skips paused watches in server checks', () => {
     expect(serverChecks([setWatch(setWatch(bookmark(), 'start'), 'pause')])).toEqual([]);
+  });
+
+  it('moves watches off bookmarks in two idempotent steps, dropping watch-only bookmarks', () => {
+    const reading = { ...applyWatchUpdates([setWatch(bookmark({ url: 'https://example.org/page', whySaved: 'Pricing' }), 'start')], [{ id: 'b1', status: 'Changed', changeSummary: '3 lines changed', lastHash: 'h' }])[0] };
+    const watchOnly = { ...setWatch(bookmark({ url: 'https://example.org/docs' }), 'start'), id: 'b2', status: 'Inbox' };
+    const plain = { ...bookmark(), id: 'b3' };
+    const copies = watchCopies([reading, watchOnly, plain], []);
+    expect(copies.map((copy) => [copy.values.sourceBookmarkId, copy.values.watchState, copy.values.url])).toEqual([['b1', 'Changed', 'https://example.org/page'], ['b2', 'Active', 'https://example.org/docs']]);
+    expect(copies[0].values.changeSummary).toBe('3 lines changed');
+    expect(watchCopies([reading, watchOnly], copies)).toEqual([]);
+    const stripped = stripCopiedWatches([reading, watchOnly, plain], copies);
+    expect(stripped.changed).toBe(true);
+    expect(stripped.records.map((record) => record.id)).toEqual(['b1', 'b3']);
+    expect(stripped.records[0].values).toEqual({ url: 'https://example.org/page', whySaved: 'Pricing' });
+    expect(stripCopiedWatches(stripped.records, copies).changed).toBe(false);
+    // Without a copy nothing is stripped.
+    expect(stripCopiedWatches([watchOnly], []).changed).toBe(false);
+  });
+
+  it('creates a watched page with the watch started', () => {
+    const page = newWatchedPage('https://example.org/cfp', 'CFP', 1440, '#deadline');
+    expect(isWatched(page)).toBe(true);
+    expect(page.values).toMatchObject({ frequencyMinutes: '1440', selector: '#deadline', watchState: 'Active' });
   });
 });

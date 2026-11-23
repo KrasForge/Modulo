@@ -112,6 +112,8 @@ export function viewSectionLabel(view: ViewContribution): string | undefined {
     const stages: Record<string, string> = {
       timeline: 'Maintenance',
       'information-intake': 'Exploration',
+      // Read later is the queue you explore from; watched pages (a separate view) stay in Awareness.
+      'bookmark-read-later': 'Exploration',
       'reading-annotations': 'Deep Research',
       'evidence-reproducibility': 'Deep Research',
     };

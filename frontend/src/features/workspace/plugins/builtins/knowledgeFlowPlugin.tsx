@@ -1,4 +1,4 @@
-import { BookOpenCheck, FlaskConical, GraduationCap, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
+import { BookOpenCheck, Eye, FlaskConical, GraduationCap, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
 import type { PluginModule } from '../types';
 import { BrowserExtensionView } from '../../BrowserExtensionView';
 import { KnowledgeFlowView } from '../../KnowledgeFlowView';
@@ -16,6 +16,7 @@ const deferred = (load: () => Promise<{ default: ComponentType<WorkspaceViewProp
 };
 const AnalysisDecisionsView = deferred(() => import('../../AnalysisDecisionsView').then((module) => ({ default: module.AnalysisDecisionsView })));
 const PersonalCurriculumView = deferred(() => import('../../PersonalCurriculumView').then((module) => ({ default: module.PersonalCurriculumView })));
+const WatchedPagesView = deferred(() => import('../../WatchedPagesView').then((module) => ({ default: module.WatchedPagesView })));
 const RecurringProblemsView = deferred(() => import('../../RecurringProblemsView').then((module) => ({ default: module.RecurringProblemsView })));
 
 // Owns the knowledge-flow state namespace (handoffs between stages, extension captures, flow status).
@@ -38,6 +39,8 @@ const knowledgeFlowPlugin: PluginModule = {
     ctx.addView({ id: 'recurring-problems', label: 'Recurring problems', icon: Repeat, order: 7, mode: 'research', section: 'Iteration', component: RecurringProblemsView });
     // Internalization: self-designed learning tracks (units, resources, key questions → flashcards).
     ctx.addView({ id: 'personal-curriculum', label: 'Personal curriculum', icon: GraduationCap, order: 3, mode: 'research', section: 'Internalization', component: PersonalCurriculumView });
+    // Awareness: pages checked for changes (split from Bookmarks & Read Later, which moved to Exploration).
+    ctx.addView({ id: 'watched-pages', label: 'Watched pages', icon: Eye, order: 60, mode: 'research', section: 'Awareness', component: WatchedPagesView });
     ctx.addView({ id: 'browser-extension', label: 'Browser extension', icon: Plug, order: 90, mode: 'research', section: 'Maintenance', component: BrowserExtensionView });
   },
 };

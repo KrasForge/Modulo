@@ -21,7 +21,7 @@ export type Stage = typeof STAGES[number];
 /** Allowed arrows. Exploration may also escalate into Deep Research; Problem-Solving fixes that recur become playbooks. */
 export const FLOW: Record<Stage, readonly Stage[]> = {
   Awareness: ['Exploration', 'Deep Research', 'Problem-Solving'],
-  Exploration: ['Deep Research', 'Decision Support'],
+  Exploration: ['Deep Research', 'Decision Support', 'Problem-Solving'],
   'Deep Research': ['Decision Support'],
   'Problem-Solving': ['Decision Support', 'Externalization'],
   // Decisions also come back to Iteration on their review date (did the outcome match the expectation?).
@@ -42,7 +42,7 @@ export const STAGE_ENTRY: Record<Stage, string> = {
 
 /** The stage each Knowledge collection belongs to, for the Hand-off menu on its records. */
 export const COLLECTION_STAGE: Record<string, Stage> = {
-  'bookmark-read-later': 'Awareness', 'feeds-reading-inbox': 'Awareness',
+  'bookmark-read-later': 'Exploration', 'watched-pages': 'Awareness', 'feeds-reading-inbox': 'Awareness',
   'evidence-library': 'Deep Research', 'evidence-claims': 'Deep Research', 'reading-annotations': 'Deep Research', 'evidence-reproducibility': 'Deep Research',
   'writing-manuscripts': 'Creation', 'writing-editorial': 'Creation', 'writing-publishing': 'Creation',
   'skill-tree': 'Internalization', 'flashcards-spaced-repetition': 'Internalization',
@@ -55,6 +55,7 @@ export const ARROW_LABEL: Partial<Record<`${Stage}>${Stage}`, string>> = {
   'Awareness>Problem-Solving': 'This is a problem',
   'Exploration>Deep Research': 'Escalate to Deep Research',
   'Exploration>Decision Support': 'Decide on this',
+  'Exploration>Problem-Solving': 'This is a problem',
   'Deep Research>Decision Support': 'Decide on this',
   'Problem-Solving>Decision Support': 'Choose a fix',
   'Problem-Solving>Externalization': 'Capture as playbook',
