@@ -1,7 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HealthTrackerView } from '../HealthTrackerView';
+import { HealthMeasurementsView, HealthOverviewView, HealthSymptomsView } from '../HealthTrackerView';
+import healthTrackerPlugin from '../plugins/builtins/healthTrackerPlugin';
+import { placedMode } from '../plugins/modes';
+import type { ViewContribution } from '../plugins/types';
 import { HEALTH_TRACKER_NAMESPACE, HEALTH_TRACKER_SCHEMA, emptyHealthTracker, parseHealthTracker, type HealthTrackerData } from '../healthTracker';
 import { isoDate, addDays } from '../planner';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
@@ -33,10 +36,13 @@ describe('Health tracker view', () => {
   it('surfaces attention items and logs today’s dose to plugin state', async () => {
     memory.current.seed(HEALTH_TRACKER_NAMESPACE, 'data', seed(), HEALTH_TRACKER_SCHEMA);
     const user = userEvent.setup();
-    render(<HealthTrackerView />);
+    const navigateView = vi.fn();
+    render(<HealthOverviewView navigateView={navigateView} />);
     await settle();
 
     expect(screen.getByText('Blood pressure above range')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Blood pressure above range: open measurements/ }));
+    expect(navigateView).toHaveBeenCalledWith('health-measurements');
     expect(screen.getByText('Unlogged doses yesterday')).toBeInTheDocument();
 
     const slot = screen.getByRole('group', { name: 'Ramipril at 08:00' });
@@ -53,10 +59,8 @@ describe('Health tracker view', () => {
 
   it('shows the measurement series with its latest value and trend', async () => {
     memory.current.seed(HEALTH_TRACKER_NAMESPACE, 'data', seed(), HEALTH_TRACKER_SCHEMA);
-    const user = userEvent.setup();
-    render(<HealthTrackerView />);
+    render(<HealthMeasurementsView />);
     await settle();
-    await user.click(screen.getByRole('tab', { name: /Measurements/ }));
     expect(screen.getByText('142/91 mmHg')).toBeInTheDocument();
     expect(screen.getByText('Above range')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Blood pressure trend, 2 readings/ })).toBeInTheDocument();
@@ -64,9 +68,8 @@ describe('Health tracker view', () => {
 
   it('records a symptom and shows it on the timeline', async () => {
     const user = userEvent.setup();
-    render(<HealthTrackerView />);
+    render(<HealthSymptomsView />);
     await settle();
-    await user.click(screen.getByRole('tab', { name: /Symptoms/ }));
     await user.click(screen.getAllByRole('button', { name: 'Log symptom' })[0]);
     await user.type(screen.getByLabelText('Symptom'), 'Headache');
     await user.type(screen.getByLabelText('Body location'), 'Left temple');
@@ -75,5 +78,15 @@ describe('Health tracker view', () => {
     await settle();
     expect(stored().symptoms).toEqual([expect.objectContaining({ name: 'Headache', date: today, severity: 3, location: 'Left temple' })]);
     expect(screen.getAllByText('Headache').length).toBeGreaterThan(0);
+  });
+
+  it('registers one Health hub tab per job, keeping health-tracker as the overview route', () => {
+    const views: ViewContribution[] = [];
+    void healthTrackerPlugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
+    expect(views.map((view) => [view.id, view.label])).toEqual([
+      ['health-tracker', 'Health overview'], ['health-measurements', 'Measurements'], ['health-medications', 'Medications'],
+      ['health-symptoms', 'Symptoms'], ['health-appointments', 'Appointments'], ['health-profile', 'Health profile'], ['health-care-items', 'Care items'],
+    ]);
+    expect(views.every((view) => placedMode(view) === 'health')).toBe(true);
   });
 });

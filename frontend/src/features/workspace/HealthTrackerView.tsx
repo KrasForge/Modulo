@@ -5,15 +5,15 @@ import {
   ClipboardList,
   HeartPulse,
   IdCard,
-  LayoutDashboard,
-  NotebookPen,
   Pill,
   Plus,
   Stethoscope,
   Thermometer,
   Trash2,
 } from 'lucide-react';
-import { Badge, Button, Checkbox, Input, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, cn } from '@/ui';
+import type { LucideIcon } from 'lucide-react';
+import { Badge, Button, Checkbox, Input, Textarea, cn } from '@/ui';
+import type { WorkspaceViewProps } from './plugins/types';
 import {
   CardGrid,
   Choice,
@@ -92,7 +92,10 @@ import {
 } from './healthTracker';
 
 type Persist = (update: (current: HealthTrackerData) => HealthTrackerData) => boolean;
-type TabId = 'overview' | 'measurements' | 'medications' | 'symptoms' | 'appointments' | 'profile' | 'items';
+type HealthViewId = 'health-tracker' | 'health-measurements' | 'health-medications' | 'health-symptoms' | 'health-appointments' | 'health-profile';
+const ATTENTION_VIEW: Record<'measurements' | 'medications' | 'appointments' | 'profile', HealthViewId> = {
+  measurements: 'health-measurements', medications: 'health-medications', appointments: 'health-appointments', profile: 'health-profile',
+};
 
 const num = (value: string): number | undefined => {
   if (value.trim() === '') return undefined;
@@ -115,40 +118,30 @@ const ReadingBadge = ({ status }: { status: ReadingStatus }) => <Badge variant={
 const adherenceVariant = (percent: number | null): 'success' | 'warning' | 'destructive' | 'outline' =>
   percent === null ? 'outline' : percent >= 90 ? 'success' : percent >= 70 ? 'warning' : 'destructive';
 
-export function HealthTrackerView() {
+/**
+ * Health is one store shown as several tabs in the Health hub section. Each
+ * tab is its own routed view; they all read and write the same record.
+ */
+function HealthPage({ title, icon, subtitle, render }: { title: string; icon: LucideIcon; subtitle: string; render: (data: HealthTrackerData, persist: Persist, today: string) => ReactNode }) {
   const [data, persist] = useHealthTrackerStore();
-  const [tab, setTab] = useState<TabId>('overview');
   const today = isoDate(new Date());
-
-  return (
-    <ViewShell title="Health" icon={HeartPulse} subtitle="Measurements, medications, symptoms, appointments and your health profile." bodyClassName="p-0">
-      <Tabs value={tab} onValueChange={(value) => setTab(value as TabId)} className="flex min-h-0 flex-1 flex-col">
-        <div className="overflow-x-auto border-b border-border px-4">
-          <TabsList variant="underline" className="min-w-max border-b-0">
-            <TabsTrigger value="overview"><LayoutDashboard />Overview</TabsTrigger>
-            <TabsTrigger value="measurements"><Activity />Measurements</TabsTrigger>
-            <TabsTrigger value="medications"><Pill />Medications</TabsTrigger>
-            <TabsTrigger value="symptoms"><Thermometer />Symptoms</TabsTrigger>
-            <TabsTrigger value="appointments"><Stethoscope />Appointments</TabsTrigger>
-            <TabsTrigger value="profile"><IdCard />Profile</TabsTrigger>
-            <TabsTrigger value="items"><NotebookPen />Care items</TabsTrigger>
-          </TabsList>
-        </div>
-        <TabsContent value="overview" className="m-0 p-4"><OverviewTab data={data} persist={persist} today={today} openTab={setTab} /></TabsContent>
-        <TabsContent value="measurements" className="m-0 p-4"><MeasurementsTab data={data} persist={persist} today={today} /></TabsContent>
-        <TabsContent value="medications" className="m-0 p-4"><MedicationsTab data={data} persist={persist} today={today} /></TabsContent>
-        <TabsContent value="symptoms" className="m-0 p-4"><SymptomsTab data={data} persist={persist} today={today} /></TabsContent>
-        <TabsContent value="appointments" className="m-0 p-4"><AppointmentsTab data={data} persist={persist} today={today} /></TabsContent>
-        <TabsContent value="profile" className="m-0 p-4"><ProfileTab data={data} persist={persist} today={today} /></TabsContent>
-        <TabsContent value="items" className="m-0 flex min-h-0 flex-1 flex-col"><LifeCollectionView config={HEALTH_CONFIG} /></TabsContent>
-      </Tabs>
-    </ViewShell>
-  );
+  return <ViewShell title={title} icon={icon} subtitle={subtitle}>{render(data, persist, today)}</ViewShell>;
 }
+
+export function HealthOverviewView({ navigateView }: Partial<WorkspaceViewProps>) {
+  const open = (view: HealthViewId) => navigateView?.(view);
+  return <HealthPage title="Health overview" icon={HeartPulse} subtitle="Today's doses and what needs attention across measurements, medications, visits and vaccinations." render={(data, persist, today) => <OverviewTab data={data} persist={persist} today={today} openView={open} />} />;
+}
+export const HealthMeasurementsView = () => <HealthPage title="Measurements" icon={Activity} subtitle="Metric series with personal target ranges, trends and out-of-range flags." render={(data, persist, today) => <MeasurementsTab data={data} persist={persist} today={today} />} />;
+export const HealthMedicationsView = () => <HealthPage title="Medications" icon={Pill} subtitle="Dose schedules, adherence, stock and refills." render={(data, persist, today) => <MedicationsTab data={data} persist={persist} today={today} />} />;
+export const HealthSymptomsView = () => <HealthPage title="Symptoms" icon={Thermometer} subtitle="Symptom diary and a timeline next to medication changes, doses, readings and visits." render={(data, persist, today) => <SymptomsTab data={data} persist={persist} today={today} />} />;
+export const HealthAppointmentsView = () => <HealthPage title="Appointments" icon={Stethoscope} subtitle="Visit prep, a brief of what changed since the last visit, outcomes and follow-ups." render={(data, persist, today) => <AppointmentsTab data={data} persist={persist} today={today} />} />;
+export const HealthProfileView = () => <HealthPage title="Health profile" icon={IdCard} subtitle="Blood type, allergies, conditions, vaccinations and insurance." render={(data, persist, today) => <ProfileTab data={data} persist={persist} today={today} />} />;
+export const HealthCareItemsView = () => <LifeCollectionView config={HEALTH_CONFIG} />;
 
 // ── Overview ───────────────────────────────────────────────────────────────
 
-function OverviewTab({ data, persist, today, openTab }: { data: HealthTrackerData; persist: Persist; today: string; openTab: (tab: TabId) => void }) {
+function OverviewTab({ data, persist, today, openView }: { data: HealthTrackerData; persist: Persist; today: string; openView: (view: HealthViewId) => void }) {
   const attention = healthAttention(data, today);
   const slots = dosesOn(data, today);
   const logged = slots.filter((slot) => slot.dose && slot.dose.status !== 'Skipped').length;
@@ -162,9 +155,9 @@ function OverviewTab({ data, persist, today, openTab }: { data: HealthTrackerDat
   return (
     <div className="flex flex-col gap-4">
       <MetricRow>
-        <Metric label="Doses today" value={slots.length ? `${logged}/${slots.length}` : '—'} detail={slots.length ? 'taken or late' : 'nothing scheduled'} icon={Pill} onOpen={() => openTab('medications')} />
+        <Metric label="Doses today" value={slots.length ? `${logged}/${slots.length}` : '—'} detail={slots.length ? 'taken or late' : 'nothing scheduled'} icon={Pill} onOpen={() => openView('health-medications')} />
         <Metric label="30-day adherence" value={percent === null ? '—' : `${percent}%`} tone={percent === null ? 'default' : percent >= 90 ? 'success' : percent >= 70 ? 'warning' : 'danger'} detail={due ? `${adherent} of ${due} doses` : 'no scheduled doses'} icon={Activity} />
-        <Metric label="Next appointment" value={next ? next.date : '—'} detail={next ? [next.title, next.providerName].filter(Boolean).join(' · ') : 'none planned'} icon={CalendarClock} onOpen={() => openTab('appointments')} />
+        <Metric label="Next appointment" value={next ? next.date : '—'} detail={next ? [next.title, next.providerName].filter(Boolean).join(' · ') : 'none planned'} icon={CalendarClock} onOpen={() => openView('health-appointments')} />
         <Metric label="Needs attention" value={attention.length} tone={attention.some((item) => item.tone === 'danger') ? 'danger' : attention.length ? 'warning' : 'success'} icon={ClipboardList} />
       </MetricRow>
 
@@ -178,7 +171,7 @@ function OverviewTab({ data, persist, today, openTab }: { data: HealthTrackerDat
                 key={item.id}
                 title={item.title}
                 detail={item.detail}
-                onOpen={() => openTab(item.tab)}
+                onOpen={() => openView(ATTENTION_VIEW[item.tab])}
                 openLabel={`${item.title}: open ${item.tab}`}
                 meta={<Badge variant={item.tone === 'info' ? 'info' : item.tone === 'danger' ? 'destructive' : 'warning'}>{item.tone === 'danger' ? 'Urgent' : item.tone === 'info' ? 'Upcoming' : 'Soon'}</Badge>}
               />
