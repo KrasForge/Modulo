@@ -41,6 +41,7 @@ import {
 } from '../../advancedTools';
 import type { NoteFenceProps, NotePanelProps, PluginModule, WorkspaceViewProps } from '../types';
 import { useDurableRecord } from '../useDurableRecord';
+import { addFocusSession, useFocusSessions } from '../../focusSessions';
 import { PluginStateNotice } from '../PluginStateNotice';
 import { MermaidFence } from '../../MermaidFence';
 
@@ -217,29 +218,17 @@ function Web3IdentityView() {
 
 // ── Focus timer ────────────────────────────────────────────────────────────
 
-interface FocusSession { id: string; noteId?: number; noteTitle?: string; minutes: number; completedAt: string }
-const FOCUS_KEY = 'modulo-focus-sessions-v1';
-function validateFocus(value: unknown): FocusSession[] {
-  if (!Array.isArray(value) || value.some((session) => !session || typeof session !== 'object'
-    || typeof session.id !== 'string' || typeof session.minutes !== 'number'
-    || !Number.isFinite(session.minutes) || typeof session.completedAt !== 'string'
-    || (session.noteId !== undefined && typeof session.noteId !== 'number')
-    || (session.noteTitle !== undefined && typeof session.noteTitle !== 'string'))) throw new Error('Invalid focus sessions');
-  return value as FocusSession[];
-}
-
 function FocusTimerView({ data, selectedId }: WorkspaceViewProps) {
   const [minutes, setMinutes] = useState(25);
   const [remaining, setRemaining] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [noteId, setNoteId] = useState<number | undefined>(selectedId ?? undefined);
-  const record = useDurableRecord('focus', 'sessions', 'modulo.focus.sessions', [] as FocusSession[],
-    validateFocus, FOCUS_KEY);
+  const record = useFocusSessions();
   const sessions = record.value;
   const startedFor = useRef(minutes);
   const complete = () => {
     const note = data.notes.find((item) => item.id === noteId);
-    const next = [{ id: crypto.randomUUID(), noteId, noteTitle: note?.title, minutes: startedFor.current, completedAt: new Date().toISOString() }, ...sessions].slice(0, 100);
+    const next = addFocusSession(sessions, { noteId, noteTitle: note?.title, minutes: startedFor.current });
     record.set(next); setRunning(false); setRemaining(minutes * 60);
   };
   useEffect(() => {
@@ -345,7 +334,7 @@ export const githubSyncPlugin: PluginModule = { activate(ctx) { ctx.addView({ id
 export const pdfExportPlugin: PluginModule = { activate(ctx) { ctx.addNotePanel({ id: 'pdf-export', title: 'Export', order: 30, component: PdfExportPanel }); } };
 export const graphStatsPlugin: PluginModule = { activate(ctx) { ctx.addView({ id: 'graph-stats', label: 'Graph Analytics', icon: BarChart3, order: 30, mode: 'tools', section: 'Analytics', component: GraphAnalyticsView }); } };
 export const web3IdentityPlugin: PluginModule = { activate(ctx) { ctx.addView({ id: 'web3-id', label: 'Web3 Identity', icon: Fingerprint, order: 40, mode: 'tools', section: 'Web3', component: Web3IdentityView }); } };
-export const focusPlugin: PluginModule = { activate(ctx) { ctx.addView({ id: 'focus', label: 'Focus', icon: Clock3, order: 80, mode: 'productivity', component: FocusTimerView }); } };
+export const focusPlugin: PluginModule = { activate(ctx) { ctx.addView({ id: 'focus', label: 'Focus', icon: Clock3, order: 80, mode: 'productivity', parentViewId: 'planner', component: FocusTimerView }); } };
 export const ipfsAttachPlugin: PluginModule = { activate(ctx) { ctx.addNotePanel({ id: 'ipfs-attach', title: 'IPFS', order: 40, component: IpfsPanel }); } };
 export const timestampProofsPlugin: PluginModule = { activate(ctx) { ctx.addNotePanel({ id: 'timestamp-proofs', title: 'Timestamp Proof', order: 50, component: TimestampPanel }); } };
 export const semanticSearchPlugin: PluginModule = { activate(ctx) { ctx.addView({ id: 'semantic-search', label: 'Semantic Search', icon: Search, order: 20, mode: 'tools', section: 'AI', component: SemanticSearchView }); ctx.addNotePanel({ id: 'knowledge-search', title: 'Search knowledge', order: 5, standalone: true, component: KnowledgeNotePanel }); } };

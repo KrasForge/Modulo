@@ -20,6 +20,8 @@ import {
   type StatusVariant,
 } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
+import { PlanTaskControl } from './PlannerParaPanels';
+import { focusMinutesFor, formatMinutes, useFocusSessions } from './focusSessions';
 import {
   ENERGIES,
   PRIORITIES,
@@ -216,6 +218,7 @@ export function ParaTasksView() {
   const [tagFilter, setTagFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const today = isoDay();
+  const focusSessions = useFocusSessions().value;
 
   const projects = data.projects.filter((project) => !project.archivedAt);
   const areas = data.areas.filter((area) => !area.archivedAt);
@@ -410,10 +413,17 @@ export function ParaTasksView() {
         onSave={save}
         actions={
           open && (
+            <>
+            <PlanTaskControl
+              task={open}
+              defaultDate={today}
+              onPlan={(doDate, blockId) => patch(open.id, { doDate, blockId, ...(doDate && open.status === 'Inbox' ? { status: 'Scheduled' as const } : {}) })}
+            />
             <Button size="sm" variant="outline" onClick={() => archive(open.id)}>
               <Archive className="size-4" aria-hidden="true" />
               Archive
             </Button>
+            </>
           )
         }
       >
@@ -428,6 +438,7 @@ export function ParaTasksView() {
             />
             <Fact label="Energy" value={`${open.energy} energy`} />
             <Fact label="Day block" value={blockLabel(open.blockId)} placeholder="Unblocked" />
+            <Fact label="Focus time" value={focusMinutesFor(focusSessions, { taskId: open.id }) ? formatMinutes(focusMinutesFor(focusSessions, { taskId: open.id })) : undefined} placeholder="No focus logged" />
             <Fact label="Project" value={projectName(open.projectId)} placeholder="No project" />
             <Fact label="Area" value={areaName(open.areaId)} placeholder="No area" />
             <Fact label="Tags" value={serializeTaskTags(open.tags)} placeholder="No tags" wide />

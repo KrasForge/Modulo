@@ -37,6 +37,7 @@ import {
   type ParaResource,
 } from './para';
 import { AREA_CHECKLIST_HEALTH, newRequirement, requirementsFor, withRequirements } from './areaRequirements';
+import { focusMinutesFor, formatMinutes, useFocusSessions } from './focusSessions';
 import { useParaStore } from './useParaStore';
 import { AREA_ICON_OPTIONS } from './paraAreaIcons';
 import { AreaIcon } from './AreaIcon';
@@ -173,6 +174,7 @@ function ProjectFields({
 
 export function ParaProjectsView() {
   const [data, persist] = useParaStore();
+  const focusSessions = useFocusSessions().value;
   const [draft, setDraft] = useState(emptyProject);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<string>('all');
@@ -315,6 +317,7 @@ export function ParaProjectsView() {
             <Fact label="Definition of done" value={open.outcome} wide emphasis />
             <Fact label="Priority" value={open.priority} />
             <Fact label="Deadline" value={open.deadline} placeholder="No deadline" />
+            <Fact label="Focus time" value={focusMinutesFor(focusSessions, { projectId: open.id }) ? formatMinutes(focusMinutesFor(focusSessions, { projectId: open.id })) : undefined} placeholder="No focus logged" />
             <Fact label="Area" value={areaName(open.areaIds[0])} placeholder="No area" />
             <Fact
               label="Next action"

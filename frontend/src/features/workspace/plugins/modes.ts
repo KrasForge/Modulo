@@ -100,7 +100,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'travel-planner': 'mobility',
   // Journal joins the planning rhythm and covers reviews: PARA Review and Weekly Review are hidden (both were empty).
   'journal-reflection': 'productivity', 'para-review': null, 'life-os-review': null,
-  'para-capture': 'productivity', 'para-tasks': 'productivity', 'para-projects': 'productivity', 'para-areas': 'productivity',
+  // Capture lives in the Planner toolbar; the route stays for deep links.
+  'para-capture': null, 'para-tasks': 'productivity', 'para-projects': 'productivity', 'para-areas': 'productivity',
   'para-goals': 'productivity', 'para-resources': 'productivity', 'para-archive': 'productivity',
   // Integrations, files and workspace administration live in Tools.
   'caldav-sync': 'integrations', 'remote-notification-gateway': 'integrations', 'local-folder-bridge': 'integrations',

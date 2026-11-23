@@ -1,7 +1,7 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, Flame, NotebookPen, Plus } from 'lucide-react';
+import { ArrowRight, Bell, Flame, NotebookPen, Plus, Timer } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, badgeVariants, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
 import type { WorkspaceViewProps } from './plugins/types';
@@ -15,6 +15,8 @@ import { useBlocksForDates, useDayBlockEditor } from './dayBlockEditor';
 import { PlannerBlockCard, PlannerDateNav, PlannerDayOverview, type PlannerItem } from './PlannerDay';
 import { dateOf, formatDay, timeInRange, useNowTime } from './plannerDayUtils';
 import { PlannerCalendarSelect } from './PlannerCalendars';
+import { PlannerCapture, PlannerFocusBar, PlannerFocusToday, PlannerNextUp, type FocusTarget } from './PlannerParaPanels';
+import { FOCUS_PLUGIN_ID } from './focusSessions';
 import { PlannerWeekGrid, type PlannerWeekDay } from './PlannerWeek';
 import { usePlannerCalendars } from './plannerCalendarEvents';
 import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
@@ -41,7 +43,7 @@ import { LIFE_PLUGIN_CONFIGS, type LifePluginConfig } from './lifeConfigs';
 import { DOMAIN_COLLECTION_CONFIGS } from './domainConfigs';
 import { REMINDERS_CONFIG, REMINDERS_PLUGIN_ID } from './foundationTools';
 import { emptyLifeCollection, lifeOccurrenceDone, lifeRecordsOn, setLifeOccurrenceDone, type LifeRecord } from './lifeStore';
-import { BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
+import { PARA_CORE_PLUGIN_ID, BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
 import { usePlugins } from './plugins/PluginProvider';
 import { habitCount, habitStreak, habitsOn, routineDone, routinesOn, setHabitCount, setRoutineDone } from './routines';
 import { useParaStore } from './useParaStore';
@@ -73,6 +75,8 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const [businessData, persistBusiness] = useBusinessAdminStore();
   const [layout, setLayout] = useState<PlannerLayout>(() => currentView === 'calendar' ? 'month' : 'day');
   const [anchor, setAnchor] = useState(() => isoDate(new Date()));
+  // Focus is part of the Planner: a session runs in the bar under the toolbar, optionally for one task.
+  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
   const today = isoDate(new Date());
   const nowTime = useNowTime();
 
@@ -130,6 +134,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const ttrpgEnabled = isEnabled(TTRPG_SESSIONS_PLUGIN_ID);
   const businessEnabled = isEnabled(BUSINESS_OBLIGATIONS_PLUGIN_ID) || isEnabled(BUSINESS_OPERATIONS_PLUGIN_ID);
   const calendarEnabled = isEnabled(CALENDAR_PLUGIN_ID);
+  const focusEnabled = isEnabled(FOCUS_PLUGIN_ID);
   const layoutOptions: PlannerLayout[] = calendarEnabled ? ['day', 'week', 'month', 'year'] : ['day', 'week'];
   const isCalendarLayout = layout === 'month' || layout === 'year';
   const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS, REMINDERS_CONFIG].filter((config) => config.schedule && isEnabled(config.id));
@@ -225,6 +230,9 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
       key: `para-${task.id}`, label: task.title, done: task.status === 'Done',
       onToggle: (done) => patchTask(task.id, { status: done ? 'Done' : 'Next' }),
       source: { label: 'PARA', dot: 'bg-primary', onClick: () => navigateView('para-tasks') },
+      action: focusEnabled && task.status !== 'Done'
+        ? <Button size="icon-sm" variant="ghost" aria-label={`Focus on ${task.title}`} onClick={() => setFocusTarget({ taskId: task.id, title: task.title, projectId: task.projectId })}><Timer /></Button>
+        : undefined,
     }));
     const routines: PlannerItem[] = dailyRoutines.filter((routine) => routine.blockId === blockId).map((routine) => ({
       key: `routine-${routine.id}`, label: routine.title, done: routineDone(routineData, routine.id, anchor),
@@ -318,6 +326,10 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
           </TabsList>
         </Tabs>
         <PlannerCalendarSelect planner={plannerCalendars} className="h-8 w-48 text-xs" />
+        {isEnabled(PARA_CORE_PLUGIN_ID) && <PlannerCapture />}
+        {focusEnabled && !focusTarget && (
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setFocusTarget({})}><Timer aria-hidden="true" />Focus</Button>
+        )}
         {remindersEnabled && (
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => navigateView(REMINDERS_PLUGIN_ID)}>
             <Bell aria-hidden="true" />
@@ -342,6 +354,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
           </div>
         )}
       </div>
+      {focusEnabled && focusTarget && <PlannerFocusBar key={focusTarget.taskId ?? 'free'} target={focusTarget} onClose={() => setFocusTarget(null)} />}
 
       {isCalendarLayout ? (
         <Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted-foreground">Loading calendar…</div>}>
@@ -422,6 +435,8 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                   </CardContent>
                 </Card>
               )}
+              {isEnabled(PARA_CORE_PLUGIN_ID) && <PlannerNextUp date={anchor} onOpenTasks={() => navigateView('para-tasks')} />}
+              {focusEnabled && <PlannerFocusToday date={anchor} />}
               {carryable.length + carryableTasks.length > 0 && (
                 <Card className="border-warning/40">
                   <CardHeader className="p-4 pb-2">
