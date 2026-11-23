@@ -12,6 +12,7 @@ import { usePlannerCalendars } from './plannerCalendarEvents';
 import { calendarBlockOverview } from './calendarPlanner';
 import { LIFE_PLUGIN_CONFIGS, type LifePluginConfig } from './lifeConfigs';
 import { DOMAIN_COLLECTION_CONFIGS } from './domainConfigs';
+import { REMINDERS_CONFIG } from './foundationTools';
 import { BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
 import { usePlugins } from './plugins/PluginProvider';
 import { useParaStore } from './useParaStore';
@@ -90,7 +91,7 @@ export function CalendarView({ data, onOpenNote, layout: controlledLayout, onLay
   const styleEnabled = isEnabled(STYLE_STUDIO_PLUGIN_ID);
   const ttrpgEnabled = isEnabled(TTRPG_SESSIONS_PLUGIN_ID);
   const businessEnabled = isEnabled(BUSINESS_OBLIGATIONS_PLUGIN_ID) || isEnabled(BUSINESS_OPERATIONS_PLUGIN_ID);
-  const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS].filter((config) => config.schedule && isEnabled(config.id));
+  const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS, REMINDERS_CONFIG].filter((config) => config.schedule && isEnabled(config.id));
   const plannerCalendars = usePlannerCalendars();
 
   const byDay = useMemo(() => {

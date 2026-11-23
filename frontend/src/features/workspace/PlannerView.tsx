@@ -1,7 +1,7 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Flame, NotebookPen, Plus } from 'lucide-react';
+import { ArrowRight, Bell, Flame, NotebookPen, Plus } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, badgeVariants, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
 import type { WorkspaceViewProps } from './plugins/types';
@@ -39,6 +39,7 @@ import { gameSessionsOn, type GameSession } from './ttrpg';
 import { correspondenceOn, obligationsOn, type BusinessCorrespondence, type BusinessObligation } from './businessAdmin';
 import { LIFE_PLUGIN_CONFIGS, type LifePluginConfig } from './lifeConfigs';
 import { DOMAIN_COLLECTION_CONFIGS } from './domainConfigs';
+import { REMINDERS_CONFIG, REMINDERS_PLUGIN_ID } from './foundationTools';
 import { emptyLifeCollection, lifeOccurrenceDone, lifeRecordsOn, setLifeOccurrenceDone, type LifeRecord } from './lifeStore';
 import { BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
 import { usePlugins } from './plugins/PluginProvider';
@@ -105,7 +106,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const calendarEnabled = isEnabled(CALENDAR_PLUGIN_ID);
   const layoutOptions: PlannerLayout[] = calendarEnabled ? ['day', 'week', 'month', 'year'] : ['day', 'week'];
   const isCalendarLayout = layout === 'month' || layout === 'year';
-  const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS].filter((config) => config.schedule && isEnabled(config.id));
+  const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS, REMINDERS_CONFIG].filter((config) => config.schedule && isEnabled(config.id));
   const lifeCollections = useLifeCollections(enabledLifeConfigs.map((config) => config.id));
   const dailyRoutines = useMemo(() => routinesEnabled ? routinesOn(routineData, anchor) : [], [routineData, anchor, routinesEnabled]);
   const dailyHabits = useMemo(() => routinesEnabled ? habitsOn(routineData, anchor) : [], [routineData, anchor, routinesEnabled]);
@@ -268,6 +269,10 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   });
   const noteDays = useMemo(() => new Set(data.notes.map((note) => note.title.trim()).filter((title) => /^\d{4}-\d{2}-\d{2}$/.test(title))), [data.notes]);
   const openEvents = () => navigateView(CALDAV_SYNC_PLUGIN_ID);
+  // Reminders fold into the Planner: their due dates appear in the views above; the full list is one click away.
+  const remindersEnabled = isEnabled(REMINDERS_PLUGIN_ID);
+  const openReminders = (lifeCollections[REMINDERS_PLUGIN_ID]?.records ?? [])
+    .filter((record) => !REMINDERS_CONFIG.completedStatuses.includes(record.status)).length;
 
   return (
     <div className={cn('flex min-w-0 flex-1 flex-col', isCalendarLayout ? 'overflow-hidden' : 'overflow-y-auto')}>
@@ -279,6 +284,13 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
           </TabsList>
         </Tabs>
         <PlannerCalendarSelect planner={plannerCalendars} className="h-8 w-48 text-xs" />
+        {remindersEnabled && (
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => navigateView(REMINDERS_PLUGIN_ID)}>
+            <Bell aria-hidden="true" />
+            Reminders
+            {openReminders > 0 && <span className="tabular-nums text-muted-foreground">{openReminders}</span>}
+          </Button>
+        )}
         {!isCalendarLayout && (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!isToday && <Button size="sm" variant="outline" onClick={() => setAnchor(today)}>Today</Button>}

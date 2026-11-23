@@ -1,4 +1,4 @@
-import { foundationToolDefinition } from '../../foundationTools';
+import { FOUNDATION_PARENT_VIEWS, foundationToolDefinition } from '../../foundationTools';
 import { FoundationToolView } from '../../FoundationToolView';
 import type { PluginModule, WorkspaceViewProps } from '../types';
 
@@ -19,6 +19,7 @@ export function foundationToolPlugin(pluginId: string): PluginModule {
         order: definition.order,
         mode: definition.mode,
         section: definition.section,
+        parentViewId: FOUNDATION_PARENT_VIEWS[definition.pluginId],
         component: view,
       });
     },

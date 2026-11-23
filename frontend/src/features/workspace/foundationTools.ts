@@ -184,6 +184,11 @@ export const FOUNDATION_TOOL_DEFINITIONS: readonly FoundationToolDefinition[] = 
   }, BookMarked),
 ] as const;
 
+/** Reminders live in Planner & Calendar (2026-11-23): their due dates show there and the tab folds into Planner. */
+export const REMINDERS_CONFIG = FOUNDATION_TOOL_DEFINITIONS.find((definition) => definition.pluginId === REMINDERS_PLUGIN_ID)!.config;
+/** Foundation tools whose tab folds into another view's sidebar entry (view id → parent view id). */
+export const FOUNDATION_PARENT_VIEWS: Readonly<Record<string, string>> = { [REMINDERS_PLUGIN_ID]: 'planner' };
+
 export const FOUNDATION_PLUGIN_IDS = FOUNDATION_TOOL_DEFINITIONS.map((definition) => definition.pluginId);
 export const HIGHEST_VALUE_FOUNDATION_PLUGIN_IDS = [METADATA_RESOLVER_PLUGIN_ID, MEDIA_DIARY_PLUGIN_ID, LISTS_RANKINGS_PLUGIN_ID, UNIVERSAL_ATTACHMENTS_PLUGIN_ID, REMINDERS_PLUGIN_ID] as const;
 export const KNOWLEDGE_LEARNING_PLUGIN_IDS = [READING_ANNOTATIONS_PLUGIN_ID, FLASHCARDS_PLUGIN_ID, READ_LATER_PLUGIN_ID] as const;
