@@ -47,6 +47,8 @@ import org.springframework.web.server.ResponseStatusException;
  */
 public class SafeHttpFetcher implements AutoCloseable {
   public static final int MAX_BYTES = 5 * 1024 * 1024;
+  /** Feeds may be larger than other remote responses: some publish their full archive (Just Security ~5.3 MB). */
+  public static final int FEED_MAX_BYTES = 16 * 1024 * 1024;
   private static final Set<Integer> PORTS = Set.of(80, 443, 8080, 8443);
   private static final int TIMEOUT_MS = 10_000;
 
@@ -160,13 +162,18 @@ public class SafeHttpFetcher implements AutoCloseable {
   }
 
   public Response get(String url, Map<String, String> headers) {
-    return execute(new HttpGet(validate(url)), headers);
+    return execute(new HttpGet(validate(url)), headers, MAX_BYTES);
+  }
+
+  /** A GET with its own response size cap (used for feeds). */
+  public Response get(String url, Map<String, String> headers, int maxBytes) {
+    return execute(new HttpGet(validate(url)), headers, maxBytes);
   }
 
   public Response post(String url, Map<String, String> headers, byte[] body, String contentType) {
     HttpPost post = new HttpPost(validate(url));
     post.setEntity(new ByteArrayEntity(body, ContentType.parse(contentType)));
-    return execute(post, headers);
+    return execute(post, headers, MAX_BYTES);
   }
 
   /** A request with a body and an arbitrary method (CalDAV uses REPORT). */
@@ -181,21 +188,21 @@ public class SafeHttpFetcher implements AutoCloseable {
         };
     request.setURI(uri);
     request.setEntity(new ByteArrayEntity(body, ContentType.parse(contentType)));
-    return execute(request, headers);
+    return execute(request, headers, MAX_BYTES);
   }
 
-  private Response execute(HttpRequestBase request, Map<String, String> headers) {
+  private Response execute(HttpRequestBase request, Map<String, String> headers, int maxBytes) {
     headers.forEach(request::setHeader);
     org.apache.http.client.protocol.HttpClientContext context = org.apache.http.client.protocol.HttpClientContext.create();
     try (CloseableHttpResponse response = client.execute(request, context)) {
       HttpEntity entity = response.getEntity();
       byte[] body = new byte[0];
       if (entity != null) {
-        if (entity.getContentLength() > MAX_BYTES) throw error(HttpStatus.BAD_GATEWAY, "REMOTE_RESPONSE_TOO_LARGE");
+        if (entity.getContentLength() > maxBytes) throw error(HttpStatus.BAD_GATEWAY, "REMOTE_RESPONSE_TOO_LARGE");
         try (InputStream in = entity.getContent()) {
-          body = in.readNBytes(MAX_BYTES + 1);
+          body = in.readNBytes(maxBytes + 1);
         }
-        if (body.length > MAX_BYTES) throw error(HttpStatus.BAD_GATEWAY, "REMOTE_RESPONSE_TOO_LARGE");
+        if (body.length > maxBytes) throw error(HttpStatus.BAD_GATEWAY, "REMOTE_RESPONSE_TOO_LARGE");
       }
       Header type = response.getFirstHeader("Content-Type");
       java.util.List<URI> redirects = context.getRedirectLocations();

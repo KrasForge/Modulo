@@ -98,7 +98,7 @@ public class RemoteServices {
       }
       return items;
     }
-    SafeHttpFetcher.Response response = ok(http.get(url, Map.of("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml")));
+    SafeHttpFetcher.Response response = ok(http.get(url, Map.of("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml"), SafeHttpFetcher.FEED_MAX_BYTES));
     return RemoteParsers.feed(response.text(), response.finalUri().toString());
   }
 

@@ -86,6 +86,10 @@ class SafeHttpFetcherTest {
 
     String huge = serve("/huge", 200, null, "x".repeat(SafeHttpFetcher.MAX_BYTES + 10));
     assertThat(reason(() -> fetcher.get(huge, Map.of()))).isEqualTo("REMOTE_RESPONSE_TOO_LARGE");
+    // Feeds get a larger cap; the default stays 5 MB.
+    assertThat(fetcher.get(huge, Map.of(), SafeHttpFetcher.FEED_MAX_BYTES).body()).hasSize(SafeHttpFetcher.MAX_BYTES + 10);
+    String hugeFeed = serve("/huge-feed", 200, null, "x".repeat(SafeHttpFetcher.FEED_MAX_BYTES + 10));
+    assertThat(reason(() -> fetcher.get(hugeFeed, Map.of(), SafeHttpFetcher.FEED_MAX_BYTES))).isEqualTo("REMOTE_RESPONSE_TOO_LARGE");
   }
 
   @Test
