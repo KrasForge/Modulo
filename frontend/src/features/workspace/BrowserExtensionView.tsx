@@ -1,4 +1,4 @@
-// Knowledge → Awareness → Browser extension: connect Modulo capture, see and revoke connected browsers.
+// Knowledge → Maintenance → Browser extension: connect Modulo capture, see and revoke connected browsers.
 import { useEffect, useState } from 'react';
 import { Check, Copy, Download, Loader2, Plug, ShieldOff } from 'lucide-react';
 import { Button, Textarea } from '@/ui';

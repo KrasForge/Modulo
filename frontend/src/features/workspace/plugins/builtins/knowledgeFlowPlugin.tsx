@@ -38,7 +38,7 @@ const knowledgeFlowPlugin: PluginModule = {
     ctx.addView({ id: 'recurring-problems', label: 'Recurring problems', icon: Repeat, order: 7, mode: 'research', section: 'Iteration', component: RecurringProblemsView });
     // Internalization: self-designed learning tracks (units, resources, key questions → flashcards).
     ctx.addView({ id: 'personal-curriculum', label: 'Personal curriculum', icon: GraduationCap, order: 3, mode: 'research', section: 'Internalization', component: PersonalCurriculumView });
-    ctx.addView({ id: 'browser-extension', label: 'Browser extension', icon: Plug, order: 90, mode: 'research', section: 'Awareness', component: BrowserExtensionView });
+    ctx.addView({ id: 'browser-extension', label: 'Browser extension', icon: Plug, order: 90, mode: 'research', section: 'Maintenance', component: BrowserExtensionView });
   },
 };
 export default knowledgeFlowPlugin;
