@@ -62,11 +62,8 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     // One tab per family (Written, Watched, …) with type chips; the per-type views fold into it (2026-11-23).
     { id: 'media-formats', label: 'By format' },
   ],
-  productivity: [
-    { id: 'productivity', label: 'Planning' },
-    // PARA moved from Life (2026-11-23): its projects, tasks and reviews are planning; Life keeps the areas.
-    { id: 'para', label: 'PARA' },
-  ],
+  // PARA and planning are one list (2026-11-23): calendar, then capture → tasks → projects → areas → arcs → resources.
+  productivity: [{ id: 'productivity', label: 'Planning' }],
   hobbies: [
     { id: 'hobbies', label: 'Hobby Studio' },
     { id: 'music', label: 'Music' },
@@ -103,6 +100,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'travel-planner': 'mobility',
   // Journal joins the planning rhythm and covers reviews: PARA Review and Weekly Review are hidden (both were empty).
   'journal-reflection': 'productivity', 'para-review': null, 'life-os-review': null,
+  'para-capture': 'productivity', 'para-tasks': 'productivity', 'para-projects': 'productivity', 'para-areas': 'productivity',
+  'para-goals': 'productivity', 'para-resources': 'productivity', 'para-archive': 'productivity',
   // Integrations, files and workspace administration live in Tools.
   'caldav-sync': 'integrations', 'remote-notification-gateway': 'integrations', 'local-folder-bridge': 'integrations',
   'browser-extension': 'integrations', 'github-sync': 'integrations', 'web3-id': 'integrations',
@@ -119,6 +118,9 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
 
 /** Order overrides (view id → order) for tabs that must sit next to a tab from another plugin. */
 const VIEW_ORDER: Record<string, number> = {
+  // Planning: Planner & Calendar, the PARA flow, Focus and Journal, Archive last.
+  planner: 30, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
+  'para-resources': 46, focus: 50, 'journal-reflection': 55, 'para-archive': 60,
   'semantic-search': 99, // last in Notes & Tools
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
@@ -145,6 +147,7 @@ MODE_TO_HUB.set('organize', 'knowledge');
 MODE_TO_HUB.set('research', 'knowledge');
 // Former section ids, still declared by plugins as their mode.
 MODE_TO_HUB.set('life-os', 'tools');
+MODE_TO_HUB.set('para', 'productivity');
 for (const family of ['Written', 'Seen', 'Watched', 'Listened', 'Spoken', 'Played', 'Live']) MODE_TO_HUB.set(family, 'media');
 
 export function canonicalMode(id: string): string {

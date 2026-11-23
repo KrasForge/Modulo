@@ -134,6 +134,11 @@ describe('installed-plugin navigation grouping', () => {
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label))
       .toEqual(['CV', 'Portfolio', 'Profiles', 'Opportunities']);
+    // Planning and PARA are one list in one section.
+    expect(hubTabs(views, 'productivity').map((view) => [viewSectionLabel(view), view.id])).toEqual([
+      'planner', 'para-capture', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources',
+      'focus', 'journal-reflection', 'para-archive',
+    ].map((id) => ['Planning', id]));
     // Reminders fold into Planner & Calendar, like Calendar itself.
     expect(views.find((view) => view.id === 'reminders-notifications')?.parentViewId).toBe('planner');
     expect(hubTabs(views, 'productivity').some((view) => view.id === 'reminders-notifications')).toBe(false);
