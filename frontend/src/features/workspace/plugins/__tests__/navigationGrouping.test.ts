@@ -124,9 +124,14 @@ describe('installed-plugin navigation grouping', () => {
       .filter((section, index, sections) => section && section !== sections[index - 1]);
     expect(dailyLifeSections).toEqual(['Home', 'People & Places', 'Travel & Mobility']);
     expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Health']);
-    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Dashboard', 'Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
+    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
     expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
     expect(hubTabs(views, 'productivity').some((view) => view.id === 'life-os-review')).toBe(true);
+    // Section dashboards leave the navigation; their routes stay addressable.
+    for (const mode of activeModes(views)) {
+      expect(hubTabs(views, mode.id).filter((view) => view.label === 'Dashboard').map((view) => view.id), mode.id).toEqual([]);
+    }
+    expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     // Duplicates leave the navigation: PARA Tasks and Capture hold the data.
     expect(hubTabs(views, 'productivity').some((view) => ['todo', 'universal-inbox'].includes(view.id))).toBe(false);
     expect(hubTabs(views, 'knowledge').some((view) => view.id === 'universal-inbox')).toBe(false);
@@ -141,7 +146,6 @@ describe('installed-plugin navigation grouping', () => {
       .every((section) => section === 'Smart Contract Auditing')).toBe(true);
 
     expect(hubTabs(views, 'para').filter((view) => view.mode === 'para').map((view) => [view.id, view.label])).toEqual([
-      ['para-dashboard', 'Dashboard'],
       ['para-capture', 'Capture'],
       ['para-tasks', 'Tasks'],
       ['para-projects', 'Projects'],

@@ -108,7 +108,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'browser-extension': 'integrations', 'github-sync': 'integrations', 'web3-id': 'integrations',
   'workspace-capsules': 'workspace-admin', 'workspace-health': 'workspace-admin', 'workspace-time-machine': 'workspace-admin',
   'workspace-briefings': 'workspace-admin', 'graph-stats': 'workspace-admin', 'para-migration': 'workspace-admin',
-  'life-os-dashboard': 'workspace-admin', 'life-os-explorer': 'workspace-admin', 'life-os-relations': 'workspace-admin', 'life-os-portability': 'workspace-admin',
+  'life-os-explorer': 'workspace-admin', 'life-os-relations': 'workspace-admin', 'life-os-portability': 'workspace-admin',
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
   'praxis-tasks': 'automation',
   'semantic-search': 'knowledge-tools',
@@ -129,7 +129,10 @@ const VIEW_ORDER: Record<string, number> = {
 const viewOrder = (view: ViewContribution): number => VIEW_ORDER[view.id] ?? view.order;
 /** The mode a view is shown under, after placement; null when hidden from the navigation. */
 export function placedMode(view: ViewContribution): string | undefined | null {
-  return view.id in VIEW_PLACEMENT ? VIEW_PLACEMENT[view.id] : view.mode;
+  if (view.id in VIEW_PLACEMENT) return VIEW_PLACEMENT[view.id];
+  // Section dashboards are hidden (2026-11-23): each section opens on its first working tab. Routes stay valid.
+  if (view.mode && view.label === 'Dashboard') return null;
+  return view.mode;
 }
 
 const MODE_TO_HUB = new Map<string, string>();
