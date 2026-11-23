@@ -14,7 +14,6 @@ import {
   AUDIT_CORE_TESTS_PLUGIN_ID,
   AUDIT_CORE_THREATS_PLUGIN_ID,
   CAREER_DASHBOARD_PLUGIN_ID,
-  CAREER_DEVELOPMENT_PLUGIN_ID,
   CAREER_PROJECTS_PLUGIN_ID,
   CAREER_PROFILES_PLUGIN_ID,
   CAREER_OPPORTUNITIES_PLUGIN_ID,
@@ -272,8 +271,7 @@ const RUNNABLE: Record<string, Runnable> = {
   [CAREER_PROJECTS_PLUGIN_ID]: collection(CAREER_PROJECTS_PLUGIN_ID, 'career', 22),
   [CAREER_PROFILES_PLUGIN_ID]: collection(CAREER_PROFILES_PLUGIN_ID, 'career', 24),
   [CAREER_OPPORTUNITIES_PLUGIN_ID]: collection(CAREER_OPPORTUNITIES_PLUGIN_ID, 'career', 30),
-  [CAREER_DEVELOPMENT_PLUGIN_ID]: collection(CAREER_DEVELOPMENT_PLUGIN_ID, 'career', 40),
-  [CAREER_DASHBOARD_PLUGIN_ID]: dashboard('career', [CAREER_PORTFOLIO_PLUGIN_ID, CAREER_PROJECTS_PLUGIN_ID, CAREER_PROFILES_PLUGIN_ID, CAREER_OPPORTUNITIES_PLUGIN_ID, CAREER_DEVELOPMENT_PLUGIN_ID]),
+  [CAREER_DASHBOARD_PLUGIN_ID]: dashboard('career', [CAREER_PORTFOLIO_PLUGIN_ID, CAREER_PROJECTS_PLUGIN_ID, CAREER_PROFILES_PLUGIN_ID, CAREER_OPPORTUNITIES_PLUGIN_ID]),
   [WRITING_MANUSCRIPTS_PLUGIN_ID]: collection(WRITING_MANUSCRIPTS_PLUGIN_ID, 'writing', 20),
   [WRITING_EDITORIAL_PLUGIN_ID]: collection(WRITING_EDITORIAL_PLUGIN_ID, 'writing', 30),
   [WRITING_PUBLISHING_PLUGIN_ID]: collection(WRITING_PUBLISHING_PLUGIN_ID, 'writing', 40),
@@ -538,6 +536,8 @@ CATALOG.push({
 export const RETIRED_PLUGIN_REPLACEMENTS: Readonly<Record<string, string>> = Object.freeze({
   // Citation Manager merged into the Sources library.
   'citation-manager': EVIDENCE_LIBRARY_PLUGIN_ID,
+  // Professional Development left Career (2026-11-23, empty); skills and certifications are CV entries.
+  'career-development': CAREER_PORTFOLIO_PLUGIN_ID,
   // Web Archive merged into Bookmarks & Read Later (snapshots and imports live there).
   'web-archive-read-later': READ_LATER_PLUGIN_ID,
   // Web Watch merged into Bookmarks & Read Later: any bookmark can be watched for changes.

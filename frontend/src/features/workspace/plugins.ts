@@ -223,7 +223,6 @@ export const EVIDENCE_REPRO_PLUGIN_ID = 'evidence-reproducibility';
 export const EVIDENCE_DASHBOARD_PLUGIN_ID = 'evidence-dashboard';
 export const CAREER_PORTFOLIO_PLUGIN_ID = 'career-portfolio';
 export const CAREER_OPPORTUNITIES_PLUGIN_ID = 'career-opportunities';
-export const CAREER_DEVELOPMENT_PLUGIN_ID = 'career-development';
 export const CAREER_PROJECTS_PLUGIN_ID = 'career-projects';
 export const CAREER_PROFILES_PLUGIN_ID = 'career-profiles';
 export const CAREER_DASHBOARD_PLUGIN_ID = 'career-dashboard';
@@ -499,7 +498,6 @@ export const PLUGINS: PluginInfo[] = [
   { id: CAREER_PROJECTS_PLUGIN_ID, name: 'Portfolio', desc: 'GitHub repositories, projects, write-ups, audit reports, talks, and publications.', category: 'career', subcategory: 'Portfolio', downloads: '0', rating: 'New', icon: BriefcaseBusiness },
   { id: CAREER_PROFILES_PLUGIN_ID, name: 'Profiles', desc: 'GitHub, LinkedIn, personal site, security platforms, and social media profiles.', category: 'career', subcategory: 'Profiles', downloads: '0', rating: 'New', icon: ContactRound },
   { id: CAREER_OPPORTUNITIES_PLUGIN_ID, name: 'Applications & Interviews', desc: 'Target roles, applications, interview stages, offers, contacts, and follow-ups.', category: 'career', subcategory: 'Opportunities', downloads: '0', rating: 'New', icon: ContactRound },
-  { id: CAREER_DEVELOPMENT_PLUGIN_ID, name: 'Professional Development', desc: 'Skills, certifications, learning goals, mentorship, and career experiments.', category: 'career', subcategory: 'Development', downloads: '0', rating: 'New', icon: GraduationCap },
   { id: CAREER_DASHBOARD_PLUGIN_ID, name: 'Career Dashboard', desc: 'Active opportunities, interview dates, portfolio readiness, and development progress.', category: 'career', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },
   { id: WRITING_MANUSCRIPTS_PLUGIN_ID, name: 'Manuscripts', desc: 'Books, essays, articles, stories, scripts, and other long-lived writing projects.', category: 'writing', subcategory: 'Writing', downloads: '0', rating: 'New', icon: NotebookPen },
   { id: WRITING_EDITORIAL_PLUGIN_ID, name: 'Editorial Workflow', desc: 'Draft versions, structural edits, copy edits, feedback rounds, and approval gates.', category: 'writing', subcategory: 'Editorial', downloads: '0', rating: 'New', icon: ListChecks },

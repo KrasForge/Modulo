@@ -133,7 +133,7 @@ describe('installed-plugin navigation grouping', () => {
     }
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label))
-      .toEqual(['CV', 'Portfolio', 'Profiles', 'Opportunities', 'Development']);
+      .toEqual(['CV', 'Portfolio', 'Profiles', 'Opportunities']);
     // Duplicates leave the navigation: PARA Tasks and Capture hold the data.
     expect(hubTabs(views, 'productivity').some((view) => ['todo', 'universal-inbox'].includes(view.id))).toBe(false);
     expect(hubTabs(views, 'knowledge').some((view) => view.id === 'universal-inbox')).toBe(false);

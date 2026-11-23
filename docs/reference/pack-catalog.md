@@ -207,7 +207,6 @@ Keeps durable career evidence separate from opportunity execution.
 - Portfolio: GitHub repositories, projects, write-ups, audit reports, talks
 - Profiles: GitHub, LinkedIn, personal site, security platforms, social media
 - Applications & Interviews: applications, contacts, interview stages, offers
-- Professional Development: skills, certifications, mentorship
 - Career Dashboard
 
 The pack does not submit applications, contact employers, or scrape job sites.
@@ -409,7 +408,7 @@ tax records.
 
 - Modified PARA Core and PARA Tasks
 - Planner and Calendar
-- the six [Career Studio](#career-studio) plugins
+- the five [Career Studio](#career-studio) plugins
 - the [Business Administration](#business-administration) plugins, without its
   Planner and Calendar duplicates
 

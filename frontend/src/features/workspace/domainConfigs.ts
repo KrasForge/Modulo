@@ -1,5 +1,5 @@
 import {
-  AtSign, BadgeDollarSign, BookOpenCheck, BriefcaseBusiness, Car, FilePenLine, FileSearch, FileUser, FolderGit2, GraduationCap,
+  AtSign, BadgeDollarSign, BookOpenCheck, BriefcaseBusiness, Car, FilePenLine, FileSearch, FileUser, FolderGit2,
   Landmark, Library, NotebookTabs, Radar, ScrollText, Send, ShieldCheck, ShieldEllipsis, Siren,
   TrendingUp, UserRoundSearch, WalletCards, Wrench,
   type LucideIcon,
@@ -96,11 +96,6 @@ export const CAREER_OPPORTUNITIES_CONFIG: LifePluginConfig = {
   statuses: ['Interested', 'Preparing', 'Applied', 'Interviewing', 'Offer', 'Rejected', 'Withdrawn'], categories: ['Role', 'Application', 'Interview', 'Offer', 'Contact'], schedule: true, dateLabel: 'Next action', checklistLabel: 'Application checklist', logLabel: 'Interaction timeline', completedStatuses: ['Offer', 'Rejected', 'Withdrawn'], calendarSource: 'Career',
   fields: [{ key: 'organization', label: 'Organization', type: 'text' }, { key: 'jobUrl', label: 'Role URL', type: 'url' }, { key: 'contact', label: 'Contact', type: 'text' }, { key: 'salaryRange', label: 'Compensation range', type: 'text' }, { key: 'cvVariant', label: 'CV variant reference', type: 'text' }],
 };
-export const CAREER_DEVELOPMENT_CONFIG: LifePluginConfig = {
-  id: 'career-development', title: 'Professional Development', singular: 'development item', description: 'Skills, certifications, learning goals, mentorship, and deliberate career experiments.', icon: GraduationCap,
-  statuses: ['Planned', 'Active', 'Blocked', 'Completed', 'Maintaining'], categories: ['Skill', 'Certification', 'Goal', 'Mentorship', 'Experiment'], schedule: true, dateLabel: 'Next session or deadline', checklistLabel: 'Milestones', logLabel: 'Progress log', completedStatuses: ['Completed'], calendarSource: 'Career',
-  fields: [{ key: 'targetLevel', label: 'Target level or outcome', type: 'text' }, { key: 'mentor', label: 'Mentor or reviewer', type: 'text' }, { key: 'credentialUrl', label: 'Credential URL', type: 'url' }, { key: 'evidence', label: 'Evidence of competence', type: 'textarea' }],
-};
 
 export const WRITING_MANUSCRIPTS_CONFIG: LifePluginConfig = {
   id: 'writing-manuscripts', title: 'Manuscripts', singular: 'manuscript', description: 'Books, essays, articles, stories, scripts, and other long-lived writing projects.', icon: FilePenLine,
@@ -141,7 +136,7 @@ export const DOMAIN_COLLECTION_CONFIGS = [
   SECURITY_INVENTORY_CONFIG, SECURITY_RESILIENCE_CONFIG, SECURITY_INCIDENTS_CONFIG,
   WEALTH_BALANCE_CONFIG, WEALTH_CASHFLOW_CONFIG, WEALTH_INVESTMENTS_CONFIG,
   EVIDENCE_LIBRARY_CONFIG, EVIDENCE_CLAIMS_CONFIG, EVIDENCE_REPRO_CONFIG,
-  CAREER_PORTFOLIO_CONFIG, CAREER_PROJECTS_CONFIG, CAREER_PROFILES_CONFIG, CAREER_OPPORTUNITIES_CONFIG, CAREER_DEVELOPMENT_CONFIG,
+  CAREER_PORTFOLIO_CONFIG, CAREER_PROJECTS_CONFIG, CAREER_PROFILES_CONFIG, CAREER_OPPORTUNITIES_CONFIG,
   WRITING_MANUSCRIPTS_CONFIG, WRITING_EDITORIAL_CONFIG, WRITING_PUBLISHING_CONFIG,
   MOBILITY_VEHICLES_CONFIG, MOBILITY_OPERATIONS_CONFIG, MOBILITY_DOCUMENTS_CONFIG,
 ] as const;
@@ -151,7 +146,7 @@ export const DOMAIN_DEFINITIONS: DomainDefinition[] = [
   { id: 'security', title: 'Digital Security & Identity', description: 'Security posture metadata, recovery readiness, and incident procedures—never secret material.', icon: ShieldCheck, configIds: ['security-inventory', 'security-resilience', 'security-incidents'] },
   { id: 'wealth', title: 'Personal Finance & Wealth', description: 'Balance sheet, cash flow, investments, goals, and provider-neutral financial snapshots.', icon: Landmark, configIds: ['wealth-balance-sheet', 'wealth-cashflow', 'wealth-investments-goals'] },
   { id: 'evidence', title: 'Research Evidence Lab', description: 'Sources, claims, evidence relationships, bibliographies, and reproducibility.', icon: BookOpenCheck, configIds: ['evidence-library', 'evidence-claims', 'evidence-reproducibility'] },
-  { id: 'career', title: 'Career Studio', description: 'CV, portfolio, profiles, applications, interviews, and development.', icon: BriefcaseBusiness, configIds: ['career-portfolio', 'career-projects', 'career-profiles', 'career-opportunities', 'career-development'] },
+  { id: 'career', title: 'Career Studio', description: 'CV, portfolio, profiles, applications, and interviews.', icon: BriefcaseBusiness, configIds: ['career-portfolio', 'career-projects', 'career-profiles', 'career-opportunities'] },
   { id: 'writing', title: 'Writing & Publishing Studio', description: 'Manuscripts, editorial stages, submissions, releases, and publication history.', icon: ScrollText, configIds: ['writing-manuscripts', 'writing-editorial', 'writing-publishing'] },
   { id: 'mobility', title: 'Travel & Mobility', description: 'Trips, vehicles, mileage, maintenance, permits, and transport passes.', icon: Car, configIds: ['mobility-vehicles', 'mobility-operations', 'mobility-documents'] },
 ];
