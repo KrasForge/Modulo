@@ -69,7 +69,7 @@ describe('mode partition', () => {
     expect(hubTabs(VIEWS, 'productivity').map((v) => v.id)).toEqual(['planner', 'para-dashboard']);
   });
 
-  it('places the former Life tabs into Health, Money, Home, Planning, and hides the duplicate tabs', () => {
+  it('places the former Life tabs into Health, Money, Home, Planning, Tools, and hides the duplicate tabs', () => {
     const views = [
       view('journal-reflection', 130, 'life', undefined, 'People & Leisure'),
       view('finance-subscriptions', 70, 'life', undefined, 'Finance & Wealth'),
@@ -84,13 +84,14 @@ describe('mode partition', () => {
     ];
     expect(hubTabs(views, 'health').map((tab) => tab.id)).toEqual(['routines-habits', 'meal-planner']);
     expect(hubTabs(views, 'money').map((tab) => tab.id)).toEqual(['wealth-dashboard', 'finance-subscriptions']);
-    expect(hubTabs(views, 'life').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
-      ['home-maintenance', 'Home'], ['personal-crm', 'People & Places'], ['security-dashboard', 'Security & Identity']]);
+    expect(hubTabs(views, 'life').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([['home-maintenance', 'Home']]);
     expect(hubTabs(views, 'productivity').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
-      ['journal-reflection', 'Planning']]);
+      ['journal-reflection', 'Planning'], ['personal-crm', 'People & Places']]);
+    expect(hubTabs(views, 'tools').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
+      ['security-dashboard', 'Security & Identity']]);
     expect(modeOfView(views, 'routines-habits')).toBe('health');
     expect(modeOfView(views, 'hobby-studio')).toBe('life');
-    expect(activeModes(views).map((mode) => mode.id)).toEqual(['productivity', 'health', 'money', 'life']);
+    expect(activeModes(views).map((mode) => mode.id)).toEqual(['productivity', 'health', 'money', 'life', 'tools']);
   });
 
   it('activeModes emits only umbrella hubs, in nav order', () => {

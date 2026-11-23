@@ -122,7 +122,12 @@ describe('installed-plugin navigation grouping', () => {
       .filter((view) => view.mode === 'life')
       .map(viewSectionLabel)
       .filter((section, index, sections) => section && section !== sections[index - 1]);
-    expect(dailyLifeSections).toEqual(['Home', 'People & Places', 'Travel & Mobility']);
+    expect(dailyLifeSections).toEqual(['Home']);
+    // Home holds household and wardrobe only; people, places and trips sit in Planning, security posture in Tools.
+    const sectionsOf = (hub: string) => hubTabs(views, hub).map(viewSectionLabel)
+      .filter((section, index, sections) => section && section !== sections[index - 1]);
+    expect(sectionsOf('life')).toEqual(['Home', 'Wardrobe & Style']);
+    expect(sectionsOf('productivity')).toEqual(['Planning', 'People & Places', 'Travel & Mobility']);
     expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Measurements', 'Medications', 'Symptoms', 'Appointments', 'Health profile', 'Care items']);
     expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Balance Sheet', 'Cash Flow & Savings', 'Investments', 'Subscriptions & Bills', 'Wishlist']);
     expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
@@ -134,11 +139,14 @@ describe('installed-plugin navigation grouping', () => {
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label))
       .toEqual(['CV', 'Portfolio', 'Profiles', 'Opportunities']);
-    // Planning and PARA are one list in one section; Capture and Focus live in the Planner toolbar,
-    // archived records under each list.
+    // Planning and PARA are one list in one section, followed by People & Places and Travel & Mobility;
+    // Capture and Focus live in the Planner toolbar, archived records under each list.
     expect(hubTabs(views, 'productivity').map((view) => [viewSectionLabel(view), view.id])).toEqual([
-      'planner', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'journal-reflection',
-    ].map((id) => ['Planning', id]));
+      ...['planner', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'journal-reflection']
+        .map((id) => ['Planning', id]),
+      ...['personal-crm', 'places-library'].map((id) => ['People & Places', id]),
+      ...['mobility-vehicles', 'mobility-operations', 'mobility-documents', 'travel-planner'].map((id) => ['Travel & Mobility', id]),
+    ]);
     expect(views.find((view) => view.id === 'focus')?.parentViewId).toBe('planner');
     for (const id of ['para-capture', 'para-archive', 'focus']) expect(views.some((view) => view.id === id), id).toBe(true);
     // Reminders fold into Planner & Calendar, like Calendar itself.
@@ -150,7 +158,7 @@ describe('installed-plugin navigation grouping', () => {
     // Integrations and workspace administration live in Tools.
     const toolSections = hubTabs(views, 'tools').map(viewSectionLabel)
       .filter((section, index, sections) => section !== sections[index - 1]);
-    expect(toolSections).toEqual(['Integrations', 'Workspace', 'Files', 'Automation']);
+    expect(toolSections).toEqual(['Integrations', 'Workspace', 'Security & Identity', 'Files', 'Automation']);
     for (const id of ['caldav-sync', 'remote-notification-gateway', 'local-folder-bridge', 'workspace-capsules', 'browser-extension', 'workspace-health']) {
       expect(hubTabs(views, 'tools').some((view) => view.id === id), id).toBe(true);
     }

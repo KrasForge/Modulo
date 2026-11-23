@@ -17,7 +17,8 @@ export const HUB_MODES: ModeInfo[] = [
   { id: 'knowledge', label: 'Knowledge', icon: BookMarked, order: 35 },
   // Planning right after Knowledge: calendar, focus and PARA (projects, tasks, arcs, review).
   { id: 'productivity', label: 'Planning', icon: CalendarCheck, order: 36 },
-  // Health and Money were split out of Life (2026-11-23); Life is now Home (household, people, admin).
+  // Health and Money were split out of Life (2026-11-23); Life is now Home (household and wardrobe only):
+  // People & Places and Travel & Mobility moved to Planning, Security & Identity to Tools.
   { id: 'health', label: 'Health', icon: HeartPulse, order: 37 },
   { id: 'money', label: 'Money', icon: Wallet, order: 38 },
   { id: 'life', label: 'Home', icon: House, order: 40 },
@@ -51,9 +52,6 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
   money: [{ id: 'wealth', label: 'Finance & Wealth' }],
   life: [
     { id: 'life-home', label: 'Home' },
-    { id: 'life-personal', label: 'People & Places' },
-    { id: 'security', label: 'Security & Identity' },
-    { id: 'mobility', label: 'Travel & Mobility' },
     // Wardrobe & Style moved from Hobbies (2026-11-23): clothes are household inventory.
     { id: 'style', label: 'Wardrobe & Style' },
   ],
@@ -63,7 +61,12 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'media-formats', label: 'By format' },
   ],
   // PARA and planning are one list (2026-11-23): calendar, then capture → tasks → projects → areas → arcs → resources.
-  productivity: [{ id: 'productivity', label: 'Planning' }],
+  // People & Places and Travel & Mobility moved from Home (2026-11-23): contacts, places and trips are planned.
+  productivity: [
+    { id: 'productivity', label: 'Planning' },
+    { id: 'life-personal', label: 'People & Places' },
+    { id: 'mobility', label: 'Travel & Mobility' },
+  ],
   hobbies: [
     { id: 'hobbies', label: 'Hobby Studio' },
     { id: 'music', label: 'Music' },
@@ -83,6 +86,8 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'integrations', label: 'Integrations' },
     // Life OS works across the whole workspace (explorer, relations, export), so it sits with the admin tools.
     { id: 'workspace-admin', label: 'Workspace' },
+    // Security & Identity moved from Home (2026-11-23): account, key and recovery posture is admin, not household.
+    { id: 'security', label: 'Security & Identity' },
     { id: 'files', label: 'Files' },
     { id: 'automation', label: 'Automation' },
   ],
