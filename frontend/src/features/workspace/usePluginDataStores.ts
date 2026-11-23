@@ -19,6 +19,12 @@ import {
   parseMealPlanner,
 } from './mealPlanner';
 import {
+  HEALTH_TRACKER_NAMESPACE,
+  HEALTH_TRACKER_SCHEMA,
+  emptyHealthTracker,
+  parseHealthTracker,
+} from './healthTracker';
+import {
   WORKOUT_PLANNER_STORE_KEY,
   emptyWorkoutPlanner,
   parseWorkoutPlanner,
@@ -119,5 +125,18 @@ export function useWorkoutPlannerStore() {
     parseWorkoutPlanner,
     WORKOUT_PLANNER_STORE_KEY,
     'Workout planner',
+  );
+}
+
+/** Structured health data (measurements, medications, symptoms, visits, profile). Server-only; no legacy key. */
+export function useHealthTrackerStore() {
+  return useServerWorkspaceStore(
+    HEALTH_TRACKER_NAMESPACE,
+    'data',
+    HEALTH_TRACKER_SCHEMA,
+    emptyHealthTracker(),
+    parseHealthTracker,
+    undefined,
+    'Health tracker',
   );
 }

@@ -14,6 +14,7 @@ import { emptyHomelabData } from '../homelab';
 import { emptyWardrobeData } from '../wardrobe';
 import { emptyTtrpgData } from '../ttrpg';
 import { emptyBusinessAdmin } from '../businessAdmin';
+import { emptyHealthTracker } from '../healthTracker';
 
 describe('calendar day block overview', () => {
   it('aggregates each specialist store without changing source ownership', () => {
@@ -77,5 +78,17 @@ describe('calendar day block overview', () => {
     );
     const overview = calendarBlockOverview('2026-09-03', '', para, emptyMealPlanner(), emptyWorkoutPlanner(), emptyEducation());
     expect(blockOverviewCount(overview)).toBe(0);
+  });
+
+  it('shows health appointments placed in a day block, but not cancelled ones', () => {
+    const health = emptyHealthTracker();
+    health.appointments.push(
+      { id: 'visit', title: 'GP check-up', date: '2026-09-03', time: '09:15', blockId: 'morning-prime', status: 'Planned', providerName: 'Dr. Weber', questions: [], bring: [] },
+      { id: 'cancelled', title: 'Dentist', date: '2026-09-03', blockId: 'reset', status: 'Cancelled', providerName: '', questions: [], bring: [] },
+      { id: 'unblocked', title: 'Physio', date: '2026-09-03', status: 'Planned', providerName: '', questions: [], bring: [] },
+    );
+    const overview = calendarBlockOverview('2026-09-03', '', createEmptyPara(), emptyMealPlanner(), emptyWorkoutPlanner(), emptyEducation(), undefined, [], undefined, undefined, undefined, undefined, undefined, undefined, undefined, health);
+    expect(blockOverviewCount(overview)).toBe(1);
+    expect(overview['morning-prime']).toEqual([{ id: 'visit', title: 'GP check-up', source: 'Health', done: false, detail: 'Appointment · 09:15 · Dr. Weber' }]);
   });
 });

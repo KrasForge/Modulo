@@ -14,6 +14,7 @@ import { lifeOccurrenceDone, lifeRecordsOn, type LifeCollectionData } from './li
 import { habitCount, habitStreak, habitsOn, routineDone, routinesOn, type RoutinesData } from './routines';
 import type { WorkoutPlannerData } from './workoutPlanner';
 import type { BusinessAdminData } from './businessAdmin';
+import type { HealthTrackerData } from './healthTracker';
 
 export type BlockItemSource = 'Plan' | 'Task' | 'Meal' | 'Meal prep' | 'Workout' | 'Study' | 'Hobby' | 'Fun' | 'Music' | 'Electronics' | 'Homelab' | 'Style' | 'TTRPG' | 'Business' | 'Routine' | 'Habit' | LifeCalendarSource;
 export interface BlockOverviewItem {
@@ -41,6 +42,7 @@ export function calendarBlockOverview(
   wardrobe?: WardrobeData,
   ttrpg?: TtrpgData,
   business?: BusinessAdminData,
+  health?: HealthTrackerData,
 ): CalendarBlockOverview {
   const notePlan = dayBlockPlanOf(dailyBody);
   // Lines linked to a PARA task appear once, as the task below.
@@ -84,6 +86,9 @@ export function calendarBlockOverview(
   for (const session of ttrpg?.sessions.filter((item) => item.date === date && item.blockId) ?? []) { const campaign = ttrpg?.campaigns.find((item) => item.id === session.campaignId); overview[session.blockId!].push({ id: session.id, title: session.title, source: 'TTRPG', done: session.status === 'Played', detail: `${campaign?.title ?? 'Campaign'} · ${session.minutes} min · ${session.status}` }); }
   for (const item of business?.obligations.filter((entry) => entry.dueDate === date && entry.blockId) ?? []) { overview[item.blockId!].push({ id: item.id, title: item.title, source: 'Business', done: ['Submitted', 'Accepted', 'Not applicable'].includes(item.status), detail: `${item.type}${item.authority ? ` · ${item.authority}` : ''}` }); }
   for (const item of business?.correspondence.filter((entry) => entry.dueDate === date && entry.blockId) ?? []) { overview[item.blockId!].push({ id: item.id, title: item.subject, source: 'Business', done: ['Answered', 'Filed'].includes(item.status), detail: `${item.direction} correspondence · ${item.status}` }); }
+  for (const visit of health?.appointments.filter((item) => item.date === date && item.blockId && item.status !== 'Cancelled') ?? []) {
+    overview[visit.blockId!].push({ id: visit.id, title: visit.title, source: 'Health', done: visit.status === 'Done', detail: ['Appointment', visit.time, visit.providerName].filter(Boolean).join(' · ') });
+  }
   if (routines) {
     for (const routine of routinesOn(routines, date)) {
       overview[routine.blockId].push({ id: routine.id, title: routine.title, source: 'Routine', done: routineDone(routines, routine.id, date), detail: routine.durationMinutes ? `${routine.durationMinutes} min` : undefined });
