@@ -82,7 +82,9 @@ describe('hobby plugin catalog', () => {
     const tabs = hubTabs(views, 'hobbies');
     expect(tabs).toHaveLength(HOBBY_KITS.length);
     expect(tabs.slice(0, 2).map((view) => [viewSectionLabel(view), view.label])).toEqual([['Deep-Tech & Systems', 'Low-level programming'], ['Deep-Tech & Systems', 'Hardware design']]);
-    expect(viewSectionLabel(tabs[tabs.length - 1])).toBe('Repertory Cinema & Essay');
+    // Audio DSP benchmarking sits with Electronics, after the stacks.
+    expect([viewSectionLabel(tabs[tabs.length - 1]), tabs[tabs.length - 1].id]).toEqual(['Electronics', 'hobby-audio-dsp']);
+    expect(viewSectionLabel(tabs[tabs.length - 2])).toBe('Repertory Cinema & Essay');
     expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Ritual & Chemistry');
   }, 30_000);
 });

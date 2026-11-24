@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Activity, ArrowUpRight, BarChart3, ListChecks, Plus, Trophy } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, ListChecks, Plus, TrendingDown, Trophy } from 'lucide-react';
 import { Badge, Button, Input, Textarea } from '@/ui';
 import {
   Choice,
@@ -19,7 +19,7 @@ import {
 } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
 import { addDays, isoDate } from './planner';
-import { ActivityHeatmap, DayProgress, RecordBoard, TallyBars, TrendChart, WinLoss } from './KitWidgets';
+import { ActivityHeatmap, DayProgress, RecordBoard, RegressionList, TallyBars, TrendChart, WinLoss } from './KitWidgets';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { useHobbyStore } from './useHobbyStore';
 import { newHobbyId } from './hobbies';
@@ -29,6 +29,7 @@ import {
   HOBBY_KIT_SCHEMA,
   computeMetric,
   computeRecords,
+  computeRegressions,
   emptyKitData,
   entryNumbers,
   entrySummary,
@@ -205,7 +206,7 @@ function CollectionPanel({ collection, items, persist, display = 'list', batchDa
   );
 }
 
-const WIDGET_ICON = { heatmap: Activity, trend: BarChart3, tally: BarChart3, winLoss: Trophy, records: Trophy } as const;
+const WIDGET_ICON = { heatmap: Activity, trend: BarChart3, tally: BarChart3, winLoss: Trophy, records: Trophy, regression: TrendingDown } as const;
 const weekOf = (day: string): string => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 function KitWidgetPanel({ kit, data, widget, today }: { kit: HobbyKit; data: KitData; widget: KitWidget; today: string }) {
@@ -241,6 +242,9 @@ function KitWidgetPanel({ kit, data, widget, today }: { kit: HobbyKit; data: Kit
     title = widget.label;
     const count = (values: string[] = []) => data.entries.filter((entry) => values.includes(entry.values[widget.field] ?? '')).length;
     body = <WinLoss wins={count(widget.win)} losses={count(widget.loss)} draws={count(widget.draw)} label={widget.label} />;
+  } else if (widget.kind === 'regression') {
+    title = widget.label;
+    body = <RegressionList rows={computeRegressions(kit, data, widget)} threshold={widget.threshold} />;
   } else {
     const spec = kit.records?.[widget.record];
     if (!spec) return null;

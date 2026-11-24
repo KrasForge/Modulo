@@ -137,6 +137,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
   'praxis-tasks': 'automation',
   'semantic-search': 'knowledge-tools',
+  // Audio DSP benchmarking lives with the hardware it runs on (2026-11-24).
+  'hobby-audio-dsp': 'electronics',
   // Duplicates: PARA Tasks and PARA Capture hold the data; Todo and Universal Inbox stay addressable by route.
   // The Hobbies tab duplicated the Hobbies hub.
   todo: null, 'universal-inbox': null, 'hobby-studio': null,

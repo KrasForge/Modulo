@@ -5,6 +5,7 @@ import {
   STACK_SECTION_IDS,
   computeMetric,
   computeRecords,
+  computeRegressions,
   emptyKitData,
   entrySummary,
   estimatedOneRepMax,
@@ -149,6 +150,25 @@ describe('kit calculations', () => {
     ] };
     expect(computeMetric(film, rolls, film.metrics[2], '2026-11-24').value).toBe('1');
     expect(computeMetric(film, rolls, film.metrics[3], '2026-11-24').value).toBe('1');
+  });
+
+  it('flags DSP kernels that got slower than their best run', () => {
+    const kit = hobbyKit('hobby-audio-dsp')!;
+    const data: KitData = { ...emptyKitData(), entries: [
+      entry('2026-11-01', { kernel: 'biquad x8', cycles: '1200', blockSize: '48', commit: 'a1' }),
+      entry('2026-11-05', { kernel: 'biquad x8', cycles: '1000', blockSize: '48', commit: 'b2' }),
+      entry('2026-11-09', { kernel: 'biquad x8', cycles: '1080', blockSize: '48', commit: 'c3' }),
+      entry('2026-11-02', { kernel: 'fdtd step', cycles: '9000', blockSize: '64' }),
+      entry('2026-11-08', { kernel: 'fdtd step', cycles: '8700', blockSize: '64' }),
+      entry('2026-11-08', { kernel: 'reverb', cycles: '400' }),
+    ] };
+    const spec = kit.presentation!.widgets.find((widget) => widget.kind === 'regression') as Parameters<typeof computeRegressions>[2];
+    expect(computeRegressions(kit, data, spec)).toEqual([
+      { group: 'biquad x8', latest: 1080, best: 1000, change: 8, regressed: true, date: '2026-11-09', commit: 'c3' },
+      { group: 'fdtd step', latest: 8700, best: 9000, change: -3.3, regressed: false, date: '2026-11-08', commit: undefined },
+    ]);
+    const best = computeMetric(kit, data, kit.metrics[1], '2026-11-24');
+    expect(best).toEqual({ label: 'Fewest cycles per sample', value: '20.8' });
   });
 
   it('parses stored data safely', () => {

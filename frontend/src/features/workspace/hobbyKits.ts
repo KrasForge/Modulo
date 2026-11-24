@@ -46,7 +46,9 @@ export type KitWidget =
   | { kind: 'trend'; label: string; field: string; mode: 'each' | 'weekly'; unit?: string; format?: 'number' | 'pace' | 'duration' | 'rank'; higherIsBetter?: boolean }
   | { kind: 'tally'; label: string; field: string }
   | { kind: 'winLoss'; label: string; field: string; win: string[]; loss: string[]; draw?: string[] }
-  | { kind: 'records'; record: number };
+  | { kind: 'records'; record: number }
+  /** Groups whose latest value is worse than their best by more than `threshold` percent. */
+  | { kind: 'regression'; label: string; field: string; groupBy: string; mode: 'min' | 'max'; threshold: number };
 export interface KitPresentation {
   widgets: KitWidget[];
   /** Open on the hobby's main list (shelf-type hobbies) instead of its activity. */
@@ -193,10 +195,17 @@ export const HOBBY_KITS: HobbyKit[] = [
     metrics: [...STANDARD_METRICS('Studio sessions'), { kind: 'tally', label: 'By stage', field: 'stage' }],
     links: [{ view: 'music-track-lab', label: 'Track Lab' }, { view: 'music-library', label: 'Studio library' }] },
   { id: 'hobby-audio-dsp', laneTitle: 'Audio DSP & synthesis tech', stack: 'Audio & Music', title: 'Audio DSP & synthesis', icon: AudioWaveform,
-    description: 'Tessera DSP kernels and RADIAN/Courant wave-equation synthesis: sessions and audible milestones.',
-    log: { noun: 'Session', fields: [pick('project', 'Project', ['Tessera', 'RADIAN/Courant', 'Other']), text('worked', 'What I worked on'), text('result', 'Result', 'latency, CPU load, sound…')] },
-    collections: [MILESTONES], metrics: [...STANDARD_METRICS(), { kind: 'tally', label: 'By project', field: 'project' }],
-    links: [{ view: 'electronics-lab', label: 'Electronics lab' }, { view: 'music-track-lab', label: 'Track Lab' }] },
+    description: 'Benchmarks for Tessera DSP kernels and RADIAN/Courant synthesis: cycles, latency and CPU load per board and commit, with regressions flagged.',
+    log: { noun: 'Benchmark run', minutes: false, fields: [pick('project', 'Project', ['Tessera', 'RADIAN/Courant', 'Other']), text('kernel', 'Kernel', 'biquad ×8, FDTD step…'), text('board', 'Board / target', 'STM32H7, Daisy Seed, Arty A7…'), text('commit', 'Commit'), num('blockSize', 'Block size', 'samples'), num('sampleRate', 'Sample rate', 'Hz'), num('cycles', 'Cycles per block'), num('latency', 'Latency', 'µs'), num('cpu', 'CPU load', '%')] },
+    derive: (values): Record<string, number> => {
+      const cycles = number(values.cycles);
+      const block = number(values.blockSize);
+      return cycles !== undefined && block ? { cyclesPerSample: Math.round((cycles / block) * 10) / 10 } : {};
+    },
+    collections: [MILESTONES],
+    metrics: [{ kind: 'sessions', label: 'Runs this month', period: 'month' }, { kind: 'best', label: 'Fewest cycles per sample', field: 'cyclesPerSample', mode: 'min' }, { kind: 'latest', label: 'Latest CPU load', field: 'cpu' }, { kind: 'tally', label: 'By project', field: 'project' }],
+    records: [{ label: 'Best cycles per block by kernel', field: 'cycles', mode: 'min', groupBy: 'kernel' }],
+    links: [{ view: 'electronics-fpga', label: 'FPGA builds' }, { view: 'electronics-lab', label: 'Build & Test' }, { view: 'music-track-lab', label: 'Track Lab' }] },
   // 3. Visual, Design & Lifestyle
   { id: 'hobby-drawing', laneTitle: 'Drawing & painting', stack: 'Visual, Design & Lifestyle', title: 'Drawing & painting', icon: Brush,
     description: 'Sketchbook sessions, finished pieces and prompts.',
@@ -413,7 +422,7 @@ export const KIT_PRESENTATION: Record<string, KitPresentation> = {
   'hobby-rock-bands': { widgets: [tally('type', 'Rehearsals, gigs, recordings')], collectionFirst: true, displays: { gigs: 'cards', setlist: 'board' } },
   'hobby-music-theory': { widgets: [heat('Study days')], displays: { concepts: 'board' } },
   'hobby-production': { widgets: [tally('stage', 'Where the time goes'), heat('Studio days', 'minutes')] },
-  'hobby-audio-dsp': { widgets: [tally('project', 'By project'), heat()], displays: { milestones: 'board' } },
+  'hobby-audio-dsp': { widgets: [{ kind: 'regression', label: 'Regressions', field: 'cycles', groupBy: 'kernel', mode: 'min', threshold: 5 }, each('cpu', 'CPU load per run', { unit: '%' })], displays: { milestones: 'board' } },
   'hobby-drawing': { widgets: [heat('Drawing days'), tally('medium', 'By medium')], displays: { pieces: 'cards' } },
   'hobby-design': { widgets: [tally('kind', 'By kind')], collectionFirst: true, displays: { designs: 'cards' } },
   'hobby-cooking': { widgets: [heat('Cooking days')], displays: { totry: 'board' } },
@@ -589,6 +598,30 @@ export function computeRecords(kit: HobbyKit, data: KitData, spec: RecordSpec): 
     if (!current || (spec.mode === 'max' ? value > current.value : value < current.value) || (value === current.value && entry.date < current.date)) best.set(group, { value, date: entry.date });
   }
   return [...best.entries()].map(([group, item]) => ({ group, value: item.value, formatted: formatValue(item.value, spec.format, spec.unit), date: item.date })).sort((a, b) => a.group.localeCompare(b.group));
+}
+
+export interface RegressionRow { group: string; latest: number; best: number; change: number; regressed: boolean; date: string; commit?: string; }
+
+/** Per group: the latest value against the best before it; worse by more than `threshold` % is a regression. */
+export function computeRegressions(kit: HobbyKit, data: KitData, spec: { field: string; groupBy: string; mode: 'min' | 'max'; threshold: number }): RegressionRow[] {
+  const groups = new Map<string, KitEntry[]>();
+  for (const entry of [...data.entries].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
+    const group = entry.values[spec.groupBy];
+    if (group && entryNumbers(kit, entry)[spec.field] !== undefined) groups.set(group, [...(groups.get(group) ?? []), entry]);
+  }
+  const rows: RegressionRow[] = [];
+  for (const [group, entries] of groups) {
+    if (entries.length < 2) continue;
+    const latestEntry = entries[entries.length - 1];
+    const latest = entryNumbers(kit, latestEntry)[spec.field];
+    const earlier = entries.slice(0, -1).map((entry) => entryNumbers(kit, entry)[spec.field]);
+    const best = spec.mode === 'min' ? Math.min(...earlier) : Math.max(...earlier);
+    if (!best) continue;
+    const change = Math.round(((latest - best) / Math.abs(best)) * 1000) / 10;
+    const worse = spec.mode === 'min' ? change : -change;
+    rows.push({ group, latest, best, change, regressed: worse > spec.threshold, date: latestEntry.date, commit: latestEntry.values.commit });
+  }
+  return rows.sort((a, b) => Number(b.regressed) - Number(a.regressed) || a.group.localeCompare(b.group));
 }
 
 /** One-line summary of a log entry: its fields in order, plus derived values worth showing. */

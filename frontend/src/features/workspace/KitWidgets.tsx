@@ -1,6 +1,6 @@
 import { cn } from '@/ui';
 import { addDays } from './planner';
-import { formatValue, rankLabel } from './hobbyKits';
+import { formatValue, rankLabel, type RegressionRow } from './hobbyKits';
 
 /**
  * Visuals for hobby plugins, so each hobby shows its data in a form that fits
@@ -161,5 +161,23 @@ export function DayProgress({ start, end, today }: { start?: string; end?: strin
       <div className="h-2 overflow-hidden rounded-sm bg-muted" role="img" aria-label={`Day ${done} of ${total}`}><span className={cn('block h-2', left === 0 ? 'bg-success' : 'bg-primary')} style={{ width: `${(done / total) * 100}%` }} /></div>
       <p className="text-xxs text-muted-foreground">Day {done} of {total} · {left === 0 ? 'ready' : `ready in ${left} day${left === 1 ? '' : 's'}`}</p>
     </div>
+  );
+}
+
+/** Latest vs. best per group, regressions first. */
+export function RegressionList({ rows, threshold }: { rows: RegressionRow[]; threshold: number }) {
+  if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">Log the same kernel twice to compare runs.</p>;
+  return (
+    <ul className="flex flex-col divide-y divide-border text-sm">
+      {rows.map((row) => (
+        <li key={row.group} className="flex flex-wrap items-center gap-2 py-1.5">
+          <span className={cn('inline-block w-20 shrink-0 rounded-sm px-1.5 py-0.5 text-center text-xxs font-medium', row.regressed ? 'bg-destructive/15 text-destructive' : 'bg-success/15 text-success')}>{row.regressed ? 'Slower' : 'OK'}</span>
+          <span className="min-w-0 flex-1 truncate">{row.group}</span>
+          <span className="tabular-nums text-muted-foreground">{formatValue(row.latest)} vs best {formatValue(row.best)}</span>
+          <span className={cn('w-16 text-right tabular-nums', row.regressed && 'font-medium text-destructive')}>{row.change > 0 ? '+' : ''}{row.change}%</span>
+          <span className="w-full text-xxs text-muted-foreground">{row.date}{row.commit ? ` · ${row.commit}` : ''}{row.regressed ? ` · more than ${threshold}% worse than the best run` : ''}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
