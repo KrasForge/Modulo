@@ -146,7 +146,7 @@ describe('mode partition', () => {
     expect(modeInfo('writing')?.id).toBe('knowledge');
     expect(modeInfo('audit')?.id).toBe('work');
     expect(modeSectionLabel('wealth')).toBe('Finance & Wealth');
-    expect(modeSectionLabel('ttrpg')).toBe('TTRPG Campaigns');
+    expect(modeSectionLabel('ttrpg')).toBe('Games');
     expect(viewSectionLabel(view('audit-core-findings', 10, 'audit'))).toBe('Smart Contract Auditing');
     expect(viewSectionLabel(view('findings', 20, 'audit'))).toBe('Smart Contract Auditing');
   });

@@ -81,10 +81,10 @@ describe('hobby plugin catalog', () => {
     expect(views).toHaveLength(HOBBY_KITS.length);
     const tabs = hubTabs(views, 'hobbies');
     expect(tabs).toHaveLength(HOBBY_KITS.length);
-    expect(tabs.slice(0, 2).map((view) => [viewSectionLabel(view), view.label])).toEqual([['Deep-Tech & Systems', 'Low-level programming'], ['Deep-Tech & Systems', 'Hardware design']]);
-    // Audio DSP benchmarking sits with Electronics, after the stacks.
-    expect([viewSectionLabel(tabs[tabs.length - 1]), tabs[tabs.length - 1].id]).toEqual(['Electronics', 'hobby-audio-dsp']);
-    expect(viewSectionLabel(tabs[tabs.length - 2])).toBe('Repertory Cinema & Essay');
-    expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Ritual & Chemistry');
+    const sections = [...new Set(tabs.map((view) => viewSectionLabel(view)))];
+    expect(sections).toEqual(['Tech & Making', 'Music', 'Body & Outdoors', 'Arts & Crafts', 'Mind & Culture', 'Games']);
+    // Audio DSP benchmarking sits with Electronics, ahead of the Deep-Tech hobbies.
+    expect(tabs.slice(0, 3).map((view) => view.id)).toEqual(['hobby-audio-dsp', 'hobby-low-level', 'hobby-hardware-design']);
+    expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Arts & Crafts');
   }, 30_000);
 });

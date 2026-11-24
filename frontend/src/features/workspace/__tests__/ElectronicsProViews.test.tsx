@@ -81,11 +81,11 @@ describe('Electronics tabs', () => {
     expect(screen.getByText(/Fmax down 21.6% · LUTs up 30%/)).toBeInTheDocument();
   });
 
-  it('registers the new tabs in Electronics, next to the moved Audio DSP plugin', () => {
+  it('registers the new tabs in Tech & Making, next to the moved Audio DSP plugin', () => {
     const views: ViewContribution[] = [];
     for (const plugin of [electronicsProjectsPlugin, electronicsPartsPlugin, electronicsLabPlugin]) void plugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     expect(views.map((view) => view.id)).toEqual(['electronics-projects', 'electronics-boards', 'electronics-parts', 'electronics-orders', 'electronics-lab', 'electronics-fpga']);
-    expect(views.every((view) => placedMode(view) === 'electronics')).toBe(true);
-    expect(placedMode({ id: 'hobby-audio-dsp', mode: 'hobby-stack-audio' } as ViewContribution)).toBe('electronics');
+    expect(views.every((view) => placedMode(view) === 'hobby-tech')).toBe(true);
+    expect(placedMode({ id: 'hobby-audio-dsp', mode: 'hobby-stack-audio' } as ViewContribution)).toBe('hobby-tech');
   });
 });

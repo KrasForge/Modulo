@@ -67,25 +67,15 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
     { id: 'life-personal', label: 'People & Places' },
     { id: 'mobility', label: 'Travel & Mobility' },
   ],
+  // Six themed groups plus Hobby Studio (2026-11-24): each stack merges with the specialist tools on its topic.
   hobbies: [
     { id: 'hobbies', label: 'Hobby Studio' },
-    // One heading per hobby stack, one tab per hobby (2026-11-24).
-    { id: 'hobby-stack-deep-tech', label: 'Deep-Tech & Systems' },
-    { id: 'hobby-stack-audio', label: 'Audio & Music' },
-    { id: 'hobby-stack-visual', label: 'Visual, Design & Lifestyle' },
-    { id: 'hobby-stack-physical', label: 'Physical & Exploration' },
-    { id: 'hobby-stack-humanities', label: 'Humanities & Rhetoric' },
-    { id: 'hobby-stack-language', label: 'Language' },
-    { id: 'hobby-stack-gaming', label: 'Gaming & Digital Culture' },
-    { id: 'hobby-stack-analog', label: 'Analog & Archival' },
-    { id: 'hobby-stack-ritual', label: 'Ritual & Chemistry' },
-    { id: 'hobby-stack-strategy', label: 'Abstract Strategy' },
-    { id: 'hobby-stack-cinema', label: 'Repertory Cinema & Essay' },
+    { id: 'hobby-tech', label: 'Tech & Making' },
     { id: 'music', label: 'Music' },
-    { id: 'electronics', label: 'Electronics' },
-    { id: 'homelab', label: 'Homelab' },
-    // "Campaigns" separates running a game here from logging one you played (Media → Played → TTRPGs).
-    { id: 'ttrpg', label: 'TTRPG Campaigns' },
+    { id: 'hobby-body', label: 'Body & Outdoors' },
+    { id: 'hobby-arts', label: 'Arts & Crafts' },
+    { id: 'hobby-mind', label: 'Mind & Culture' },
+    { id: 'hobby-games', label: 'Games' },
   ],
   work: [
     { id: 'audit', label: 'Smart Contract Auditing' },
@@ -156,13 +146,35 @@ const VIEW_ORDER: Record<string, number> = {
   'audit-reports': 30, 'audit-core-report': 31, 'audit-core-remediation': 32, 'vuln-kb': 40,
 };
 const viewOrder = (view: ViewContribution): number => VIEW_ORDER[view.id] ?? view.order;
-/** The mode a view is shown under, after placement; null when hidden from the navigation. */
-export function placedMode(view: ViewContribution): string | undefined | null {
+
+/**
+ * Former Hobbies sections folded into the themed groups (2026-11-24), in the order they appear inside
+ * each group. Plugins keep declaring the old ids, so routes and stored data are unchanged.
+ */
+const MERGED_SECTIONS: Record<string, string> = {
+  electronics: 'hobby-tech', 'hobby-stack-deep-tech': 'hobby-tech', homelab: 'hobby-tech',
+  'hobby-stack-audio': 'music',
+  'hobby-stack-physical': 'hobby-body',
+  'hobby-stack-visual': 'hobby-arts', 'hobby-stack-analog': 'hobby-arts', 'hobby-stack-ritual': 'hobby-arts',
+  'hobby-stack-humanities': 'hobby-mind', 'hobby-stack-language': 'hobby-mind', 'hobby-stack-strategy': 'hobby-mind', 'hobby-stack-cinema': 'hobby-mind',
+  'hobby-stack-gaming': 'hobby-games', ttrpg: 'hobby-games',
+};
+const MERGED_RANK = new Map(Object.keys(MERGED_SECTIONS).map((id, index) => [id, index]));
+const mergedSection = (id: string): string => MERGED_SECTIONS[id] ?? id;
+
+function declaredPlacement(view: ViewContribution): string | undefined | null {
   if (view.id in VIEW_PLACEMENT) return VIEW_PLACEMENT[view.id];
   // Section dashboards are hidden (2026-11-23): each section opens on its first working tab. Routes stay valid.
   if (view.mode && view.label === 'Dashboard') return null;
   return view.mode;
 }
+/** The mode a view is shown under, after placement; null when hidden from the navigation. */
+export function placedMode(view: ViewContribution): string | undefined | null {
+  const placed = declaredPlacement(view);
+  return placed ? mergedSection(placed) : placed;
+}
+/** Keeps a merged group's former sections together (Electronics before Deep-Tech, …). */
+const mergedRank = (view: ViewContribution): number => MERGED_RANK.get(declaredPlacement(view) ?? '') ?? -1;
 
 const MODE_TO_HUB = new Map<string, string>();
 for (const hub of HUB_MODES) {
@@ -170,6 +182,7 @@ for (const hub of HUB_MODES) {
   for (const section of HUB_SECTIONS[hub.id] ?? []) MODE_TO_HUB.set(section.id, hub.id);
 }
 
+for (const id of Object.keys(MERGED_SECTIONS)) MODE_TO_HUB.set(id, 'hobbies');
 // Preserve the former organization route after replacing its sidebar section.
 MODE_TO_HUB.set('organize', 'knowledge');
 MODE_TO_HUB.set('research', 'knowledge');
@@ -187,7 +200,8 @@ export function modeSectionLabel(id: string | undefined): string | undefined {
   const hub = canonicalMode(id);
   if (id === 'knowledge') return 'Deep Research';
   if (id === 'organize') return 'Maintenance';
-  return HUB_SECTIONS[hub]?.find((section) => section.id === id)?.label;
+  const section = mergedSection(id);
+  return HUB_SECTIONS[hub]?.find((item) => item.id === section)?.label;
 }
 
 /** Section label for one contributed view. Audit has two intentionally
@@ -257,6 +271,8 @@ export function hubTabs(views: ViewContribution[], mode: string): ViewContributi
       const sectionDifference = (sectionOrder.get(aSection ?? '') ?? sectionOrder.get(placedMode(a)!) ?? 0)
         - (sectionOrder.get(bSection ?? '') ?? sectionOrder.get(placedMode(b)!) ?? 0);
       if (sectionDifference !== 0) return sectionDifference;
+      const mergedDifference = mergedRank(a) - mergedRank(b);
+      if (mergedDifference !== 0) return mergedDifference;
       return viewOrder(a) - viewOrder(b);
     });
 }

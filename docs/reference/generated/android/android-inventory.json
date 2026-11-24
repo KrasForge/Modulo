@@ -2,19 +2,19 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 230,
-    "runnable": 230,
+    "catalog": 270,
+    "runnable": 270,
     "contributions": {
-      "views": 243,
+      "views": 310,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
     },
     "androidIssues": {
-      "P13": 181,
+      "P13": 214,
       "P14": 9,
-      "P15": 21,
+      "P15": 28,
       "P16": 0,
       "P17": 19
     },
@@ -802,44 +802,13 @@
       "runnable": true,
       "dependencies": [
         "career-portfolio",
-        "career-opportunities",
-        "career-development"
+        "career-projects",
+        "career-profiles",
+        "career-opportunities"
       ],
       "contributions": {
         "views": [
           "career-dashboard"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [
-        "file-download"
-      ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P13"
-      }
-    },
-    {
-      "id": "career-development",
-      "name": "Professional Development",
-      "category": "career",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [],
-      "contributions": {
-        "views": [
-          "career-development"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -896,7 +865,7 @@
     },
     {
       "id": "career-portfolio",
-      "name": "Career Portfolio",
+      "name": "CV",
       "category": "career",
       "builtin": false,
       "runnable": true,
@@ -904,6 +873,70 @@
       "contributions": {
         "views": [
           "career-portfolio"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "career-profiles",
+      "name": "Profiles",
+      "category": "career",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "career-profiles"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
+      "backendEndpoints": [
+        "/api/notes",
+        "/api/workspaces/personal"
+      ],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "career-projects",
+      "name": "Portfolio",
+      "category": "career",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "career-projects"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -1710,7 +1743,8 @@
       ],
       "contributions": {
         "views": [
-          "electronics-lab"
+          "electronics-lab",
+          "electronics-fpga"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -1735,11 +1769,14 @@
         "modulo.workspace.electronics"
       ],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -1753,7 +1790,8 @@
       ],
       "contributions": {
         "views": [
-          "electronics-parts"
+          "electronics-parts",
+          "electronics-orders"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -1764,11 +1802,14 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -1782,7 +1823,8 @@
       ],
       "contributions": {
         "views": [
-          "electronics-projects"
+          "electronics-projects",
+          "electronics-boards"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -1793,11 +1835,14 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2112,11 +2157,16 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
-      "backendEndpoints": [],
+      "nativeDependencies": [
+        "file-download",
+        "file-picker"
+      ],
+      "backendEndpoints": [
+        "/api/banking"
+      ],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2467,7 +2517,12 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "health-tracker"
+          "health-tracker",
+          "health-medications",
+          "health-symptoms",
+          "health-appointments",
+          "health-profile",
+          "health-care-items"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -2475,6 +2530,296 @@
         "blueprintNodes": []
       },
       "module": "frontend/src/features/workspace/plugins/builtins/healthTrackerPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-alt-fashion",
+      "name": "Alt fashion",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-alt-fashion"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-among-us",
+      "name": "Among Us",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-among-us"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-applied-math",
+      "name": "Applied mathematics",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-applied-math"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-art-appreciation",
+      "name": "Art appreciation",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-art-appreciation"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-arthouse",
+      "name": "Arthouse & experimental film",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-arthouse"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-audio-dsp",
+      "name": "Audio DSP & synthesis",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-audio-dsp"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-charta",
+      "name": "Charta",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-charta"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-cooking",
+      "name": "Cooking",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-cooking"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-critical-theory",
+      "name": "Critical theory & philosophy",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-critical-theory"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-darkroom",
+      "name": "Darkroom",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-darkroom"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
@@ -2517,6 +2862,238 @@
       }
     },
     {
+      "id": "hobby-debating",
+      "name": "Debating",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-debating"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-design",
+      "name": "UI/UX & graphic design",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-design"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-drawing",
+      "name": "Drawing & painting",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-drawing"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-fermentation",
+      "name": "Fermentation",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-fermentation"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-film-photography",
+      "name": "Film photography",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-film-photography"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-film-theory",
+      "name": "Film theory",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-film-theory"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-french",
+      "name": "French",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-french"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-full-stack",
+      "name": "Full-stack & homelab",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-full-stack"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
       "id": "hobby-fun",
       "name": "Fun Menu",
       "category": "hobbies",
@@ -2535,6 +3112,383 @@
         "blueprintNodes": []
       },
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyFunPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-go",
+      "name": "Go",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-go"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-gongfu-tea",
+      "name": "Gongfu tea",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-gongfu-tea"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-guitar",
+      "name": "Guitar",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-guitar"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-hardware-design",
+      "name": "Hardware design",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-hardware-design"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-jazz-piano",
+      "name": "Jazz piano",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-jazz-piano"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-league",
+      "name": "League of Legends",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-league"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-lets-plays",
+      "name": "Let's Plays",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-lets-plays"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-low-level",
+      "name": "Low-level programming",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-low-level"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-mandarin",
+      "name": "Mandarin",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-mandarin"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-minecraft",
+      "name": "Minecraft server",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-minecraft"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-music-theory",
+      "name": "Music theory",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-music-theory"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-native-languages",
+      "name": "German, Russian & English",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-native-languages"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-pokemon",
+      "name": "Pokémon",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-pokemon"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
@@ -2565,6 +3519,209 @@
         "blueprintNodes": []
       },
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyPracticePlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-production",
+      "name": "Music production",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-production"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-psychoanalysis",
+      "name": "Psychoanalysis",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-psychoanalysis"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-rock-bands",
+      "name": "Rock bands",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-rock-bands"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-rpg-maker",
+      "name": "RPG Maker",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-rpg-maker"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-running",
+      "name": "Running",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-running"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-security-research",
+      "name": "Security research",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-security-research"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-social-science",
+      "name": "Psychology, politics & economics",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-social-science"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
@@ -2644,6 +3801,151 @@
       }
     },
     {
+      "id": "hobby-urbex",
+      "name": "Urbex",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-urbex"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-video-essays",
+      "name": "Essays",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-video-essays"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-weightlifting",
+      "name": "Weightlifting",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-weightlifting"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-yugioh",
+      "name": "Yu-Gi-Oh!",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-yugioh"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "hobby-zines",
+      "name": "Zines",
+      "category": "hobbies",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [
+        "hobby-stack"
+      ],
+      "contributions": {
+        "views": [
+          "hobby-zines"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
       "id": "home-inventory",
       "name": "Home Inventory",
       "category": "life",
@@ -2663,7 +3965,10 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "external-links",
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
@@ -2679,7 +3984,12 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "home-maintenance"
+          "home-maintenance",
+          "home-meters",
+          "home-housing",
+          "home-supplies",
+          "home-emergency",
+          "home-documents"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -2690,7 +4000,10 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "external-links",
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
@@ -4248,7 +5561,14 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "media-library"
+          "media-library",
+          "media-family-written",
+          "media-family-seen",
+          "media-family-watched",
+          "media-family-listened",
+          "media-family-spoken",
+          "media-family-played",
+          "media-family-live"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -5305,139 +6625,6 @@
       "issues": {
         "storage": "P06",
         "android": "P17"
-      }
-    },
-    {
-      "id": "mobility-dashboard",
-      "name": "Travel & Mobility Dashboard",
-      "category": "mobility",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [
-        "mobility-vehicles",
-        "mobility-operations",
-        "mobility-documents",
-        "travel-planner"
-      ],
-      "contributions": {
-        "views": [
-          "mobility-dashboard"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [
-        "file-download"
-      ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P13"
-      }
-    },
-    {
-      "id": "mobility-documents",
-      "name": "Permits & Transport Passes",
-      "category": "mobility",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [],
-      "contributions": {
-        "views": [
-          "mobility-documents"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [
-        "file-download"
-      ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P13"
-      }
-    },
-    {
-      "id": "mobility-operations",
-      "name": "Mileage & Maintenance",
-      "category": "mobility",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [],
-      "contributions": {
-        "views": [
-          "mobility-operations"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [
-        "file-download"
-      ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P13"
-      }
-    },
-    {
-      "id": "mobility-vehicles",
-      "name": "Vehicles",
-      "category": "mobility",
-      "builtin": false,
-      "runnable": true,
-      "dependencies": [],
-      "contributions": {
-        "views": [
-          "mobility-vehicles"
-        ],
-        "notePanels": [],
-        "noteFences": [],
-        "editorActions": [],
-        "blueprintNodes": []
-      },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
-      "storage": [],
-      "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [
-        "file-download"
-      ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
-      "issues": {
-        "storage": "P07",
-        "android": "P13"
       }
     },
     {
@@ -7146,29 +8333,35 @@
       }
     },
     {
-      "id": "travel-planner",
-      "name": "Travel Planner",
-      "category": "life",
+      "id": "travel-mobility",
+      "name": "Travel & Mobility",
+      "category": "mobility",
       "builtin": false,
       "runnable": true,
       "dependencies": [],
       "contributions": {
         "views": [
-          "travel-planner"
+          "travel-planner",
+          "mobility-vehicles",
+          "mobility-operations",
+          "mobility-documents",
+          "mobility-dashboard"
         ],
         "notePanels": [],
         "noteFences": [],
         "editorActions": [],
         "blueprintNodes": []
       },
-      "module": "frontend/src/features/workspace/plugins/builtins/travelPlannerPlugin.tsx",
+      "module": "frontend/src/features/workspace/plugins/builtins/travelMobilityPlugin.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "file-download"
+      ],
       "backendEndpoints": [],
       "issues": {
-        "storage": "P06",
+        "storage": "P07",
         "android": "P13"
       }
     },
@@ -7503,20 +8696,20 @@
         "editorActions": [],
         "blueprintNodes": []
       },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "module": "frontend/src/features/workspace/plugins/builtins/financePlugins.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
       "nativeDependencies": [
-        "file-download"
+        "file-download",
+        "file-picker"
       ],
       "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
+        "/api/banking"
       ],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -7528,27 +8721,29 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "wealth-cashflow"
+          "wealth-cashflow",
+          "finance-budget",
+          "finance-tax"
         ],
         "notePanels": [],
         "noteFences": [],
         "editorActions": [],
         "blueprintNodes": []
       },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "module": "frontend/src/features/workspace/plugins/builtins/financePlugins.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
       "nativeDependencies": [
-        "file-download"
+        "file-download",
+        "file-picker"
       ],
       "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
+        "/api/banking"
       ],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -7596,27 +8791,28 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "wealth-investments-goals"
+          "wealth-investments-goals",
+          "finance-goals"
         ],
         "notePanels": [],
         "noteFences": [],
         "editorActions": [],
         "blueprintNodes": []
       },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "module": "frontend/src/features/workspace/plugins/builtins/financePlugins.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
       "nativeDependencies": [
-        "file-download"
+        "file-download",
+        "file-picker"
       ],
       "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
+        "/api/banking"
       ],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -9247,6 +10443,11 @@
       "owned": true
     },
     {
+      "file": "frontend/src/features/workspace/focusSessions.ts",
+      "key": "modulo-focus-sessions-v1",
+      "owned": true
+    },
+    {
       "file": "frontend/src/features/workspace/gobd.ts",
       "key": "modulo-gobd-classes",
       "owned": true
@@ -9324,11 +10525,6 @@
     {
       "file": "frontend/src/features/workspace/plugins/builtins/advancedPlugins.tsx",
       "key": "modulo-web3-identity-v1",
-      "owned": true
-    },
-    {
-      "file": "frontend/src/features/workspace/plugins/builtins/advancedPlugins.tsx",
-      "key": "modulo-focus-sessions-v1",
       "owned": true
     },
     {
