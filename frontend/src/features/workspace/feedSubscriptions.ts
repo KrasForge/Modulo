@@ -69,11 +69,14 @@ export function itemsFromFeed(subscription: LifeRecord, items: Record<string, st
   })).sort((a, b) => time(b) - time(a)).slice(0, ITEMS_PER_FEED);
 }
 
-/** Archives unread items published (or, without a date, synced) more than 72 hours ago. */
+/** Slow-feed essays (marked by the server's triage, FeedTriage.java) stay unread for ten days. */
+export const SLOW_UNREAD_MAX_HOURS = 240;
+
+/** Archives unread items published (or, without a date, synced) more than 72 hours ago, 10 days for slow feeds. */
 export function archiveStale(records: LifeRecord[], now = Date.now(), hours = UNREAD_MAX_HOURS): { records: LifeRecord[]; archived: number } {
-  const cutoff = now - hours * 3_600_000;
   let archived = 0;
   const next = records.map((record) => {
+    const cutoff = now - (record.values.velocity === 'slow' ? Math.max(hours, SLOW_UNREAD_MAX_HOURS) : hours) * 3_600_000;
     if (record.status !== 'Unread' || !time(record) || time(record) >= cutoff) return record;
     archived += 1;
     return { ...record, status: 'Archived', values: { ...record.values, autoArchivedAt: new Date(now).toISOString() } };

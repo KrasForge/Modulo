@@ -6,22 +6,22 @@ import { decodeEntities, originOf, type DedupedStory } from './dedupe';
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { cn } from '@/ui';
+import { ago } from './triage';
 
 const SOURCES = ['feeds-reading-inbox', 'bookmark-read-later', 'watched-pages'];
 export function useAwarenessSignals() {
   const sources = useLifeCollections(SOURCES);
   const newsletters = useNewsletterStore();
   const signals = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [], [...(sources['watched-pages']?.records ?? []), ...(sources['bookmark-read-later']?.records ?? [])], newsletters.value.items), [sources, newsletters.value]);
-  return { newsletters, signals };
+  // Feed items the server's triage archived in the last week (podcasts, hiring and event posts, stubs).
+  const autoArchived = useMemo(() => {
+    const since = Date.now() - 7 * 86_400_000;
+    return (sources['feeds-reading-inbox']?.records ?? []).filter((item) => item.status === 'Archived' && item.values.tier === '3' && Date.parse(item.values.triagedAt ?? '') >= since).length;
+  }, [sources]);
+  return { newsletters, signals, autoArchived };
 }
 const SOURCE_TONE: Record<Signal['source'], string> = { Feeds: 'bg-info/15 text-info', Newsletters: 'bg-primary/15 text-primary', 'Page change': 'bg-warning/15 text-warning' };
 const OPEN_LABEL: Record<Signal['source'], string> = { Feeds: 'Open in Feeds', Newsletters: 'Open newsletter', 'Page change': 'Open watched page' };
-function ago(value: string) {
-  const time = Date.parse(value); if (!time) return '';
-  const minutes = Math.round((Date.now() - time) / 60000);
-  if (minutes < 60) return `${Math.max(1, minutes)}m ago`; if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
-  return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-}
 /** A grouped story: source chips, title, the first excerpt and links to the article and its sources. */
 export function StoryContent({ story, navigateView, actions }: { story: Story; navigateView: (id: string) => void; actions?: ReactNode }) {
   const first = story.signals[0];

@@ -32,8 +32,9 @@ describe('Awareness plugin journeys', () => {
     expect(screen.queryByText('Morning issue')).toBeNull();
   });
   it('dismisses a deduplicated story and can restore it', async () => {
-    signals.push({ id: 'f', source: 'Feeds', title: 'One story', body: 'News', url: 'https://example.org/story', date: '2026-09-13', route: 'feeds-reading-inbox' });
+    signals.push({ id: 'f', source: 'Feeds', title: 'One story', body: 'News', url: 'https://example.org/story', date: '2026-09-13', route: 'feeds-reading-inbox', tier: '1', triageReason: 'Slow feed' });
     render(<DailyBriefingView {...props} />);
+    expect(screen.getByText('Slow feed')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reviewed — dismiss from briefing' }));
     await waitFor(() => expect(screen.queryByText('One story')).toBeNull());
     fireEvent.click(screen.getByLabelText('Include reviewed'));
@@ -51,5 +52,37 @@ describe('Awareness plugin journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save watchlist' }));
     await waitFor(() => expect(records['topic-watchlists'].items[0]?.areaId).toBe('health'));
     expect(screen.getByText('Sleep research')).toBeTruthy();
+  });
+  it('sorts the briefing into radar, headlines and a per-feed digest, with bulk done and undo', async () => {
+    const feed = (id: string, origin: string, extra: Partial<Signal>): Signal => ({ id, source: 'Feeds', title: `Story ${id}`, body: '', url: `https://example.org/${id}`, date: '2026-11-23T08:00:00Z', route: 'feeds-reading-inbox', origin, ...extra });
+    signals.push(
+      // One event in two feeds, clustered by the server: one radar card with both sources.
+      feed('icj1', 'Just Security', { title: 'Gambia v. Myanmar judgment', tier: '1', triageReason: '2 sources', clusterId: 'icj1' }),
+      feed('icj2', 'Opinio Juris', { title: 'The ICJ and genocide', tier: '1', triageReason: '2 sources', clusterId: 'icj1', date: '2026-11-23T10:00:00Z' }),
+      feed('h1', 'The Diplomat', { title: 'Mongolia rethinks its third neighbor policy', tier: '2' }),
+      feed('new', 'Netzpolitik', { title: 'Bundestag debattiert Chatkontrolle' }),
+      feed('d1', 'Jungle World', { title: 'Der Star und die Falken', tier: '2', digest: true }), feed('d2', 'Jungle World', { title: 'Kolumne zur Mietpreisbremse', tier: '2', digest: true }),
+      feed('d3', 'Nature Materials', { title: 'Nanostructures strengthen titanium alloys', tier: '2', digest: true }),
+    );
+    render(<DailyBriefingView {...props} />);
+    expect(screen.getByText('1 on the radar · 2 headlines · 3 in the fast-feed digest')).toBeTruthy();
+    expect(screen.getByText('Gambia v. Myanmar judgment')).toBeTruthy();
+    expect(screen.getByText('2 sources')).toBeTruthy();
+    expect(screen.queryByText('Mongolia rethinks its third neighbor policy')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Headlines/ }));
+    expect(screen.getByText('Mongolia rethinks its third neighbor policy')).toBeTruthy();
+    // Not triaged yet (synced by hand since the last pass): a headline.
+    expect(screen.getByText('Bundestag debattiert Chatkontrolle')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Digest/ }));
+    expect(screen.getByText('Jungle World')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done with 2 from Jungle World' }));
+    await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed).sort()).toEqual(['https://example.org/d1', 'https://example.org/d2']));
+    expect(screen.queryByText('Jungle World')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Done with the whole digest' }));
+    await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(3));
   });
 });

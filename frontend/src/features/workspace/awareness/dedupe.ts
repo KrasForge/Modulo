@@ -183,9 +183,12 @@ export function collapseStories(stories: Story[], embeddings?: Map<string, Float
   const clusters: { primary: (typeof ordered)[number]; members: (typeof ordered)[number][]; origins: Set<string> }[] = [];
   for (const entry of ordered) {
     const origins = new Set(entry.story.signals.map(originOf));
-    const home = Number.isFinite(entry.time) ? clusters.find((cluster) => Number.isFinite(cluster.primary.time) && Math.abs(entry.time - cluster.primary.time) <= window
+    // The server's event clusters (FeedTriage.java) join directly, also two articles from one feed.
+    const serverCluster = entry.story.signals.find((signal) => signal.clusterId)?.clusterId;
+    const joined = serverCluster ? clusters.find((cluster) => [cluster.primary, ...cluster.members].some((member) => member.story.signals.some((signal) => signal.clusterId === serverCluster))) : undefined;
+    const home = joined ?? (Number.isFinite(entry.time) ? clusters.find((cluster) => Number.isFinite(cluster.primary.time) && Math.abs(entry.time - cluster.primary.time) <= window
       && cluster.members.length + 1 < MAX_CLUSTER && ![...origins].some((origin) => cluster.origins.has(origin))
-      && [cluster.primary, ...cluster.members].some((member) => sameStory(member, entry) || semanticSame(member, entry, rare, rareHeadline))) : undefined;
+      && [cluster.primary, ...cluster.members].some((member) => sameStory(member, entry) || semanticSame(member, entry, rare, rareHeadline))) : undefined);
     if (home) { home.members.push(entry); origins.forEach((origin) => home.origins.add(origin)); }
     else clusters.push({ primary: entry, members: [], origins });
   }

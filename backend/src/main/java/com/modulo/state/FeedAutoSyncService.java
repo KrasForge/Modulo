@@ -41,7 +41,7 @@ import org.springframework.stereotype.Service;
  * feed once a day (after {@code modulo.feeds.auto-sync-hour}, unless the feeds were synced since), and
  * merges the items into the {@code feeds-reading-inbox} life collection with the same rules as the app
  * (feedSubscriptions.ts): newest 20 per feed, existing items untouched, unread items older than 72 hours
- * archived, archived items older than 14 days dropped, and the document kept under its byte budget.
+ * archived (10 days for slow feeds, see {@link FeedTriage}), archived items older than 14 days dropped, and the document kept under its byte budget.
  */
 @Service
 public class FeedAutoSyncService {
@@ -56,6 +56,10 @@ public class FeedAutoSyncService {
   static final long UNREAD_MAX_MS = 72L * 3_600_000;
   static final long ARCHIVED_KEEP_MS = 14L * 86_400_000;
   static final int BYTE_BUDGET = 850_000;
+  /** Read-only sources of focus terms for triage: active research, decisions and watchlists. */
+  static final String FLOW = "knowledge-flow";
+  static final String WATCHLISTS = "topic-watchlists";
+  static final String RESEARCH_PROJECTS = "research-projects";
 
   private final JdbcTemplate jdbc;
   private final PluginStateStore store;
@@ -67,6 +71,7 @@ public class FeedAutoSyncService {
   private final AtomicBoolean running = new AtomicBoolean();
   private final ExecutorService fetchers = Executors.newFixedThreadPool(4, task -> { Thread thread = new Thread(task, "feed-auto-sync"); thread.setDaemon(true); return thread; });
   private final SecureRandom random = new SecureRandom();
+  private final FeedTriage triage;
 
   public FeedAutoSyncService(JdbcTemplate jdbc, PluginStateStore store, RemoteServices remote, ObjectMapper json,
       @Value("${modulo.feeds.auto-sync.enabled:true}") boolean enabled,
@@ -74,6 +79,7 @@ public class FeedAutoSyncService {
       @Value("${modulo.feeds.auto-sync-zone:Europe/Berlin}") String zone) {
     this.jdbc = jdbc; this.store = store; this.remote = remote; this.json = json;
     this.enabled = enabled; this.hour = Math.max(0, Math.min(23, hour)); this.zone = ZoneId.of(zone);
+    this.triage = new FeedTriage(this.zone);
   }
 
   @PreDestroy public void close() { fetchers.shutdownNow(); }
@@ -85,6 +91,8 @@ public class FeedAutoSyncService {
       for (Long owner : jdbc.queryForList("SELECT owner_id FROM plugin_state WHERE workspace_id=? AND namespace=? AND state_key=? AND deleted=FALSE",
           Long.class, WORKSPACE, NAMESPACE, SUBSCRIPTIONS)) {
         try { syncIfDue(owner, Instant.now()); } catch (RuntimeException failure) { log.warn("Feed auto-sync failed for owner {}: {}", owner, failure.getMessage()); }
+        // Triage after the daily sync and on every check, so items the app synced by hand are sorted too.
+        try { triageInbox(owner, Instant.now()); } catch (RuntimeException failure) { log.warn("Feed triage failed for owner {}: {}", owner, failure.getMessage()); }
       }
     } finally { running.set(false); }
   }
@@ -116,9 +124,74 @@ public class FeedAutoSyncService {
 
   private PluginStateStore scoped(long owner) {
     return store.delegated((workspace, namespace, write) -> {
-      if (!WORKSPACE.equals(workspace) || !NAMESPACE.equals(namespace)) throw new IllegalStateException("Invalid feed sync storage scope");
+      boolean readable = NAMESPACE.equals(namespace) || (!write && (FLOW.equals(namespace) || WATCHLISTS.equals(namespace)));
+      if (!WORKSPACE.equals(workspace) || !readable) throw new IllegalStateException("Invalid feed sync storage scope");
       return new PluginStateStore.Access(owner, "feed-auto-sync");
     });
+  }
+
+  /** Sorts the unread inbox into radar, headlines, digest and auto-archive (see {@link FeedTriage}). */
+  boolean triageInbox(long owner, Instant now) {
+    PluginStateStore scoped = scoped(owner);
+    PluginStateStore.StateRecord subscriptions = read(scoped, NAMESPACE, SUBSCRIPTIONS);
+    Map<String, String> overrides = new java.util.HashMap<>();
+    if (subscriptions != null && subscriptions.value() != null) for (JsonNode record : subscriptions.value().path("records")) {
+      String override = record.path("values").path("velocityOverride").asText("");
+      if (!override.isBlank()) overrides.put(record.path("title").asText(), override);
+    }
+    List<String> focus = focusTerms(scoped);
+    boolean[] changed = { false };
+    FeedTriage.Result[] last = { null };
+    update(scoped, INBOX, current -> {
+      FeedTriage.Result result = triage.triage(current.path("records"), focus, overrides, now);
+      last[0] = result;
+      if (!result.changed()) return null;
+      changed[0] = true;
+      ObjectNode next = current.deepCopy(); next.set("records", result.records());
+      return next;
+    });
+    FeedTriage.Result result = last[0];
+    if (result != null && !result.velocity().isEmpty()) update(scoped, SUBSCRIPTIONS, current -> {
+      ObjectNode next = current.deepCopy(); boolean any = false;
+      for (JsonNode record : next.path("records")) {
+        Double perWeek = result.velocity().get(record.path("title").asText());
+        if (perWeek == null || !(record.path("values") instanceof ObjectNode values)) continue;
+        String text = String.valueOf(perWeek);
+        if (!text.equals(values.path("itemsPerWeek").asText())) { values.put("itemsPerWeek", text); any = true; }
+      }
+      return any ? next : null;
+    });
+    if (changed[0] && result != null) log.info("Feed triage: {} radar, {} headlines, {} digest, {} auto-archived, {} event clusters",
+        result.radar(), result.headlines(), result.digest(), result.archived(), result.clusters());
+    return changed[0];
+  }
+
+  /** Titles and topics of active Deep Research / Decision Support work, active research projects, and watchlist terms. */
+  List<String> focusTerms(PluginStateStore scoped) {
+    List<String> terms = new ArrayList<>();
+    PluginStateStore.StateRecord projects = read(scoped, NAMESPACE, RESEARCH_PROJECTS);
+    if (projects != null && projects.value() != null) for (JsonNode record : projects.value().path("records"))
+      if ("Active".equals(record.path("status").asText())) terms.add(record.path("title").asText());
+    PluginStateStore.StateRecord watchlists = read(scoped, WATCHLISTS, "records");
+    if (watchlists != null && watchlists.value() != null) for (JsonNode watch : watchlists.value().path("items"))
+      if (watch.path("enabled").asBoolean(true)) watch.path("terms").forEach(term -> terms.add(term.asText()));
+    String after = null;
+    for (int page = 0; page < 20; page++) {
+      PluginStateStore.Page result;
+      try { result = scoped.list(WORKSPACE, FLOW, after, 200); } catch (RuntimeException unavailable) { break; }
+      for (PluginStateStore.StateRecord record : result.records()) {
+        JsonNode handoff = record.value();
+        if (handoff == null || record.deleted()) continue;
+        String to = handoff.path("to").asText(), status = handoff.path("status").asText();
+        if (!("Deep Research".equals(to) || "Decision Support".equals(to)) || !("waiting".equals(status) || "taken".equals(status))) continue;
+        terms.add(handoff.path("title").asText());
+        if (!handoff.path("topic").asText().isBlank()) terms.add(handoff.path("topic").asText());
+      }
+      if (result.nextCursor() == null) break;
+      after = result.nextCursor();
+    }
+    terms.removeIf(String::isBlank);
+    return terms;
   }
 
   void sync(PluginStateStore scoped, List<JsonNode> active, Instant now) {
@@ -161,15 +234,17 @@ public class FeedAutoSyncService {
     log.info("Feed auto-sync: {} feeds, {} failed, {} items fetched", active.size(), failed, incoming.size());
   }
 
-  /** Read, change, write with the version read; on a concurrent write, read again (three attempts). */
+  /** Read, change, write with the version read; on a concurrent write, read again (three attempts). A null change writes nothing. */
   private void update(PluginStateStore scoped, String key, UnaryOperator<JsonNode> change) {
     for (int attempt = 0; attempt < 3; attempt++) {
       PluginStateStore.StateRecord current = read(scoped, key);
       boolean exists = current != null && current.value() != null;
       JsonNode value = exists ? current.value() : json.createObjectNode().put("version", 1).set("records", json.createArrayNode());
+      JsonNode next = change.apply(value);
+      if (next == null) return;
       try {
         scoped.put(WORKSPACE, NAMESPACE, key, exists ? current.version() : 0,
-            exists ? current.schemaId() : SCHEMA, exists ? current.schemaVersion() : 1, change.apply(value).toString());
+            exists ? current.schemaId() : SCHEMA, exists ? current.schemaVersion() : 1, next.toString());
         return;
       } catch (PluginStateStore.VersionConflict raced) {
         if (attempt == 2) throw raced;
@@ -178,8 +253,9 @@ public class FeedAutoSyncService {
   }
 
   /** The record, or null when it does not exist (or was deleted). */
-  private static PluginStateStore.StateRecord read(PluginStateStore scoped, String key) {
-    try { return scoped.get(WORKSPACE, NAMESPACE, key); }
+  private static PluginStateStore.StateRecord read(PluginStateStore scoped, String key) { return read(scoped, NAMESPACE, key); }
+  private static PluginStateStore.StateRecord read(PluginStateStore scoped, String namespace, String key) {
+    try { return scoped.get(WORKSPACE, namespace, key); }
     catch (org.springframework.web.server.ResponseStatusException missing) {
       if (missing.getStatus() == org.springframework.http.HttpStatus.NOT_FOUND) return null;
       throw missing;
@@ -227,7 +303,8 @@ public class FeedAutoSyncService {
     for (JsonNode original : records) {
       JsonNode record = original;
       long time = time(record);
-      if ("Unread".equals(record.path("status").asText()) && time > 0 && time < now - UNREAD_MAX_MS) {
+      long maxAge = "slow".equals(record.path("values").path("velocity").asText()) ? FeedTriage.SLOW_UNREAD_MAX_MS : UNREAD_MAX_MS;
+      if ("Unread".equals(record.path("status").asText()) && time > 0 && time < now - maxAge) {
         ObjectNode archived = record.deepCopy(); archived.put("status", "Archived");
         ((ObjectNode) archived.path("values")).put("autoArchivedAt", Instant.ofEpochMilli(now).toString());
         record = archived;

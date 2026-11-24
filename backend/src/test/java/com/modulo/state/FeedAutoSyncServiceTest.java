@@ -120,4 +120,15 @@ class FeedAutoSyncServiceTest {
     assertThat(subs.get(1).path("values").path("lastError").asText()).isEqualTo("REMOTE_HTTP_404");
     assertThat(subs.get(2).path("values").has("lastSyncAt")).isFalse();
   }
+
+  @Test
+  void keepsSlowFeedItemsUnreadForTenDays() {
+    long now = Instant.parse("2026-11-24T06:00:00Z").toEpochMilli();
+    ArrayNode current = json.createArrayNode();
+    ObjectNode slow = item("slow", "Unread", "2026-11-19T06:00:00Z"); ((ObjectNode) slow.get("values")).put("velocity", "slow"); current.add(slow);
+    current.add(item("fast", "Unread", "2026-11-19T06:00:00Z"));
+    ArrayNode merged = service.mergeInbox(current, List.of(), now);
+    assertThat(merged.get(0).path("status").asText()).isEqualTo("Unread");
+    assertThat(merged.get(1).path("status").asText()).isEqualTo("Archived");
+  }
 }

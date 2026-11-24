@@ -5,7 +5,9 @@ export interface Newsletters { items: Newsletter[] }
 export interface Watchlist { id: string; name: string; terms: string[]; exclude: string[]; areaId: string; enabled: boolean; /** Flag new matches for Exploration without a daily decision. */ autoFlag?: boolean }
 export interface Watchlists { items: Watchlist[] }
 export interface Briefing { reviewed: Record<string, string>; deadline: number; day: string }
-export interface Signal { id: string; source: 'Feeds' | 'Newsletters' | 'Page change'; title: string; body: string; url: string; date: string; route: string; /** Feed name, newsletter sender or page host. */ origin?: string; /** When Modulo first saw it. */ ingestedAt?: string }
+export interface Signal { id: string; source: 'Feeds' | 'Newsletters' | 'Page change'; title: string; body: string; url: string; date: string; route: string; /** Feed name, newsletter sender or page host. */ origin?: string; /** When Modulo first saw it. */ ingestedAt?: string;
+  /** Server pre-triage (FeedTriage.java), feed items only: 1 radar, 2 headlines; digest = fast-feed overflow. */
+  tier?: '1' | '2'; digest?: boolean; triageReason?: string; /** Same event in several feeds, from the server. */ clusterId?: string }
 export interface Story { key: string; revision: string; title: string; signals: Signal[] }
 export const EMPTY_NEWSLETTERS: Newsletters = { items: [] };
 export const EMPTY_WATCHLISTS: Watchlists = { items: [] };
@@ -38,7 +40,9 @@ export function validateBriefing(value: unknown): Briefing { const root = record
 export function matches(watch: Watchlist, signal: Signal): boolean { const haystack = `${signal.title}\n${signal.body}\n${signal.url}`.toLocaleLowerCase(); return watch.enabled && watch.terms.some(term => haystack.includes(term.toLocaleLowerCase())) && !watch.exclude.some(term => haystack.includes(term.toLocaleLowerCase())); }
 export function collectSignals(feeds: LifeRecord[], watches: LifeRecord[], newsletters: Newsletter[]): Signal[] {
   return [
-    ...feeds.filter(item => !['Archived', 'Saved'].includes(item.status)).map(item => ({ id: `feed:${item.id}`, source: 'Feeds' as const, title: item.title, body: item.values.summary ?? '', url: safeUrl(item.values.url ?? ''), date: item.values.publishedAt ?? '', route: 'feeds-reading-inbox', origin: item.values.source || undefined, ingestedAt: item.values.syncedAt || undefined })),
+    ...feeds.filter(item => !['Archived', 'Saved'].includes(item.status)).map(item => ({ id: `feed:${item.id}`, source: 'Feeds' as const, title: item.title, body: item.values.summary ?? '', url: safeUrl(item.values.url ?? ''), date: item.values.publishedAt ?? '', route: 'feeds-reading-inbox', origin: item.values.source || undefined, ingestedAt: item.values.syncedAt || undefined,
+      tier: item.values.tier === '1' || item.values.tier === '2' ? item.values.tier as '1' | '2' : undefined, digest: item.values.digest === 'true' || undefined,
+      triageReason: item.values.triageReason || undefined, clusterId: item.values.clusterId || undefined })),
     ...watches.filter(item => item.values.watchState === 'Changed').map(item => ({ id: `watch:${item.id}`, source: 'Page change' as const, title: item.title, body: item.values.diff ?? item.values.changeSummary ?? 'The watched page changed.', url: safeUrl(item.values.sourceUrl ?? item.values.url ?? ''), date: item.values.lastChanged ?? item.values.lastChecked ?? '', route: 'watched-pages' })),
     ...newsletters.filter(item => item.status !== 'Archived').map(item => ({ id: `newsletter:${item.id}`, source: 'Newsletters' as const, title: item.title, body: item.body, url: safeUrl(item.url), date: item.receivedAt, route: 'newsletter-inbox', origin: item.sender || undefined })),
   ];
