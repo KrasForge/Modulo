@@ -69,6 +69,18 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> = {
   ],
   hobbies: [
     { id: 'hobbies', label: 'Hobby Studio' },
+    // One heading per hobby stack, one tab per hobby (2026-11-24).
+    { id: 'hobby-stack-deep-tech', label: 'Deep-Tech & Systems' },
+    { id: 'hobby-stack-audio', label: 'Audio & Music' },
+    { id: 'hobby-stack-visual', label: 'Visual, Design & Lifestyle' },
+    { id: 'hobby-stack-physical', label: 'Physical & Exploration' },
+    { id: 'hobby-stack-humanities', label: 'Humanities & Rhetoric' },
+    { id: 'hobby-stack-language', label: 'Language' },
+    { id: 'hobby-stack-gaming', label: 'Gaming & Digital Culture' },
+    { id: 'hobby-stack-analog', label: 'Analog & Archival' },
+    { id: 'hobby-stack-ritual', label: 'Ritual & Chemistry' },
+    { id: 'hobby-stack-strategy', label: 'Abstract Strategy' },
+    { id: 'hobby-stack-cinema', label: 'Repertory Cinema & Essay' },
     { id: 'music', label: 'Music' },
     { id: 'electronics', label: 'Electronics' },
     { id: 'homelab', label: 'Homelab' },

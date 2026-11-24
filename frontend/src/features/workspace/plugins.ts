@@ -1,3 +1,4 @@
+import { HOBBY_KITS } from './hobbyKits';
 import { AWARENESS_PLUGINS } from './awareness/plugins';
 // Sample marketplace catalogue. The plugin store is not yet wired to a backend
 // endpoint, so this list is static and install state is kept client-side.
@@ -449,6 +450,8 @@ const MEDIA_PLUGIN_ICONS: Record<MediaType, LucideIcon> = {
 };
 
 export const PLUGINS: PluginInfo[] = [
+  // One plugin per hobby lane (2026-11-24), generated from the hobby kits.
+  ...HOBBY_KITS.map((kit) => ({ id: kit.id, name: kit.title, desc: kit.description, category: 'hobbies', subcategory: kit.stack, downloads: '0', rating: 'New', icon: kit.icon })),
   ...AWARENESS_PLUGINS.map(plugin => ({ ...plugin, category: 'research', subcategory: 'Awareness', downloads: '0', rating: 'New' })),
   ...WORKSPACE_TOOLS.map(tool => ({ ...tool, category: 'productivity', subcategory: 'Workspace', downloads: '0', rating: 'New' })),
   { id: NOTES_PLUGIN_ID, name: 'Markdown Notes', desc: 'Markdown editor with wiki-style [[links]], tags and on-chain anchoring.', category: 'productivity', subcategory: 'Writing', downloads: '24.1k', rating: '4.9', icon: FileText },

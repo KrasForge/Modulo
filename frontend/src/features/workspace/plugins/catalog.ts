@@ -1,3 +1,4 @@
+import { HOBBY_KITS } from '../hobbyKits';
 import { AWARENESS_PLUGINS } from '../awareness/plugins';
 // The plugin catalog: marketplace metadata (from plugins.ts) enriched with
 // dependencies and lazy loaders. Every marketplace entry is runnable; keeping
@@ -492,6 +493,11 @@ const RUNNABLE: Record<string, Runnable> = {
   },
 };
 
+
+// One plugin per hobby lane: each lazily loads the shared hobby kit view for its kit.
+for (const kit of HOBBY_KITS) {
+  RUNNABLE[kit.id] = { dependencies: [HOBBY_STACK_PLUGIN_ID], load: () => import('./builtins/hobbyKitPlugin').then((module) => ({ default: module.kitPlugin(kit.id) })) };
+}
 
 export const CATALOG: PluginManifest[] = PLUGINS.map((p) => {
   const runnable = RUNNABLE[p.id];
