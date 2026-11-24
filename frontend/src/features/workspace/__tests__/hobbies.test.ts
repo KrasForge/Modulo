@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCUMENTED_HOBBY_STACK, emptyHobbyData, hobbySessionsOn, mergeDocumentedHobbyStack, parseHobbyData, peopleYouCanText, restorativeRatio, trialProgress } from '../hobbies';
+import { DOCUMENTED_HOBBY_STACK, HOBBY_STACKS, emptyHobbyData, hobbySessionsOn, mergeDocumentedHobbyStack, parseHobbyData, peopleYouCanText, restorativeRatio, trialProgress } from '../hobbies';
 
 describe('hobby store', () => {
   it('loads the documented active and queued stack without duplicating it', () => {
@@ -7,9 +7,13 @@ describe('hobby store', () => {
     const second = mergeDocumentedHobbyStack(first);
     expect(first.hobbies).toHaveLength(DOCUMENTED_HOBBY_STACK.length);
     expect(second.hobbies).toHaveLength(first.hobbies.length);
-    expect(first.hobbies.some((item) => item.title === 'Tech — Homelab, Code & Infra' && item.status === 'Active')).toBe(true);
-    expect(first.hobbies.some((item) => item.title === 'Makerspace + Modular Synths' && item.status === 'Queued')).toBe(true);
-    expect(first.funMenu).toHaveLength(3);
+    expect(first.hobbies.some((item) => item.title === 'Low-level programming' && item.stack === 'Deep-Tech & Systems' && item.status === 'Active')).toBe(true);
+    expect(first.hobbies.some((item) => item.title === 'League of Legends' && item.stack === 'Gaming & Digital Culture' && item.status === 'Active')).toBe(true);
+    expect(first.hobbies.some((item) => item.title === 'Go (Baduk / Weiqi)' && item.status === 'Trial')).toBe(true);
+    // Every stack has at least one lane, and every lane names a known stack.
+    expect(new Set(first.hobbies.map((item) => item.stack))).toEqual(new Set(HOBBY_STACKS));
+    expect(first.funMenu.map((item) => item.title)).toContain('Gongfu tea session');
+    expect(parseHobbyData(JSON.parse(JSON.stringify(first))).hobbies[0].stack).toBe('Deep-Tech & Systems');
   });
 
   it('measures six-session progress and sorts sessions by day block', () => {

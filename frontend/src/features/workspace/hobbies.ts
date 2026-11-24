@@ -4,6 +4,11 @@ export const HOBBY_STORE_KEY = 'modulo-hobbies-v1';
 
 export const HOBBY_LAYERS = ['Kernel', 'Hardware', 'Network', 'Fuel', 'Output', 'Interface', 'Database', 'Exploration', 'Aesthetics', 'R&D', 'Multiplayer', 'Combat', 'Vertical', 'Fermentation', 'Custom'] as const;
 export type HobbyLayer = typeof HOBBY_LAYERS[number];
+/** The hobby stacks lanes are grouped into, in display order. */
+export const HOBBY_STACKS = [
+  'Deep-Tech & Systems', 'Audio & Music', 'Visual, Design & Lifestyle', 'Physical & Exploration', 'Humanities & Rhetoric', 'Language',
+  'Gaming & Digital Culture', 'Analog & Archival', 'Ritual & Chemistry', 'Abstract Strategy', 'Repertory Cinema & Essay',
+] as const;
 export const HOBBY_STATUSES = ['Active', 'Queued', 'Trial', 'Paused', 'Retired'] as const;
 export type HobbyStatus = typeof HOBBY_STATUSES[number];
 export const HOBBY_ANCHORS = ['Artifact', 'Body', 'People', 'None'] as const;
@@ -19,6 +24,8 @@ export type HobbySessionStatus = typeof HOBBY_SESSION_STATUSES[number];
 
 export interface HobbyLane {
   id: string;
+  /** The stack this lane belongs to, e.g. "Deep-Tech & Systems" (see HOBBY_STACKS). */
+  stack?: string;
   layer: HobbyLayer;
   title: string;
   purpose: string;
@@ -99,7 +106,7 @@ export function parseHobbyData(value: unknown): HobbyData {
   return {
     version: 1,
     hobbies: array(raw.hobbies).map(object).filter((item) => text(item.id) && text(item.title)).map((item) => ({
-      id: text(item.id), layer: choice(item.layer, HOBBY_LAYERS, 'Custom'), title: text(item.title), purpose: text(item.purpose),
+      id: text(item.id), stack: optionalText(item.stack), layer: choice(item.layer, HOBBY_LAYERS, 'Custom'), title: text(item.title), purpose: text(item.purpose),
       status: choice(item.status, HOBBY_STATUSES, 'Queued'), anchor: choice(item.anchor, HOBBY_ANCHORS, 'None'), energy: choice(item.energy, HOBBY_ENERGIES, 'Medium'),
       energyEffect: choice(item.energyEffect, ENERGY_EFFECTS, 'Neutral'), socialMode: choice(item.socialMode, SOCIAL_MODES, 'Flexible'), artifactTarget: text(item.artifactTarget), cadence: text(item.cadence),
       trialStart: optionalText(item.trialStart), trialEnd: optionalText(item.trialEnd), setup: text(item.setup), location: text(item.location), nextAction: text(item.nextAction), projectId: optionalText(item.projectId), areaId: optionalText(item.areaId),
@@ -119,32 +126,78 @@ export function parseHobbyData(value: unknown): HobbyData {
 }
 
 type Seed = Omit<HobbyLane, 'id' | 'trialStart' | 'trialEnd' | 'projectId' | 'areaId'>;
-const lane = (layer: HobbyLayer, title: string, purpose: string, status: HobbyStatus, anchor: HobbyAnchor, energy: HobbyEnergy, energyEffect: EnergyEffect, socialMode: SocialMode, artifactTarget: string, cadence: string, setup: string, location: string, nextAction: string): Seed => ({ layer, title, purpose, status, anchor, energy, energyEffect, socialMode, artifactTarget, cadence, setup, location, nextAction });
+const lane = (stack: typeof HOBBY_STACKS[number], layer: HobbyLayer, title: string, purpose: string, status: HobbyStatus, anchor: HobbyAnchor, energy: HobbyEnergy, energyEffect: EnergyEffect, socialMode: SocialMode, artifactTarget: string, cadence: string, setup: string, location: string, nextAction: string): Seed => ({ stack, layer, title, purpose, status, anchor, energy, energyEffect, socialMode, artifactTarget, cadence, setup, location, nextAction });
 
+/** The documented hobby profile (2026-11-24): eleven stacks, one lane per hobby. */
 export const DOCUMENTED_HOBBY_STACK: Seed[] = [
-  lane('Kernel', 'Tech — Homelab, Code & Infra', 'Career leverage and logical systems-building.', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Deployed service, automation, or contribution', 'Weekly build block', 'Pi 5, DietPi, Docker, Paperless, Pi-hole, Portainer', 'Home lab', 'Choose the next Grafana, VictoriaMetrics, or Kubernetes experiment.'),
-  lane('Hardware', 'Weightlifting', 'Strength and discipline.', 'Active', 'Body', 'High', 'Restorative', 'Solo', 'Training milestone', 'Program schedule', 'Training plan and gym bag ready', 'Gym', 'Complete the next programmed session.'),
-  lane('Network', 'Running', 'Cardio, ADHD regulation, and decompression.', 'Active', 'None', 'Medium', 'Restorative', 'Flexible', 'Race, route, or personal best', '2–3 runs / week', 'Shoes and route ready', 'Outdoors', 'Schedule the next easy or quality run.'),
-  lane('Fuel', 'Cooking', 'Nutrition, chemistry, and reliable batch preparation.', 'Active', 'None', 'Medium', 'Restorative', 'Flexible', 'Meal, recipe, or prep system', 'Weekly rotation', 'Meal plan and ingredients ready', 'Kitchen', 'Choose the next batch-prep recipe.'),
-  lane('Output', 'Music Production', 'Creative expression through sampling, arrangement, and mixing.', 'Active', 'None', 'High', 'Demanding', 'Solo', 'Track sketch or finished track', 'Weekly studio block', 'REAPER template and samples ready', 'Studio', 'Pre-select the sound or arrangement task.'),
-  lane('Interface', 'Guitar + Piano', 'Performance, flow, harmony, and theory.', 'Active', 'None', 'Medium', 'Restorative', 'Solo', 'Recording, repertoire piece, or demonstrated technique', 'Short recurring practice', 'Instrument visible and exercise selected', 'Home', 'Choose one technique or piece for the next session.'),
-  lane('Database', 'Reading + Zettelkasten', 'Turn books and papers into durable knowledge and models.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Processed note for every book or paper', 'Several short sessions / week', 'Reading queue and capture path ready', 'Anywhere', 'Pick the next source and its intended output.'),
-  lane('Exploration', 'Urbex', 'Adventure, observation, and photography.', 'Active', 'People', 'High', 'Restorative', 'Flexible', 'Photo set or field note', 'Monthly expedition', 'Safe route, permissions, camera, and companion plan', 'Berlin', 'Select a safe, legal exploration node.'),
-  lane('Aesthetics', 'Fashion + Style', 'Identity, signal, silhouette, and archetype experiments.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Outfit experiment or style-playbook update', 'Seasonal sprint', 'Capsule visible and experiment defined', 'Home / Berlin', 'Define the next silhouette experiment.'),
-  lane('R&D', 'Makerspace + Modular Synths', 'Electronics, audio, fabrication, and building.', 'Queued', 'Artifact', 'High', 'Demanding', 'Social', 'Working module', 'Six-session trial', 'Components, PCB, faceplate, soldering access', 'Makerspace', 'Build a passive multiple or mixer.'),
-  lane('Multiplayer', 'TTRPGs', 'Recurring community and collaborative storytelling.', 'Queued', 'People', 'Medium', 'Restorative', 'Social', 'Played session or campaign artifact', 'Weekly group', 'Choose a system and find a fixed group', 'Berlin / online', 'Find a weekly Cyberpunk RED, Shadowrun, or D&D group.'),
-  lane('Combat', 'Boxing / Muay Thai / BJJ', 'Confidence and embodied power.', 'Queued', 'Body', 'High', 'Demanding', 'Social', 'Six-week practice streak', '2–3 sessions / week', 'Choose one discipline and nearby gym', 'Gym', 'Book one trial class.'),
-  lane('Vertical', 'Bouldering', 'Physical problem-solving and low-friction social contact.', 'Queued', 'None', 'High', 'Restorative', 'Social', 'Completed problem or grade milestone', 'Weekly', 'Shoes or rental plan ready', 'Bouldering gym', 'Choose a regular gym and session slot.'),
-  lane('Fermentation', 'Fermentation', 'Iterative systems, food craft, and patience.', 'Queued', 'Artifact', 'Low', 'Restorative', 'Solo', 'Kimchi, kombucha, or sourdough batch', 'Batch cadence', 'Jar, ingredients, and reminder ready', 'Kitchen', 'Choose one first ferment and start date.'),
+  // 1. Deep-Tech & Systems
+  lane('Deep-Tech & Systems', 'Kernel', 'Low-level programming', 'C, C++17, Rust, x86-64 and AArch64 assembly — close to the metal.', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Working kernel, tool, or benchmark (Tessera, RADIAN/Courant)', 'Weekly deep-work block', 'Toolchains, debugger, and target board ready', 'Desk', 'Pick the next Tessera or Courant milestone.'),
+  lane('Deep-Tech & Systems', 'R&D', 'Hardware design: VHDL, FPGA & KiCad', 'Digital logic, FPGA pipelines, and PCB design.', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Synthesised design or routed PCB (RADIAN/Courant)', 'Project sprints', 'Vendor tools, dev board, and KiCad libraries ready', 'Desk / makerspace', 'Define the next module to synthesise or route.'),
+  lane('Deep-Tech & Systems', 'R&D', 'Applied mathematics', 'Laplace transforms, PDEs, and numerics behind RADIAN/Courant and Charta; Matlab.', 'Active', 'Artifact', 'Medium', 'Demanding', 'Solo', 'Derivation, notebook, or verified simulation', 'Alongside projects', 'Notebook, Matlab, and the paper being worked through', 'Desk', 'Write down the next equation to derive or verify.'),
+  lane('Deep-Tech & Systems', 'Kernel', 'Security research & AI tooling', 'Python, JavaScript, YARA, MCP, smart-contract auditing, malware and phishing research, sandboxed execution (audit-core, Praxis, Noesis).', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Finding, rule set, write-up, or shipped tool', 'Weekly build block', 'Isolated lab, Tor route, and tooling ready', 'Desk', 'Choose the next finding or tool to ship.'),
+  lane('Deep-Tech & Systems', 'Kernel', 'Full-stack & homelab', 'Java/Spring Boot, React/TypeScript, Go, C#, PHP, DuckDB, FastAPI — and the homelab that runs Modulo.', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Deployed service, feature, or automation (Modulo)', 'Weekly build block', 'Dev environment and homelab access ready', 'Desk', 'Pick the next Modulo feature or homelab task.'),
+  // 2. Audio & Music
+  lane('Audio & Music', 'Interface', 'Jazz piano', 'Harmony, voicings, comping, and improvisation.', 'Active', 'None', 'Medium', 'Restorative', 'Solo', 'Standard learned or recorded take', 'Short daily practice', 'Keyboard open, lead sheet on the stand', 'Home', 'Choose the standard and the voicing exercise for today.'),
+  lane('Audio & Music', 'Interface', 'Guitar', 'Technique, riffs, and songs.', 'Active', 'None', 'Medium', 'Restorative', 'Solo', 'Song or technique demonstrated', 'Short recurring practice', 'Guitar on a stand, tuned', 'Home', 'Pick one song or technique.'),
+  lane('Audio & Music', 'Multiplayer', 'Rock bands', 'Playing with others: rehearsals and gigs.', 'Active', 'People', 'High', 'Restorative', 'Social', 'Rehearsed set or gig', 'Weekly rehearsal', 'Gear packed, setlist shared', 'Rehearsal room', 'Confirm the next rehearsal and setlist.'),
+  lane('Audio & Music', 'Database', 'Music theory', 'Harmony, form, and analysis that feed piano, guitar, and production.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Analysis note or exercise set', 'Short sessions', 'Theory book or score open', 'Home', 'Pick the next concept to analyse in a real piece.'),
+  lane('Audio & Music', 'Output', 'Music production (hip-hop & rock)', 'DAW workflows: sampling, arrangement, mixing.', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Track sketch or finished track', 'Weekly studio block', 'DAW template and samples ready', 'Studio', 'Pre-select the sample or demo to work on.'),
+  lane('Audio & Music', 'R&D', 'Audio DSP & synthesis tech', 'Bare-metal DSP audio kernels (Tessera) and real-time FPGA wave-equation synthesis (RADIAN/Courant).', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Running audio kernel or synthesised sound', 'Project sprints', 'Board, audio interface, and scope ready', 'Desk', 'Define the next audible milestone.'),
+  // 3. Visual, Design & Lifestyle
+  lane('Visual, Design & Lifestyle', 'Aesthetics', 'Drawing & painting', 'Observation, line, and colour; screen-free.', 'Active', 'Artifact', 'Low', 'Restorative', 'Solo', 'Sketch or finished piece', 'Several short sessions / week', 'Sketchbook and pens within reach', 'Home', 'Pick a subject or prompt.'),
+  lane('Visual, Design & Lifestyle', 'Aesthetics', 'UI/UX & graphic design', 'Interfaces, layout, typography, and visual identity.', 'Active', 'Artifact', 'Medium', 'Neutral', 'Solo', 'Design, mock-up, or shipped UI', 'With projects', 'Design tool and reference board ready', 'Desk', 'Choose the screen or piece to design next.'),
+  lane('Visual, Design & Lifestyle', 'Fuel', 'Cooking', 'Nutrition, technique, and chemistry.', 'Active', 'None', 'Medium', 'Restorative', 'Flexible', 'Dish, recipe, or batch prep', 'Weekly rotation', 'Meal plan and ingredients ready', 'Kitchen', 'Choose the next dish or batch.'),
+  lane('Visual, Design & Lifestyle', 'Aesthetics', 'Alt fashion', 'Identity, silhouette, and style experiments.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Outfit experiment or style-playbook update', 'Seasonal sprint', 'Wardrobe visible, experiment defined', 'Home', 'Define the next outfit experiment.'),
+  lane('Visual, Design & Lifestyle', 'Exploration', 'Art appreciation', "Museums, galleries, and exhibitions in Berlin.", 'Active', 'None', 'Low', 'Restorative', 'Flexible', 'Visit note', 'Monthly', 'Exhibition list', 'Berlin', 'Pick the next exhibition.'),
+  lane('Visual, Design & Lifestyle', 'R&D', 'Charta: sketches to 3D worlds', 'Turning hand-drawn sketches and floor plans into 3D worlds.', 'Active', 'Artifact', 'High', 'Demanding', 'Solo', 'Generated world from a real sketch', 'Project sprints', 'Scanner, sketches, and pipeline ready', 'Desk', 'Run the pipeline on the next sketch.'),
+  // 4. Physical & Exploration
+  lane('Physical & Exploration', 'Hardware', 'Weightlifting', '5RMs: trap bar deadlift 130 kg, leg press 220 kg, row/pulldown 70 kg, DB bench 28 kg, DB shoulder press 22 kg.', 'Active', 'Body', 'High', 'Restorative', 'Solo', 'New 5RM', 'Program schedule', 'Program and gym bag ready', 'Gym', 'Complete the next programmed session.'),
+  lane('Physical & Exploration', 'Network', 'Running: 10k & half-marathon', '4:30/km 10k pace; half-marathons. Cardio and decompression.', 'Active', 'Body', 'Medium', 'Restorative', 'Flexible', 'Race or personal best', '2–3 runs / week', 'Shoes and route ready', 'Outdoors', 'Schedule the next easy or quality run.'),
+  lane('Physical & Exploration', 'Exploration', 'Urbex', 'Adventure, observation, and photography — feeds film photography.', 'Active', 'People', 'High', 'Restorative', 'Flexible', 'Photo set or field note', 'Monthly expedition', 'Safe route, camera, companion plan', 'Berlin & Brandenburg', 'Select a safe, legal-to-access location.'),
+  // 5. Humanities & Rhetoric
+  lane('Humanities & Rhetoric', 'Database', 'Psychoanalysis', 'Freud and after.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Processed reading note', 'Several short sessions / week', 'Reading queue and capture path ready', 'Home', 'Choose the next text.'),
+  lane('Humanities & Rhetoric', 'Database', 'Critical theory & philosophy', 'Marx, Nietzsche, and critical theory.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Processed reading note or essay idea', 'Several short sessions / week', 'Reading queue ready', 'Home', 'Choose the next text.'),
+  lane('Humanities & Rhetoric', 'Database', 'Psychology, politics & economics', 'Models of minds, power, and markets.', 'Active', 'None', 'Low', 'Restorative', 'Solo', 'Processed reading note', 'Weekly', 'Reading queue ready', 'Home', 'Choose the next book or paper.'),
+  lane('Humanities & Rhetoric', 'Multiplayer', 'Competitive debating', 'HU Berlin debate club: argument, speed, and rhetoric.', 'Active', 'People', 'High', 'Demanding', 'Social', 'Debated round or tournament', 'Weekly club night', 'Motion prep notes ready', 'HU Berlin', 'Prepare for the next club night.'),
+  // 6. Language
+  lane('Language', 'Interface', 'German, Russian & English', 'Fluent; keep all three in active use.', 'Active', 'People', 'Low', 'Neutral', 'Flexible', 'Read, written, or spoken piece in each', 'Ongoing', 'Media in each language', 'Everywhere', 'Pick one long read or film in Russian.'),
+  lane('Language', 'Interface', 'French (C1)', 'Keep C1 active: reading, film, conversation.', 'Active', 'People', 'Low', 'Restorative', 'Flexible', 'Film, book, or conversation in French', 'Weekly', 'French film or book queued', 'Berlin', 'Watch one film or read one essay in French.'),
+  lane('Language', 'Interface', 'Mandarin Chinese (A2 → B1)', 'Grammar, characters, listening; immersion through tea and film.', 'Active', 'None', 'Medium', 'Neutral', 'Flexible', 'HSK level or conversation milestone', 'Daily short sessions', 'Flashcards and course material ready', 'Home', 'Do today’s flashcards and one listening session.'),
+  // 7. Gaming & Digital Culture
+  lane('Gaming & Digital Culture', 'Multiplayer', 'League of Legends', 'Team play with friends.', 'Active', 'People', 'High', 'Neutral', 'Social', 'Session with friends', 'Occasional', 'Group arranged', 'Online', 'Arrange the next session.'),
+  lane('Gaming & Digital Culture', 'Multiplayer', 'Among Us', 'Social deduction nights.', 'Active', 'People', 'Medium', 'Restorative', 'Social', 'Game night', 'Occasional', 'Lobby and friends', 'Online', 'Propose the next game night.'),
+  lane('Gaming & Digital Culture', 'Multiplayer', 'Minecraft server hosting', 'Running a server for friends.', 'Active', 'Artifact', 'Medium', 'Neutral', 'Social', 'Running server or world', 'As needed', 'Server on the homelab', 'Homelab', 'Check the server and plan the next world.'),
+  lane('Gaming & Digital Culture', 'Multiplayer', 'Pokémon', 'Games and collecting.', 'Active', 'None', 'Low', 'Restorative', 'Flexible', 'Completed game or collection goal', 'Occasional', 'Console charged', 'Home', 'Pick up the current game.'),
+  lane('Gaming & Digital Culture', 'Multiplayer', 'Yu-Gi-Oh!', 'Card game: decks and duels.', 'Active', 'People', 'Medium', 'Restorative', 'Social', 'Deck or duel night', 'Occasional', 'Deck ready', 'Home / card shop', 'Tune a deck or arrange a duel.'),
+  lane('Gaming & Digital Culture', 'Output', 'RPG Maker', 'Making small games.', 'Active', 'Artifact', 'Medium', 'Restorative', 'Solo', 'Playable game or prototype', 'Occasional', 'Project open', 'Desk', 'Define the next scene or mechanic.'),
+  lane('Gaming & Digital Culture', 'Output', "Let's Plays & YouTube", 'Recording and sharing play.', 'Active', 'Artifact', 'Medium', 'Neutral', 'Solo', 'Published video', 'Occasional', 'Capture setup ready', 'Desk', 'Pick the next game to record.'),
+  // 8. Analog & Archival
+  lane('Analog & Archival', 'Aesthetics', '35mm film photography', 'Slow, tactile photography; bridges urbex, art, and fashion.', 'Trial', 'Artifact', 'Medium', 'Restorative', 'Flexible', 'Developed roll', 'A roll every few weeks', 'Camera loaded, film in the bag', 'Berlin', 'Load a roll and take it on the next walk or urbex trip.'),
+  lane('Analog & Archival', 'Aesthetics', 'Darkroom printing', 'Enlarging and printing your own negatives.', 'Trial', 'Artifact', 'Medium', 'Restorative', 'Solo', 'Finished print', 'Monthly darkroom session', 'Darkroom booked, negatives selected', 'Community darkroom', 'Book a darkroom slot.'),
+  lane('Analog & Archival', 'Output', 'Zine-making', 'Small printed issues from photos, drawings, and text.', 'Trial', 'Artifact', 'Medium', 'Restorative', 'Flexible', 'Printed issue', 'Per issue', 'Theme and material collected', 'Home', 'Choose the theme of the first issue.'),
+  // 9. Ritual & Chemistry
+  lane('Ritual & Chemistry', 'Fuel', 'Gongfu tea', 'Chinese tea ceremony: slow, screen-free downregulation; ties into Mandarin.', 'Trial', 'None', 'Low', 'Restorative', 'Flexible', 'Tasting note', 'Several sessions / week', 'Gaiwan, kettle, and tea ready', 'Home', 'Brew one session with a new tea.'),
+  lane('Ritual & Chemistry', 'Fermentation', 'Fermentation: kimchi, hot sauce, sourdough', 'Iterative food chemistry and patience; upgrades cooking.', 'Trial', 'Artifact', 'Low', 'Restorative', 'Solo', 'Finished batch', 'Batch cadence', 'Jars, salt, scale, and starter ready', 'Kitchen', 'Start the first batch.'),
+  // 10. Abstract Strategy
+  lane('Abstract Strategy', 'Custom', 'Go (Baduk / Weiqi)', 'Pattern recognition and reading; Chinese culture, no motor-skill barrier.', 'Trial', 'None', 'Low', 'Neutral', 'Flexible', 'Played and reviewed game, or rank milestone', 'A few games / week', 'Account on a Go server, tsumego book', 'Online / Go club', 'Play one game and review it.'),
+  // 11. Repertory Cinema & Essay
+  lane('Repertory Cinema & Essay', 'Exploration', 'Arthouse & experimental film', "Berlin's repertory cinemas; films in French, Russian, and Chinese.", 'Trial', 'None', 'Low', 'Restorative', 'Flexible', 'Viewing note', 'Weekly screening', 'Cinema programmes checked', 'Berlin repertory cinemas', 'Pick this week’s screening.'),
+  lane('Repertory Cinema & Essay', 'Database', 'Film theory', 'Theory that gives critical theory and psychoanalysis an outlet.', 'Trial', 'None', 'Low', 'Restorative', 'Solo', 'Processed reading note', 'Weekly', 'Reading queue ready', 'Home', 'Choose the next text.'),
+  lane('Repertory Cinema & Essay', 'Output', 'Video & written essays', 'Short-form essays on films and ideas.', 'Trial', 'Artifact', 'Medium', 'Demanding', 'Solo', 'Published essay', 'Per essay', 'Notes and footage collected', 'Desk', 'Outline the first essay.'),
 ];
 
 export function mergeDocumentedHobbyStack(data: HobbyData): HobbyData {
   const existing = new Set(data.hobbies.map((item) => item.title.toLocaleLowerCase()));
   const additions = DOCUMENTED_HOBBY_STACK.filter((item) => !existing.has(item.title.toLocaleLowerCase())).map((item, index) => ({ ...item, id: `documented-hobby-${index + 1}` }));
   const starterFun: FunActivity[] = data.funMenu.length ? [] : [
-    { id: 'fun-low-solo', title: 'Low-energy restorative option', energy: 'Low', socialMode: 'Solo', restorative: true, screenBased: false, defaultMinutes: 45, notes: 'Keep the setup frictionless and name the actual activity.' },
-    { id: 'fun-medium-flexible', title: 'Medium-energy play option', energy: 'Medium', socialMode: 'Flexible', restorative: true, screenBased: false, defaultMinutes: 60, notes: 'A creative, movement, or exploration choice.' },
-    { id: 'fun-high-social', title: 'High-energy social option', energy: 'High', socialMode: 'Social', restorative: true, screenBased: false, defaultMinutes: 90, notes: 'A recurring community or shared adventure.' },
+    { id: 'fun-gongfu-tea', title: 'Gongfu tea session', energy: 'Low', socialMode: 'Solo', restorative: true, screenBased: false, defaultMinutes: 40, notes: 'Screen-free downregulation.' },
+    { id: 'fun-sketch', title: 'Sketch or draw', energy: 'Low', socialMode: 'Solo', restorative: true, screenBased: false, defaultMinutes: 45, notes: 'Sketchbook within reach.' },
+    { id: 'fun-piano', title: 'Play piano without a plan', energy: 'Low', socialMode: 'Solo', restorative: true, screenBased: false, defaultMinutes: 30, notes: 'No metronome, no goal.' },
+    { id: 'fun-easy-run', title: 'Easy run', energy: 'Medium', socialMode: 'Solo', restorative: true, screenBased: false, defaultMinutes: 45, notes: 'Conversational pace.' },
+    { id: 'fun-film-walk', title: 'Film-camera walk', energy: 'Medium', socialMode: 'Flexible', restorative: true, screenBased: false, defaultMinutes: 90, notes: 'One roll, one neighbourhood.' },
+    { id: 'fun-repertory', title: 'Repertory cinema screening', energy: 'Low', socialMode: 'Flexible', restorative: true, screenBased: true, defaultMinutes: 150, notes: 'Check this week’s programme.' },
+    { id: 'fun-game-night', title: 'Game night with friends', energy: 'Medium', socialMode: 'Social', restorative: true, screenBased: true, defaultMinutes: 120, notes: 'Among Us, LoL, or Yu-Gi-Oh!.' },
+    { id: 'fun-go', title: 'One game of Go', energy: 'Low', socialMode: 'Flexible', restorative: false, screenBased: true, defaultMinutes: 40, notes: 'Play, then review.' },
   ];
   return { ...data, hobbies: [...data.hobbies, ...additions], funMenu: [...data.funMenu, ...starterFun] };
 }
