@@ -90,6 +90,7 @@ import {
   resolveHubTab,
   sidebarViews,
 } from './plugins/modes';
+import { withTabGroups } from './plugins/tabGroups';
 import type { WorkspaceViewProps } from './plugins/types';
 import { useCoreWorkspace } from './useCoreWorkspace';
 
@@ -340,7 +341,7 @@ function WorkspaceShell() {
   // Nav = built-in views + exceptional mode-less views + one entry per active
   // umbrella hub. Fine-grained plugin modes remain sections inside those hubs,
   // so installing a large pack never floods the main rail.
-  const contributedViews = plugins.contributions.views;
+  const contributedViews = useMemo(() => withTabGroups(plugins.contributions.views), [plugins.contributions.views]);
   const navItems = useMemo<NavEntry[]>(() => {
     const contributed = sidebarViews(contributedViews).map((v) => ({ id: v.id, label: v.label, icon: v.icon, order: v.order }));
     const modes = activeModes(contributedViews).map((m) => ({ id: m.id, label: m.label, icon: m.icon, order: m.order }));
