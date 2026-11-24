@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ArrowUpRight, ListChecks, Plus, Trophy } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Activity, ArrowUpRight, BarChart3, ListChecks, Plus, Trophy } from 'lucide-react';
 import { Badge, Button, Input, Textarea } from '@/ui';
 import {
   Choice,
@@ -13,14 +13,13 @@ import {
   LinkOut,
   ListRow,
   ListRows,
-  Metric,
-  MetricRow,
   Panel,
   RecordSheet,
   ViewShell,
 } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
-import { isoDate } from './planner';
+import { addDays, isoDate } from './planner';
+import { ActivityHeatmap, DayProgress, RecordBoard, TallyBars, TrendChart, WinLoss } from './KitWidgets';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { useHobbyStore } from './useHobbyStore';
 import { newHobbyId } from './hobbies';
@@ -31,12 +30,16 @@ import {
   computeMetric,
   computeRecords,
   emptyKitData,
+  entryNumbers,
   entrySummary,
   hobbyKit,
   newKitId,
   parseKitData,
+  rankValue,
+  type CollectionDisplay,
   type HobbyKit,
   type KitCollection,
+  type KitWidget,
   type KitData,
   type KitEntry,
   type KitField,
@@ -90,7 +93,7 @@ function EntryFields({ kit, draft, setDraft }: { kit: HobbyKit; draft: KitEntry;
   );
 }
 
-function CollectionPanel({ collection, items, persist }: { collection: KitCollection; items: KitItem[]; persist: (update: (current: KitData) => KitData) => boolean }) {
+function CollectionPanel({ collection, items, persist, display = 'list', batchDates, today }: { collection: KitCollection; items: KitItem[]; persist: (update: (current: KitData) => KitData) => boolean; display?: CollectionDisplay; batchDates?: { start: string; end: string }; today: string }) {
   const blank = (): KitItem => ({ id: newKitId('item'), collection: collection.key, values: {}, createdAt: new Date().toISOString() });
   const [draft, setDraft] = useState(blank);
   const [status, setStatus] = useState('all');
@@ -112,7 +115,7 @@ function CollectionPanel({ collection, items, persist }: { collection: KitCollec
       bodyClassName="p-0"
       actions={
         <div className="flex items-center gap-2">
-          {statusField?.options && items.length > 0 && (
+          {statusField?.options && items.length > 0 && display !== 'board' && (
             <FilterChips label={`Filter ${collection.label.toLowerCase()}`} value={status} onChange={setStatus} options={[{ value: 'all', label: 'All', count: items.length }, ...statusField.options.map((option) => ({ value: option, label: option, count: items.filter((item) => item.values[statusField.key] === option).length })).filter((option) => option.count)]} />
           )}
           <PopoverEditor title={`Add ${collection.singular}`}>
@@ -122,19 +125,66 @@ function CollectionPanel({ collection, items, persist }: { collection: KitCollec
         </div>
       }
     >
-      {shown.length === 0 ? <EmptyPanel title={items.length ? 'Nothing here' : `No ${collection.label.toLowerCase()} yet`} /> : (
-        <ListRows>
-          {shown.map((item) => (
-            <ListRow
-              key={item.id}
-              title={title(item)}
-              onOpen={() => setOpenId(item.id)}
-              detail={detailFields.map((field) => item.values[field.key] && (field.unit ? `${item.values[field.key]} ${field.unit}` : item.values[field.key])).filter(Boolean).join(' · ') || undefined}
-              meta={statusField && item.values[statusField.key] ? <Badge variant="outline">{item.values[statusField.key]}</Badge> : undefined}
-            />
-          ))}
-        </ListRows>
-      )}
+      {(() => {
+        const detail = (item: KitItem) => detailFields.map((field) => item.values[field.key] && (field.unit ? `${item.values[field.key]} ${field.unit}` : item.values[field.key])).filter(Boolean).join(' · ');
+        const card = (item: KitItem, extra?: ReactNode) => (
+          <button key={item.id} type="button" onClick={() => setOpenId(item.id)} className="flex min-w-0 flex-col gap-1 rounded-md border border-border bg-background p-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/30">
+            <span className="truncate text-sm font-medium">{title(item)}</span>
+            {detail(item) && <span className="line-clamp-2 text-xs text-muted-foreground">{detail(item)}</span>}
+            {extra}
+          </button>
+        );
+        if (items.length === 0) return <EmptyPanel title={`No ${collection.label.toLowerCase()} yet`} />;
+        if (display === 'board' && statusField?.options) {
+          const options = statusField.options;
+          const loose = items.filter((item) => !options.includes(item.values[statusField.key] ?? ''));
+          return (
+            <div className="flex gap-3 overflow-x-auto p-3">
+              {options.map((option) => {
+                const column = items.filter((item) => item.values[statusField.key] === option);
+                return (
+                  <section key={option} aria-label={`${option} (${column.length})`} className="flex w-56 shrink-0 flex-col gap-2 rounded-md bg-muted/40 p-2">
+                    <h4 className="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">{option}<span className="tabular-nums">{column.length}</span></h4>
+                    {column.map((item) => card(item))}
+                  </section>
+                );
+              })}
+              {loose.length > 0 && (
+                <section aria-label="No status" className="flex w-56 shrink-0 flex-col gap-2 rounded-md bg-muted/40 p-2">
+                  <h4 className="px-1 text-xs font-medium text-muted-foreground">No status</h4>
+                  {loose.map((item) => card(item))}
+                </section>
+              )}
+            </div>
+          );
+        }
+        if (shown.length === 0) return <EmptyPanel title="Nothing here" />;
+        if (display === 'cards' || display === 'batches') {
+          return (
+            <div className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((item) => card(item, (
+                <>
+                  {statusField && item.values[statusField.key] && <Badge variant="outline" className="w-fit">{item.values[statusField.key]}</Badge>}
+                  {display === 'batches' && batchDates && <DayProgress start={item.values[batchDates.start]} end={item.values[batchDates.end]} today={today} />}
+                </>
+              )))}
+            </div>
+          );
+        }
+        return (
+          <ListRows>
+            {shown.map((item) => (
+              <ListRow
+                key={item.id}
+                title={title(item)}
+                onOpen={() => setOpenId(item.id)}
+                detail={detail(item) || undefined}
+                meta={statusField && item.values[statusField.key] ? <Badge variant="outline">{item.values[statusField.key]}</Badge> : undefined}
+              />
+            ))}
+          </ListRows>
+        );
+      })()}
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}
@@ -153,6 +203,51 @@ function CollectionPanel({ collection, items, persist }: { collection: KitCollec
       </RecordSheet>
     </Panel>
   );
+}
+
+const WIDGET_ICON = { heatmap: Activity, trend: BarChart3, tally: BarChart3, winLoss: Trophy, records: Trophy } as const;
+const weekOf = (day: string): string => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+function KitWidgetPanel({ kit, data, widget, today }: { kit: HobbyKit; data: KitData; widget: KitWidget; today: string }) {
+  const sorted = [...data.entries].sort((a, b) => a.date.localeCompare(b.date));
+  let title = '';
+  let body: ReactNode = null;
+  if (widget.kind === 'heatmap') {
+    title = widget.label;
+    const days = new Map<string, number>();
+    for (const entry of data.entries) days.set(entry.date, (days.get(entry.date) ?? 0) + (widget.by === 'minutes' ? entry.minutes ?? 1 : 1));
+    body = <ActivityHeatmap days={days} today={today} label={widget.label} />;
+  } else if (widget.kind === 'trend') {
+    title = widget.label;
+    const value = (entry: KitEntry) => widget.format === 'rank' ? rankValue(entry.values[widget.field]) : entryNumbers(kit, entry)[widget.field];
+    let points: Array<{ date: string; value: number }>;
+    if (widget.mode === 'weekly') {
+      const start = addDays(weekOf(today), -7 * 11);
+      const totals = new Map<string, number>();
+      for (let index = 0; index < 12; index += 1) totals.set(addDays(start, index * 7), 0);
+      for (const entry of sorted) { const week = weekOf(entry.date); if (totals.has(week)) totals.set(week, totals.get(week)! + (value(entry) ?? 0)); }
+      points = [...totals.entries()].map(([date, total]) => ({ date, value: Math.round(total * 10) / 10 }));
+      if (points.every((point) => point.value === 0)) points = [];
+    } else {
+      points = sorted.map((entry) => ({ date: entry.date, value: value(entry) })).filter((point): point is { date: string; value: number } => point.value !== undefined && Number.isFinite(point.value)).slice(-40);
+    }
+    body = <TrendChart points={points} label={widget.label} unit={widget.unit} format={widget.format} bars={widget.mode === 'weekly'} higherIsBetter={widget.higherIsBetter ?? true} />;
+  } else if (widget.kind === 'tally') {
+    title = widget.label;
+    const counts = new Map<string, number>();
+    for (const entry of data.entries) { const key = entry.values[widget.field]; if (key) counts.set(key, (counts.get(key) ?? 0) + 1); }
+    body = <TallyBars counts={[...counts.entries()].sort((a, b) => b[1] - a[1])} label={widget.label} />;
+  } else if (widget.kind === 'winLoss') {
+    title = widget.label;
+    const count = (values: string[] = []) => data.entries.filter((entry) => values.includes(entry.values[widget.field] ?? '')).length;
+    body = <WinLoss wins={count(widget.win)} losses={count(widget.loss)} draws={count(widget.draw)} label={widget.label} />;
+  } else {
+    const spec = kit.records?.[widget.record];
+    if (!spec) return null;
+    title = spec.label;
+    body = <RecordBoard rows={computeRecords(kit, data, spec)} />;
+  }
+  return <Panel title={title} icon={WIDGET_ICON[widget.kind]}>{body}</Panel>;
 }
 
 /**
@@ -213,55 +308,67 @@ export function HobbyKitView({ kitId, navigateView }: { kitId: string } & Partia
       }
     >
       <div className="flex flex-col gap-4">
-        <MetricRow>
-          {kit.metrics.slice(0, 4).map((metric) => { const result = computeMetric(kit, data, metric, today); return <Metric key={metric.label} label={result.label} value={result.value} detail={result.detail} />; })}
-        </MetricRow>
-        {kit.metrics.length > 4 && (
-          <MetricRow>
-            {kit.metrics.slice(4).map((metric) => { const result = computeMetric(kit, data, metric, today); return <Metric key={metric.label} label={result.label} value={result.value} detail={result.detail} />; })}
-          </MetricRow>
+        {lane ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm">
+            <Badge variant={lane.status === 'Active' ? 'success' : 'outline'}>{lane.status}</Badge>
+            <span className="text-muted-foreground">Next step:</span>
+            {nextStep === null ? (
+              <>
+                <span className="min-w-0 flex-1 truncate">{lane.nextAction || 'None set'}</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setNextStep(lane.nextAction)}>Change</Button>
+              </>
+            ) : (
+              <>
+                <Input value={nextStep} onChange={(event) => setNextStep(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && saveNextStep()} aria-label="Next step" className="h-8 min-w-48 flex-1" />
+                <Button type="button" size="sm" onClick={saveNextStep}>Save</Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setNextStep(null)}>Cancel</Button>
+              </>
+            )}
+            {kit.links?.map((link) => <Button key={link.view} type="button" size="sm" variant="outline" disabled={!navigateView} onClick={() => navigateView?.(link.view)}><ArrowUpRight className="size-3.5" aria-hidden="true" />{link.label}</Button>)}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
+            Not in Hobby Studio yet — load the documented stack there to link this plugin to its lane.
+            {kit.links?.map((link) => <Button key={link.view} type="button" size="sm" variant="outline" disabled={!navigateView} onClick={() => navigateView?.(link.view)}><ArrowUpRight className="size-3.5" aria-hidden="true" />{link.label}</Button>)}
+          </div>
         )}
 
-        <Panel title={lane ? `${lane.stack ?? kit.stack} · ${lane.status}` : kit.stack} icon={kit.icon}>
-          <div className="flex flex-col gap-2 text-sm">
-            {lane?.purpose && <p>{lane.purpose}</p>}
-            {lane ? (
-              nextStep === null ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground">Next step:</span>
-                  <span className="flex-1">{lane.nextAction || 'None set'}</span>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setNextStep(lane.nextAction)}>Change</Button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Input value={nextStep} onChange={(event) => setNextStep(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && saveNextStep()} aria-label="Next step" />
-                  <Button type="button" size="sm" onClick={saveNextStep}>Save</Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setNextStep(null)}>Cancel</Button>
-                </div>
-              )
-            ) : <p className="text-muted-foreground">Not in Hobby Studio yet — load the documented stack there to link this plugin to its lane.</p>}
-            {kit.links && kit.links.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {kit.links.map((link) => <Button key={link.view} type="button" size="sm" variant="outline" disabled={!navigateView} onClick={() => navigateView?.(link.view)}><ArrowUpRight className="size-3.5" aria-hidden="true" />{link.label}</Button>)}
-              </div>
-            )}
-          </div>
-        </Panel>
-
-        {(kit.records ?? []).map((spec) => {
-          const rows = computeRecords(kit, data, spec);
-          return (
-            <Panel key={spec.label} title={spec.label} icon={Trophy} bodyClassName="p-0">
-              {rows.length === 0 ? <EmptyPanel title="No records yet" description={`Log a ${kit.log.noun.toLowerCase()} to set one.`} /> : (
-                <ListRows>
-                  {rows.map((row) => <ListRow key={row.group} title={row.group} detail={`set ${row.date}`} meta={<span className="font-medium tabular-nums">{row.formatted}</span>} />)}
-                </ListRows>
-              )}
-            </Panel>
+        {(() => {
+          const presentation = kit.presentation;
+          const featuredRecords = new Set((presentation?.widgets ?? []).flatMap((widget) => widget.kind === 'records' ? [widget.record] : []));
+          const widgets = presentation && presentation.widgets.length > 0 && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {presentation.widgets.map((widget, index) => <KitWidgetPanel key={index} kit={kit} data={data} widget={widget} today={today} />)}
+            </div>
           );
-        })}
-
-        {(kit.collections ?? []).map((collection) => <CollectionPanel key={collection.key} collection={collection} items={data.items.filter((item) => item.collection === collection.key)} persist={persist} />)}
+          const metrics = (
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-md border border-border px-4 py-3 sm:grid-cols-3 lg:grid-cols-6">
+              {kit.metrics.map((metric) => {
+                const result = computeMetric(kit, data, metric, today);
+                return <div key={metric.label} className="min-w-0"><p className="truncate text-xxs text-muted-foreground">{result.label}</p><p className="truncate text-base font-semibold tabular-nums">{result.value}</p>{result.detail && <p className="truncate text-xxs text-muted-foreground">{result.detail}</p>}</div>;
+              })}
+            </div>
+          );
+          const collections = (kit.collections ?? []).map((collection) => (
+            <CollectionPanel key={collection.key} collection={collection} items={data.items.filter((item) => item.collection === collection.key)} persist={persist} display={presentation?.displays?.[collection.key]} batchDates={presentation?.batchDates} today={today} />
+          ));
+          const records = (kit.records ?? []).map((spec, index) => {
+            if (featuredRecords.has(index)) return null;
+            const rows = computeRecords(kit, data, spec);
+            return (
+              <Panel key={spec.label} title={spec.label} icon={Trophy} bodyClassName="p-0">
+                {rows.length === 0 ? <EmptyPanel title="No records yet" description={`Log a ${kit.log.noun.toLowerCase()} to set one.`} /> : (
+                  <ListRows>
+                    {rows.map((row) => <ListRow key={row.group} title={row.group} detail={`set ${row.date}`} meta={<span className="font-medium tabular-nums">{row.formatted}</span>} />)}
+                  </ListRows>
+                )}
+              </Panel>
+            );
+          });
+          return presentation?.collectionFirst
+            ? <>{collections}{widgets}{metrics}{records}</>
+            : <>{widgets}{metrics}{records}{collections}</>;
+        })()}
 
         <Panel title="Log" icon={ListChecks} bodyClassName="p-0">
           {entries.length === 0 ? <EmptyPanel title={`No ${kit.log.noun.toLowerCase()}s yet`} description={`Use “Log ${kit.log.noun.toLowerCase()}” above. Each entry also counts as a Hobby Studio session.`} /> : (

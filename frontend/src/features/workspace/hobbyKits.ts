@@ -38,6 +38,24 @@ export type MetricSpec =
 export interface RecordSpec { label: string; field: string; mode: 'max' | 'min'; groupBy: string; unit?: string; format?: 'number' | 'pace' | 'duration'; }
 export interface KitLink { view: string; label: string; }
 
+/** How a list is shown: rows, a board by status, cards, or progress toward a ready date. */
+export type CollectionDisplay = 'list' | 'board' | 'cards' | 'batches';
+/** Visuals drawn from the log. */
+export type KitWidget =
+  | { kind: 'heatmap'; label: string; by?: 'count' | 'minutes' }
+  | { kind: 'trend'; label: string; field: string; mode: 'each' | 'weekly'; unit?: string; format?: 'number' | 'pace' | 'duration' | 'rank'; higherIsBetter?: boolean }
+  | { kind: 'tally'; label: string; field: string }
+  | { kind: 'winLoss'; label: string; field: string; win: string[]; loss: string[]; draw?: string[] }
+  | { kind: 'records'; record: number };
+export interface KitPresentation {
+  widgets: KitWidget[];
+  /** Open on the hobby's main list (shelf-type hobbies) instead of its activity. */
+  collectionFirst?: boolean;
+  displays?: Record<string, CollectionDisplay>;
+  /** Start and ready date fields for `batches` lists. */
+  batchDates?: { start: string; end: string };
+}
+
 export interface HobbyKit {
   /** Plugin and view id. */
   id: string;
@@ -55,6 +73,7 @@ export interface HobbyKit {
   metrics: MetricSpec[];
   records?: RecordSpec[];
   links?: KitLink[];
+  presentation?: KitPresentation;
 }
 
 // ── Field builders ─────────────────────────────────────────────────────────
@@ -101,6 +120,15 @@ const number = (value: string | undefined): number | undefined => {
   const parsed = Number(value.replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : undefined;
 };
+/** Go ranks as numbers: 30k … 1k → −30 … −1, 1d … 9d → 1 … 9. */
+export function rankValue(rank: string | undefined): number | undefined {
+  const match = /^\s*(\d{1,2})\s*([kdp])/i.exec(rank ?? '');
+  if (!match) return undefined;
+  const value = Number(match[1]);
+  return match[2].toLowerCase() === 'k' ? -value : value;
+}
+export const rankLabel = (value: number): string => value < 0 ? `${Math.round(-value)}k` : `${Math.max(1, Math.round(value))}d`;
+
 /** Epley estimate of a one-rep max. */
 export const estimatedOneRepMax = (weight: number, reps: number): number => reps <= 1 ? weight : Math.round(weight * (1 + reps / 30) * 10) / 10;
 
@@ -364,6 +392,62 @@ export const HOBBY_KITS: HobbyKit[] = [
     metrics: [...STANDARD_METRICS(), { kind: 'sum', label: 'Words this month', field: 'words', period: 'month' }, { kind: 'items', label: 'Published', collection: 'essays', where: { field: 'status', values: ['Published'] } }],
     links: [{ view: 'writing-manuscripts', label: 'Writing' }] },
 ];
+
+// ── Presentation: each hobby gets visuals and list layouts that fit it ─────
+
+const heat = (label = 'Activity', by: 'count' | 'minutes' = 'count'): KitWidget => ({ kind: 'heatmap', label, by });
+const tally = (field: string, label: string): KitWidget => ({ kind: 'tally', field, label });
+const weekly = (field: string, label: string, unit?: string): KitWidget => ({ kind: 'trend', field, label, mode: 'weekly', unit });
+const each = (field: string, label: string, extra: Partial<Extract<KitWidget, { kind: 'trend' }>> = {}): KitWidget => ({ kind: 'trend', field, label, mode: 'each', ...extra });
+const winLoss = (field = 'result', win = ['Win'], loss = ['Loss'], draw = ['Draw']): KitWidget => ({ kind: 'winLoss', label: 'Record', field, win, loss, draw });
+const READING_SHELF: KitPresentation = { widgets: [weekly('pages', 'Pages per week'), heat('Reading days')], collectionFirst: true, displays: { readings: 'board' } };
+
+export const KIT_PRESENTATION: Record<string, KitPresentation> = {
+  'hobby-low-level': { widgets: [heat(), tally('language', 'By language')], displays: { milestones: 'board' } },
+  'hobby-hardware-design': { widgets: [tally('tool', 'By tool')], collectionFirst: true, displays: { designs: 'board' } },
+  'hobby-applied-math': { widgets: [heat('Study days'), tally('kind', 'By kind of work')], displays: { topics: 'board' } },
+  'hobby-security-research': { widgets: [tally('area', 'By area'), heat()], collectionFirst: true, displays: { findings: 'board' } },
+  'hobby-full-stack': { widgets: [heat('Build days'), tally('stack', 'By stack')], displays: { milestones: 'board' } },
+  'hobby-jazz-piano': { widgets: [heat('Practice days', 'minutes'), tally('focus', 'Practice focus')], displays: { repertoire: 'board' } },
+  'hobby-guitar': { widgets: [heat('Practice days', 'minutes'), tally('focus', 'Practice focus')], displays: { songs: 'board' } },
+  'hobby-rock-bands': { widgets: [tally('type', 'Rehearsals, gigs, recordings')], collectionFirst: true, displays: { gigs: 'cards', setlist: 'board' } },
+  'hobby-music-theory': { widgets: [heat('Study days')], displays: { concepts: 'board' } },
+  'hobby-production': { widgets: [tally('stage', 'Where the time goes'), heat('Studio days', 'minutes')] },
+  'hobby-audio-dsp': { widgets: [tally('project', 'By project'), heat()], displays: { milestones: 'board' } },
+  'hobby-drawing': { widgets: [heat('Drawing days'), tally('medium', 'By medium')], displays: { pieces: 'cards' } },
+  'hobby-design': { widgets: [tally('kind', 'By kind')], collectionFirst: true, displays: { designs: 'cards' } },
+  'hobby-cooking': { widgets: [heat('Cooking days')], displays: { totry: 'board' } },
+  'hobby-alt-fashion': { widgets: [heat('Experiments')], collectionFirst: true, displays: { wishlist: 'cards' } },
+  'hobby-art-appreciation': { widgets: [heat('Visits')], collectionFirst: true, displays: { exhibitions: 'cards' } },
+  'hobby-charta': { widgets: [tally('stage', 'By pipeline stage')], collectionFirst: true, displays: { worlds: 'cards', milestones: 'board' } },
+  'hobby-weightlifting': { widgets: [{ kind: 'records', record: 0 }, heat('Training days')] },
+  'hobby-running': { widgets: [weekly('distance', 'Kilometres per week', 'km'), each('pace', 'Pace per run', { format: 'pace', higherIsBetter: false })], displays: { races: 'cards' } },
+  'hobby-urbex': { widgets: [heat('Expeditions')], collectionFirst: true, displays: { spots: 'cards' } },
+  'hobby-psychoanalysis': READING_SHELF,
+  'hobby-critical-theory': READING_SHELF,
+  'hobby-social-science': { ...READING_SHELF, widgets: [tally('field', 'By field'), weekly('pages', 'Pages per week')] },
+  'hobby-debating': { widgets: [winLoss('result', ['1st', '2nd', 'Win'], ['3rd', '4th', 'Loss']), each('speaks', 'Speaker points')], displays: { motions: 'board' } },
+  'hobby-native-languages': { widgets: [tally('language', 'By language'), heat()] },
+  'hobby-french': { widgets: [tally('activity', 'By activity'), heat()], displays: { queue: 'board' } },
+  'hobby-mandarin': { widgets: [each('characters', 'Characters known'), heat('Study days')], displays: { milestones: 'board' } },
+  'hobby-league': { widgets: [winLoss(), tally('role', 'By role')] },
+  'hobby-among-us': { widgets: [each('games', 'Games per night'), each('impostorWins', 'Impostor wins per night')] },
+  'hobby-minecraft': { widgets: [each('players', 'Players online')], collectionFirst: true, displays: { worlds: 'cards' } },
+  'hobby-pokemon': { widgets: [each('dex', 'Pokédex')], displays: { games: 'board' } },
+  'hobby-yugioh': { widgets: [winLoss()], collectionFirst: true, displays: { decks: 'cards' } },
+  'hobby-rpg-maker': { widgets: [tally('work', 'Where the time goes')], collectionFirst: true, displays: { games: 'board' } },
+  'hobby-lets-plays': { widgets: [heat('Recording days')], collectionFirst: true, displays: { videos: 'board' } },
+  'hobby-film-photography': { widgets: [weekly('frames', 'Frames per week')], collectionFirst: true, displays: { rolls: 'board' } },
+  'hobby-darkroom': { widgets: [heat('Darkroom sessions'), tally('paper', 'By paper')] },
+  'hobby-zines': { widgets: [tally('stage', 'By stage')], collectionFirst: true, displays: { issues: 'board' } },
+  'hobby-gongfu-tea': { widgets: [heat('Tea sessions')], collectionFirst: true, displays: { teas: 'cards' } },
+  'hobby-fermentation': { widgets: [tally('action', 'Checks and feedings')], collectionFirst: true, displays: { batches: 'batches' }, batchDates: { start: 'started', end: 'ready' } },
+  'hobby-go': { widgets: [each('rank', 'Rank', { format: 'rank' }), winLoss(), heat('Go days')] },
+  'hobby-arthouse': { widgets: [tally('language', 'By language'), tally('cinema', 'By cinema')], displays: { watchlist: 'cards' } },
+  'hobby-film-theory': READING_SHELF,
+  'hobby-video-essays': { widgets: [weekly('words', 'Words per week')], collectionFirst: true, displays: { essays: 'board' } },
+};
+for (const kit of HOBBY_KITS) kit.presentation = KIT_PRESENTATION[kit.id];
 
 /** Hub section id for each stack (Hobbies → stack heading). */
 export const STACK_SECTION_IDS: Record<Stack, string> = {

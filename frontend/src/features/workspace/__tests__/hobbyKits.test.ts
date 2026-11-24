@@ -12,6 +12,8 @@ import {
   hobbyKit,
   parseDuration,
   parseKitData,
+  rankLabel,
+  rankValue,
   streak,
   type KitData,
   type KitEntry,
@@ -42,6 +44,40 @@ describe('hobby kit catalogue', () => {
       // Links to other hobby kits must point at real kits.
       for (const link of kit.links ?? []) if (link.view.startsWith('hobby-')) expect(hobbyKit(link.view), `${kit.id} → ${link.view}`).toBeDefined();
     }
+  });
+});
+
+describe('kit presentation', () => {
+  it('gives every hobby its own visuals with valid references', () => {
+    const DERIVED = new Set(['e1rm', 'fiveRm', 'pace', 'pace10k', 'pace21k']);
+    for (const kit of HOBBY_KITS) {
+      const presentation = kit.presentation;
+      expect(presentation, kit.id).toBeDefined();
+      expect(presentation!.widgets.length + Object.keys(presentation!.displays ?? {}).length, kit.id).toBeGreaterThan(0);
+      for (const [key, display] of Object.entries(presentation!.displays ?? {})) {
+        const collection = kit.collections?.find((item) => item.key === key);
+        expect(collection, `${kit.id}/${key}`).toBeDefined();
+        if (display === 'board') expect(collection!.statusField, `${kit.id}/${key}`).toBeDefined();
+        if (display === 'batches') expect(presentation!.batchDates, kit.id).toBeDefined();
+      }
+      for (const widget of presentation!.widgets) {
+        if (widget.kind === 'records') expect(kit.records?.[widget.record], kit.id).toBeDefined();
+        if (widget.kind === 'trend' || widget.kind === 'tally' || widget.kind === 'winLoss') {
+          expect(kit.log.fields.some((field) => field.key === widget.field) || DERIVED.has(widget.field), `${kit.id}: ${widget.field}`).toBe(true);
+        }
+      }
+    }
+    // Different hobbies should not all look alike: at least five distinct layouts.
+    const signatures = new Set(HOBBY_KITS.map((kit) => [kit.presentation!.collectionFirst ? 'list-first' : 'visual-first', ...kit.presentation!.widgets.map((widget) => widget.kind), ...Object.values(kit.presentation!.displays ?? {})].join('/')));
+    expect(signatures.size).toBeGreaterThanOrEqual(15);
+  });
+
+  it('converts Go ranks to a scale and back', () => {
+    expect(rankValue('18k')).toBe(-18);
+    expect(rankValue('2d')).toBe(2);
+    expect(rankValue('strong')).toBeUndefined();
+    expect(rankLabel(-12)).toBe('12k');
+    expect(rankLabel(3)).toBe('3d');
   });
 });
 
