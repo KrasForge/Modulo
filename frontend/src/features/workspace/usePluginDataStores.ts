@@ -18,6 +18,7 @@ import {
   emptyMealPlanner,
   parseMealPlanner,
 } from './mealPlanner';
+import { HOUSEHOLD_NAMESPACE, HOUSEHOLD_SCHEMA, emptyHousehold, parseHousehold } from './household';
 import {
   HEALTH_TRACKER_NAMESPACE,
   HEALTH_TRACKER_SCHEMA,
@@ -138,5 +139,18 @@ export function useHealthTrackerStore() {
     parseHealthTracker,
     undefined,
     'Health tracker',
+  );
+}
+
+/** Household (Home tabs): maintenance, inventory, meters, housing, documents, emergency sheet, supplies. */
+export function useHouseholdStore() {
+  return useServerWorkspaceStore(
+    HOUSEHOLD_NAMESPACE,
+    'data',
+    HOUSEHOLD_SCHEMA,
+    emptyHousehold(),
+    parseHousehold,
+    undefined,
+    'Household',
   );
 }

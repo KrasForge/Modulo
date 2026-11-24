@@ -15,6 +15,7 @@ import { habitCount, habitStreak, habitsOn, routineDone, routinesOn, type Routin
 import type { WorkoutPlannerData } from './workoutPlanner';
 import type { BusinessAdminData } from './businessAdmin';
 import type { HealthTrackerData } from './healthTracker';
+import { tasksDueOn, type HouseholdData } from './household';
 
 export type BlockItemSource = 'Plan' | 'Task' | 'Meal' | 'Meal prep' | 'Workout' | 'Study' | 'Hobby' | 'Fun' | 'Music' | 'Electronics' | 'Homelab' | 'Style' | 'TTRPG' | 'Business' | 'Routine' | 'Habit' | LifeCalendarSource;
 export interface BlockOverviewItem {
@@ -43,6 +44,7 @@ export function calendarBlockOverview(
   ttrpg?: TtrpgData,
   business?: BusinessAdminData,
   health?: HealthTrackerData,
+  household?: HouseholdData,
 ): CalendarBlockOverview {
   const notePlan = dayBlockPlanOf(dailyBody);
   // Lines linked to a PARA task appear once, as the task below.
@@ -88,6 +90,9 @@ export function calendarBlockOverview(
   for (const item of business?.correspondence.filter((entry) => entry.dueDate === date && entry.blockId) ?? []) { overview[item.blockId!].push({ id: item.id, title: item.subject, source: 'Business', done: ['Answered', 'Filed'].includes(item.status), detail: `${item.direction} correspondence · ${item.status}` }); }
   for (const visit of health?.appointments.filter((item) => item.date === date && item.blockId && item.status !== 'Cancelled') ?? []) {
     overview[visit.blockId!].push({ id: visit.id, title: visit.title, source: 'Health', done: visit.status === 'Done', detail: ['Appointment', visit.time, visit.providerName].filter(Boolean).join(' · ') });
+  }
+  for (const task of household ? tasksDueOn(household, date).filter((item) => item.blockId) : []) {
+    overview[task.blockId!].push({ id: task.id, title: task.title, source: 'Home', done: false, detail: ['Maintenance', task.room].filter(Boolean).join(' · ') });
   }
   if (routines) {
     for (const routine of routinesOn(routines, date)) {

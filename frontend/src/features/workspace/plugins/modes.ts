@@ -104,6 +104,9 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'health-appointments': 'health', 'health-profile': 'health', 'health-care-items': 'health',
   'finance-subscriptions': 'wealth', 'wishlist-purchases': 'wealth',
   'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
+  // Household tabs (2026-11-24); documents sit with identity, and replace the empty Permits & Transport Passes list.
+  'home-meters': 'life-home', 'home-housing': 'life-home', 'home-supplies': 'life-home', 'home-emergency': 'life-home',
+  'home-documents': 'security', 'mobility-documents': null,
   'personal-crm': 'life-personal', 'places-library': 'life-personal',
   'travel-planner': 'mobility',
   // Journal joins the planning rhythm and covers reviews: PARA Review and Weekly Review are hidden (both were empty).

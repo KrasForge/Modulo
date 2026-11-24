@@ -145,7 +145,7 @@ describe('installed-plugin navigation grouping', () => {
       ...['planner', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'journal-reflection']
         .map((id) => ['Planning', id]),
       ...['personal-crm', 'places-library'].map((id) => ['People & Places', id]),
-      ...['mobility-vehicles', 'mobility-operations', 'mobility-documents', 'travel-planner'].map((id) => ['Travel & Mobility', id]),
+      ...['mobility-vehicles', 'mobility-operations', 'travel-planner'].map((id) => ['Travel & Mobility', id]),
     ]);
     expect(views.find((view) => view.id === 'focus')?.parentViewId).toBe('planner');
     for (const id of ['para-capture', 'para-archive', 'focus']) expect(views.some((view) => view.id === id), id).toBe(true);

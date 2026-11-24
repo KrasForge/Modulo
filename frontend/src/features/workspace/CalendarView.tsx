@@ -26,7 +26,7 @@ import { useWardrobeStore } from './useWardrobeStore';
 import { useTtrpgStore } from './useTtrpgStore';
 import { useBusinessAdminStore } from './useBusinessAdminStore';
 import { useLifeCollections } from './useLifeCollection';
-import { useHealthTrackerStore, useMealPlannerStore, useWorkoutPlannerStore } from './usePluginDataStores';
+import { useHealthTrackerStore, useHouseholdStore, useMealPlannerStore, useWorkoutPlannerStore } from './usePluginDataStores';
 import {
   MONTH_NAMES,
   WEEKDAY_SHORT,
@@ -222,6 +222,7 @@ function DayPlannerPopover({ date, dayNotes, data, onOpenNote, blockId, onSelect
   const [meals] = useMealPlannerStore();
   const [workouts] = useWorkoutPlannerStore();
   const [health] = useHealthTrackerStore();
+  const [household] = useHouseholdStore();
   const [education] = useEducationStore();
   const [routines] = useRoutinesStore();
   const [hobbies] = useHobbyStore();
@@ -252,6 +253,7 @@ function DayPlannerPopover({ date, dayNotes, data, onOpenNote, blockId, onSelect
     ttrpgEnabled ? ttrpg : undefined,
     businessEnabled ? business : undefined,
     lifeConfigs.some((config) => config.id === 'health-tracker') ? health : undefined,
+    lifeConfigs.some((config) => config.id === 'home-maintenance') ? household : undefined,
   );
   const selectedBlock = DAY_BLOCKS.find((block) => block.id === blockId);
   const openDayNote = async () => {
