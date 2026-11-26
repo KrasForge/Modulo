@@ -22,7 +22,7 @@ Authentication uses `oidc-client-ts`; the Redux store holds only auth state
 | `src/features/workspace/` | The workspace shell, its views, the workspace plugin runtime (`plugins/`), the view kit (`viewkit/`), the phone layer (`mobile/`), and end-to-end crypto (`crypto/`) |
 | `src/features/blueprint/` | Blueprint editor and node catalog |
 | `src/features/{auth,notes,knowledge,packs,approvals,executions,praxis,settings,...}` | Other feature areas |
-| `src/features/noteWorkbench/`, `src/features/helloWorld/` | Boot-time feature packs |
+| `src/features/noteWorkbench/` | Boot-time feature pack |
 | `src/platform/` | Platform detection and device capabilities (web, Electron, Android) |
 | `src/services/` | Low-level clients: REST, STOMP, plugin state, offline caches, device bridges, legacy migration |
 | `src/components/` | Shared UI (`common/`, `layout/`, `mobile/`) |
@@ -38,7 +38,6 @@ hooks, registers and mounts the built-in feature packs, registers the service
 worker (production web only; dev and Android actively unregister it), and
 renders `<App />`.
 
-- `helloWorldPack` always mounts. It is the minimal example of the pack contract.
 - `noteWorkbenchPack` mounts unless `VITE_NOTE_WORKBENCH_ENABLED=false`. Without
   it, the app runs headless: auth, Blueprints and public share pages still work,
   and there is no `/app` UI. This is useful for integration and CI runs.
@@ -97,13 +96,13 @@ The core types stay concrete (`note`, `link`, `tag`, `user`) by decision; see
 | Contract | `FeaturePack` in [`core/featurePack.ts`](../../frontend/src/core/featurePack.ts) | `PluginManifest` / `PluginModule` in [`workspace/plugins/types.ts`](../../frontend/src/features/workspace/plugins/types.ts) |
 | Granularity | Coarse app experiences, mounted at boot | User-installable views and panels inside the workspace |
 | Registry | `FeatureRegistry` (`registerFeature`, `mountFeature`, `unmountFeature`); states `registered` → `mounted` → `unmounted` | `PluginRuntime` (install, uninstall, enable, disable) |
-| Contributes | Routes, shell views, editor surfaces, commands | Workspace views, note panels, note fence renderers, editor actions, Blueprint nodes |
+| Contributes | Routes | Workspace views, note panels, note fence renderers, editor actions, Blueprint nodes |
 | Gets | A `ModuloCoreAPI` in `onMount` | A `PluginContext` with `state()` (plugin-state client) and `add*` registration methods |
 
 ### Feature packs
 
 A pack declares an `id` (reverse-domain), `name`, `version`, required
-`capabilities` and its contributions. `mountFeature(id)` creates a fresh
+`capabilities` and the routes it adds. `mountFeature(id)` creates a fresh
 `CoreAPIImpl`, requests the declared capabilities, and calls `onMount(api)`.
 Registering the same ID twice throws. The note workbench
 ([`noteWorkbenchPack.ts`](../../frontend/src/features/noteWorkbench/noteWorkbenchPack.ts))

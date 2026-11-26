@@ -16,13 +16,7 @@ export { CoreAPIImpl } from './CoreAPIImpl';
 export type { ModuloCoreAPI } from './ModuloCoreAPI';
 
 // ── Feature-pack contract ─────────────────────────────────────────────────────
-export type {
-  CommandContribution,
-  EditorSurfaceContribution,
-  FeaturePack,
-  RouteContribution,
-  ViewContribution,
-} from './featurePack';
+export type { FeaturePack, RouteContribution } from './featurePack';
 
 export {
   FeatureRegistry,

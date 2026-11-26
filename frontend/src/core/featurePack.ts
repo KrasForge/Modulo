@@ -9,35 +9,13 @@ export interface RouteContribution {
   requiresAuth?: boolean;
 }
 
-/** A UI panel or widget contributed to a named slot in the shell layout. */
-export interface ViewContribution {
-  /** Slot name — e.g. `'sidebar'`, `'panel'`, `'statusbar'`. */
-  slot: string;
-  component: ComponentType;
-}
-
-/** A contribution to a named editor toolbar or surface. */
-export interface EditorSurfaceContribution {
-  /** Surface name — e.g. `'toolbar'`, `'statusbar'`. */
-  surface: string;
-  component: ComponentType;
-}
-
-/** A command palette / keyboard-shortcut entry. */
-export interface CommandContribution {
-  id: string;
-  label: string;
-  keybinding?: string;
-  execute: (api: ModuloCoreAPI) => void | Promise<void>;
-}
-
 /**
  * A feature-pack descriptor.
  *
- * Packs declare what capabilities they need and what they contribute
- * (routes, views, commands, editor surfaces).  The host calls
- * `onMount(api)` once capability grants are in place and
- * `onUnmount()` when the pack is torn down.
+ * Packs declare what capabilities they need and the routes they add. The
+ * host renders those routes, calls `onMount(api)` once capability grants are
+ * in place and `onUnmount()` when the pack is torn down. Views, panels and
+ * editor actions belong to workspace plugins, not feature packs.
  */
 export interface FeaturePack {
   /** Reverse-domain unique identifier, e.g. `'com.modulo.notes'`. */
@@ -49,9 +27,6 @@ export interface FeaturePack {
   capabilities: CoreCapability[];
 
   routes?: RouteContribution[];
-  views?: ViewContribution[];
-  editorSurfaces?: EditorSurfaceContribution[];
-  commands?: CommandContribution[];
 
   /** Called once after the app shell grants the declared capabilities. */
   onMount?: (api: ModuloCoreAPI) => void | Promise<void>;
