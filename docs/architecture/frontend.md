@@ -225,7 +225,7 @@ platform, so a tablet in landscape keeps the desktop split view.
 
 | Service | Role |
 | --- | --- |
-| `api.ts`, `apiClient.ts`, `authenticatedRequest.ts` | Same-origin `/api` REST calls with bearer tokens (Android resolves against the configured server origin) |
+| `api.ts`, `authenticatedRequest.ts` | Same-origin `/api` REST calls with bearer tokens (Android resolves against the configured server origin) |
 | `websocket.ts`, `authenticatedStomp.ts`, `workspaceSocketUrl.ts` | STOMP client; subscribes to the owner's queues |
 | `pluginStateClient.ts`, `pluginStateTransport.ts`, `workspaceStateHost.ts`, `stateMerge.ts` | Plugin-state client, IndexedDB persistence, replica locks, three-way merge |
 | `offlineNotes.ts`, `offlineNoteCache.ts`, `workspaceOfflineNotes.ts` | Offline note cache and queued note edits |
@@ -233,7 +233,6 @@ platform, so a tablet in landscape keeps the desktop split view.
 | `legacy/` | Reads and imports pre-plugin-state `localStorage` data |
 | `android*.ts`, `nativeStateCacheBridge.ts`, `secureStore.ts`, `nativeReminders.ts` | Capacitor bridges |
 | `desktop.ts` | Electron bridge wrapper |
-| `pluginService.ts`, `marketplaceService.ts` | Marketplace (app-shell concern, outside the core boundary) |
 
 State, offline and conflict behavior is described in
 [data-and-state.md](data-and-state.md#client-state-offline-and-sync).

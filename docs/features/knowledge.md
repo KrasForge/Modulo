@@ -66,7 +66,7 @@ end. Full configuration reference: [Configuration](../reference/configuration.md
 The React panels for these endpoints live in
 [`features/notes/graph/`](../../frontend/src/features/notes/graph/)
 (`BacklinksPanel`, `UnlinkedMentionsPanel`, `RelatedNotesPanel`,
-`LocalGraphPanel` with `savedViews.ts`, tabbed in `GraphPanels`). The current
+`LocalGraphPanel` with `savedViews.ts`). The current
 workspace Notes view does not mount them: it shows **Links to** and
 **Backlinks** from the note's link records directly, and the workspace
 **Graph** view (`graph-view` plugin) is built client-side from notes and links

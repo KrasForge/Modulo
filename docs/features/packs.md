@@ -357,9 +357,8 @@ A v1 manifest bundles `contributes.nodes` (node descriptors) and
 
 - **Storage.** Packs are stored in `plugin_registry` with `runtime = 'PACK'`.
 - **Frontend.**
-  [`PackRegistry`](../../frontend/src/features/blueprint/pack/packRegistry.ts)
-  validates descriptors, IRs, compatibility, and dependencies, and registers the
-  contributed nodes in the catalog.
+  [`packManifest.ts`](../../frontend/src/features/blueprint/pack/packManifest.ts)
+  validates descriptors, IRs, compatibility, and dependencies.
 - **Backend.** [`PackService`](../../backend/src/main/java/com/modulo/pack/PackService.java)
   handles installation.
 

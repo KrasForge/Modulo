@@ -280,9 +280,9 @@ holding the URL; it is not encrypted.
 ### End-to-end encrypted note sharing
 
 Status: the cryptographic building blocks, IPFS relay and contract bindings
-exist and are tested, but the sharing UI (`EncryptedSharePanel`) is not mounted
-in the app, and the review checklist below is open. **Do not describe shared or
-anchored notes as confidential.** The accurate description is
+exist and are tested, but there is no sharing UI in the app, and the review
+checklist below is open. **Do not describe shared or anchored notes as
+confidential.** The accurate description is
 "integrity/provenance plus experimental encryption".
 
 **Scheme.**

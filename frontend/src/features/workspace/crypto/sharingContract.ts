@@ -5,10 +5,9 @@
 // The per-recipient wrapped key (see recipientKeys.WrappedKey) is stored
 // on-chain as opaque bytes; encode/decode map the envelope to/from those bytes.
 //
-// NOTE: this targets the NoteRegistryWithAccessControl contract. The app
-// currently wires the simpler NoteRegistry (services/blockchain.ts); switching
-// over needs the access-control contract's deployed address per network, which
-// is deployment config tracked alongside the recipient flow (#241).
+// NOTE: this targets the NoteRegistryWithAccessControl contract. Using it needs
+// the access-control contract's deployed address per network, which is
+// deployment config tracked alongside the recipient flow (#241).
 
 import { ethers } from 'ethers';
 import { WrappedKey } from './recipientKeys';
