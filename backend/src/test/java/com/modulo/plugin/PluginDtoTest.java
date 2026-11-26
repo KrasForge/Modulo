@@ -1,11 +1,8 @@
 package com.modulo.plugin;
 
-import com.modulo.plugin.api.renderer.RendererEventResponse;
 import com.modulo.plugin.submission.ValidationResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,17 +28,5 @@ class PluginDtoTest {
         result.setCompatibilityCheckPassed(false);
         assertThat(result.isSecurityCheckPassed()).isTrue();
         assertThat(result.isCompatibilityCheckPassed()).isFalse();
-    }
-
-    @Test
-    void rendererEventResponseFactories() {
-        assertThat(RendererEventResponse.none().getType()).isNotNull();
-        assertThat(RendererEventResponse.refreshView().getType()).isNotNull();
-        assertThat(RendererEventResponse.navigate("/target").getNavigationTarget()).isEqualTo("/target");
-        assertThat(RendererEventResponse.message("hi").getMessage()).isEqualTo("hi");
-
-        RendererEventResponse update = RendererEventResponse.updateNote(Map.of("k", "v"));
-        assertThat(update.getData()).containsEntry("k", "v");
-        assertThat(update.getData("k")).isEqualTo("v");
     }
 }

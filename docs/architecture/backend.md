@@ -131,7 +131,6 @@ the generated OpenAPI document (springdoc: `/api-docs`, `/swagger-ui`).
 | `/api/plugins` | Plugin registry administration (`ADMIN`) |
 | `/api/plugins/submissions` | Marketplace submissions |
 | `/api/marketplace/trust` | Trust Center: publishers, releases, deployments |
-| `/api/renderers` | Renderer plugins |
 | `/api/workspaces/{workspace}/plugin-state[/{namespace}]` | Plugin state host API |
 | `/api/workspaces/{workspace}/plugin-state-schemas/{namespace}` | Custom schema registration |
 | `/api/plugin-state/grants`, `/api/plugin-state/workloads` | Owner grants and outbound workloads |
