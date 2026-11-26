@@ -8,7 +8,6 @@ import com.modulo.entity.Note;
 import com.modulo.grpc.service.PluginHostServiceImpl;
 import com.modulo.grpc.service.PluginServiceImpl;
 import com.modulo.plugin.api.HealthCheck;
-import com.modulo.plugin.api.NotePluginAPI;
 import com.modulo.plugin.api.Plugin;
 import com.modulo.plugin.api.PluginInfo;
 import com.modulo.plugin.api.PluginType;
@@ -17,6 +16,7 @@ import com.modulo.plugin.event.PluginEventBus;
 import com.modulo.plugin.grpc.*;
 import com.modulo.plugin.manager.PluginManager;
 import com.modulo.plugin.manager.PluginSecurityManager;
+import com.modulo.service.NoteService;
 import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
 import io.grpc.Server;
@@ -49,7 +49,7 @@ class PluginContractGrpcTest {
     private ManagedChannel channel;
 
     private final PluginManager pluginManager = mock(PluginManager.class);
-    private final NotePluginAPI notePluginAPI = mock(NotePluginAPI.class);
+    private final NoteService noteService = mock(NoteService.class);
     private final PluginSecurityManager securityManager = mock(PluginSecurityManager.class);
     private final PluginEventBus eventBus = mock(PluginEventBus.class);
 
@@ -59,7 +59,7 @@ class PluginContractGrpcTest {
         ReflectionTestUtils.setField(lifecycle, "pluginManager", pluginManager);
 
         PluginHostServiceImpl host = new PluginHostServiceImpl();
-        ReflectionTestUtils.setField(host, "notePluginAPI", notePluginAPI);
+        ReflectionTestUtils.setField(host, "noteService", noteService);
         ReflectionTestUtils.setField(host, "securityManager", securityManager);
         ReflectionTestUtils.setField(host, "eventBus", eventBus);
 
@@ -173,7 +173,7 @@ class PluginContractGrpcTest {
         Note note = new Note();
         note.setId(42L);
         note.setTitle("hello");
-        when(notePluginAPI.findById(42L)).thenReturn(Optional.of(note));
+        when(noteService.findById(42L)).thenReturn(Optional.of(note));
 
         GetNoteResponse response = authedStub()
             .getNote(GetNoteRequest.newBuilder().setNoteId(42).build());
@@ -192,7 +192,7 @@ class PluginContractGrpcTest {
                 assertThat(e.getStatus().getCode()).isEqualTo(Status.Code.PERMISSION_DENIED);
                 assertThat(e.getStatus().getDescription()).contains("notes.read");
             });
-        verifyNoInteractions(notePluginAPI);
+        verifyNoInteractions(noteService);
     }
 
     @Test

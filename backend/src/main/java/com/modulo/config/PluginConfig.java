@@ -1,12 +1,8 @@
 package com.modulo.config;
 
-import com.modulo.plugin.api.NotePluginAPI;
-import com.modulo.plugin.api.UserPluginAPI;
 import com.modulo.plugin.event.PluginEventBus;
 import com.modulo.plugin.manager.PluginManager;
 import com.modulo.plugin.manager.PluginSecurityManager;
-import com.modulo.service.NoteService;
-import com.modulo.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,32 +19,10 @@ public class PluginConfig {
     private static final Logger logger = LoggerFactory.getLogger(PluginConfig.class);
     
     @Autowired
-    private NoteService noteService;
-    
-    @Autowired
-    private UserService userService;
-    
-    @Autowired
     private PluginEventBus pluginEventBus;
     
     @Autowired
     private PluginSecurityManager pluginSecurityManager;
-    
-    /**
-     * Note API for plugins
-     */
-    @Bean
-    public NotePluginAPI notePluginAPI() {
-        return new NotePluginAPIImpl(noteService);
-    }
-    
-    /**
-     * User API for plugins
-     */
-    @Bean
-    public UserPluginAPI userPluginAPI() {
-        return new UserPluginAPIImpl(userService);
-    }
     
     /**
      * Plugin manager initialization

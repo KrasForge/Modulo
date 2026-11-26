@@ -138,11 +138,12 @@ A plugin implements
 [`Plugin`](../../backend/src/main/java/com/modulo/plugin/api/Plugin.java):
 `getInfo()`, lifecycle methods, `healthCheck()`, `getCapabilities()`,
 `getRequiredPermissions()`, `getSubscribedEvents()`, and `getPublishedEvents()`.
-Optional interfaces add more:
+Events named in `getSubscribedEvents()` are delivered to `handleEvent(PluginEvent)`
+while the plugin is active; the default implementation ignores them.
 
-- `NoteProcessorPlugin` and `UserProcessorPlugin` for note and user hooks.
-- `NoteRenderer` for renderer plugins.
-- `BlueprintNodeProvider` for executable Blueprint nodes.
+A plugin that also implements `BlueprintNodeProvider` contributes executable
+Blueprint nodes. No plugin in this repository does so yet; the path is covered
+by `BlueprintNodeRegistryTest` and `BlueprintInterpreterServiceTest`.
 
 [`PluginManager`](../../backend/src/main/java/com/modulo/plugin/manager/PluginManager.java)
 loads, starts, stops, and uninstalls plugins. It records them in

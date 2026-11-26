@@ -578,9 +578,8 @@ public class PluginManager {
             for (String eventType : new HashSet<>(subscribedEvents)) {
                 PluginEventListener<PluginEvent> listener=event -> {
                     try {
-                        // Notify plugin of event (if it implements event handling)
-                        if (pluginStatuses.get(pluginId)==PluginStatus.ACTIVE && plugin instanceof PluginEventHandler) {
-                            ((PluginEventHandler) plugin).handleEvent(event);
+                        if (pluginStatuses.get(pluginId)==PluginStatus.ACTIVE) {
+                            plugin.handleEvent(event);
                         }
                     } catch (Exception e) {
                         logger.error("Plugin {} failed to handle event {}", 

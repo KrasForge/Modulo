@@ -9,8 +9,8 @@ option java_outer_classname = "PluginHostServiceProto";
 // ---------------------------------------------------------------------------
 // Plugin contract v1 — host surface (#390).
 //
-// The service EXTERNAL plugins call back into the core with: the note
-// operations NotePluginAPI exposes in-process, plus event publish/subscribe.
+// The service EXTERNAL plugins call back into the core with: owner-scoped
+// note operations backed by NoteService, plus event publish/subscribe.
 // Every call is authenticated (plugin-id / plugin-token metadata headers)
 // and gated per-call by the plugin's granted permissions:
 //
@@ -27,7 +27,7 @@ option java_outer_classname = "PluginHostServiceProto";
 // ---------------------------------------------------------------------------
 
 service PluginHostService {
-  // Note operations (mirrors the in-process NotePluginAPI surface)
+  // Note operations
   rpc GetNote(GetNoteRequest) returns (GetNoteResponse);
   rpc SaveNote(SaveNoteRequest) returns (SaveNoteResponse);
   rpc DeleteNote(DeleteNoteRequest) returns (DeleteNoteResponse);

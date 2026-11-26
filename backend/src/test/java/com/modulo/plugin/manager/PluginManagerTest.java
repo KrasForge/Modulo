@@ -23,7 +23,7 @@ class PluginManagerTest {
     void stoppedPluginsReceiveNoEventsAndRestartDoesNotDuplicateSubscriptions() throws Exception {
         var bus=new com.modulo.plugin.event.PluginEventBus();
         org.springframework.test.util.ReflectionTestUtils.setField(pluginManager,"eventBus",bus);
-        Plugin plugin=org.mockito.Mockito.mock(Plugin.class,org.mockito.Mockito.withSettings().extraInterfaces(PluginEventHandler.class));
+        Plugin plugin=org.mockito.Mockito.mock(Plugin.class);
         var info=org.mockito.Mockito.mock(com.modulo.plugin.api.PluginInfo.class);
         org.mockito.Mockito.when(info.getName()).thenReturn("test-plugin");
         org.mockito.Mockito.when(plugin.getInfo()).thenReturn(info);
@@ -33,7 +33,7 @@ class PluginManagerTest {
         pluginManager.startPlugin("test-plugin");pluginManager.startPlugin("test-plugin");
         assertThat(bus.getListenerCount(event.getType())).isEqualTo(1);
         bus.publish(event);pluginManager.stopPlugin("test-plugin");bus.publish(event);
-        org.mockito.Mockito.verify((PluginEventHandler)plugin).handleEvent(event);
+        org.mockito.Mockito.verify(plugin).handleEvent(event);
         org.mockito.Mockito.verify(pluginRegistry).updatePluginStatus("test-plugin",PluginStatus.INACTIVE);
         assertThat(bus.getListenerCount(event.getType())).isZero();bus.shutdown();
     }

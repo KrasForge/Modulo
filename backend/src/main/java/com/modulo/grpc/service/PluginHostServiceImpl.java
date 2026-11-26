@@ -2,11 +2,10 @@ package com.modulo.grpc.service;
 
 import com.modulo.entity.Note;
 import com.modulo.grpc.PluginAuthInterceptor;
-import com.modulo.plugin.api.NotePluginAPI;
-import com.modulo.plugin.api.SearchCriteria;
 import com.modulo.plugin.event.EventEnvelopeCodec;
 import com.modulo.plugin.event.PluginEvent;
 import com.modulo.plugin.event.PluginEventBus;
+import com.modulo.service.NoteService;
 import com.modulo.plugin.event.PluginEventListener;
 import com.modulo.plugin.event.RemotePluginEvent;
 import com.modulo.plugin.grpc.*;
@@ -28,10 +27,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 /**
- * Host surface external plugins call back into (#390): the NotePluginAPI
- * subset plus the event bridge, every RPC gated by the calling plugin's
- * granted permissions. Identity is established by {@link PluginAuthInterceptor};
- * this class only ever trusts {@code PLUGIN_ID} from the gRPC context.
+ * Host surface external plugins call back into (#390): owner-scoped note
+ * operations from {@link NoteService} plus the event bridge, every RPC gated
+ * by the calling plugin's granted permissions. Identity is established by
+ * {@link PluginAuthInterceptor}; this class only ever trusts {@code PLUGIN_ID}
+ * from the gRPC context.
  *
  * v1 note: {@code NotePayload.tags} is populated on reads; writes ignore it
  * (tag mutation stays with the interpreter/services that own tag semantics).
@@ -45,7 +45,7 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
     private static final int MAX_SEARCH_LIMIT = 100;
     private static final int DEFAULT_SEARCH_LIMIT = 20;
 
-    @Autowired private NotePluginAPI notePluginAPI;
+    @Autowired private NoteService noteService;
     @Autowired private PluginSecurityManager securityManager;
     @Autowired private PluginEventBus eventBus;
 
@@ -57,7 +57,7 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
     public void getNote(GetNoteRequest request, StreamObserver<GetNoteResponse> observer) {
         try {
             requirePermission("notes.read");
-            Optional<Note> note = notePluginAPI.findById(request.getNoteId());
+            Optional<Note> note = noteService.findById(request.getNoteId());
             GetNoteResponse.Builder response = GetNoteResponse.newBuilder().setFound(note.isPresent());
             note.ifPresent(n -> response.setNote(toPayload(n)));
             observer.onNext(response.build());
@@ -76,7 +76,7 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
             NotePayload payload = request.getNote();
             Note note;
             if (payload.getId() > 0) {
-                note = notePluginAPI.findById(payload.getId()).orElseThrow(() ->
+                note = noteService.findById(payload.getId()).orElseThrow(() ->
                     Status.NOT_FOUND.withDescription("note " + payload.getId() + " not found")
                         .asRuntimeException());
             } else {
@@ -84,7 +84,7 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
             }
             note.setTitle(payload.getTitle());
             note.setContent(payload.getContent());
-            Note saved = notePluginAPI.save(note);
+            Note saved = noteService.save(note);
             observer.onNext(SaveNoteResponse.newBuilder().setNoteId(saved.getId()).build());
             observer.onCompleted();
         } catch (StatusRuntimeException e) {
@@ -98,7 +98,7 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
     public void deleteNote(DeleteNoteRequest request, StreamObserver<DeleteNoteResponse> observer) {
         try {
             requirePermission("notes.delete");
-            notePluginAPI.delete(request.getNoteId());
+            noteService.deleteById(request.getNoteId());
             observer.onNext(DeleteNoteResponse.newBuilder().setDeleted(true).build());
             observer.onCompleted();
         } catch (StatusRuntimeException e) {
@@ -113,17 +113,12 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
                             StreamObserver<HostSearchNotesResponse> observer) {
         try {
             requirePermission("notes.read");
-            SearchCriteria criteria = new SearchCriteria();
-            if (!request.getText().isEmpty()) {
-                criteria.setQuery(request.getText());
-            }
-            if (request.getTagsCount() > 0) {
-                criteria.setTags(new ArrayList<>(request.getTagsList()));
-            }
+            String text = request.getText().isEmpty() ? null : request.getText();
+            List<String> tags = request.getTagsCount() > 0 ? new ArrayList<>(request.getTagsList()) : null;
             int limit = request.getLimit() <= 0 ? DEFAULT_SEARCH_LIMIT
                 : Math.min(request.getLimit(), MAX_SEARCH_LIMIT);
-            criteria.setLimit(limit);
-            List<Note> notes = notePluginAPI.search(criteria);
+            // A null owner means "the calling principal"; NoteService enforces it.
+            List<Note> notes = noteService.searchNotes(text, tags, null, limit, 0);
             observer.onNext(HostSearchNotesResponse.newBuilder()
                 .addAllNotes(notes.stream().map(this::toPayload).collect(Collectors.toList()))
                 .build());
@@ -141,7 +136,7 @@ public class PluginHostServiceImpl extends PluginHostServiceGrpc.PluginHostServi
         try {
             requirePermission("notes.write");
             Map<String, Object> metadata = new HashMap<>(request.getMetadataMap());
-            notePluginAPI.addMetadata(request.getNoteId(), metadata);
+            noteService.addMetadata(request.getNoteId(), metadata);
             observer.onNext(AddNoteMetadataResponse.newBuilder().setSuccess(true).build());
             observer.onCompleted();
         } catch (StatusRuntimeException e) {

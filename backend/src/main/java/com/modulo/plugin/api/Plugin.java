@@ -1,5 +1,6 @@
 package com.modulo.plugin.api;
 
+import com.modulo.plugin.event.PluginEvent;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,7 +59,15 @@ public interface Plugin {
      * @return List of event type strings
      */
     List<String> getSubscribedEvents();
-    
+
+    /**
+     * Receive one of the events listed by {@link #getSubscribedEvents()}.
+     * Called only while the plugin is active. The default ignores the event.
+     * @param event The event to handle
+     */
+    default void handleEvent(PluginEvent event) {
+    }
+
     /**
      * Get events this plugin can publish
      * @return List of event type strings

@@ -74,8 +74,10 @@ mvn -q -o test -Dtest=Foo               # offline, after a prior compile
    capability to `frontend/src/features/blueprint/capabilities.ts`.
 2. Backend: for an always-available core node, add its capability to
    `BlueprintNodeRegistry.CORE_CAPABILITIES` and implement it in
-   `BlueprintInterpreterService.executeBuiltInNode`. A plugin-contributed node
-   registers a `BlueprintNodeRegistration` with a `BlueprintNodeHandler` instead.
+   `BlueprintInterpreterService.executeBuiltInNode`. A backend plugin can instead
+   implement `BlueprintNodeProvider` and return `BlueprintNodeRegistration`s with
+   a `BlueprintNodeHandler`. No plugin in this repo does that yet, so every
+   shipped backend node is a core node; that path is exercised only by tests.
 3. Update the `listByCategory()` counts in
    `frontend/src/features/blueprint/__tests__/nodeModel.test.ts`.
 4. Add the node to `docs/reference/blueprint-nodes.md`.

@@ -6,7 +6,7 @@ import com.modulo.plugin.api.PluginException;
 import com.modulo.plugin.api.PluginType;
 import com.modulo.plugin.api.PluginRuntime;
 import com.modulo.plugin.api.HealthCheck;
-import com.modulo.plugin.api.NotePluginAPI;
+import com.modulo.service.NoteService;
 import com.modulo.service.TaskService;
 import com.modulo.service.GoogleCalendarService;
 import com.modulo.entity.Task;
@@ -35,7 +35,7 @@ public class CalendarTaskManagerPlugin implements Plugin {
     private GoogleCalendarService googleCalendarService;
     
     @Autowired
-    private NotePluginAPI notePluginAPI;
+    private NoteService noteService;
     
     private boolean initialized = false;
     private boolean started = false;
@@ -71,8 +71,8 @@ public class CalendarTaskManagerPlugin implements Plugin {
                 throw new PluginException("TaskService dependency not available");
             }
             
-            if (notePluginAPI == null) {
-                throw new PluginException("NotePluginAPI dependency not available");
+            if (noteService == null) {
+                throw new PluginException("NoteService dependency not available");
             }
             
             // Initialize Google Calendar integration if configured
@@ -303,7 +303,7 @@ public class CalendarTaskManagerPlugin implements Plugin {
      */
     public List<Task> suggestTasksFromNote(Long noteId) throws PluginException {
         try {
-            Optional<Note> noteOpt = notePluginAPI.findById(noteId);
+            Optional<Note> noteOpt = noteService.findById(noteId);
             if (noteOpt.isEmpty()) {
                 throw new PluginException("Note not found");
             }

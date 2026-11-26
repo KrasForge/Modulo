@@ -1,12 +1,10 @@
 package com.modulo.plugin;
 
-import com.modulo.plugin.api.SearchCriteria;
 import com.modulo.plugin.api.renderer.RendererEventResponse;
 import com.modulo.plugin.submission.ValidationResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,16 +43,5 @@ class PluginDtoTest {
         RendererEventResponse update = RendererEventResponse.updateNote(Map.of("k", "v"));
         assertThat(update.getData()).containsEntry("k", "v");
         assertThat(update.getData("k")).isEqualTo("v");
-    }
-
-    @Test
-    void searchCriteriaAccessors() {
-        SearchCriteria c = new SearchCriteria("query");
-        assertThat(c.getQuery()).isEqualTo("query");
-
-        c.setUserId(7L);
-        c.setTags(List.of("a", "b"));
-        assertThat(c.getUserId()).isEqualTo(7L);
-        assertThat(c.getTags()).containsExactly("a", "b");
     }
 }

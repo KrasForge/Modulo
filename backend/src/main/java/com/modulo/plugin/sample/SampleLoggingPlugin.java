@@ -3,7 +3,6 @@ package com.modulo.plugin.sample;
 import com.modulo.plugin.api.*;
 import com.modulo.plugin.event.PluginEvent;
 import com.modulo.plugin.event.NoteEvent;
-import com.modulo.plugin.manager.PluginEventHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,7 +14,7 @@ import java.util.Map;
  * Sample plugin that demonstrates plugin system capabilities
  * This plugin logs note events and provides basic note statistics
  */
-public class SampleLoggingPlugin implements Plugin, PluginEventHandler {
+public class SampleLoggingPlugin implements Plugin {
     
     private static final Logger logger = LoggerFactory.getLogger(SampleLoggingPlugin.class);
     

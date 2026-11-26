@@ -159,6 +159,7 @@ editor labels each capability through `CAPABILITY_LABELS` in
    `LEGACY_BUILTIN_CAPABILITIES`. A backend plugin node uses a
    `BlueprintNodeProvider` instead; see
    [Blueprints](../features/blueprints.md#contributing-nodes-from-a-plugin).
+   No plugin in this repository implements it yet.
 4. Bump `version` whenever the pins change. Saved Blueprints reference
    `type@version` and keep resolving to the signature they were built against.
 5. Update the node-count expectations in the catalog tests and this page.
