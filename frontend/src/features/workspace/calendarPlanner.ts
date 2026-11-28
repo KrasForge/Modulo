@@ -16,6 +16,7 @@ import type { WorkoutPlannerData } from './workoutPlanner';
 import type { BusinessAdminData } from './businessAdmin';
 import type { HealthTrackerData } from './healthTracker';
 import { tasksDueOn, type HouseholdData } from './household';
+import { applicationItemsOn, type JobApplicationsData } from './jobApplications';
 
 export type BlockItemSource = 'Plan' | 'Task' | 'Meal' | 'Meal prep' | 'Workout' | 'Study' | 'Hobby' | 'Fun' | 'Music' | 'Electronics' | 'Homelab' | 'Style' | 'TTRPG' | 'Business' | 'Routine' | 'Habit' | LifeCalendarSource;
 export interface BlockOverviewItem {
@@ -45,6 +46,7 @@ export function calendarBlockOverview(
   business?: BusinessAdminData,
   health?: HealthTrackerData,
   household?: HouseholdData,
+  applications?: JobApplicationsData,
 ): CalendarBlockOverview {
   const notePlan = dayBlockPlanOf(dailyBody);
   // Lines linked to a PARA task appear once, as the task below.
@@ -93,6 +95,9 @@ export function calendarBlockOverview(
   }
   for (const task of household ? tasksDueOn(household, date).filter((item) => item.blockId) : []) {
     overview[task.blockId!].push({ id: task.id, title: task.title, source: 'Home', done: false, detail: ['Maintenance', task.room].filter(Boolean).join(' · ') });
+  }
+  for (const item of applications ? applicationItemsOn(applications, date) : []) {
+    overview[item.blockId].push({ id: item.application.id, title: [item.application.company, item.application.role].filter(Boolean).join(' · '), source: 'Career', done: false, detail: item.detail });
   }
   if (routines) {
     for (const routine of routinesOn(routines, date)) {

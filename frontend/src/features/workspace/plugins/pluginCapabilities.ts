@@ -24,6 +24,8 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'remote-notification-gateway': ['remote.fetch', 'credentials.secure'],
   'pdf-toolkit': ['files.pick', 'files.save', 'pdf.tools'],
   'managed-files': ['device.folders'],
+  // Career → Applications: upload CV / Anschreiben, download them, open vacancy links.
+  'career-opportunities': ['files.pick', 'files.save', 'links.external'],
   // Foundation tools
   'reminders-notifications': ['reminders.scheduled', 'notifications.local'],
   'universal-attachments': ['files.pick', 'files.save', 'links.external'],

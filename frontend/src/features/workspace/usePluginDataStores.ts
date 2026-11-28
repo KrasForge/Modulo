@@ -19,6 +19,7 @@ import {
   parseMealPlanner,
 } from './mealPlanner';
 import { HOUSEHOLD_NAMESPACE, HOUSEHOLD_SCHEMA, emptyHousehold, parseHousehold } from './household';
+import { JOB_APPLICATIONS_NAMESPACE, JOB_APPLICATIONS_SCHEMA, emptyJobApplications, parseJobApplications } from './jobApplications';
 import {
   HEALTH_TRACKER_NAMESPACE,
   HEALTH_TRACKER_SCHEMA,
@@ -152,5 +153,18 @@ export function useHouseholdStore() {
     parseHousehold,
     undefined,
     'Household',
+  );
+}
+
+/** Career → Applications: vacancies with their URL, pipeline stage, and the CV and Anschreiben sent. */
+export function useJobApplicationsStore() {
+  return useServerWorkspaceStore(
+    JOB_APPLICATIONS_NAMESPACE,
+    'data',
+    JOB_APPLICATIONS_SCHEMA,
+    emptyJobApplications(),
+    parseJobApplications,
+    undefined,
+    'Job applications',
   );
 }

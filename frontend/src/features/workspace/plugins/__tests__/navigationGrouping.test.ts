@@ -138,7 +138,7 @@ describe('installed-plugin navigation grouping', () => {
     }
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label))
-      .toEqual(['CV', 'Portfolio', 'Profiles', 'Opportunities']);
+      .toEqual(['CV', 'Portfolio', 'Profiles', 'Applications']);
     // Planning and PARA are one list in one section, followed by People & Places and Travel & Mobility;
     // Capture and Focus live in the Planner toolbar, archived records under each list.
     expect(hubTabs(views, 'productivity').map((view) => [viewSectionLabel(view), view.id])).toEqual([
