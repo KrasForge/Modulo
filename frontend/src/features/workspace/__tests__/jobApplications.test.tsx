@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JobApplicationsView } from '../JobApplicationsView';
 import {
   JOB_APPLICATIONS_NAMESPACE, JOB_APPLICATIONS_SCHEMA, applicationStats, blankApplication, deadlineState, documentFileId, emptyJobApplications,
-  missingDocuments, needsFollowUp, parseJobApplications, setStatus, type JobApplication, type JobApplicationsData,
+  missingDocuments, needsFollowUp, parseJobApplications, setStatus, sortApplications, type JobApplication, type JobApplicationsData,
 } from '../jobApplications';
 import { addDays, isoDate } from '../planner';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
@@ -59,6 +59,12 @@ describe('job application model', () => {
     expect(applicationStats(data, today)).toMatchObject({ applied: 1, responded: 1, interviews: 1, active: 1 });
   });
 
+  it('sorts with empty values last in both directions', () => {
+    const rows = [app({ id: 'a', company: 'B', deadline: '2026-12-01' }), app({ id: 'b', company: 'A' }), app({ id: 'c', company: 'C', deadline: '2026-12-05' })];
+    expect(sortApplications(rows, { key: 'deadline', direction: 'asc' }).map((row) => row.id)).toEqual(['a', 'c', 'b']);
+    expect(sortApplications(rows, { key: 'deadline', direction: 'desc' }).map((row) => row.id)).toEqual(['c', 'a', 'b']);
+  });
+
   it('builds file-store ids the server accepts', () => {
     expect(documentFileId('app-1', 'doc-2')).toMatch(/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}$/);
   });
@@ -79,13 +85,29 @@ describe('Applications view', () => {
     expect(stored().applications).toEqual([expect.objectContaining({ company: 'Example GmbH', role: 'Security Engineer', vacancyUrl: 'https://jobs.example.com/123', status: 'Saved' })]);
   });
 
+  it('lists applications as a table that stars and sorts', async () => {
+    seed([app({ id: 'one', company: 'Zeta' }), app({ id: 'two', company: 'Alpha', status: 'Applied', appliedOn: today })]);
+    const user = userEvent.setup();
+    render(<JobApplicationsView />);
+    await settle();
+    const companies = () => screen.getAllByTestId('application-row').map((row) => within(row).getAllByRole('button')[1].textContent);
+    expect(companies()).toEqual(['Zeta', 'Alpha']);
+    await user.click(screen.getByRole('button', { name: 'Company' }));
+    expect(companies()).toEqual(['Alpha', 'Zeta']);
+    await user.click(screen.getByRole('button', { name: 'Star Engineer · Zeta' }));
+    await settle();
+    expect(stored().applications.find((row) => row.id === 'one')?.starred).toBe(true);
+    await user.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /^Starred/ }));
+    expect(companies()).toEqual(['Zeta']);
+  });
+
   it('uploads the CV and Anschreiben for one vacancy', async () => {
     seed([app({ id: 'app-1', status: 'Preparing' })]);
     files.put.mockImplementation(async (id: string, file: File) => ({ id, name: file.name, type: file.type, size: file.size, updatedAt: '', blob: file }));
     const user = userEvent.setup();
     render(<JobApplicationsView />);
     await settle();
-    await user.click(within(screen.getByTestId('application-card')).getByRole('button', { name: /Acme/ }));
+    await user.click(within(screen.getByTestId('application-row')).getByRole('button', { name: 'Acme' }));
     await user.upload(screen.getByLabelText('Upload CV / Lebenslauf'), new File(['cv'], 'Lebenslauf.pdf', { type: 'application/pdf' }));
     await user.upload(screen.getByLabelText('Upload Anschreiben'), new File(['letter'], 'Anschreiben-Acme.pdf', { type: 'application/pdf' }));
     await settle();

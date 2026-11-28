@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { BriefcaseBusiness, Download, ExternalLink, FileText, History, Paperclip, Plus, Trash2, Upload } from 'lucide-react';
-import { Badge, Button, Input, Textarea, cn } from '@/ui';
+import { ArrowDown, ArrowUp, BriefcaseBusiness, Download, ExternalLink, FileText, History, Paperclip, Plus, Star, Trash2, Upload } from 'lucide-react';
+import { Badge, Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, cn } from '@/ui';
 import {
   Choice,
+  ChoiceInline,
   ConfirmDelete,
   EmptyPanel,
   Fact,
@@ -51,6 +52,10 @@ import {
   removeDocument,
   removeEvent,
   setStatus,
+  sortApplications,
+  toggleStar,
+  type Sort,
+  type SortKey,
   timeline,
   upsertApplication,
   type ApplicationDocument,
@@ -64,7 +69,8 @@ import {
 } from './jobApplications';
 
 type Persist = (update: (current: JobApplicationsData) => JobApplicationsData) => boolean;
-type Scope = 'pipeline' | 'closed' | 'all';
+type Scope = 'open' | 'starred' | 'closed' | 'all';
+type Layout = 'table' | 'board';
 
 const formatBytes = (bytes: number): string => bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -279,6 +285,77 @@ function Board({ applications, today, onOpen }: { applications: JobApplication[]
   );
 }
 
+// ── Table ──────────────────────────────────────────────────────────────────
+
+const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
+  { key: 'starred', label: 'Starred', className: 'w-9' },
+  { key: 'company', label: 'Company' },
+  { key: 'role', label: 'Role' },
+  { key: 'location', label: 'Location' },
+  { key: 'status', label: 'Status', className: 'w-40' },
+  { key: 'deadline', label: 'Deadline', className: 'w-32' },
+  { key: 'documents', label: 'Documents', className: 'w-48' },
+  { key: 'next', label: 'Next step' },
+];
+
+function SortHead({ column, sort, onSort }: { column: typeof COLUMNS[number]; sort: Sort; onSort: (key: SortKey) => void }) {
+  const active = sort.key === column.key;
+  const Arrow = sort.direction === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <TableHead className={cn('h-9 whitespace-nowrap px-2', column.className)} aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" onClick={() => onSort(column.key)} className={cn('inline-flex items-center gap-1 rounded-sm text-xs font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', active ? 'text-foreground' : 'text-muted-foreground')}>
+        {column.key === 'starred' ? <><Star className="size-3.5" aria-hidden="true" /><span className="sr-only">{column.label}</span></> : column.label}
+        {active && <Arrow className="size-3" aria-hidden="true" />}
+      </button>
+    </TableHead>
+  );
+}
+
+function ApplicationsTable({ applications, today, persist, onOpen }: { applications: JobApplication[]; today: string; persist: Persist; onOpen: (id: string) => void }) {
+  const [sort, setSort] = useState<Sort>({ key: 'status', direction: 'asc' });
+  const rows = useMemo(() => sortApplications(applications, sort), [applications, sort]);
+  const onSort = (key: SortKey) => setSort((current) => current.key === key ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: 'asc' });
+  if (rows.length === 0) return <p className="py-6 text-sm text-muted-foreground">No applications match.</p>;
+  return (
+    <div className="rounded-sm border border-border">
+      <Table className="text-[13px]" aria-label="Applications">
+        <TableHeader className="sticky top-0 z-10 bg-background">
+          <TableRow>
+            {COLUMNS.map((column) => <SortHead key={column.key} column={column} sort={sort} onSort={onSort} />)}
+            <TableHead className="h-9 w-9 px-2"><span className="sr-only">Vacancy link</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((item) => {
+            const followUp = needsFollowUp(item, today);
+            return (
+              <TableRow key={item.id} data-testid="application-row" className={cn('cursor-pointer', isClosed(item) && 'text-muted-foreground')} onClick={(event) => { if (!(event.target as HTMLElement).closest('button,a,[role="combobox"],[role="option"]')) onOpen(item.id); }}>
+                <TableCell className="px-2 py-1.5">
+                  <Button size="icon-sm" variant="ghost" aria-pressed={Boolean(item.starred)} aria-label={`${item.starred ? 'Unstar' : 'Star'} ${label(item)}`} onClick={() => persist(toggleStar(item.id))}>
+                    <Star className={cn('size-4', item.starred ? 'fill-warning text-warning' : 'text-muted-foreground')} />
+                  </Button>
+                </TableCell>
+                <TableCell className="max-w-[14rem] px-2 py-1.5">
+                  <button type="button" onClick={() => onOpen(item.id)} className="block max-w-full truncate text-left font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.company || '—'}</button>
+                </TableCell>
+                <TableCell className="max-w-[20rem] px-2 py-1.5"><span className="line-clamp-2">{item.role}</span></TableCell>
+                <TableCell className="max-w-[14rem] px-2 py-1.5 text-muted-foreground"><span className="line-clamp-2">{[item.location, item.workModel && !item.location?.includes(item.workModel) ? item.workModel : undefined].filter(Boolean).join(' · ')}</span></TableCell>
+                <TableCell className="px-2 py-1">
+                  <ChoiceInline label={`Status of ${label(item)}`} value={item.status} options={APPLICATION_STATUSES} onChange={(value) => persist(setStatus(item.id, value as ApplicationStatus, today))} className="h-7 min-w-[8.5rem] text-xs" />
+                </TableCell>
+                <TableCell className="whitespace-nowrap px-2 py-1.5 tabular-nums">{deadlineState(item, today) !== 'none' ? <DeadlineBadge application={item} today={today} /> : <span className="text-muted-foreground">{item.deadline ?? '—'}</span>}</TableCell>
+                <TableCell className="px-2 py-1.5"><DocumentChips application={item} /></TableCell>
+                <TableCell className="max-w-[16rem] px-2 py-1.5">{followUp ? <Badge variant="warning">Follow up</Badge> : <span className="line-clamp-2 text-muted-foreground">{[item.nextAction, item.nextActionOn].filter(Boolean).join(' · ') || '—'}</span>}</TableCell>
+                <TableCell className="px-2 py-1.5">{item.vacancyUrl ? <a href={item.vacancyUrl} target="_blank" rel="noreferrer noopener" className="inline-flex text-muted-foreground hover:text-foreground" aria-label={`Open vacancy for ${label(item)}`}><ExternalLink className="size-4" /></a> : null}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 // ── View ───────────────────────────────────────────────────────────────────
 
 export function JobApplicationsView() {
@@ -287,7 +364,8 @@ export function JobApplicationsView() {
   const today = isoDate(new Date());
   const [draft, setDraft] = useState(() => blankApplication(today));
   const [openId, setOpenId] = useState<string | null>(null);
-  const [scope, setScope] = useState<Scope>('pipeline');
+  const [scope, setScope] = useState<Scope>('open');
+  const [layout, setLayout] = useState<Layout>('table');
   const [query, setQuery] = useState('');
   const open = data.applications.find((item) => item.id === openId) ?? null;
   const stats = applicationStats(data, today);
@@ -297,6 +375,8 @@ export function JobApplicationsView() {
     return data.applications.filter((item) => !needle || [item.company, item.role, item.location, item.reference, item.contactName, item.notes].some((value) => value?.toLowerCase().includes(needle)));
   }, [data.applications, query]);
   const active = matches.filter((item) => !isClosed(item));
+  const starred = matches.filter((item) => item.starred);
+  const inScope = scope === 'open' ? active : scope === 'starred' ? starred : scope === 'closed' ? matches.filter(isClosed) : matches;
   const closed = matches.filter(isClosed).sort((a, b) => (b.appliedOn ?? b.createdAt).localeCompare(a.appliedOn ?? a.createdAt));
 
   const add = () => {
@@ -337,14 +417,16 @@ export function JobApplicationsView() {
         ]} />
         <Toolbar>
           <SearchInput value={query} onChange={setQuery} placeholder="Search company, role, contact…" />
-          <FilterChips label="Show" value={scope} onChange={setScope} options={[{ value: 'pipeline', label: 'Pipeline', count: active.length }, { value: 'closed', label: 'Closed', count: closed.length }, { value: 'all', label: 'All', count: matches.length }]} />
+          <FilterChips label="Show" value={scope} onChange={setScope} options={[{ value: 'open', label: 'Open', count: active.length }, { value: 'starred', label: 'Starred', count: starred.length }, { value: 'closed', label: 'Closed', count: closed.length }, { value: 'all', label: 'All', count: matches.length }]} />
+          <FilterChips label="Layout" value={layout} onChange={setLayout} className="ml-auto" options={[{ value: 'table', label: 'Table' }, { value: 'board', label: 'Board' }]} />
         </Toolbar>
         {data.applications.length === 0 ? (
           <EmptyPanel title="No applications yet" description="Add a vacancy with its URL, then upload the CV and Anschreiben you send for it." />
         ) : (
           <>
-            {scope !== 'closed' && <Board applications={active} today={today} onOpen={setOpenId} />}
-            {scope !== 'pipeline' && (
+            {layout === 'table' && <ApplicationsTable applications={inScope} today={today} persist={persist} onOpen={setOpenId} />}
+            {layout === 'board' && scope !== 'closed' && <Board applications={inScope.filter((item) => !isClosed(item))} today={today} onOpen={setOpenId} />}
+            {layout === 'board' && (scope === 'closed' || scope === 'all') && (
               <Panel title="Closed" icon={History} bodyClassName="p-0">
                 {closed.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No closed applications.</p> : (
                   <ListRows>

@@ -61,6 +61,8 @@ export interface JobApplication {
   employmentType?: EmploymentType;
   source?: string;
   status: ApplicationStatus;
+  /** Shortlisted / high priority. */
+  starred?: boolean;
   /** Bewerbungsfrist. */
   deadline?: string;
   appliedOn?: string;
@@ -114,6 +116,7 @@ export function parseJobApplications(value: unknown): JobApplicationsData {
     employmentType: oneOf(EMPLOYMENT_TYPES, item.employmentType),
     source: optionalText(item.source),
     status: oneOf(APPLICATION_STATUSES, item.status) ?? 'Saved',
+    starred: item.starred === true ? true : undefined,
     deadline: optionalDate(item.deadline),
     appliedOn: optionalDate(item.appliedOn),
     nextAction: optionalText(item.nextAction),
@@ -197,6 +200,7 @@ const mapApplication = (id: string, change: (application: JobApplication) => Job
 export const upsertApplication = (application: JobApplication): Update => (data) => data.applications.some((item) => item.id === application.id)
   ? mapApplication(application.id, () => application)(data)
   : { ...data, applications: [application, ...data.applications] };
+export const toggleStar = (id: string): Update => mapApplication(id, (item) => ({ ...item, starred: item.starred ? undefined : true }));
 export const removeApplication = (id: string): Update => (data) => ({ ...data, applications: data.applications.filter((item) => item.id !== id) });
 
 /** Moving to Applied stamps the date and a timeline entry once; other moves only log the change. */
@@ -214,3 +218,33 @@ export const addDocument = (id: string, document: ApplicationDocument): Update =
 export const removeDocument = (id: string, documentId: string): Update => mapApplication(id, (item) => ({ ...item, documents: item.documents.filter((doc) => doc.id !== documentId) }));
 
 export const timeline = (application: JobApplication): ApplicationEvent[] => [...application.events].sort((a, b) => b.date.localeCompare(a.date));
+
+// ── Table sorting ──────────────────────────────────────────────────────────
+
+export const SORT_KEYS = ['starred', 'company', 'role', 'location', 'status', 'deadline', 'documents', 'next'] as const;
+export type SortKey = typeof SORT_KEYS[number];
+export interface Sort { key: SortKey; direction: 'asc' | 'desc'; }
+
+const statusRank = (status: ApplicationStatus): number => APPLICATION_STATUSES.indexOf(status);
+/** Empty values sort last in both directions. */
+export function sortApplications(applications: JobApplication[], sort: Sort): JobApplication[] {
+  const value = (item: JobApplication): string | number | undefined => {
+    switch (sort.key) {
+      case 'starred': return item.starred ? 0 : 1;
+      case 'company': return item.company.toLocaleLowerCase() || undefined;
+      case 'role': return item.role.toLocaleLowerCase() || undefined;
+      case 'location': return item.location?.toLocaleLowerCase();
+      case 'status': return statusRank(item.status);
+      case 'deadline': return item.deadline;
+      case 'documents': return documentsOf(item, 'CV').length > 0 ? (documentsOf(item, 'Anschreiben').length > 0 ? 2 : 1) : (documentsOf(item, 'Anschreiben').length > 0 ? 1 : 0);
+      case 'next': return item.nextActionOn;
+    }
+  };
+  const factor = sort.direction === 'asc' ? 1 : -1;
+  return [...applications].sort((a, b) => {
+    const left = value(a); const right = value(b);
+    if (left === undefined || right === undefined) return left === right ? a.company.localeCompare(b.company) : left === undefined ? 1 : -1;
+    const order = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right));
+    return order * factor || a.company.localeCompare(b.company);
+  });
+}
