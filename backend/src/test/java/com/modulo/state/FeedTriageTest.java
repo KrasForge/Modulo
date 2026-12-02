@@ -109,6 +109,34 @@ class FeedTriageTest {
   }
 
   @Test
+  void capsTheDigestPerDayAndArchivesTheOverflow() {
+    ArrayNode records = json.createArrayNode();
+    for (int feed = 0; feed < 16; feed++) {
+      String source = "fast feed " + feed;
+      fastFeed(records, source, 28);
+      for (int index = 0; index < 10; index++)
+        item(records, "f" + feed + "-" + index, source, "notes on markets and trade, part " + feed + "-" + index, "the weekly report on markets and trade",
+          Instant.parse("2026-11-24T05:00:00Z").minusSeconds(feed * 60L + index * 600L).toString());
+    }
+    FeedTriage.Result result = triage.triage(records, List.of(), Map.of(), now);
+    assertThat(result.headlines()).isEqualTo(FeedTriage.HEADLINES_PER_DAY);
+    assertThat(result.digest()).isEqualTo(FeedTriage.DIGEST_PER_DAY);
+    assertThat(result.archived()).isEqualTo(160 - FeedTriage.HEADLINES_PER_DAY - FeedTriage.DIGEST_PER_DAY);
+    long overflow = 0;
+    for (JsonNode record : result.records()) {
+      if (!record.path("values").path("triageReason").asText().startsWith("Past " + FeedTriage.DIGEST_PER_DAY + " digest")) continue;
+      overflow++;
+      assertThat(record.path("status").asText()).isEqualTo("Archived");
+      assertThat(record.path("values").path("tier").asText()).isEqualTo("3");
+    }
+    assertThat(overflow).isEqualTo(result.archived());
+    // A second run is stable: the archived overflow stays archived and the digest stays full.
+    FeedTriage.Result again = triage.triage(result.records(), List.of(), Map.of(), now);
+    assertThat(again.digest()).isEqualTo(FeedTriage.DIGEST_PER_DAY);
+    assertThat(again.archived()).isZero();
+  }
+
+  @Test
   void capsTheRadarPerDay() {
     ArrayNode records = json.createArrayNode();
     for (int index = 0; index < 25; index++)

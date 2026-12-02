@@ -30,7 +30,8 @@ import java.util.regex.Pattern;
  *       feeds, and items matching active Deep Research / Decision Support work or watchlists.</li>
  *   <li><b>2, headlines</b> (about {@link #HEADLINES_PER_DAY} a day) — the rest; a fast feed keeps its
  *       {@link #FAST_FEED_PER_DAY} best items a day as headlines and the others go to the digest
- *       ({@code values.digest = "true"}).</li>
+ *       ({@code values.digest = "true"}), at most {@link #DIGEST_PER_DAY} a day; the lowest-scored overflow
+ *       past that is auto-archived like tier 3.</li>
  * </ul>
  * Items about one event from different feeds within 48 hours share {@code values.clusterId} (the earliest
  * item's id) and {@code values.clusterSources}; the briefing shows them as one card.
@@ -39,6 +40,7 @@ public final class FeedTriage {
   static final int RADAR_PER_DAY = 20;
   static final int HEADLINES_PER_DAY = 40;
   static final int FAST_FEED_PER_DAY = 3;
+  static final int DIGEST_PER_DAY = 100;
   static final double SLOW_PER_WEEK = 3.5;
   /** Slow-feed essays stay unread this long (fast items: 72 hours), counted from publication. */
   static final long SLOW_UNREAD_MAX_MS = 10L * 86_400_000;
@@ -79,7 +81,7 @@ public final class FeedTriage {
 
   private static final class Item {
     final ObjectNode record; final ObjectNode values; final String source; final long time; final Set<String> titleWords; final Set<String> names;
-    boolean slow; boolean fast; int clusterSources = 1; String clusterId; String focus; double score; int tier; boolean digest; String reason;
+    boolean slow; boolean fast; int clusterSources = 1; String clusterId; String focus; double score; int tier; boolean digest; boolean overflow; String reason;
     Item(ObjectNode record, long time, Set<String> titleWords, Set<String> names) {
       this.record = record; this.values = (ObjectNode) record.get("values"); this.source = values.path("source").asText(""); this.time = time;
       this.titleWords = titleWords; this.names = names;
@@ -197,7 +199,7 @@ public final class FeedTriage {
       item.score = (item.focus != null ? 4 : 0) + 2 * (item.clusterSources - 1) + (item.slow ? 3 : 0) - (item.fast ? 1 : 0) - Math.min(3, ageDays);
     }
     unread.sort(Comparator.comparingDouble((Item item) -> -item.score).thenComparingLong(item -> -item.time));
-    Map<LocalDate, Integer> radar = new HashMap<>(), headlines = new HashMap<>();
+    Map<LocalDate, Integer> radar = new HashMap<>(), headlines = new HashMap<>(), digests = new HashMap<>();
     Map<String, Integer> perFeed = new HashMap<>();
     int radarCount = 0, headlineCount = 0, digestCount = 0;
     for (Item item : unread) {
@@ -212,10 +214,19 @@ public final class FeedTriage {
       String feedDay = item.source + "|" + day;
       boolean overFeed = item.fast && perFeed.getOrDefault(feedDay, 0) >= FAST_FEED_PER_DAY;
       boolean overDay = headlines.getOrDefault(day, 0) >= HEADLINES_PER_DAY;
-      if (overFeed || overDay) { item.digest = true; item.reason = overFeed ? "Fast feed, past " + FAST_FEED_PER_DAY + " today" : "Past " + HEADLINES_PER_DAY + " headlines today"; digestCount++; }
+      if ((overFeed || overDay) && digests.getOrDefault(day, 0) >= DIGEST_PER_DAY) {
+        // The day's digest is full: archive the lowest-scored rest. Feeds → Archived keeps it, restorable.
+        item.overflow = true; item.tier = 3; item.reason = "Past " + DIGEST_PER_DAY + " digest items today";
+        ObjectNode values = item.values; item.record.put("status", "Archived");
+        values.put("tier", "3"); values.put("digest", ""); values.put("triageReason", item.reason);
+        values.put("autoArchivedAt", now.toString()); values.put("triagedAt", now.toString()); values.put("triageVersion", VERSION);
+        archived++;
+        continue;
+      }
+      if (overFeed || overDay) { digests.merge(day, 1, Integer::sum); item.digest = true; item.reason = overFeed ? "Fast feed, past " + FAST_FEED_PER_DAY + " today" : "Past " + HEADLINES_PER_DAY + " headlines today"; digestCount++; }
       else { perFeed.merge(feedDay, 1, Integer::sum); headlines.merge(day, 1, Integer::sum); item.reason = item.fast ? "Fast feed" : "Headline"; headlineCount++; }
     }
-    for (Item item : unread) write(item, now);
+    for (Item item : unread) if (!item.overflow) write(item, now);
 
     boolean changed = !records.toString().equals(before);
     return new Result(records, velocity, archived, radarCount, headlineCount, digestCount, clusters, changed);
