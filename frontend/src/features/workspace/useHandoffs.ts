@@ -1,6 +1,6 @@
 // Read and write Knowledge flow handoffs: one plugin-state record per handoff in the knowledge-flow
 // namespace, so the app and the browser extension can add items without overwriting each other.
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { PluginStateClient, StateJson } from '../../services/pluginStateClient';
 import { useOptionalPlugins } from './plugins/PluginProvider';
 import { CAPTURE_JSON_SCHEMA, CAPTURE_SCHEMA, FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, STATUS_JSON_SCHEMA, STATUS_SCHEMA, TRAIL_JSON_SCHEMA, TRAIL_SCHEMA, newHandoff, parseCapture, parseHandoff, type Capture, type ExplorationTrail, type FlowStatus, type Handoff } from './knowledgeFlow';
@@ -52,7 +52,14 @@ export function useHandoffs(): HandoffStore {
   const enabled = plugins?.isEnabled(FLOW_PLUGIN_ID) ?? false;
   const [client, setClient] = useState<PluginStateClient>();
   const [, rerender] = useReducer((count: number) => count + 1, 0);
+  // The plugin context object changes on every workspace-state change. Depending on it re-ran this
+  // effect, and each run refreshed the namespace, which changed state again: a request loop.
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
+  const available = Boolean(plugins);
+  const sessionKey = plugins?.stateSessionKey;
   useEffect(() => {
+    const plugins = pluginsRef.current;
     if (!plugins || !enabled) { setClient(undefined); return; }
     let disposed = false; let stop: (() => void) | undefined;
     let release: (() => void) | undefined;
@@ -64,7 +71,7 @@ export function useHandoffs(): HandoffStore {
       release = poll(state);
     }).catch(() => { if (!disposed) setClient(undefined); });
     return () => { disposed = true; stop?.(); release?.(); };
-  }, [plugins, plugins?.stateSessionKey, enabled]);
+  }, [available, sessionKey, enabled]);
 
   const active = client && client.status !== 'closed' ? client : undefined;
   const handoffs = active ? active.list().filter((view) => view.schemaId === HANDOFF_SCHEMA).map((view) => parseHandoff(view.value)).filter((item): item is Handoff => Boolean(item)) : [];

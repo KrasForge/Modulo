@@ -195,10 +195,21 @@ describe('plugin state offline client', () => {
     await client.set('a', 1, 'number', 1); await client.synchronize();
     expect(client.status).toBe('error'); expect(client.get('a')?.pending).toBe(true);
   });
-  it('invalid cache versions are preserved instead of reset', async () => {
+  it('invalid caches are preserved in a recovery partition and the namespace opens empty', async () => {
     const storage = persistence(); storage.load = vi.fn(async () => ({ format: 99 } as unknown as StateSnapshot));
-    storage.save = vi.fn();
-    await expect(open(storage)).rejects.toThrow('Unsupported'); expect(storage.save).not.toHaveBeenCalled();
+    storage.save = vi.fn(async () => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const client = await open(storage);
+    expect(client.list()).toEqual([]);
+    expect(storage.save).toHaveBeenCalledTimes(1);
+    const [key, saved] = (storage.save as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(key).toMatch(/#recovered-\d+$/); expect(saved).toMatchObject({ format: 99, partition: key });
+  });
+  it('an unreadable cache does not prevent the namespace from opening', async () => {
+    const storage = persistence(); storage.load = vi.fn(async () => { throw new Error('blob read failed'); });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const client = await open(storage);
+    expect(client.list()).toEqual([]);
   });
   it('transport refuses to send an old account queue using a new account token', async () => {
     const fetcher = vi.fn();

@@ -130,6 +130,39 @@ export function validateStateSnapshot(stored: StateSnapshot, partition: string):
   }
 }
 
+const CACHE_LOAD_TIMEOUT_MS = 15_000;
+
+/** Recovery partition holding an unreadable cache, so a broken snapshot never hides server state. */
+export function recoveryPartition(partition: string, at = Date.now()): string {
+  return `${partition}#recovered-${at}`;
+}
+
+/**
+ * Load a partition's cache. A malformed snapshot is copied to a recovery partition and the namespace
+ * starts empty, so the server copy loads instead of the namespace silently failing to open.
+ */
+async function loadRecoverable(persistence: StatePersistence, partition: string): Promise<StateSnapshot | null> {
+  let stored: StateSnapshot | null = null;
+  try {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Plugin state cache read timed out')), CACHE_LOAD_TIMEOUT_MS);
+    });
+    try { stored = await Promise.race([persistence.load(partition), timeout]); }
+    finally { clearTimeout(timer); }
+    if (stored) validateStateSnapshot(stored, partition);
+    return stored;
+  } catch (error) {
+    console.error('[plugin-state] Unreadable cache; reloading from server.', partition, error);
+    if (stored) {
+      const preserved = recoveryPartition(partition);
+      try { await persistence.save(preserved, { ...stored, partition: preserved }); }
+      catch (saveError) { console.error('[plugin-state] Could not preserve unreadable cache.', preserved, saveError); }
+    }
+    return null;
+  }
+}
+
 /** A single replica's durable queue. The host supplies authenticated transport and closes it on logout. */
 export class PluginStateClient {
   readonly partition: string;
@@ -159,9 +192,8 @@ export class PluginStateClient {
     options: { autoRetry?: boolean; mergeable?: (schemaId: string) => boolean } = {}): Promise<PluginStateClient> {
     const client = new PluginStateClient(scope, persistence, transport, options.autoRetry ?? true,
       options.mergeable ?? mergeWorkspaceDocuments);
-    const stored = await persistence.load(client.partition);
+    const stored = await loadRecoverable(persistence, client.partition);
     if (stored) {
-      validateStateSnapshot(stored, client.partition);
       client.snapshot = copy(stored);
       if (stored.entries.some(entry => entry.conflict)) client._status = 'conflict';
       if (stored.entries.some(entry => entry.pending)) client.scheduleSync();

@@ -16,6 +16,8 @@ export class WorkspaceStateHost {
   private readonly opening = new Map<string, Promise<PluginStateClient>>();
   private readonly listeners = new Set<() => void>();
   private generation = 0;
+  /** Per-namespace revocations: disabling one plugin must not cancel other namespaces' opens. */
+  private readonly revoked = new Map<string, number>();
   private identity = '';
   private disposed = false;
   private timer?: ReturnType<typeof setInterval>;
@@ -41,16 +43,18 @@ export class WorkspaceStateHost {
     const pending = this.opening.get(namespace);
     if (pending) return pending;
     const generation = this.generation;
+    const revocation = this.revoked.get(namespace) ?? 0;
+    const stale = () => generation !== this.generation || this.disposed || (this.revoked.get(namespace) ?? 0) !== revocation;
     const session = this.options.session()!;
     const promise = (async () => {
       const replica = await this.options.replica;
-      if (generation !== this.generation || this.disposed) throw new StateRequestError(401, 'STATE_SESSION_CHANGED');
+      if (stale()) throw new StateRequestError(401, 'STATE_SESSION_CHANGED');
       const scope: StateScope = { origin: this.options.origin, issuer: session.issuer, subject: session.subject,
         workspace: 'personal', namespace, replica };
       const transport = this.options.transport?.(scope) ?? createStateTransport(scope, async () => this.options.session());
       const client = await PluginStateClient.open(scope, this.options.persistence, transport,
         { autoRetry: this.options.autoRetry });
-      if (generation !== this.generation || this.disposed) {
+      if (stale()) {
         client.close(); throw new StateRequestError(401, 'STATE_SESSION_CHANGED');
       }
       this.clients.set(namespace, client); client.watch(() => this.emit());
@@ -64,8 +68,9 @@ export class WorkspaceStateHost {
   }
   revoke(namespace: string): void {
     this.clients.get(namespace)?.close(); this.clients.delete(namespace);
-    // Invalidate in-flight opens too, including plugin-disable during cache loading.
-    this.generation++; this.opening.clear(); this.emit();
+    // Invalidate this namespace's in-flight open too, including plugin-disable during cache loading.
+    this.revoked.set(namespace, (this.revoked.get(namespace) ?? 0) + 1);
+    this.opening.delete(namespace); this.emit();
   }
   async synchronize(): Promise<void> {
     this.sessionChanged();

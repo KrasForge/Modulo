@@ -66,6 +66,19 @@ describe('workspace state host', () => {
     await runtime.setEnabled('canvas', false); expect(client.status).toBe('closed');
     await expect(context.state()).rejects.toThrow('not enabled'); host.close();
   });
+  it('revoking one namespace does not cancel another namespace that is still opening', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const storage = memory(); const load = storage.load.bind(storage);
+    storage.load = async partition => { await gate; return load(partition); };
+    const host = new WorkspaceStateHost({ origin: scope.origin, replica: Promise.resolve('replica'),
+      persistence: storage, session: () => ({ issuer: scope.issuer, subject: scope.subject, accessToken: 'token' }),
+      transport, autoRetry: false });
+    const opening = host.open('life'); const other = host.open('canvas');
+    host.revoke('canvas'); release();
+    await expect(opening).resolves.toBeDefined();
+    await expect(other).rejects.toThrow('STATE_SESSION_CHANGED'); host.close();
+  });
   it('refreshes on reconnect/focus and removes timers and listeners on teardown', async () => {
     vi.useFakeTimers(); const remote = transport();
     const host = new WorkspaceStateHost({ origin: scope.origin, replica: Promise.resolve('replica'),

@@ -46,10 +46,11 @@ export function useLifeCollections(pluginIds: string[]): Record<string, LifeColl
   useEffect(() => {
     let disposed = false;
     let stop: (() => void) | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     setCollections(Object.fromEntries(ids.map(id => [id, emptyLifeCollection()])));
     if (!plugins.stateSessionKey) return;
 
-    void plugins.workspaceState('life-collections').then(state => {
+    const openState = (attempt: number): void => { void plugins.workspaceState('life-collections').then(state => {
       if (disposed) return;
       const refresh = () => {
         if (disposed || state.status === 'closed') return;
@@ -65,12 +66,17 @@ export function useLifeCollections(pluginIds: string[]): Record<string, LifeColl
       };
       stop = state.watch(refresh);
       refresh();
-    }).catch(() => {
-      if (!disposed) setCollections(Object.fromEntries(ids.map(id => [id, emptyLifeCollection()])));
-    });
+    }).catch((error: unknown) => {
+      if (disposed) return;
+      // The open is not cached on failure, so retry with backoff instead of staying empty for the session.
+      console.error('[life-collections] Could not open workspace state; retrying.', error);
+      retry = setTimeout(() => openState(attempt + 1), Math.min(30_000, 1_000 * 2 ** attempt));
+    }); };
+    openState(0);
 
     return () => {
       disposed = true;
+      if (retry) clearTimeout(retry);
       stop?.();
     };
     // The workspace state opener is stable for a session; idsKey captures collection membership.
