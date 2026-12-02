@@ -42,10 +42,12 @@ describe('Awareness plugin journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark unreviewed' }));
     await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(0));
   });
-  it('shows only the latest day of feed items, with earlier days behind a switch', async () => {
-    const feed = (id: string, ingestedAt: string): Signal => ({ id, source: 'Feeds', title: `Story ${id}`, body: '', url: `https://example.org/${id}`, date: ingestedAt, ingestedAt, route: 'feeds-reading-inbox', tier: '1', triageReason: 'Slow feed' });
-    signals.push(feed('today', '2026-12-02T05:09:00Z'), feed('old', '2026-11-30T05:09:00Z'));
+  it('shows only the latest day of headlines, with earlier days behind a switch; the radar keeps everything', async () => {
+    const feed = (id: string, ingestedAt: string, tier: '1' | '2'): Signal => ({ id, source: 'Feeds', title: `Story ${id}`, body: '', url: `https://example.org/${id}`, date: ingestedAt, ingestedAt, route: 'feeds-reading-inbox', tier, triageReason: 'Slow feed' });
+    signals.push(feed('radar-old', '2026-11-28T05:09:00Z', '1'), feed('today', '2026-12-02T05:09:00Z', '2'), feed('old', '2026-11-30T05:09:00Z', '2'));
     render(<DailyBriefingView {...props} />);
+    expect(screen.getByText('Story radar-old')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Headlines/ }));
     expect(screen.getByText('Story today')).toBeTruthy();
     expect(screen.queryByText('Story old')).toBeNull();
     fireEvent.click(screen.getByLabelText('Earlier days (1)'));

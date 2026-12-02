@@ -43,13 +43,14 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   type Grouped = (typeof grouped)[number];
   const isMatch = (story: Grouped) => story.signals.some(signal => topics.value.items.some(watch => matches(watch, signal)));
   const isReviewed = (story: Grouped) => store.value.reviewed[story.key] === story.revision;
-  // A daily scan covers the latest day's sync. Unread items from earlier days wait behind a switch
-  // instead of piling up in every lane.
-  const cutoff = useMemo(() => briefingCutoff(grouped), [grouped]);
-  const isToday = (story: Grouped) => showEarlier || isCurrent(story, cutoff);
-  const earlierCount = grouped.filter(story => !isReviewed(story) && !isCurrent(story, cutoff)).length;
-  const unreviewed = grouped.filter(story => !isReviewed(story) && isToday(story));
   const lanes = useMemo(() => new Map(grouped.map((story) => [story.key, storyLane(story)])), [grouped]);
+  // Headlines and the digest cover the latest day's sync; their unread items from earlier days wait
+  // behind a switch instead of piling up. The radar is small and deliberate, so it keeps everything.
+  const cutoff = useMemo(() => briefingCutoff(grouped), [grouped]);
+  const isEarlier = (story: Grouped) => lanes.get(story.key) !== 'radar' && !isCurrent(story, cutoff);
+  const isToday = (story: Grouped) => showEarlier || !isEarlier(story);
+  const earlierCount = grouped.filter(story => !isReviewed(story) && isEarlier(story)).length;
+  const unreviewed = grouped.filter(story => !isReviewed(story) && isToday(story));
   const inScope = (story: Grouped) => scope === 'matches' ? isMatch(story) : lanes.get(story.key) === scope;
   const filtered = grouped.filter(story => inScope(story) && isToday(story) && (showReviewed || !isReviewed(story)));
   const stories = scope === 'radar' ? [...filtered].sort((a, b) => radarRank(b) - radarRank(a)) : filtered;
