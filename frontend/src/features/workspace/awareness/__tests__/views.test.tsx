@@ -42,6 +42,15 @@ describe('Awareness plugin journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark unreviewed' }));
     await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(0));
   });
+  it('shows only the latest day of feed items, with earlier days behind a switch', async () => {
+    const feed = (id: string, ingestedAt: string): Signal => ({ id, source: 'Feeds', title: `Story ${id}`, body: '', url: `https://example.org/${id}`, date: ingestedAt, ingestedAt, route: 'feeds-reading-inbox', tier: '1', triageReason: 'Slow feed' });
+    signals.push(feed('today', '2026-12-02T05:09:00Z'), feed('old', '2026-11-30T05:09:00Z'));
+    render(<DailyBriefingView {...props} />);
+    expect(screen.getByText('Story today')).toBeTruthy();
+    expect(screen.queryByText('Story old')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Earlier days (1)'));
+    expect(screen.getByText('Story old')).toBeTruthy();
+  });
   it('saves a watchlist linked to an Area and finds matching intake', async () => {
     signals.push({ id: 'f', source: 'Feeds', title: 'Sleep research', body: 'Recovery improves', url: '', date: '', route: 'feeds-reading-inbox' });
     render(<TopicWatchlistsView {...props} />);

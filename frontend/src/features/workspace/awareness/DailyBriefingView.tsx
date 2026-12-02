@@ -14,7 +14,7 @@ import { useStoryEmbeddings } from './useStoryEmbeddings';
 import { exploreRoute } from '../explore';
 import { useFlowSend } from '../useFlowSend';
 import { arrowLabel, type Stage } from '../knowledgeFlow';
-import { ago, pruneReviewed, radarRank, storyLane, storyReason, type Lane } from './triage';
+import { ago, briefingCutoff, isCurrent, pruneReviewed, radarRank, storyLane, storyReason, type Lane } from './triage';
 
 type Scope = Lane | 'matches';
 
@@ -28,7 +28,7 @@ const EMPTY_TEXT: Record<Scope, string> = {
 export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) {
   const store = useToolStore('daily-briefing', EMPTY_BRIEFING, validateBriefing); const topics = useToolStore('topic-watchlists', EMPTY_WATCHLISTS, validateWatchlists);
   const { newsletters, signals, autoArchived } = useAwarenessSignals(); const action = useAction();
-  const [tick, setTick] = useState(Date.now()); const [scope, setScope] = useState<Scope>('radar'); const [showReviewed, setShowReviewed] = useState(false); const [limit, setLimit] = useState(20);
+  const [tick, setTick] = useState(Date.now()); const [scope, setScope] = useState<Scope>('radar'); const [showReviewed, setShowReviewed] = useState(false); const [showEarlier, setShowEarlier] = useState(false); const [limit, setLimit] = useState(20);
   // The last bulk "Done", so it can be taken back.
   const [undo, setUndo] = useState<{ label: string; reviewed: Record<string, string> } | null>(null);
   const day = new Date(tick).toLocaleDateString('en-CA');
@@ -43,10 +43,15 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   type Grouped = (typeof grouped)[number];
   const isMatch = (story: Grouped) => story.signals.some(signal => topics.value.items.some(watch => matches(watch, signal)));
   const isReviewed = (story: Grouped) => store.value.reviewed[story.key] === story.revision;
-  const unreviewed = grouped.filter(story => !isReviewed(story));
+  // A daily scan covers the latest day's sync. Unread items from earlier days wait behind a switch
+  // instead of piling up in every lane.
+  const cutoff = useMemo(() => briefingCutoff(grouped), [grouped]);
+  const isToday = (story: Grouped) => showEarlier || isCurrent(story, cutoff);
+  const earlierCount = grouped.filter(story => !isReviewed(story) && !isCurrent(story, cutoff)).length;
+  const unreviewed = grouped.filter(story => !isReviewed(story) && isToday(story));
   const lanes = useMemo(() => new Map(grouped.map((story) => [story.key, storyLane(story)])), [grouped]);
   const inScope = (story: Grouped) => scope === 'matches' ? isMatch(story) : lanes.get(story.key) === scope;
-  const filtered = grouped.filter(story => inScope(story) && (showReviewed || !isReviewed(story)));
+  const filtered = grouped.filter(story => inScope(story) && isToday(story) && (showReviewed || !isReviewed(story)));
   const stories = scope === 'radar' ? [...filtered].sort((a, b) => radarRank(b) - radarRank(a)) : filtered;
   const count = (lane: Lane) => unreviewed.filter(story => lanes.get(story.key) === lane).length;
   const reviewedCount = Object.keys(store.value.reviewed).length;
@@ -111,6 +116,10 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
         {autoArchived > 0 && <button type="button" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => navigateView('feeds-reading-inbox')}
           title="Podcast and video announcements, hiring and event posts and empty items, archived by the morning triage. They are in Feeds → Archived.">
           <Archive className="size-3.5" aria-hidden="true" />{autoArchived} auto-archived this week</button>}
+        {earlierCount > 0 && <>
+          <Switch id="briefing-include-earlier" checked={showEarlier} onCheckedChange={value => { setShowEarlier(value); setLimit(20); }} />
+          <Label htmlFor="briefing-include-earlier" className="text-xs font-normal text-muted-foreground">Earlier days ({earlierCount})</Label>
+        </>}
         <Switch id="briefing-include-reviewed" checked={showReviewed} onCheckedChange={value => { setShowReviewed(value); setLimit(20); }} />
         <Label htmlFor="briefing-include-reviewed" className="text-xs font-normal text-muted-foreground">Include reviewed</Label>
       </div>
