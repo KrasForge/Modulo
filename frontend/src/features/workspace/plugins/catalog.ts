@@ -265,7 +265,7 @@ const RUNNABLE: Record<string, Runnable> = {
   [EVIDENCE_CLAIMS_PLUGIN_ID]: collection(EVIDENCE_CLAIMS_PLUGIN_ID, 'evidence', 30),
   [EVIDENCE_REPRO_PLUGIN_ID]: collection(EVIDENCE_REPRO_PLUGIN_ID, 'evidence', 40),
   [EVIDENCE_DASHBOARD_PLUGIN_ID]: dashboard('evidence', [EVIDENCE_LIBRARY_PLUGIN_ID, EVIDENCE_CLAIMS_PLUGIN_ID, EVIDENCE_REPRO_PLUGIN_ID]),
-  [CAREER_PORTFOLIO_PLUGIN_ID]: collection(CAREER_PORTFOLIO_PLUGIN_ID, 'career', 20),
+  [CAREER_PORTFOLIO_PLUGIN_ID]: { load: () => import('./builtins/careerCvPlugin') },
   [CAREER_PROJECTS_PLUGIN_ID]: collection(CAREER_PROJECTS_PLUGIN_ID, 'career', 22),
   [CAREER_PROFILES_PLUGIN_ID]: collection(CAREER_PROFILES_PLUGIN_ID, 'career', 24),
   [CAREER_OPPORTUNITIES_PLUGIN_ID]: { load: () => import('./builtins/careerApplicationsPlugin') },
