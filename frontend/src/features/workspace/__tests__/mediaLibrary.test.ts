@@ -87,3 +87,16 @@ describe('media library forward compatibility', () => {
     expect((parsed as typeof parsed & { extra?: number }).extra).toBe(1);
   });
 });
+
+describe('period tags', () => {
+  it('recognises and orders period tags chronologically', async () => {
+    const { isPeriodTag, periodCounts } = await import('../mediaLibrary');
+    for (const tag of ['Ancient', 'Medieval', 'Early modern', '18th century', '1945–1989', '2010–present', '1997', '1990s'])
+      expect(isPeriodTag(tag)).toBe(true);
+    for (const tag of ['Literature', 'priority-5', 'audiobooks-500', 'Foundation I', 'German/Berlin'])
+      expect(isPeriodTag(tag)).toBe(false);
+    const item = (id: string, tags: string[]) => ({ id, title: id, type: 'Book', status: 'Inbox', currentProgress: 0, totalProgress: 0, progressUnit: 'pages', rating: 0, favorite: false, tags }) as never;
+    expect(periodCounts([item('a', ['2010–present', 'Literature']), item('b', ['Ancient', '19th century']), item('c', ['19th century'])]))
+      .toEqual([{ tag: 'Ancient', count: 1 }, { tag: '19th century', count: 2 }, { tag: '2010–present', count: 1 }]);
+  });
+});

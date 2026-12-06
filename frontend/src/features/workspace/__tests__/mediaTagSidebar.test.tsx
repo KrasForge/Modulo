@@ -52,11 +52,12 @@ describe('media tag sidebar', () => {
     expect(screen.queryAllByText('Myst')).toHaveLength(0);
     expect(screen.getByText('2 of 3')).toBeInTheDocument();
 
-    fireEvent.click(within(sidebar).getByRole('button', { name: 'Filter by tag 1990s (1)' }));
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Filter by tag shooter (1)' }));
+    expect(within(sidebar).queryByRole('button', { name: /Filter by tag 1990s/ })).toBeNull();
     expect(screen.getAllByText('Doom').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Tetris')).toHaveLength(0);
 
-    fireEvent.click(within(sidebar).getByRole('button', { name: 'Remove tag 1990s' }));
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Remove tag shooter' }));
     expect(screen.getAllByText('Tetris').length).toBeGreaterThan(0);
     fireEvent.click(within(sidebar).getByRole('button', { name: 'Clear' }));
     expect(screen.getAllByText('Myst').length).toBeGreaterThan(0);

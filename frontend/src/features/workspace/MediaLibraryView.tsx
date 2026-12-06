@@ -29,6 +29,8 @@ import {
   defaultProgressUnit,
   filterByTags,
   filterMedia,
+  isPeriodTag,
+  periodCounts,
   newMediaId,
   progressPercent,
   tagCounts,
@@ -91,6 +93,7 @@ export function MediaLibraryView({
   const [draft, setDraft] = useState<MediaItem | null>(null);
   const [saveError, setSaveError] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [period, setPeriod] = useState("");
   const [tagsOpen, setTagsOpen] = useState(
     () =>
       typeof window === "undefined" ||
@@ -148,7 +151,8 @@ export function MediaLibraryView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopedItems, formatKey, mediaType, typeFilter]);
   const showRail = !mediaType && (!formats || formats.length > 1);
-  const filtered = useMemo(
+  // Everything except the period, so the period options count what each choice would show.
+  const beforePeriod = useMemo(
     () =>
       filterByTags(
         filterMedia(scopedItems, query, mediaType ?? typeFilter, statusFilter),
@@ -156,7 +160,15 @@ export function MediaLibraryView({
       ),
     [scopedItems, mediaType, query, selectedTags, statusFilter, typeFilter],
   );
-  const facets = useMemo(() => tagCounts(filtered), [filtered]);
+  const periods = useMemo(() => periodCounts(beforePeriod), [beforePeriod]);
+  const filtered = useMemo(
+    () => (period ? filterByTags(beforePeriod, [period]) : beforePeriod),
+    [beforePeriod, period],
+  );
+  const facets = useMemo(
+    () => tagCounts(filtered).filter((facet) => !isPeriodTag(facet.tag)),
+    [filtered],
+  );
   const toggleTag = (tag: string) =>
     setSelectedTags((current) =>
       current.some((entry) => entry.toLowerCase() === tag.toLowerCase())
@@ -195,13 +207,14 @@ export function MediaLibraryView({
     setDraft(null);
     setSaveError("");
     setSelectedTags([]);
+    setPeriod("");
     setPage(0);
     setTypeFilter("All");
   }, [mediaType, formatKey]);
 
   useEffect(() => {
     setPage(0);
-  }, [query, typeFilter, statusFilter, sort, selectedTags]);
+  }, [query, typeFilter, statusFilter, sort, selectedTags, period]);
 
   useEffect(() => {
     if (page >= pageCount) setPage(Math.max(0, pageCount - 1));
@@ -320,6 +333,24 @@ export function MediaLibraryView({
             options={["Recent", "Title", "Rating", "Progress"]}
             className="min-w-40"
           />
+          {(periods.length > 0 || period) && (
+            <ChoiceInline
+              label="Filter by period"
+              prefix="Period"
+              value={period}
+              onChange={setPeriod}
+              clearable
+              clearLabel="All periods"
+              placeholder="All periods"
+              options={[
+                ...(period && !periods.some((p) => p.tag.toLowerCase() === period.toLowerCase())
+                  ? [{ value: period, label: `${period} (0)` }]
+                  : []),
+                ...periods.map((p) => ({ value: p.tag, label: `${p.tag} (${p.count})` })),
+              ]}
+              className="min-w-44"
+            />
+          )}
           <div
             className="flex h-9 items-center rounded-md border border-border-strong p-0.5"
             aria-label="Library layout"
@@ -415,6 +446,7 @@ export function MediaLibraryView({
                         setStatusFilter("All");
                         setTypeFilter("All");
                         setSelectedTags([]);
+                        setPeriod("");
                       }
                     : undefined
                 }

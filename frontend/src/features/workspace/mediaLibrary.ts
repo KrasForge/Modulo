@@ -198,3 +198,34 @@ export function tagCounts(items: MediaItem[]): Array<{ tag: string; count: numbe
   }
   return [...counts.values()].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
+
+/* Period tags ("Ancient", "19th century", "1945–1989", "2010–present", "1997")
+ * are filtered with one combobox instead of appearing in the tag list. */
+const NAMED_PERIODS: Record<string, number> = {
+  ancient: -3000, 'ancient/medieval': 400, medieval: 500, 'early modern': 1500,
+  modern: 1800, contemporary: 2000, historical: Number.POSITIVE_INFINITY,
+};
+const YEAR_RANGE = /^(\d{3,4})s?\s*[–—-]\s*(\d{2,4}|present|today|now)$/i;
+const SINGLE_YEAR = /^(\d{4})s?$/;
+const CENTURY = /^(\d{1,2})(?:st|nd|rd|th)[\s-]century(?:\s*(bce|bc))?$/i;
+
+/** Chronological sort key for a period tag, or null when the tag is not a period. */
+export function periodSortKey(tag: string): number | null {
+  const value = tag.trim();
+  const named = NAMED_PERIODS[value.toLowerCase()];
+  if (named !== undefined) return named;
+  const range = YEAR_RANGE.exec(value) ?? SINGLE_YEAR.exec(value);
+  if (range) return Number(range[1]);
+  const century = CENTURY.exec(value);
+  if (century) return century[2] ? -100 * Number(century[1]) : 100 * (Number(century[1]) - 1);
+  return null;
+}
+
+export const isPeriodTag = (tag: string): boolean => periodSortKey(tag) !== null;
+
+/** Period facets for a result set, in chronological order. */
+export function periodCounts(items: MediaItem[]): Array<{ tag: string; count: number }> {
+  return tagCounts(items)
+    .filter((facet) => isPeriodTag(facet.tag))
+    .sort((a, b) => (periodSortKey(a.tag) ?? 0) - (periodSortKey(b.tag) ?? 0) || a.tag.localeCompare(b.tag));
+}
