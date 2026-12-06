@@ -22,6 +22,7 @@ import {
   SearchInput,
 } from "./viewkit";
 import {
+  MEDIA_FAMILIES,
   MEDIA_STATUSES,
   MEDIA_TYPES,
   MEDIA_TYPE_PLUGIN_DEFINITIONS,
@@ -46,6 +47,7 @@ import { EntryPopover, EntryPopoverBody } from "./EntryPopover";
 import { useRemoveLifeOsRelations } from "./useLifeOsRelations";
 import { CrossPluginLinks } from "./CrossPluginLinks";
 import { MediaTagSidebar } from "./MediaTagSidebar";
+import { MediaTypeRail, type MediaTypeRailGroup } from "./MediaTypeRail";
 
 type SortMode = "Recent" | "Title" | "Rating" | "Progress";
 type LayoutMode = "grid" | "list";
@@ -121,6 +123,31 @@ export function MediaLibraryView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scopedItems, formatKey],
   );
+  const railGroups = useMemo<MediaTypeRailGroup[]>(() => {
+    if (mediaType) return [];
+    const counts = new Map<MediaType, number>();
+    for (const item of scopedItems)
+      counts.set(item.type, (counts.get(item.type) ?? 0) + 1);
+    const entry = (type: MediaType) => ({
+      type,
+      label:
+        MEDIA_TYPE_PLUGIN_DEFINITIONS.find((d) => d.type === type)?.label ??
+        type,
+      count: counts.get(type) ?? 0,
+    });
+    if (formats) return [{ types: formats.map(entry) }];
+    // All media: group by family, listing only formats that hold items (or the active one).
+    return MEDIA_FAMILIES.map((family) => ({
+      label: family,
+      types: MEDIA_TYPE_PLUGIN_DEFINITIONS.filter(
+        (d) =>
+          d.family === family &&
+          ((counts.get(d.type) ?? 0) > 0 || d.type === typeFilter),
+      ).map((d) => entry(d.type)),
+    })).filter((group) => group.types.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopedItems, formatKey, mediaType, typeFilter]);
+  const showRail = !mediaType && (!formats || formats.length > 1);
   const filtered = useMemo(
     () =>
       filterByTags(
@@ -282,7 +309,7 @@ export function MediaLibraryView({
               value={typeFilter}
               onChange={(value) => setTypeFilter(value as MediaType | "All")}
               options={["All", ...MEDIA_TYPES]}
-              className="min-w-44"
+              className="min-w-44 md:hidden"
             />
           )}
           <ChoiceInline
@@ -337,7 +364,7 @@ export function MediaLibraryView({
             value={typeFilter}
             onChange={(value) => setTypeFilter(value as MediaType | "All")}
             options={formatChips}
-            className="border-t border-border px-4 py-1.5"
+            className="border-t border-border px-4 py-1.5 md:hidden"
           />
         )}
         <nav
@@ -364,6 +391,16 @@ export function MediaLibraryView({
       </header>
 
       <div className="relative flex min-h-0 flex-1">
+        {showRail && (
+          <MediaTypeRail
+            groups={railGroups}
+            total={scopedItems.length}
+            value={typeFilter}
+            onChange={setTypeFilter}
+            allIcon={Icon}
+            className="max-md:hidden"
+          />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
           {visible.length === 0 ? (
             <div className="flex flex-1 items-center justify-center p-5">
