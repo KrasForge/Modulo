@@ -1,3 +1,4 @@
+import { selectionGroup } from './mediaTagFacets';
 import { randomId } from '../../lib/randomId';
 import { keepUnknown } from './keepUnknown';
 
@@ -176,12 +177,23 @@ export function filterMedia(items: MediaItem[], query: string, type: MediaType |
 }
 
 /** Items carrying every selected tag (tags compare case-insensitively). */
+/**
+ * Items carrying the selected tags. Free tags must all match; tags from one
+ * exclusive group (e.g. two priorities or two languages) match either.
+ */
 export function filterByTags(items: MediaItem[], selected: readonly string[]): MediaItem[] {
   if (selected.length === 0) return items;
-  const wanted = selected.map((tag) => tag.toLowerCase());
+  const required: string[] = [];
+  const anyOf = new Map<string, string[]>();
+  for (const tag of selected) {
+    const group = selectionGroup(tag);
+    if (group) anyOf.set(group, [...(anyOf.get(group) ?? []), tag.toLowerCase()]);
+    else required.push(tag.toLowerCase());
+  }
   return items.filter((item) => {
     const tags = new Set(item.tags.map((tag) => tag.toLowerCase()));
-    return wanted.every((tag) => tags.has(tag));
+    return required.every((tag) => tags.has(tag)) &&
+      [...anyOf.values()].every((options) => options.some((tag) => tags.has(tag)));
   });
 }
 

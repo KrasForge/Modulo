@@ -50,6 +50,7 @@ import { useRemoveLifeOsRelations } from "./useLifeOsRelations";
 import { CrossPluginLinks } from "./CrossPluginLinks";
 import { MediaTagSidebar } from "./MediaTagSidebar";
 import { MediaTypeRail, type MediaTypeRailGroup } from "./MediaTypeRail";
+import { selectionGroup } from "./mediaTagFacets";
 
 type SortMode = "Recent" | "Title" | "Rating" | "Progress";
 type LayoutMode = "grid" | "list";
@@ -151,24 +152,43 @@ export function MediaLibraryView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopedItems, formatKey, mediaType, typeFilter]);
   const showRail = !mediaType && (!formats || formats.length > 1);
-  // Everything except the period, so the period options count what each choice would show.
-  const beforePeriod = useMemo(
-    () =>
-      filterByTags(
-        filterMedia(scopedItems, query, mediaType ?? typeFilter, statusFilter),
-        selectedTags,
-      ),
-    [scopedItems, mediaType, query, selectedTags, statusFilter, typeFilter],
+  const baseItems = useMemo(
+    () => filterMedia(scopedItems, query, mediaType ?? typeFilter, statusFilter),
+    [scopedItems, mediaType, query, statusFilter, typeFilter],
   );
-  const periods = useMemo(() => periodCounts(beforePeriod), [beforePeriod]);
+  const byPeriod = useMemo(
+    () => (period ? filterByTags(baseItems, [period]) : baseItems),
+    [baseItems, period],
+  );
+  // Period options count what each choice would show under the other filters.
+  const periods = useMemo(
+    () => periodCounts(filterByTags(baseItems, selectedTags)),
+    [baseItems, selectedTags],
+  );
   const filtered = useMemo(
-    () => (period ? filterByTags(beforePeriod, [period]) : beforePeriod),
-    [beforePeriod, period],
+    () => filterByTags(byPeriod, selectedTags),
+    [byPeriod, selectedTags],
   );
-  const facets = useMemo(
-    () => tagCounts(filtered).filter((facet) => !isPeriodTag(facet.tag)),
-    [filtered],
-  );
+  const facets = useMemo(() => {
+    const counts = tagCounts(filtered).filter((facet) => !isPeriodTag(facet.tag));
+    // In a group whose values exclude each other (priority, language, …) the
+    // alternatives are counted without that group's own selection.
+    const groups = new Set(
+      selectedTags.map(selectionGroup).filter((g): g is string => Boolean(g)),
+    );
+    if (groups.size === 0) return counts;
+    const merged = new Map(
+      counts
+        .filter((facet) => !groups.has(selectionGroup(facet.tag) ?? ""))
+        .map((facet) => [facet.tag.toLowerCase(), facet]),
+    );
+    for (const group of groups) {
+      const others = selectedTags.filter((tag) => selectionGroup(tag) !== group);
+      for (const facet of tagCounts(filterByTags(byPeriod, others)))
+        if (selectionGroup(facet.tag) === group) merged.set(facet.tag.toLowerCase(), facet);
+    }
+    return [...merged.values()];
+  }, [filtered, byPeriod, selectedTags]);
   const toggleTag = (tag: string) =>
     setSelectedTags((current) =>
       current.some((entry) => entry.toLowerCase() === tag.toLowerCase())
