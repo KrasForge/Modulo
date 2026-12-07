@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, History, Network, Plus, Server, Wrench } from 'lucide-react';
+import { ArrowRight, DatabaseBackup, History, Network, Plus, Server, Wrench } from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Textarea, cn } from '@/ui';
 import {
   CardGrid,
@@ -28,6 +28,7 @@ import {
   ViewShell,
 } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
+import { backupAge, backupHealthState, parseBackupHealth } from './backupHealth';
 import { DAY_BLOCKS } from './dayBlocks';
 import {
   HOMELAB_ASSET_TYPES,
@@ -42,6 +43,7 @@ import { isoDay } from './para';
 import { addDays } from './planner';
 import type { WorkspaceViewProps } from './plugins/types';
 import { useHomelabStore } from './useHomelabStore';
+import { usePluginNamespace } from './usePluginNamespace';
 
 const CRITICALITIES = ['Low', 'Medium', 'High'] as const;
 
@@ -589,7 +591,13 @@ export function HomelabOperationsView() {
 
 export function HomelabDashboardView({ navigateView }: WorkspaceViewProps) {
   const [data] = useHomelabStore();
+  const paperless = usePluginNamespace('paperless');
   const today = isoDay();
+
+  const backups = parseBackupHealth(
+    paperless.records.find((record) => record.key === 'backup-health' && !record.deleted)?.value,
+  ).map((health) => ({ health, state: backupHealthState(health) }));
+  const unhealthyBackups = backups.filter((item) => !item.state.healthy);
 
   const online = data.assets.filter((item) => item.status === 'Online').length;
   const degraded = data.assets.filter((item) => ['Degraded', 'Offline'].includes(item.status));
@@ -597,6 +605,7 @@ export function HomelabDashboardView({ navigateView }: WorkspaceViewProps) {
   const missingBackup = data.assets.filter(
     (item) =>
       item.criticality === 'High' &&
+      !backups.some(({ health, state }) => health.assetId === item.id && state.healthy) &&
       !data.runs.some((run) => run.assetId === item.id && run.type === 'Backup' && run.status === 'Done'),
   );
   const restoreTests = data.runs.filter((run) => run.type === 'Restore Test' && run.status === 'Done').length;
@@ -751,8 +760,38 @@ export function HomelabDashboardView({ navigateView }: WorkspaceViewProps) {
                 message: `${failed.length} failed operation${failed.length === 1 ? '' : 's'} need follow-up.`,
                 action: goTo('homelab-operations', 'Open'),
               },
+              {
+                okay: unhealthyBackups.length === 0,
+                message: `${unhealthyBackups.length} monitored backup${unhealthyBackups.length === 1 ? ' needs' : 's need'} attention.`,
+              },
             ]}
           />
+        </Panel>
+
+        <Panel title="Backup health" icon={DatabaseBackup} description="Reported by the backup host." bodyClassName="p-0">
+          {backups.length === 0 ? (
+            <EmptyPanel
+              icon={DatabaseBackup}
+              title={paperless.error ? 'Backup health unavailable' : 'No backup reports'}
+              description={paperless.error || 'Backup status appears here once a host reports it.'}
+            />
+          ) : (
+            backups.map(({ health, state }) => (
+              <section key={health.assetId} className="space-y-3 border-b border-border p-4 last:border-b-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="truncate text-sm font-medium">{assetName(health.assetId) ?? health.assetId}</h3>
+                  <Badge variant={state.healthy ? 'success' : 'destructive'}>{state.label}</Badge>
+                </div>
+                <FactGrid>
+                  <Fact label="Last success" value={backupAge(health)} />
+                  <Fact label="Integrity" value={health.integrity} />
+                  <Fact label="Restore test" value={`${health.restore.status} ${health.restore.observedAt}`.trim()} />
+                  <Fact label="Free space" value={`${(health.capacityKiB / 1024 / 1024).toFixed(1)} GiB`} />
+                  <Fact label="Owner" value={health.owner} wide />
+                </FactGrid>
+              </section>
+            ))
+          )}
         </Panel>
 
         <Panel

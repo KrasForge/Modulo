@@ -148,6 +148,12 @@ export function isPaperlessHealthStale(health: PaperlessHealth | undefined, stal
   return !Number.isFinite(last) || now - last > staleAfterMinutes * 60_000;
 }
 
+/** Whole days until the sync agent's workload token expires; negative once it has. */
+export function paperlessTokenDaysLeft(health: PaperlessHealth | undefined, now = Date.now()): number | undefined {
+  const expires = Date.parse(health?.workloadExpiresAt ?? '');
+  return Number.isFinite(expires) ? Math.floor((expires - now) / 86_400_000) : undefined;
+}
+
 export function paperlessReferences(content: string): number[] {
   return [...content.matchAll(/(?:^|\s)paperless:(\d+)\b/g)]
     .map((match) => Number(match[1])).filter((value, index, all) => all.indexOf(value) === index);

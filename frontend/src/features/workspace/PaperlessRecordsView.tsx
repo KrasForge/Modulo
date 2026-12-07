@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, FileLock2, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import type { PluginStateClient, StateJson, StateView } from '../../services/pluginStateClient';
-import { usePlugins } from './plugins/PluginProvider';
+import type { StateJson } from '../../services/pluginStateClient';
+import { usePluginNamespace } from './usePluginNamespace';
 import { useParaStore } from './useParaStore';
 import { newParaId } from './para';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
 import {
   PAPERLESS_ACTION_SCHEMA, PAPERLESS_DOCUMENT_SCHEMA, PAPERLESS_SETTINGS_SCHEMA,
-  filterPaperlessDocuments, isPaperlessHealthStale, paperlessDocumentUrl,
+  filterPaperlessDocuments, isPaperlessHealthStale, paperlessDocumentUrl, paperlessTokenDaysLeft,
   parsePaperlessDocument, parsePaperlessHealth, type PaperlessDocument, type PaperlessFilters,
 } from './paperless';
 
@@ -15,25 +15,6 @@ const inputClass = 'h-9 rounded-md border border-border bg-background px-2.5 tex
 const buttonClass = 'inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium hover:bg-muted disabled:opacity-50';
 const tabs = ['Register', 'Retention & expiry', 'Business & compliance', 'Sync'] as const;
 type Tab = typeof tabs[number];
-
-function useNamespace(id: string) {
-  const plugins = usePlugins();
-  const [client, setClient] = useState<PluginStateClient>();
-  const [records, setRecords] = useState<StateView[]>([]);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let live = true; let stop: (() => void) | undefined;
-    void plugins.state(id).then(async state => {
-      if (!live) return;
-      setClient(state);
-      const update = () => { if (live && state.status !== 'closed') setRecords(state.list()); };
-      stop = state.watch(update); update();
-      await state.refreshAll(); update();
-    }).catch(reason => { if (live) setError(reason instanceof Error ? reason.message : String(reason)); });
-    return () => { live = false; stop?.(); };
-  }, [id, plugins.stateSessionKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { client, records, error };
-}
 
 function dateLabel(value: string) {
   const date = Date.parse(value);
@@ -56,8 +37,8 @@ function SelectFilter({ value, label, values, onChange }: { value: string; label
 }
 
 export function PaperlessRecordsView() {
-  const paperless = useNamespace('paperless');
-  const actions = useNamespace('paperless-actions');
+  const paperless = usePluginNamespace('paperless');
+  const actions = usePluginNamespace('paperless-actions');
   const [para, persistPara] = useParaStore();
   const [tab, setTab] = useState<Tab>('Register');
   const [selected, setSelected] = useState<number>();
@@ -80,6 +61,9 @@ export function PaperlessRecordsView() {
   const visible = useMemo(() => filterPaperlessDocuments(documents, filters), [documents, filters]);
   const active = documents.find(document => document.paperlessId === selected);
   const stale = isPaperlessHealthStale(health, staleAfterMinutes);
+  const tokenDays = paperlessTokenDaysLeft(health);
+  const tokenExpiring = tokenDays !== undefined && tokenDays <= 21;
+  const attention = stale || tokenExpiring;
   const due = documents.filter(document => document.retentionUntil || document.expiryDate)
     .sort((a, b) => (a.expiryDate || a.retentionUntil).localeCompare(b.expiryDate || b.retentionUntil));
   const business = documents.filter(document => document.business && Object.values(document.business).some(Boolean));
@@ -129,9 +113,9 @@ export function PaperlessRecordsView() {
         <h1 className="mt-1 text-xl font-semibold">Records</h1>
         <p className="mt-1 text-sm text-muted-foreground">Metadata and links only. Documents remain in your home vault.</p>
       </div>
-      <div className={`flex items-center gap-2 text-xs ${stale ? 'text-warning' : 'text-success'}`}>
-        {stale ? <AlertTriangle className="size-4" /> : <CheckCircle2 className="size-4" />}
-        {stale ? 'Sync needs attention' : `Synced ${dateLabel(health?.lastSuccess ?? '')}`}
+      <div className={`flex items-center gap-2 text-xs ${attention ? 'text-warning' : 'text-success'}`}>
+        {attention ? <AlertTriangle className="size-4" /> : <CheckCircle2 className="size-4" />}
+        {stale ? 'Sync needs attention' : tokenExpiring ? `Sync token ${tokenDays < 0 ? 'has expired' : `expires in ${tokenDays} days`}` : `Synced ${dateLabel(health?.lastSuccess ?? '')}`}
       </div>
     </header>
 
@@ -173,7 +157,7 @@ export function PaperlessRecordsView() {
 
     {tab === 'Sync' && <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
       <section className="rounded-md border border-border"><div className="border-b border-border px-4 py-3"><h2 className="text-sm font-semibold">Agent health</h2></div><dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 text-sm">
-        <dt className="text-muted-foreground">Last incremental</dt><dd>{dateLabel(health?.lastIncremental ?? '')}</dd><dt className="text-muted-foreground">Last full reconciliation</dt><dd>{dateLabel(health?.lastFull ?? '')}</dd><dt className="text-muted-foreground">Indexed documents</dt><dd>{health?.documentCount === -1 ? 'Unchanged' : health?.documentCount ?? '—'}</dd><dt className="text-muted-foreground">Tombstones</dt><dd>{health?.tombstoneCount ?? '—'}</dd><dt className="text-muted-foreground">Queued actions</dt><dd>{health?.queueDepth ?? '—'}</dd><dt className="text-muted-foreground">Failures</dt><dd>{health?.failures ?? '—'}</dd><dt className="text-muted-foreground">Schema</dt><dd>v{health?.schemaVersion ?? '—'}</dd><dt className="text-muted-foreground">Grant expires</dt><dd>{dateLabel(health?.grantExpiresAt ?? '')}</dd>
+        <dt className="text-muted-foreground">Last incremental</dt><dd>{dateLabel(health?.lastIncremental ?? '')}</dd><dt className="text-muted-foreground">Last full reconciliation</dt><dd>{dateLabel(health?.lastFull ?? '')}</dd><dt className="text-muted-foreground">Indexed documents</dt><dd>{health?.documentCount === -1 ? 'Unchanged' : health?.documentCount ?? '—'}</dd><dt className="text-muted-foreground">Tombstones</dt><dd>{health?.tombstoneCount ?? '—'}</dd><dt className="text-muted-foreground">Queued actions</dt><dd>{health?.queueDepth ?? '—'}</dd><dt className="text-muted-foreground">Failures</dt><dd>{health?.failures ?? '—'}</dd><dt className="text-muted-foreground">Schema</dt><dd>v{health?.schemaVersion ?? '—'}</dd><dt className="text-muted-foreground">Last failure</dt><dd>{dateLabel(health?.lastFailure ?? '')}</dd><dt className="text-muted-foreground">Hourly grant renews by</dt><dd>{dateLabel(health?.grantExpiresAt ?? '')}</dd><dt className="text-muted-foreground">Sync token expires</dt><dd className={tokenExpiring ? 'text-warning' : undefined}>{health?.workloadExpiresAt ? dateLabel(health.workloadExpiresAt) : 'Unknown'}{tokenDays !== undefined && ` (${tokenDays} days)`}</dd>
       </dl></section>
       <section className="rounded-md border border-border"><div className="border-b border-border px-4 py-3"><h2 className="text-sm font-semibold">Connection</h2></div><div className="space-y-4 p-4"><label className="block text-xs font-medium text-muted-foreground">Paperless address<input className={`${inputClass} mt-1 block w-full`} value={baseUrl} onChange={event => setBaseUrl(event.target.value)} /></label><label className="block text-xs font-medium text-muted-foreground">Warn after minutes without sync<input type="number" min={5} max={10080} className={`${inputClass} mt-1 block w-full`} value={staleAfterMinutes} onChange={event => setStaleAfterMinutes(Number(event.target.value))} /></label><div className="flex items-center gap-2"><button className={buttonClass} onClick={() => void saveSettings()}>Save</button><button className={buttonClass} onClick={() => void Promise.all([paperless.client?.refreshAll(), actions.client?.refreshAll()])}><RefreshCw className="size-3.5" />Refresh</button></div><p className="flex items-start gap-2 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />The browser receives metadata records, never OCR text, thumbnails, credentials, or document files.</p></div></section>
     </div>}
