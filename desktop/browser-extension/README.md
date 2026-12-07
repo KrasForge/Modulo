@@ -22,6 +22,14 @@ while an Exploration session runs.
    folder).
 2. Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* → `manifest.json`.
    Chromium: extensions page → developer mode → *Load unpacked* → this folder.
+   Firefox removes a temporary add-on when it closes. Fedora's Firefox also accepts the unsigned extension
+   permanently from its system folder (repeat after each update, then restart Firefox):
+
+   ```sh
+   sudo install -m 644 modulo-capture.zip \
+     "/usr/lib64/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}/modulo-capture@ikey168.github.io.xpi"
+   ```
+
 3. In Modulo choose **Create pairing code** and paste it into the extension popup.
 
 The pairing code holds Modulo's address, a **workload token** limited to the `knowledge-flow` state

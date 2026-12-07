@@ -22,7 +22,7 @@
     "test:browser-extension": "node --test browser-extension/flow-capture.test.mjs",
     "pack": "electron-builder --dir",
     "dist": "electron-builder",
-    "package:browser-extension": "cd browser-extension && mkdir -p ../../frontend/public/downloads && rm -f ../../frontend/public/downloads/modulo-capture.zip && zip -q -X ../../frontend/public/downloads/modulo-capture.zip manifest.json background.mjs flow-capture.mjs popup.html popup.mjs popup.css README.md"
+    "package:browser-extension": "cd browser-extension && mkdir -p ../../frontend/public/downloads && rm -f ../../frontend/public/downloads/modulo-capture.zip && zip -q -X -r ../../frontend/public/downloads/modulo-capture.zip icons manifest.json background.mjs flow-capture.mjs popup.html popup.mjs popup.css README.md"
   },
   "devDependencies": {
     "electron": "^43.1.1",
