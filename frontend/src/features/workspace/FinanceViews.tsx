@@ -44,7 +44,7 @@ import {
   ViewShell,
 } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
-import { isoDate } from './planner';
+import { addDays, isoDate } from './planner';
 import { useLifeCollections } from './useLifeCollection';
 import { useOperationalCollection } from './useOperationalCollection';
 import { EXPENSE_COLLECTION } from './operationalSchemas';
@@ -108,6 +108,7 @@ import {
   type TaxCategory,
   type Transaction,
 } from './finance';
+import { cashFlowForecast, type Forecast } from './financeForecast';
 
 type Persist = (update: FinanceUpdate) => boolean;
 interface TabProps { data: FinanceData; persist: Persist; today: string; }
@@ -795,8 +796,58 @@ export const BudgetView = () => <FinancePage title="Budget" icon={PiggyBank} sub
 const BUDGET_TONE = { ok: 'success', ahead: 'warning', over: 'destructive' } as const;
 const BUDGET_LABEL = { ok: 'On track', ahead: 'Spending fast', over: 'Over budget' } as const;
 
+const PERIOD_LABEL: Record<number, string> = { 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' };
+const dayLabel = (day: string): string => new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+
+/** What the next weeks look like if nothing changes: balance curve, totals per period and what is due. */
+function ForecastPanel({ forecast, today }: { forecast: Forecast; today: string }) {
+  const due = forecast.events.filter((event) => event.date <= addDays(today, 30));
+  const missing = forecast.income.filter((item) => item.missing);
+  return (
+    <Panel title="Cash flow ahead" icon={TrendingUp}>
+      <div className="flex flex-col gap-4">
+        {(forecast.shortfall || missing.length > 0 || forecast.staleDays > 14) && (
+          <ul className="flex flex-col gap-1 text-sm">
+            {forecast.shortfall && <li className="text-destructive">The balance would fall below zero on {dayLabel(forecast.shortfall.date)} (<Money value={forecast.shortfall.balance} />).</li>}
+            {missing.map((item) => <li key={item.name}>{item.name}: <Money value={item.amount} /> was expected around {dayLabel(item.expected)} but is not in the ledger. That payment is not counted; later ones are.</li>)}
+            {forecast.shortfallWithoutMissing && forecast.shortfallWithoutMissing.date !== forecast.shortfall?.date && <li>If it does not come back, the balance falls below zero on {dayLabel(forecast.shortfallWithoutMissing.date)}.</li>}
+            {forecast.staleDays > 14 && <li>The ledger is {forecast.staleDays} days old. Import a newer statement for a reliable forecast.</li>}
+          </ul>
+        )}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <LineTrend label="Projected balance" points={forecast.series.map((point) => ({ label: dayLabel(point.date), value: point.balance }))} />
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 pr-3 font-medium">Next</th><th className="py-1 pr-3 text-right font-medium">Balance</th><th className="py-1 pr-3 text-right font-medium">Income</th><th className="py-1 pr-3 text-right font-medium">Recurring</th><th className="py-1 text-right font-medium">Everyday</th></tr></thead>
+              <tbody>{forecast.periods.map((period) => (
+                <tr key={period.days} className="border-t border-border">
+                  <th scope="row" className="whitespace-nowrap py-1.5 pr-3 text-left font-normal">{PERIOD_LABEL[period.days]}</th>
+                  <td className={cn('whitespace-nowrap py-1.5 pr-3 text-right font-medium', period.balance < 0 && 'text-destructive')}><Money value={period.balance} /></td>
+                  <td className="whitespace-nowrap py-1.5 pr-3 text-right"><Money value={period.income} /></td>
+                  <td className="whitespace-nowrap py-1.5 pr-3 text-right"><Money value={-period.recurring} /></td>
+                  <td className="whitespace-nowrap py-1.5 text-right"><Money value={-period.everyday} /></td>
+                </tr>
+              ))}</tbody>
+            </table>
+            <p className="pt-2 text-xs text-muted-foreground">Starts from <Money value={forecast.startBalance} /> on {dayLabel(forecast.ledgerEnd)}, the last booked day, and includes what was due since. Everyday spending is the average of the last 90 days: <Money value={forecast.everydayPerMonth} /> a month.</p>
+          </div>
+        </div>
+        {due.length > 0 && (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">{plural(due.length, 'payment')} expected by {dayLabel(addDays(today, 30))}</summary>
+            <ul className="mt-2 divide-y divide-border text-sm">
+              {due.map((event) => <li key={`${event.date}-${event.name}`} className="flex items-baseline gap-3 py-1"><span className="w-16 shrink-0 text-muted-foreground">{dayLabel(event.date)}</span><span className="min-w-0 flex-1 truncate">{event.name}</span><Money value={event.amount} signed /></li>)}
+            </ul>
+          </details>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 function BudgetTab({ data, persist, today }: TabProps) {
   const [month, setMonth] = useState(monthOf(today));
+  const forecast = useMemo(() => cashFlowForecast(data, today), [data, today]);
   const [draft, setDraft] = useState<Category>(() => ({ id: newFinanceId('cat'), name: '', kind: 'Expense', rollover: false }));
   const [openId, setOpenId] = useState<string | null>(null);
   const summary = monthSummary(data, month);
@@ -821,6 +872,8 @@ function BudgetTab({ data, persist, today }: TabProps) {
         <Metric label="Net" value={<Money value={summary.net} signed />} tone={summary.net < 0 ? 'danger' : 'default'} />
         <Metric label="Savings rate" value={summary.savingsRate === null ? '—' : `${summary.savingsRate}%`} detail={summary.uncategorized ? `${summary.uncategorized} uncategorized` : undefined} tone={summary.uncategorized ? 'warning' : 'default'} />
       </MetricRow>
+
+      {month === monthOf(today) && forecast && <ForecastPanel forecast={forecast} today={today} />}
 
       <Panel title="Budgets" icon={PiggyBank} bodyClassName="p-0" description="Set a monthly budget on any expense category below.">
         {lines.length === 0 ? <EmptyPanel title="No budgets set" description="Open an expense category and give it a monthly budget." /> : (
