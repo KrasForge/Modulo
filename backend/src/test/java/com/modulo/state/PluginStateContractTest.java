@@ -485,4 +485,41 @@ class PluginStateContractTest {
         java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31))), stale.grant().id());
     assertThrows(ResponseStatusException.class, () -> grants.renew(issued.token(), stale.token(), 600));
   }
+
+  @Test
+  void deadGrantsFromPastRenewalsDoNotBlockNewOnes() {
+    String insert = "INSERT INTO plugin_state_grants"
+        + "(token_hash,owner_id,workspace_id,namespace,plugin_id,can_read,can_write,expires_at,revoked)"
+        + " SELECT lpad(i::text,64,'0'),?,'personal','external','external',true,true,"
+        + "CURRENT_TIMESTAMP-CAST(? AS interval),? FROM generate_series(?,?) i";
+    jdbc.update(insert, 1L, "1 hour", true, 1, 1100);
+    jdbc.update(insert, 1L, "31 days", false, 1101, 1101);
+    jdbc.update(insert, 1L, "1 hour", false, 1102, 1102); // still renewable
+    jdbc.update(insert, 2L, "1 hour", true, 1103, 1103); // another owner's
+    assertNotNull(grant("state.read"));
+    assertEquals(2L, jdbc.queryForObject(
+        "SELECT count(*) FROM plugin_state_grants WHERE owner_id=1", Long.class));
+    assertEquals(1L, jdbc.queryForObject(
+        "SELECT count(*) FROM plugin_state_grants WHERE owner_id=2", Long.class));
+  }
+
+  @Test
+  void revokingOneWorkloadKeepsAnotherOfTheSamePluginConnected() {
+    var permissions = Set.of("state.read", "state.write");
+    var request = new PluginStateGrantService.WorkloadRequest("knowledge-flow", permissions, 86400);
+    var abandoned = grants.createWorkload(request);
+    var paired = grants.createWorkload(request);
+    var grant = grants.create("personal",
+        new PluginStateGrantService.GrantRequest("knowledge-flow", permissions, 300));
+
+    grants.revokeWorkload(abandoned.workload().id());
+    assertThrows(ResponseStatusException.class, () -> grants.delegate(store, abandoned.token(), grant.token())
+        .list("personal", "knowledge-flow", null, 100));
+    assertNotNull(grants.delegate(store, paired.token(), grant.token())
+        .list("personal", "knowledge-flow", null, 100));
+
+    grants.revokeWorkload(paired.workload().id());
+    assertEquals(0L, jdbc.queryForObject(
+        "SELECT count(*) FROM plugin_state_grants WHERE NOT revoked", Long.class));
+  }
 }

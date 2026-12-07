@@ -108,9 +108,14 @@ public class PluginStateGrantService {
       lockOwner(owner);
       if (jdbc.update("UPDATE plugin_state_workloads SET revoked=TRUE"
               + " WHERE token_hash=? AND owner_id=?", id, owner) != 1) throw denied();
+      // Grants belong to the plugin, not to one workload: keep them while another workload (a second paired
+      // browser) still uses them. Without a valid workload token a grant opens nothing.
       jdbc.update("UPDATE plugin_state_grants SET revoked=TRUE"
           + " WHERE owner_id=? AND plugin_id=(SELECT plugin_id FROM plugin_state_workloads"
-          + " WHERE token_hash=? AND owner_id=?)", owner, id, owner);
+          + " WHERE token_hash=? AND owner_id=?)"
+          + " AND NOT EXISTS (SELECT 1 FROM plugin_state_workloads other WHERE other.owner_id=?"
+          + " AND other.plugin_id=plugin_state_grants.plugin_id AND NOT other.revoked"
+          + " AND other.expires_at>CURRENT_TIMESTAMP)", owner, id, owner, owner);
     });
   }
 
@@ -129,6 +134,7 @@ public class PluginStateGrantService {
     return transactions.execute(
         status -> {
           lockOwner(owner);
+          pruneDeadGrants(owner);
           long count =
               jdbc.queryForObject(
                   "SELECT count(*) FROM plugin_state_grants WHERE owner_id=? AND NOT revoked AND"
@@ -240,6 +246,7 @@ public class PluginStateGrantService {
     if (workload == null) throw denied();
     return transactions.execute(status -> {
       lockOwner(workload.owner());
+      pruneDeadGrants(workload.owner());
       var rows = jdbc.queryForList(
           // A recently expired grant may still be renewed while its workload is valid, so a client that
           // slept past the grant lifetime (a closed laptop) recovers without re-pairing. Revoked grants never renew.
@@ -272,6 +279,17 @@ public class PluginStateGrantService {
       return new IssuedGrant(new Grant(id, String.valueOf(row.get("namespace")),
           Set.copyOf(permissions), expires.toString(), false), token);
     });
+  }
+
+  /**
+   * Every renewal leaves its predecessor behind, so an hourly client alone would fill the owner's grant quota
+   * within weeks. Drop grants that can neither authorize nor renew any more.
+   */
+  private void pruneDeadGrants(long owner) {
+    jdbc.update(
+        "DELETE FROM plugin_state_grants WHERE owner_id=?"
+            + " AND ((revoked AND expires_at<=CURRENT_TIMESTAMP) OR expires_at<=?)",
+        owner, java.sql.Timestamp.from(Instant.now().minus(RENEWAL_GRACE)));
   }
 
   private void validatePlugin(Long owner, String plugin, Set<String> permissions) {
