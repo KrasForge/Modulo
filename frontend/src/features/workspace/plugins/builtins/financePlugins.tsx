@@ -1,5 +1,6 @@
-import { ArrowLeftRight, Goal, Landmark, PiggyBank, Receipt, TrendingUp } from 'lucide-react';
+import { ArrowLeftRight, Goal, Landmark, ListChecks, PiggyBank, Receipt, TrendingUp } from 'lucide-react';
 import { BudgetView, InvestmentsView, NetWorthView, SavingsGoalsView, TaxView, TransactionsView } from '../../FinanceViews';
+import { FinanceReviewView } from '../../FinanceReview';
 import type { PluginModule } from '../types';
 
 /**
@@ -15,6 +16,7 @@ const add = (views: Array<[string, string, typeof Landmark, number, Parameters<P
 
 export const netWorthPlugin = add([['wealth-balance-sheet', 'Net worth', Landmark, 20, NetWorthView]]);
 export const cashflowPlugin = add([
+  ['finance-review', 'Review', ListChecks, 19, FinanceReviewView],
   ['wealth-cashflow', 'Transactions', ArrowLeftRight, 30, TransactionsView],
   ['finance-budget', 'Budget', PiggyBank, 31, BudgetView],
   ['finance-tax', 'Tax & business', Receipt, 60, TaxView],

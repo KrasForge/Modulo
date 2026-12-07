@@ -38,8 +38,8 @@ server (`online`).
 | `calendar-view` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `canvas-board` | 1 view | CRUD | — | file-download (share sheet / SAF create) | canvas-board | queue | P07 | P14 |
 | `career-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `career-opportunities` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `career-portfolio` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
+| `career-opportunities` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/workspaces/personal | queue | P07 | P15 |
+| `career-portfolio` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `career-profiles` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `career-projects` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `cti-actors` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
@@ -270,7 +270,7 @@ server (`online`).
 | `wardrobe-closet` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `wardrobe-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `wealth-balance-sheet` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
-| `wealth-cashflow` | 3 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
+| `wealth-cashflow` | 4 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
 | `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `wealth-investments-goals` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
 | `web3-id` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |

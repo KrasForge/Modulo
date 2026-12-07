@@ -16,13 +16,13 @@ describe('cash flow forecast', () => {
     const result = cashFlowForecast(base([tx('2026-11-03', -500, 'Landlord'), tx('2026-11-30', 0, 'Marker')], { recurring: [rent] }), '2026-12-08')!;
     expect(result).toMatchObject({ ledgerEnd: '2026-11-30', staleDays: 8, startBalance: 500 });
     expect(result.events[0]).toEqual({ date: '2026-12-03', name: 'Rent', amount: -500, kind: 'recurring' });
-    expect(result.periods.map((item) => [item.days, item.recurring])).toEqual([[7, 500], [30, 1000], [90, 2000], [365, 6500]]);
+    expect(result.periods.map((item) => [item.days, item.bills])).toEqual([[7, 500], [30, 1000], [90, 2000], [365, 6500]]);
   });
 
   it('projects regular income, and shows the shortfall if missing income stays away', () => {
     const data = base([tx('2026-09-25', 900, 'Office', income), tx('2026-10-27', 900, 'Office', income), tx('2026-11-03', -500, 'Landlord'), tx('2026-11-30', 0, 'Marker')], { recurring: [rent] });
     const result = cashFlowForecast(data, '2026-12-08')!;
-    expect(result.income).toEqual([{ name: 'Office', amount: 900, last: '2026-10-27', expected: '2026-11-27', missing: true }]);
+    expect(result.income).toEqual([expect.objectContaining({ name: 'Office', amount: 900, last: '2026-10-27', expected: '2026-11-27', missing: true })]);
     expect(result.events.filter((item) => item.kind === 'income')[0].date).toBe('2026-12-27');
     expect(result.shortfall).toBeUndefined();
     expect(result.shortfallWithoutMissing?.date).toBe('2027-04-03');

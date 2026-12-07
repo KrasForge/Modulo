@@ -33,6 +33,8 @@ export interface Account {
   currency: string;
   /** Balance before the first imported transaction, used when no snapshot exists. */
   openingBalance: number;
+  /** Set while the opening balance is a guess or not known; a recorded balance overrides it. */
+  balanceStatus?: 'estimated' | 'unknown';
   archived: boolean;
   /** Live connection to the bank (Enable Banking), when linked. */
   bankLink?: BankLink;
@@ -115,7 +117,7 @@ export interface ImportBatch { id: string; accountId: string; fileName: string; 
 
 export const RECURRING_KINDS = ['Subscription', 'Contract', 'Insurance', 'Utility', 'Membership', 'Other'] as const;
 export type RecurringKind = typeof RECURRING_KINDS[number];
-export const INTERVALS = ['Weekly', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly'] as const;
+export const INTERVALS = ['Weekly', 'Every 4 weeks', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly'] as const;
 export type Interval = typeof INTERVALS[number];
 export const NOTICE_UNITS = ['days', 'weeks', 'months'] as const;
 export type NoticeUnit = typeof NOTICE_UNITS[number];
@@ -142,6 +144,27 @@ export interface RecurringItem {
   policyNumber?: string;
   notes?: string;
 }
+
+/** Money that should arrive regularly: salary, benefits, maintenance. */
+export interface IncomeSource {
+  id: string;
+  name: string;
+  amount: number;
+  interval: Interval;
+  /** Text in a transaction's counterparty or purpose that identifies its payments. */
+  match?: string;
+  /** First expected payment, used until one is found in the ledger. */
+  startDate?: string;
+  /** Last day the approval or contract covers; nothing is expected after it. */
+  approvedUntil?: string;
+  /** Days before `approvedUntil` to remind about renewing. */
+  remindDays: number;
+  endedOn?: string;
+  notes?: string;
+}
+
+/** A bill entered by hand. Returned debits are found in the ledger instead. */
+export interface OpenPayment { id: string; name: string; amount: number; dueDate?: string; paidOn?: string; notes?: string; }
 
 export const ASSET_CLASSES = ['Equity', 'Bonds', 'Cash', 'Real estate', 'Commodities', 'Crypto', 'Other'] as const;
 export type AssetClass = typeof ASSET_CLASSES[number];
@@ -198,13 +221,18 @@ export interface FinanceData {
   recurring: RecurringItem[];
   /** Detected-subscription keys the user dismissed. */
   dismissedRecurring: string[];
+  incomes: IncomeSource[];
+  openPayments: OpenPayment[];
+  /** Keys of returned debits that were paid another way. */
+  settledReturns: string[];
+  dismissedAlerts: string[];
   holdings: Holding[];
   allowances: TaxAllowance[];
   goals: SavingsGoal[];
   settings: FinanceSettings;
 }
 
-export type FinanceIdPrefix = 'acct' | 'bal' | 'tx' | 'cat' | 'rule' | 'batch' | 'rec' | 'hold' | 'allow' | 'goal' | 'exp';
+export type FinanceIdPrefix = 'acct' | 'bal' | 'tx' | 'cat' | 'rule' | 'batch' | 'rec' | 'hold' | 'allow' | 'goal' | 'exp' | 'inc' | 'open';
 export const newFinanceId = (prefix: FinanceIdPrefix): string => `${prefix}-${randomId()}`;
 
 const DEFAULT_CATEGORY_NAMES: Array<[string, CategoryKind]> = [
@@ -223,7 +251,7 @@ export const defaultFinanceSettings = (): FinanceSettings => ({ currency: 'EUR',
 
 export const emptyFinance = (): FinanceData => ({
   version: 1, accounts: [], balances: [], transactions: [], categories: defaultCategories(), rules: [], imports: [],
-  recurring: [], dismissedRecurring: [], holdings: [], allowances: [], goals: [], settings: defaultFinanceSettings(),
+  recurring: [], dismissedRecurring: [], incomes: [], openPayments: [], settledReturns: [], dismissedAlerts: [], holdings: [], allowances: [], goals: [], settings: defaultFinanceSettings(),
 });
 
 // ── Parsing ────────────────────────────────────────────────────────────────
@@ -242,6 +270,7 @@ const finite = (value: unknown): number | undefined => {
 };
 const oneOf = <T extends string>(options: readonly T[], value: unknown, fallback: T): T => options.includes(value as T) ? value as T : fallback;
 const optionalOneOf = <T extends string>(options: readonly T[], value: unknown): T | undefined => options.includes(value as T) ? value as T : undefined;
+const keys = (value: unknown): string[] => Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string' && key.length > 0) : [];
 export const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 function parseBankLink(value: unknown): BankLink | undefined {
@@ -260,6 +289,7 @@ export function parseFinance(value: unknown): FinanceData {
     id: text(item.id), name: text(item.name).trim(), kind: oneOf(ACCOUNT_KINDS, item.kind, 'Checking'),
     institution: optionalText(item.institution), reference: optionalText(item.reference),
     currency: (optionalText(item.currency) ?? 'EUR').toUpperCase(), openingBalance: finite(item.openingBalance) ?? 0, archived: item.archived === true,
+    balanceStatus: optionalOneOf(['estimated', 'unknown'] as const, item.balanceStatus),
     bankLink: parseBankLink(item.bankLink),
   }));
   const accountIds = new Set(accounts.map((account) => account.id));
@@ -307,7 +337,16 @@ export function parseFinance(value: unknown): FinanceData {
       noticeValue: finite(item.noticeValue) === undefined ? undefined : Math.max(0, Math.round(finite(item.noticeValue)!)), noticeUnit: oneOf(NOTICE_UNITS, item.noticeUnit, 'months'),
       cancelledOn: optionalDate(item.cancelledOn), policyNumber: optionalText(item.policyNumber), notes: optionalText(item.notes),
     })),
-    dismissedRecurring: Array.isArray(raw.dismissedRecurring) ? raw.dismissedRecurring.filter((key): key is string => typeof key === 'string' && key.length > 0) : [],
+    dismissedRecurring: keys(raw.dismissedRecurring),
+    incomes: list(raw.incomes).filter((item) => text(item.id) && text(item.name).trim()).map((item) => ({
+      id: text(item.id), name: text(item.name).trim(), amount: Math.abs(finite(item.amount) ?? 0), interval: oneOf(INTERVALS, item.interval, 'Monthly'), match: optionalText(item.match),
+      startDate: optionalDate(item.startDate), approvedUntil: optionalDate(item.approvedUntil), remindDays: Math.max(0, Math.round(finite(item.remindDays) ?? 60)), endedOn: optionalDate(item.endedOn), notes: optionalText(item.notes),
+    })),
+    openPayments: list(raw.openPayments).filter((item) => text(item.id) && text(item.name).trim()).map((item) => ({
+      id: text(item.id), name: text(item.name).trim(), amount: Math.abs(finite(item.amount) ?? 0), dueDate: optionalDate(item.dueDate), paidOn: optionalDate(item.paidOn), notes: optionalText(item.notes),
+    })),
+    settledReturns: keys(raw.settledReturns),
+    dismissedAlerts: keys(raw.dismissedAlerts),
     holdings: list(raw.holdings).filter((item) => text(item.id) && text(item.name).trim()).map((item) => {
       const target = finite(item.targetPercent);
       return {
@@ -561,33 +600,47 @@ const normalizeText = (value: string): string => value.toLowerCase().replace(/\s
 export const transactionHash = (accountId: string, row: Pick<StatementRow, 'date' | 'amount' | 'counterparty' | 'purpose'>): string =>
   [accountId, row.date, row.amount.toFixed(2), normalizeText(row.counterparty), normalizeText(row.purpose)].join('|');
 
-export interface ImportResult { data: FinanceData; added: number; skipped: number; batch: ImportBatch; }
+/** `likely` counts the skipped lines that matched by date, amount and similar text rather than exactly. */
+export interface ImportResult { data: FinanceData; added: number; skipped: number; likely: number; batch: ImportBatch; }
+
+const words = (value: string): Set<string> => new Set(value.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2));
+/** The same payment described by two formats (PDF, CSV, bank sync): half of the shorter text's words agree. */
+function similarText(a: Pick<StatementRow, 'counterparty' | 'purpose'>, b: Pick<StatementRow, 'counterparty' | 'purpose'>): boolean {
+  const left = words(`${a.counterparty} ${a.purpose}`);
+  const right = words(`${b.counterparty} ${b.purpose}`);
+  const shared = [...left].filter((word) => right.has(word)).length;
+  return shared > 0 && shared >= Math.min(left.size, right.size) / 2;
+}
 
 /**
  * Add statement rows to an account. Overlapping statements are safe: a line
  * already in the ledger is skipped, while genuinely repeated lines (two
  * identical coffees on one day) are kept as often as the statement lists them.
+ * Lines the exact check leaves over are compared with ledger entries nothing in
+ * this file matched, so the same payment from another format is not doubled.
  */
-export function importStatement(data: FinanceData, accountId: string, parsed: StatementParse, meta: { fileName: string; format: ImportBatch['format'] }, now = new Date()): ImportResult {
-  const existing = new Map<string, number>();
-  for (const tx of data.transactions.filter((item) => item.accountId === accountId)) existing.set(tx.hash, (existing.get(tx.hash) ?? 0) + 1);
-  const seen = new Map<string, number>();
+export function importStatement(data: FinanceData, accountId: string, parsed: StatementParse, meta: { fileName: string; format: ImportBatch['format']; keepSimilar?: boolean }, now = new Date()): ImportResult {
+  const unclaimed = new Map<string, Transaction[]>();
+  for (const tx of data.transactions.filter((item) => item.accountId === accountId)) unclaimed.set(tx.hash, [...(unclaimed.get(tx.hash) ?? []), tx]);
   const batch: ImportBatch = { id: newFinanceId('batch'), accountId, fileName: meta.fileName, format: meta.format, importedAt: now.toISOString(), added: 0, skipped: 0 };
   const added: Transaction[] = [];
-  for (const row of parsed.rows) {
+  const fresh = parsed.rows.filter((row) => !unclaimed.get(transactionHash(accountId, row))?.shift());
+  const leftover = [...unclaimed.values()].flat();
+  let likely = 0;
+  for (const row of fresh) {
+    const twin = meta.keepSimilar ? -1 : leftover.findIndex((tx) => tx.date === row.date && tx.amount === row.amount && similarText(tx, row));
+    if (twin >= 0) { leftover.splice(twin, 1); likely += 1; continue; }
     const hash = transactionHash(accountId, row);
-    const occurrence = (seen.get(hash) ?? 0) + 1;
-    seen.set(hash, occurrence);
-    if (occurrence <= (existing.get(hash) ?? 0)) { batch.skipped += 1; continue; }
     added.push(applyRules(data, { id: newFinanceId('tx'), accountId, date: row.date, amount: row.amount, counterparty: row.counterparty, purpose: row.purpose, hash, batchId: batch.id, business: false, receiptIds: [] }));
   }
   batch.added = added.length;
+  batch.skipped = parsed.rows.length - added.length;
   let balances = data.balances;
   const closing = parsed.closingBalance ?? csvClosingBalance(parsed.rows);
   if (closing && !balances.some((item) => item.accountId === accountId && item.date === closing.date && item.amount === closing.amount)) {
     balances = [...balances.filter((item) => !(item.accountId === accountId && item.date === closing.date && item.source === 'import')), { id: newFinanceId('bal'), accountId, date: closing.date, amount: closing.amount, source: 'import' }];
   }
-  return { data: { ...data, transactions: [...data.transactions, ...added], balances, imports: [...data.imports, batch] }, added: batch.added, skipped: batch.skipped, batch };
+  return { data: { ...data, transactions: [...data.transactions, ...added], balances, imports: [...data.imports, batch] }, added: batch.added, skipped: batch.skipped, likely, batch };
 }
 
 /** Balance after the newest line, from a CSV running-balance column, whichever way the file is sorted. */
@@ -686,6 +739,12 @@ export function accountBalance(data: FinanceData, accountId: string, asOf: strin
   return round2((snapshot ? snapshot.amount : account.openingBalance) + movement);
 }
 
+/** Whether an account's balance rests on a recorded figure, a guess, or nothing. */
+export function balanceState(data: FinanceData, accountId: string, asOf: string): 'known' | 'estimated' | 'unknown' {
+  if (data.balances.some((item) => item.accountId === accountId && item.date <= asOf)) return 'known';
+  return data.accounts.find((item) => item.id === accountId)?.balanceStatus ?? 'known';
+}
+
 export function holdingPrice(holding: Holding, asOf: string): PricePoint | undefined {
   return holding.prices.filter((point) => point.date <= asOf).at(-1);
 }
@@ -696,14 +755,16 @@ export function holdingValue(holding: Holding, asOf: string): { value: number; p
   return price ? { value: round2(holding.quantity * price.price), priced: true } : { value: holding.costBasis, priced: false };
 }
 
-export interface NetWorth { date: string; groups: Record<AccountGroup, number>; assets: number; debts: number; net: number; excluded: Account[]; }
+export interface NetWorth { date: string; groups: Record<AccountGroup, number>; assets: number; debts: number; net: number; excluded: Account[]; /** No balance known, so not in the totals. */ unknown: Account[]; }
 
-/** Totals in the main currency; accounts in other currencies are listed as excluded, never mixed in. */
+/** Totals in the main currency; accounts in other currencies or without a known balance are listed, never mixed in. */
 export function netWorthAt(data: FinanceData, asOf: string): NetWorth {
   const groups: Record<AccountGroup, number> = { Cash: 0, Investments: 0, 'Other assets': 0, Debts: 0 };
   const excluded: Account[] = [];
+  const unknown: Account[] = [];
   for (const account of data.accounts) {
     if (account.currency !== data.settings.currency) { excluded.push(account); continue; }
+    if (balanceState(data, account.id, asOf) === 'unknown') { unknown.push(account); continue; }
     groups[accountGroup(account.kind)] += accountBalance(data, account.id, asOf);
   }
   for (const holding of data.holdings) {
@@ -713,7 +774,7 @@ export function netWorthAt(data: FinanceData, asOf: string): NetWorth {
   }
   for (const group of ACCOUNT_GROUPS) groups[group] = round2(groups[group]);
   const assets = round2(groups.Cash + groups.Investments + groups['Other assets']);
-  return { date: asOf, groups, assets, debts: groups.Debts, net: round2(assets + groups.Debts), excluded };
+  return { date: asOf, groups, assets, debts: groups.Debts, net: round2(assets + groups.Debts), excluded, unknown };
 }
 
 export function netWorthSeries(data: FinanceData, endMonth: string, months: number): NetWorth[] {
@@ -803,9 +864,9 @@ export function budgetLines(data: FinanceData, month: string, today: string): Bu
 
 // ── Subscriptions & contracts ──────────────────────────────────────────────
 
-const INTERVAL_MONTHS: Record<Interval, number> = { Weekly: 12 / 52, Monthly: 1, Quarterly: 3, 'Half-yearly': 6, Yearly: 12 };
+const INTERVAL_MONTHS: Record<Interval, number> = { Weekly: 12 / 52, 'Every 4 weeks': 12 / 13, Monthly: 1, Quarterly: 3, 'Half-yearly': 6, Yearly: 12 };
 export const monthlyCost = (item: Pick<RecurringItem, 'amount' | 'interval'>): number => round2(item.amount / INTERVAL_MONTHS[item.interval]);
-export const nextInterval = (day: string, interval: Interval): string => interval === 'Weekly' ? addDays(day, 7) : addMonths(day, INTERVAL_MONTHS[interval]);
+export const nextInterval = (day: string, interval: Interval): string => interval === 'Weekly' ? addDays(day, 7) : interval === 'Every 4 weeks' ? addDays(day, 28) : addMonths(day, INTERVAL_MONTHS[interval]);
 
 export function linkedTransactions(data: FinanceData, item: RecurringItem): Transaction[] {
   if (!item.match) return [];
@@ -843,7 +904,8 @@ export function recurringStatus(data: FinanceData, item: RecurringItem, today: s
   let nextPayment: string | undefined;
   const anchor = last?.date ?? item.startDate;
   if (anchor && !item.cancelledOn) {
-    nextPayment = nextInterval(anchor, item.interval);
+    // A contract that has not started yet is first paid on its start date.
+    nextPayment = !last && anchor >= today ? anchor : nextInterval(anchor, item.interval);
     for (let guard = 0; nextPayment < today && guard < 600; guard += 1) nextPayment = nextInterval(nextPayment, item.interval);
   }
   let termEnd = item.termEnd;
@@ -890,7 +952,8 @@ export function detectRecurring(data: FinanceData, today: string): RecurringCand
     const gaps = sorted.slice(1).map((tx, index) => daysBetween(sorted[index].date, tx.date)).filter((gap) => gap > 0);
     if (!gaps.length) continue;
     const gap = median(gaps);
-    const interval = INTERVAL_DAYS.find(([, low, high]) => gap >= low && gap <= high)?.[0];
+    // Three payments exactly 28 days apart cannot be monthly.
+    const interval = gaps.length > 1 && gaps.every((value) => value === 28) ? 'Every 4 weeks' : INTERVAL_DAYS.find(([, low, high]) => gap >= low && gap <= high)?.[0];
     if (!interval) continue;
     const minCount = interval === 'Yearly' || interval === 'Half-yearly' ? 2 : 3;
     if (sorted.length < minCount) continue;

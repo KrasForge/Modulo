@@ -1,16 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronLeft,
-  ChevronRight,
   Download,
-  Eye,
-  EyeOff,
   FileUp,
   Goal,
   Landmark,
-  Lock,
   PiggyBank,
   Plus,
   Receipt,
@@ -21,7 +16,7 @@ import {
   TrendingUp,
   Wand2,
 } from 'lucide-react';
-import { Badge, Button, Checkbox, Input, Popover, PopoverContent, PopoverTrigger, Progress, Textarea, cn } from '@/ui';
+import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
 import {
   CardGrid,
   Choice,
@@ -41,16 +36,14 @@ import {
   RecordSheet,
   SearchInput,
   Toolbar,
-  ViewShell,
 } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
-import { addDays, isoDate } from './planner';
+import { addDays } from './planner';
 import { useLifeCollections } from './useLifeCollection';
 import { useOperationalCollection } from './useOperationalCollection';
 import { EXPENSE_COLLECTION } from './operationalSchemas';
 import { useExpenseCategories } from './useBusinessSettings';
 import { ReceiptPicker } from './PaperlessPicker';
-import { useFinance, type FinanceState, type FinanceUpdate } from './useFinance';
 import { BankConnectionsPanel } from './FinanceBankingPanel';
 import { useBankSync } from './useBankSync';
 import { consentState } from './financeBanking';
@@ -67,6 +60,7 @@ import {
   accountBalance,
   accountGroup,
   allowanceSummary,
+  balanceState,
   budgetLines,
   detectRecurring,
   euerExpenseFor,
@@ -75,6 +69,7 @@ import {
   importStatement,
   monthOf,
   monthSummary,
+  monthlyCost,
   netWorthAt,
   netWorthSeries,
   newFinanceId,
@@ -108,148 +103,9 @@ import {
   type TaxCategory,
   type Transaction,
 } from './finance';
-import { cashFlowForecast, type Forecast } from './financeForecast';
-
-type Persist = (update: FinanceUpdate) => boolean;
-interface TabProps { data: FinanceData; persist: Persist; today: string; }
-
-// ── Shared ─────────────────────────────────────────────────────────────────
-
-const MoneyContext = createContext<{ currency: string; hide: boolean }>({ currency: 'EUR', hide: false });
-
-const formatMoney = (value: number, currency: string): string => {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value); } catch { return `${value.toFixed(2)} ${currency}`; }
-};
-
-/** An amount, hidden as dots when "Hide amounts" is on. Signed amounts tint by direction. */
-function Money({ value, currency, signed = false, className }: { value: number; currency?: string; signed?: boolean; className?: string }) {
-  const context = useContext(MoneyContext);
-  if (context.hide) return <span className={cn('tabular-nums text-muted-foreground', className)} aria-label="Amount hidden">••••</span>;
-  return <span className={cn('tabular-nums', signed && value > 0 && 'text-success', className)}>{signed && value > 0 ? '+' : ''}{formatMoney(value, currency ?? context.currency)}</span>;
-}
-const moneyText = (value: number, currency: string, hide: boolean): string => hide ? '••••' : formatMoney(value, currency);
-
-const num = (value: string): number | undefined => {
-  if (value.trim() === '') return undefined;
-  const parsed = Number(value.replace(/\s/g, '').replace(',', '.'));
-  return Number.isFinite(parsed) ? parsed : undefined;
-};
-const numText = (value: number | undefined): string => value === undefined ? '' : String(value);
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
-const monthLabel = (month: string): string => new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
-
-function download(name: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-/** Every Money tab: privacy controls in the header, an unlock screen while the vault is locked. */
-function FinancePage({ title, icon, subtitle, render }: { title: string; icon: LucideIcon; subtitle: string; render: (props: TabProps) => ReactNode }) {
-  const finance = useFinance();
-  const today = isoDate(new Date());
-  return (
-    <MoneyContext.Provider value={{ currency: finance.data.settings.currency, hide: finance.data.settings.hideAmounts }}>
-      <ViewShell title={title} icon={icon} subtitle={subtitle} actions={<PrivacyControls finance={finance} />}>
-        {finance.status === 'locked' ? <UnlockPanel finance={finance} /> : render({ data: finance.data, persist: finance.persist, today })}
-      </ViewShell>
-    </MoneyContext.Provider>
-  );
-}
-
-function UnlockPanel({ finance }: { finance: FinanceState }) {
-  const [passphrase, setPassphrase] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const unlock = async () => {
-    setBusy(true);
-    setError('');
-    try { await finance.unlock(passphrase); setPassphrase(''); } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); } finally { setBusy(false); }
-  };
-  return (
-    <Panel title="Finance data is encrypted" icon={Lock} description="Enter your passphrase to decrypt it on this device. It stays unlocked for every Money tab until you lock it or reload.">
-      <form className="flex max-w-md flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void unlock(); }}>
-        <Field label="Passphrase"><Input type="password" autoComplete="current-password" value={passphrase} onChange={(event) => setPassphrase(event.target.value)} /></Field>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div><Button type="submit" disabled={!passphrase || busy}>{busy ? 'Unlocking…' : 'Unlock'}</Button></div>
-      </form>
-    </Panel>
-  );
-}
-
-function PrivacyControls({ finance }: { finance: FinanceState }) {
-  const [open, setOpen] = useState(false);
-  const [passphrase, setPassphrase] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const settings = finance.data.settings;
-  const unlocked = finance.status === 'open';
-  const setSetting = (patch: Partial<FinanceData['settings']>) => finance.persist((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
-  const encrypt = async () => {
-    setBusy(true);
-    setMessage('');
-    try { await finance.enableVault(passphrase); setPassphrase(''); setConfirm(''); setMessage('Encrypted. Keep the passphrase safe — it cannot be recovered.'); } catch (reason) { setMessage(reason instanceof Error ? reason.message : String(reason)); } finally { setBusy(false); }
-  };
-  return (
-    <div className="flex items-center gap-1">
-      {unlocked && (
-        <Button type="button" size="icon-sm" variant="ghost" aria-pressed={settings.hideAmounts} aria-label={settings.hideAmounts ? 'Show amounts' : 'Hide amounts'} onClick={() => setSetting({ hideAmounts: !settings.hideAmounts })}>
-          {settings.hideAmounts ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </Button>
-      )}
-      {finance.vaulted && unlocked && <Button type="button" size="sm" variant="ghost" onClick={finance.lock}><Lock className="size-4" aria-hidden="true" />Lock</Button>}
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild><Button type="button" size="sm" variant="outline"><ShieldCheck className="size-4" aria-hidden="true" />Privacy</Button></PopoverTrigger>
-        <PopoverContent align="end" className="w-80">
-          <div className="flex flex-col gap-3 text-sm">
-            <p className="text-xs text-muted-foreground">Finance data is not indexed by search, briefings or digests. Bank logins are never stored; data arrives as statement files.</p>
-            {unlocked && (
-              <>
-                <Field label="Main currency" hint="Totals only add accounts in this currency."><Input value={settings.currency} maxLength={3} onChange={(event) => setSetting({ currency: event.target.value.toUpperCase() })} /></Field>
-                <Choice label="Sparerpauschbetrag" value={String(settings.allowanceLimit)} options={[{ value: '1000', label: '1,000 (single)' }, { value: '2000', label: '2,000 (joint)' }]} onChange={(value) => setSetting({ allowanceLimit: Number(value) })} />
-              </>
-            )}
-            {!finance.vaulted && unlocked && (
-              <FieldGroup legend="Encrypt finance data">
-                <p className="text-xs text-muted-foreground">The server and backups then hold only ciphertext. A forgotten passphrase cannot be recovered, and the data with it.</p>
-                <Field label="New passphrase"><Input type="password" autoComplete="new-password" value={passphrase} onChange={(event) => setPassphrase(event.target.value)} /></Field>
-                <Field label="Repeat passphrase"><Input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} /></Field>
-                <Button type="button" disabled={busy || passphrase.length < 10 || passphrase !== confirm} onClick={() => void encrypt()}>{busy ? 'Encrypting…' : 'Encrypt'}</Button>
-                {passphrase && passphrase.length < 10 && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
-              </FieldGroup>
-            )}
-            {finance.vaulted && unlocked && (
-              <FieldGroup legend="Encryption is on">
-                <p className="text-xs text-muted-foreground">Turning it off stores the data in plain form on the server again.</p>
-                <Button type="button" variant="outline" onClick={() => { if (finance.disableVault()) setMessage('Encryption turned off.'); }}>Turn off encryption</Button>
-              </FieldGroup>
-            )}
-            {message && <p role="status" className="text-xs">{message}</p>}
-          </div>
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-}
-
-function MonthNav({ month, setMonth, today }: { month: string; setMonth: (month: string) => void; today: string }) {
-  return (
-    <div className="flex items-center gap-1">
-      <Button type="button" size="icon-sm" variant="ghost" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft className="size-4" /></Button>
-      <span className="min-w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
-      <Button type="button" size="icon-sm" variant="ghost" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight className="size-4" /></Button>
-      {month !== monthOf(today) && <Button type="button" size="sm" variant="ghost" onClick={() => setMonth(monthOf(today))}>This month</Button>}
-    </div>
-  );
-}
-
-const categoryOptions = (data: FinanceData, kinds?: Category['kind'][]) => data.categories
-  .filter((category) => !kinds || kinds.includes(category.kind))
-  .map((category) => ({ value: category.id, label: `${category.name}${kinds?.length === 1 ? '' : ` · ${category.kind}`}` }));
+import { cashFlowForecast, safeToSpend, type Forecast } from './financeForecast';
+import { IncomePanel } from './FinanceReview';
+import { FinancePage, Money, MoneyContext, MonthNav, categoryOptions, dayLabel, download, formatMoney, moneyText, num, numText, plural, type Persist, type TabProps } from './financeKit';
 
 // ── Charts ─────────────────────────────────────────────────────────────────
 
@@ -333,9 +189,17 @@ function AccountFields({ draft, setDraft }: { draft: Account; setDraft: (next: A
       <Field label="Institution"><Input value={draft.institution ?? ''} onChange={(event) => setDraft({ ...draft, institution: event.target.value || undefined })} placeholder="DKB, ING…" /></Field>
       <Field label="Reference" hint="IBAN tail or another non-secret hint."><Input value={draft.reference ?? ''} onChange={(event) => setDraft({ ...draft, reference: event.target.value || undefined })} placeholder="…4821" /></Field>
       <Field label="Currency"><Input value={draft.currency} maxLength={3} onChange={(event) => setDraft({ ...draft, currency: event.target.value.toUpperCase() })} /></Field>
-      <Field label="Opening balance" hint="Used until a balance is recorded. Debts are negative."><Input inputMode="decimal" value={numText(draft.openingBalance)} onChange={(event) => setDraft({ ...draft, openingBalance: num(event.target.value) ?? 0 })} /></Field>
+      <Choice label="Balance before the first transaction" value={draft.balanceStatus ?? 'known'} options={[{ value: 'known', label: 'Known' }, { value: 'estimated', label: 'Estimated' }, { value: 'unknown', label: 'Not known yet' }]} onChange={(value) => setDraft({ ...draft, balanceStatus: value === 'known' ? undefined : value as Account['balanceStatus'] })} />
+      {draft.balanceStatus !== 'unknown' && <Field label="Opening balance" hint="Used until a balance is recorded. Debts are negative."><Input inputMode="decimal" value={numText(draft.openingBalance)} onChange={(event) => setDraft({ ...draft, openingBalance: num(event.target.value) ?? 0 })} /></Field>}
     </FieldGroup>
   );
+}
+
+/** A balance, marked while it rests on an estimate, or "Balance unknown" instead of a made-up figure. */
+function AccountBalance({ data, account, today }: { data: FinanceData; account: Account; today: string }) {
+  const state = balanceState(data, account.id, today);
+  if (state === 'unknown') return <Badge variant="outline">Balance unknown</Badge>;
+  return <span className="inline-flex items-center gap-2">{state === 'estimated' && <Badge variant="warning">Estimated</Badge>}<Money value={accountBalance(data, account.id, today)} currency={account.currency} className="font-medium" /></span>;
 }
 
 export const NetWorthView = () => <FinancePage title="Net worth" icon={Landmark} subtitle="Accounts, assets and debts, with balance history and net worth over time." render={(props) => <NetWorthTab {...props} />} />;
@@ -362,7 +226,7 @@ function NetWorthTab({ data, persist, today }: TabProps) {
         <Metric label="Net worth" value={<Money value={now.net} />} detail={previous ? <>vs last month: <Money value={round2(now.net - previous.net)} signed /></> : undefined} icon={Landmark} />
         <Metric label="Assets" value={<Money value={now.assets} />} detail={<>cash <Money value={now.groups.Cash} /> · investments <Money value={now.groups.Investments} /></>} />
         <Metric label="Debts" value={<Money value={-now.debts} />} tone={now.debts < 0 ? 'warning' : 'default'} />
-        <Metric label="Accounts" value={data.accounts.filter((account) => !account.archived).length} detail={now.excluded.length ? `${now.excluded.length} in other currencies, not totalled` : undefined} />
+        <Metric label="Accounts" value={data.accounts.filter((account) => !account.archived).length} detail={[now.unknown.length && `${now.unknown.length} without a known balance`, now.excluded.length && `${now.excluded.length} in other currencies`].filter(Boolean).join(', ') || undefined} />
       </MetricRow>
 
       {firstData >= 0 && firstData < series.length - 1 && (
@@ -401,7 +265,7 @@ function NetWorthTab({ data, persist, today }: TabProps) {
                     muted={account.archived}
                     onOpen={() => { setOpenId(account.id); setBalanceDraft({ date: today, amount: '' }); }}
                     detail={[account.kind, account.institution, account.reference, account.currency !== data.settings.currency ? `${account.currency}, not totalled` : ''].filter(Boolean).join(' · ')}
-                    meta={<>{account.bankLink && <Badge variant={consentState(account.bankLink, today) === 'ok' ? 'secondary' : 'warning'}>{consentState(account.bankLink, today) === 'ok' ? 'Synced' : 'Renew access'}</Badge>}<Money value={accountBalance(data, account.id, today)} currency={account.currency} className="font-medium" /></>}
+                    meta={<>{account.bankLink && <Badge variant={consentState(account.bankLink, today) === 'ok' ? 'secondary' : 'warning'}>{consentState(account.bankLink, today) === 'ok' ? 'Synced' : 'Renew access'}</Badge>}<AccountBalance data={data} account={account} today={today} /></>}
                   />
                 ))}
               </ListRows>
@@ -429,10 +293,10 @@ function NetWorthTab({ data, persist, today }: TabProps) {
         {open && (
           <div className="flex flex-col gap-4">
             <FactGrid>
-              <Fact label="Balance today" value={<Money value={accountBalance(data, open.id, today)} currency={open.currency} />} emphasis />
+              <Fact label="Balance today" value={<AccountBalance data={data} account={open} today={today} />} emphasis />
               <Fact label="Reference" value={open.reference} />
               <Fact label="Transactions" value={String(data.transactions.filter((tx) => tx.accountId === open.id).length)} />
-              <Fact label="Opening balance" value={<Money value={open.openingBalance} currency={open.currency} />} />
+              <Fact label="Opening balance" value={open.balanceStatus === 'unknown' ? undefined : <><Money value={open.openingBalance} currency={open.currency} />{open.balanceStatus === 'estimated' ? ' (estimated)' : ''}</>} placeholder="Not known" />
               <Fact label="Bank connection" value={open.bankLink ? `${open.bankLink.aspspName}${open.bankLink.iban ? ` · …${open.bankLink.iban.slice(-4)}` : ''}${open.bankLink.lastSyncedAt ? ` · synced ${open.bankLink.lastSyncedAt.slice(0, 10)}` : ''}` : undefined} placeholder="Not connected" />
               <Fact label="Bank access until" value={open.bankLink?.validUntil?.slice(0, 10)} emphasis={!!open.bankLink && consentState(open.bankLink, today) !== 'ok'} />
             </FactGrid>
@@ -628,6 +492,7 @@ function ImportPanel({ data, persist, onDone }: { data: FinanceData; persist: Pe
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [mapping, setMapping] = useState<CsvMapping | undefined>();
   const [error, setError] = useState('');
+  const [keepSimilar, setKeepSimilar] = useState(false);
   const isXml = !!file && (/\.xml$/i.test(file.name) || file.text.trimStart().startsWith('<'));
   const preview = useMemo(() => (file && !isXml ? previewCsv(file.text) : undefined), [file, isXml]);
   useEffect(() => { setMapping(preview?.mapping); }, [preview]);
@@ -654,7 +519,7 @@ function ImportPanel({ data, persist, onDone }: { data: FinanceData; persist: Pe
   const run = () => {
     if (!parsed || !accountId || !file) return;
     let message = '';
-    if (persist((current) => { const result = importStatement(current, accountId, parsed, { fileName: file.name, format: isXml ? 'CAMT.053' : 'CSV' }); message = `Imported ${plural(result.added, 'transaction')}${result.skipped ? `; ${result.skipped} already in the ledger were skipped` : ''}.`; return result.data; })) onDone(message);
+    if (persist((current) => { const result = importStatement(current, accountId, parsed, { fileName: file.name, format: isXml ? 'CAMT.053' : 'CSV', keepSimilar }); message = `Imported ${plural(result.added, 'transaction')}${result.skipped ? `; ${result.skipped} already in the ledger were skipped` : ''}${result.likely ? `, ${result.likely} of them because the date, amount and a similar text matched` : ''}.`; return result.data; })) onDone(message);
     else setError('The import could not be saved. Try again when the workspace is online.');
   };
 
@@ -710,6 +575,7 @@ function ImportPanel({ data, persist, onDone }: { data: FinanceData; persist: Pe
             )}
           </div>
         )}
+        <label className="flex items-start gap-2 text-sm"><Checkbox className="mt-0.5" checked={!keepSimilar} onCheckedChange={(checked) => setKeepSimilar(checked !== true)} /><span>Skip payments already imported from another format<span className="block text-xs text-muted-foreground">PDF, CSV and bank sync word the same payment differently. Same day, amount and similar text count as one.</span></span></label>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div><Button type="button" disabled={!parsed?.rows.length || !accountId} onClick={run}>Import {parsed?.rows.length ? plural(parsed.rows.length, 'line') : ''}</Button></div>
       </div>
@@ -797,46 +663,65 @@ const BUDGET_TONE = { ok: 'success', ahead: 'warning', over: 'destructive' } as 
 const BUDGET_LABEL = { ok: 'On track', ahead: 'Spending fast', over: 'Over budget' } as const;
 
 const PERIOD_LABEL: Record<number, string> = { 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' };
-const dayLabel = (day: string): string => new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 
-/** What the next weeks look like if nothing changes: balance curve, totals per period and what is due. */
-function ForecastPanel({ forecast, today }: { forecast: Forecast; today: string }) {
-  const due = forecast.events.filter((event) => event.date <= addDays(today, 30));
-  const missing = forecast.income.filter((item) => item.missing);
+/** Kinds that can usually be cancelled; rent or insurance are not a what-if. */
+const CANCELLABLE: ReadonlySet<RecurringItem['kind']> = new Set(['Subscription', 'Membership']);
+
+/** What the next weeks look like if nothing changes: balance curve, totals per period, what is due, and a what-if for cancelling. */
+function ForecastPanel({ data, forecast, today }: { data: FinanceData; forecast: Forecast; today: string }) {
+  const [without, setWithout] = useState<ReadonlySet<string>>(new Set());
+  const shown = useMemo(() => (without.size ? cashFlowForecast(data, today, without) ?? forecast : forecast), [data, today, without, forecast]);
+  const due = shown.events.filter((event) => event.date <= addDays(today, 30));
+  const missing = shown.income.filter((item) => item.missing);
+  const known = shown.balance !== 'unknown';
+  const optional = data.recurring.filter((item) => CANCELLABLE.has(item.kind) && !item.cancelledOn).sort((a, b) => monthlyCost(b) - monthlyCost(a));
+  const saved = round2(optional.filter((item) => without.has(item.id)).reduce((sum, item) => sum + monthlyCost(item), 0));
   return (
     <Panel title="Cash flow ahead" icon={TrendingUp}>
       <div className="flex flex-col gap-4">
-        {(forecast.shortfall || missing.length > 0 || forecast.staleDays > 14) && (
+        {(shown.shortfall || missing.length > 0 || shown.staleDays > 14 || !known) && (
           <ul className="flex flex-col gap-1 text-sm">
-            {forecast.shortfall && <li className="text-destructive">The balance would fall below zero on {dayLabel(forecast.shortfall.date)} (<Money value={forecast.shortfall.balance} />).</li>}
-            {missing.map((item) => <li key={item.name}>{item.name}: <Money value={item.amount} /> was expected around {dayLabel(item.expected)} but is not in the ledger. That payment is not counted; later ones are.</li>)}
-            {forecast.shortfallWithoutMissing && forecast.shortfallWithoutMissing.date !== forecast.shortfall?.date && <li>If it does not come back, the balance falls below zero on {dayLabel(forecast.shortfallWithoutMissing.date)}.</li>}
-            {forecast.staleDays > 14 && <li>The ledger is {forecast.staleDays} days old. Import a newer statement for a reliable forecast.</li>}
+            {!known && <li>The balance is not known, so this shows the change from today’s balance. Record one on the Review tab.</li>}
+            {shown.shortfall && <li className="text-destructive">The balance would fall below zero on {dayLabel(shown.shortfall.date)} (<Money value={shown.shortfall.balance} />).</li>}
+            {missing.map((item) => <li key={item.name}>{item.name}: <Money value={item.amount} /> was expected around {dayLabel(item.expected!)} but is not in the ledger. That payment is not counted; later ones are.</li>)}
+            {shown.shortfallWithoutMissing && shown.shortfallWithoutMissing.date !== shown.shortfall?.date && <li>If it does not come back, the balance falls below zero on {dayLabel(shown.shortfallWithoutMissing.date)}.</li>}
+            {shown.staleDays > 14 && <li>The ledger is {shown.staleDays} days old. Import a newer statement for a reliable forecast.</li>}
           </ul>
         )}
         <div className="grid gap-4 lg:grid-cols-2">
-          <LineTrend label="Projected balance" points={forecast.series.map((point) => ({ label: dayLabel(point.date), value: point.balance }))} />
+          <LineTrend label={known ? 'Projected balance' : 'Projected change'} points={shown.series.map((point) => ({ label: dayLabel(point.date), value: point.balance }))} />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 pr-3 font-medium">Next</th><th className="py-1 pr-3 text-right font-medium">Balance</th><th className="py-1 pr-3 text-right font-medium">Income</th><th className="py-1 pr-3 text-right font-medium">Recurring</th><th className="py-1 text-right font-medium">Everyday</th></tr></thead>
-              <tbody>{forecast.periods.map((period) => (
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 pr-3 font-medium">Next</th><th className="py-1 pr-3 text-right font-medium">{known ? 'Balance' : 'Change'}</th><th className="py-1 pr-3 text-right font-medium">Income</th><th className="py-1 pr-3 text-right font-medium">Bills</th><th className="py-1 text-right font-medium">Everyday</th></tr></thead>
+              <tbody>{shown.periods.map((period) => (
                 <tr key={period.days} className="border-t border-border">
                   <th scope="row" className="whitespace-nowrap py-1.5 pr-3 text-left font-normal">{PERIOD_LABEL[period.days]}</th>
                   <td className={cn('whitespace-nowrap py-1.5 pr-3 text-right font-medium', period.balance < 0 && 'text-destructive')}><Money value={period.balance} /></td>
                   <td className="whitespace-nowrap py-1.5 pr-3 text-right"><Money value={period.income} /></td>
-                  <td className="whitespace-nowrap py-1.5 pr-3 text-right"><Money value={-period.recurring} /></td>
+                  <td className="whitespace-nowrap py-1.5 pr-3 text-right"><Money value={-period.bills} /></td>
                   <td className="whitespace-nowrap py-1.5 text-right"><Money value={-period.everyday} /></td>
                 </tr>
               ))}</tbody>
             </table>
-            <p className="pt-2 text-xs text-muted-foreground">Starts from <Money value={forecast.startBalance} /> on {dayLabel(forecast.ledgerEnd)}, the last booked day, and includes what was due since. Everyday spending is the average of the last 90 days: <Money value={forecast.everydayPerMonth} /> a month.</p>
+            <p className="pt-2 text-xs text-muted-foreground">{known && <>Starts from <Money value={shown.startBalance} />{shown.balance === 'estimated' ? ' (estimated)' : ''} on {dayLabel(shown.ledgerEnd)}, the last booked day, and includes what was due since. </>}Everyday spending is the average of the last 90 days: <Money value={shown.everydayPerMonth} /> a month.</p>
           </div>
         </div>
+        {optional.length > 0 && (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">What if I cancel…{saved > 0 && <span className="font-normal text-success"> saves <Money value={saved} /> a month, <Money value={round2(saved * 12)} /> a year</span>}</summary>
+            <p className="pt-1 text-xs text-muted-foreground">Only changes this preview. To really cancel, contact the provider and mark it cancelled under Subscriptions.</p>
+            <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              {optional.map((item) => (
+                <li key={item.id}><label className="flex items-center gap-2 py-0.5"><Checkbox checked={without.has(item.id)} onCheckedChange={(checked) => setWithout((current) => { const next = new Set(current); if (checked === true) next.add(item.id); else next.delete(item.id); return next; })} /><span className="min-w-0 flex-1 truncate">{item.name}</span><Money value={monthlyCost(item)} className="text-muted-foreground" /></label></li>
+              ))}
+            </ul>
+          </details>
+        )}
         {due.length > 0 && (
           <details>
             <summary className="cursor-pointer text-sm font-medium">{plural(due.length, 'payment')} expected by {dayLabel(addDays(today, 30))}</summary>
             <ul className="mt-2 divide-y divide-border text-sm">
-              {due.map((event) => <li key={`${event.date}-${event.name}`} className="flex items-baseline gap-3 py-1"><span className="w-16 shrink-0 text-muted-foreground">{dayLabel(event.date)}</span><span className="min-w-0 flex-1 truncate">{event.name}</span><Money value={event.amount} signed /></li>)}
+              {due.map((event, index) => <li key={`${event.date}-${event.name}-${index}`} className="flex items-baseline gap-3 py-1"><span className="w-16 shrink-0 text-muted-foreground">{dayLabel(event.date)}</span><span className="min-w-0 flex-1 truncate">{event.name}{event.kind === 'open' ? ' (still to pay)' : ''}</span><Money value={event.amount} signed /></li>)}
             </ul>
           </details>
         )}
@@ -845,9 +730,17 @@ function ForecastPanel({ forecast, today }: { forecast: Forecast; today: string 
   );
 }
 
+/** One figure for the day: what is left after every bill until money comes in again. */
+function SafeToSpendMetric({ forecast, today }: { forecast: Forecast; today: string }) {
+  const safe = safeToSpend(forecast, today);
+  if (!safe) return <Metric label="Safe to spend" value="—" detail="Record a balance first" tone="warning" />;
+  return <Metric label="Safe to spend" value={<Money value={Math.max(0, safe.amount)} />} tone={safe.amount <= 0 ? 'danger' : 'default'} detail={safe.amount < 0 ? <><Money value={-safe.amount} /> short</> : <><Money value={safe.perDay} />/day to {dayLabel(safe.until)}</>} />;
+}
+
 function BudgetTab({ data, persist, today }: TabProps) {
   const [month, setMonth] = useState(monthOf(today));
   const forecast = useMemo(() => cashFlowForecast(data, today), [data, today]);
+  const current = month === monthOf(today);
   const [draft, setDraft] = useState<Category>(() => ({ id: newFinanceId('cat'), name: '', kind: 'Expense', rollover: false }));
   const [openId, setOpenId] = useState<string | null>(null);
   const summary = monthSummary(data, month);
@@ -867,13 +760,15 @@ function BudgetTab({ data, persist, today }: TabProps) {
     <div className="flex flex-col gap-4">
       <Toolbar><MonthNav month={month} setMonth={setMonth} today={today} /></Toolbar>
       <MetricRow>
+        {current && forecast && <SafeToSpendMetric forecast={forecast} today={today} />}
         <Metric label="Income" value={<Money value={summary.income} />} />
         <Metric label="Expenses" value={<Money value={summary.expenses} />} detail={lines.length ? <>budgeted <Money value={round2(totalSpent)} /> of <Money value={round2(totalBudget)} /></> : undefined} />
         <Metric label="Net" value={<Money value={summary.net} signed />} tone={summary.net < 0 ? 'danger' : 'default'} />
         <Metric label="Savings rate" value={summary.savingsRate === null ? '—' : `${summary.savingsRate}%`} detail={summary.uncategorized ? `${summary.uncategorized} uncategorized` : undefined} tone={summary.uncategorized ? 'warning' : 'default'} />
       </MetricRow>
 
-      {month === monthOf(today) && forecast && <ForecastPanel forecast={forecast} today={today} />}
+      {current && forecast && <ForecastPanel data={data} forecast={forecast} today={today} />}
+      {current && <IncomePanel data={data} persist={persist} today={today} />}
 
       <Panel title="Budgets" icon={PiggyBank} bodyClassName="p-0" description="Set a monthly budget on any expense category below.">
         {lines.length === 0 ? <EmptyPanel title="No budgets set" description="Open an expense category and give it a monthly budget." /> : (

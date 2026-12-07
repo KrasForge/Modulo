@@ -5,16 +5,16 @@
     "catalog": 270,
     "runnable": 270,
     "contributions": {
-      "views": 310,
+      "views": 311,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
       "blueprintNodes": 14
     },
     "androidIssues": {
-      "P13": 214,
+      "P13": 213,
       "P14": 9,
-      "P15": 28,
+      "P15": 29,
       "P16": 0,
       "P17": 19
     },
@@ -847,20 +847,25 @@
         "editorActions": [],
         "blueprintNodes": []
       },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "module": "frontend/src/features/workspace/plugins/builtins/careerApplicationsPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save",
+        "links.external"
+      ],
       "nativeDependencies": [
-        "file-download"
+        "external-links",
+        "file-download",
+        "file-picker"
       ],
       "backendEndpoints": [
-        "/api/notes",
         "/api/workspaces/personal"
       ],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -879,17 +884,12 @@
         "editorActions": [],
         "blueprintNodes": []
       },
-      "module": "frontend/src/features/workspace/plugins/builtins/domainPackPlugins.tsx",
+      "module": "frontend/src/features/workspace/plugins/builtins/careerCvPlugin.tsx",
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [
-        "file-download"
-      ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -8721,6 +8721,7 @@
       "dependencies": [],
       "contributions": {
         "views": [
+          "finance-review",
           "wealth-cashflow",
           "finance-budget",
           "finance-tax"

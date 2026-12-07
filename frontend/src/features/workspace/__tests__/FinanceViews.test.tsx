@@ -1,7 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NetWorthView, SubscriptionsView, TransactionsView } from '../FinanceViews';
+import { BudgetView, NetWorthView, SubscriptionsView, TransactionsView } from '../FinanceViews';
+import { FinanceReviewView } from '../FinanceReview';
 import { FINANCE_NAMESPACE, FINANCE_SCHEMA, emptyFinance, parseFinance, type FinanceData } from '../finance';
 import { isVaulted, parseFinanceStored } from '../financeVault';
 import { resetFinanceSession } from '../useFinance';
@@ -69,6 +70,30 @@ describe('Money views', () => {
     await settle();
     expect(plain().recurring).toEqual([expect.objectContaining({ name: 'Spotify AB', interval: 'Monthly', amount: 12.99 })]);
     expect(within(panel()).getByText('Nothing new found')).toBeInTheDocument();
+  });
+
+  it('reviews a returned debit, a missing category and an estimated balance', async () => {
+    const line = (id: string, amount: number, counterparty: string, purpose = '') => ({ id, accountId: 'giro', date: addDays(today, -2), amount, counterparty, purpose, hash: id, business: false, receiptIds: [], categoryId: id === 'kiosk' ? undefined : 'cat-health' });
+    memory.current.seed(FINANCE_NAMESPACE, 'data', { ...emptyFinance(), accounts: [{ ...giro, openingBalance: 500, balanceStatus: 'estimated' }], transactions: [line('out', -20, 'Gym'), line('back', 20, 'Gym', 'Nicht bezahlt'), line('kiosk', -3, 'Kiosk')] } satisfies FinanceData, FINANCE_SCHEMA);
+    const user = userEvent.setup();
+    const { unmount } = render(<FinanceReviewView />);
+    await settle();
+    expect(screen.getByText('Gym: debit was returned')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Kiosk/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mark Gym as paid' }));
+    await settle();
+    expect(plain().settledReturns).toHaveLength(1);
+    expect(screen.queryByText('Gym: debit was returned')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Balance of Girokonto'), '123,45');
+    await user.click(screen.getByRole('button', { name: 'Save balance' }));
+    await settle();
+    expect(plain().balances).toEqual([expect.objectContaining({ amount: 123.45, date: today, source: 'manual' })]);
+    expect(screen.queryByText('Balances to confirm')).not.toBeInTheDocument();
+    unmount();
+    render(<BudgetView />);
+    await settle();
+    expect(screen.getByText('Safe to spend')).toBeInTheDocument();
+    expect(screen.getByText('Regular income')).toBeInTheDocument();
   });
 
   it('encrypts the finance record, locks, and unlocks with the passphrase', async () => {
