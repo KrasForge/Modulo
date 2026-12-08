@@ -248,6 +248,11 @@ reviewed markers are per account. Changed content or a new source revision
 brings a reviewed story back. Dismissal only affects the briefing and can be
 undone.
 
+Radar stories show an excerpt; headlines are compact and grouped by the feed's
+topic, the digest by feed. A single story, a group or a whole lane can be marked
+done, each with Undo. Keyboard: `J`/`K` move, `O` opens the article, `D` marks
+done, `L` saves to Read later, `F` flags for Exploration, `Z` undoes.
+
 **Topic Watchlists** (`topic-watchlists`) match case-insensitive keywords and
 phrases in titles, bodies and URLs; exclusion keywords win. A watchlist can
 link to a PARA area or subarea, can be paused, and can filter the briefing.

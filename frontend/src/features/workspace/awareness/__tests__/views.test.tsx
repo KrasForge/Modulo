@@ -34,12 +34,11 @@ describe('Awareness plugin journeys', () => {
   it('dismisses a deduplicated story and can restore it', async () => {
     signals.push({ id: 'f', source: 'Feeds', title: 'One story', body: 'News', url: 'https://example.org/story', date: '2026-09-13', route: 'feeds-reading-inbox', tier: '1', triageReason: 'Slow feed' });
     render(<DailyBriefingView {...props} />);
-    expect(screen.getByText('Slow feed')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Reviewed — dismiss from briefing' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done: One story' }));
     await waitFor(() => expect(screen.queryByText('One story')).toBeNull());
     fireEvent.click(screen.getByLabelText('Include reviewed'));
     expect(screen.getByText('One story')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Mark unreviewed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore: One story' }));
     await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(0));
   });
   it('shows only the latest day of headlines, with earlier days behind a switch; the radar keeps everything', async () => {
@@ -76,7 +75,7 @@ describe('Awareness plugin journeys', () => {
       feed('d3', 'Nature Materials', { title: 'Nanostructures strengthen titanium alloys', tier: '2', digest: true }),
     );
     render(<DailyBriefingView {...props} />);
-    expect(screen.getByText('1 on the radar · 2 headlines · 3 in the fast-feed digest')).toBeTruthy();
+    expect(screen.getByText('6 stories left')).toBeTruthy();
     expect(screen.getByText('Gambia v. Myanmar judgment')).toBeTruthy();
     expect(screen.getByText('2 sources')).toBeTruthy();
     expect(screen.queryByText('Mongolia rethinks its third neighbor policy')).toBeNull();
@@ -93,7 +92,7 @@ describe('Awareness plugin journeys', () => {
     expect(screen.queryByText('Jungle World')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(0));
-    fireEvent.click(screen.getByRole('button', { name: 'Done with the whole digest' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done with all 3' }));
     await waitFor(() => expect(Object.keys(records['daily-briefing'].reviewed)).toHaveLength(3));
   });
 });

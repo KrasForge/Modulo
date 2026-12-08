@@ -1,7 +1,7 @@
 // Daily Briefing lanes from the server's pre-triage (backend FeedTriage.java): radar (tier 1: slow-feed
 // essays, events in several feeds, matches for active research), headlines (tier 2) and the digest
 // (fast-feed overflow). Newsletters and watched-page changes are few and deliberate, so they are radar.
-import type { DedupedStory } from './dedupe';
+import { decodeEntities, type DedupedStory } from './dedupe';
 import type { Signal, Story } from './model';
 
 export type Lane = 'radar' | 'headlines' | 'digest';
@@ -59,4 +59,29 @@ export function briefingCutoff(stories: Story[]): number {
 /** In today's briefing: synced in the latest day's batch. Newsletters, page changes and undated items always are. */
 export function isCurrent(story: Story, cutoff: number): boolean {
   return !cutoff || story.signals.some((signal) => signal.source !== 'Feeds' || !signalTime(signal) || signalTime(signal) >= cutoff);
+}
+
+/** When Modulo last synced a feed item, 0 when unknown. */
+export const lastSync = (stories: Story[]): number =>
+  stories.reduce((latest, story) => story.signals.reduce((time, signal) => Math.max(time, Date.parse(signal.ingestedAt ?? '') || 0), latest), 0);
+
+/** The feed's subject without its language note: "Berlin & Digital Rights (DE / FR)" → "Berlin & Digital Rights". */
+export const storyTopic = (story: Story): string =>
+  story.signals.find((signal) => signal.topic)?.topic?.replace(/\s*\([^)]*\)\s*$/, '') || 'Other';
+
+/** Stories in named groups, largest first; "Other" comes last. The order inside a group is kept. */
+export function groupBy<T extends Story>(stories: T[], name: (story: T) => string): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const story of stories) { const key = name(story); const group = groups.get(key); if (group) group.push(story); else groups.set(key, [story]); }
+  return [...groups].sort((a, b) => Number(a[0] === 'Other') - Number(b[0] === 'Other') || b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+/** The start of a story as plain text, without the feed's closing "The post <title> appeared first on …". */
+export function excerpt(story: Story): string {
+  const body = story.signals.find((signal) => signal.body)?.body ?? '';
+  const plain = (text: string) => decodeEntities(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = plain(story.title); const text = plain(body.slice(0, 1200));
+  if (text === title) return '';
+  const closing = ['The post ', 'L’article ', "L'article "].map((intro) => text.lastIndexOf(intro + title.slice(0, 12))).filter((index) => index >= 0);
+  return closing.length ? text.slice(0, Math.min(...closing)).trim() : text;
 }
