@@ -209,7 +209,7 @@ export function modeSectionLabel(id: string | undefined): string | undefined {
  * labels in one undifferentiated list. */
 export function viewSectionLabel(view: ViewContribution): string | undefined {
   if (view.id in VIEW_PLACEMENT) { const placed = VIEW_PLACEMENT[view.id]; return placed ? modeSectionLabel(placed) : undefined; }
-  // Notes tools (notes, tags, the notes Graph and Canvas) stay together; Exploration has its own trail map.
+  // Notes tools (notes, tags, the notes Graph and Canvas) stay together; Exploration maps its own history.
   if (view.mode === 'knowledge-tools') return 'Notes & Tools';
   if (view.mode && canonicalMode(view.mode) === 'knowledge') {
     const stages: Record<string, string> = {

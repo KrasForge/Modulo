@@ -1,0 +1,14 @@
+/** Views that were merged into another one, with the search parameters that select the old content. */
+const MOVED_VIEWS: Readonly<Record<string, { view: string; params?: Readonly<Record<string, string>> }>> = {
+  'exploration-log': { view: 'exploration-history' },
+  'exploration-map': { view: 'exploration-history', params: { view: 'map' } },
+};
+
+/** Where an old view id lives now (path below /app/, keeping its search parameters), or null. */
+export function movedViewPath(view: string | undefined, search: string): string | null {
+  const moved = view && Object.hasOwn(MOVED_VIEWS, view) ? MOVED_VIEWS[view] : undefined;
+  if (!moved) return null;
+  const params = new URLSearchParams(search);
+  for (const [key, value] of Object.entries(moved.params ?? {})) params.set(key, value);
+  return params.size ? `${moved.view}?${params}` : moved.view;
+}

@@ -1,3 +1,4 @@
+import { movedViewPath } from './movedViews';
 import { OfflineNotesNotice } from './OfflineNotesNotice';
 import { SessionOfflineNotice } from '../auth/SessionOfflineNotice';
 import { WorkspaceEntityContext } from './WorkspaceEntityContext';
@@ -347,6 +348,12 @@ function WorkspaceShell() {
     const modes = activeModes(contributedViews).map((m) => ({ id: m.id, label: m.label, icon: m.icon, order: m.order }));
     return [...BUILTIN_VIEWS, ...contributed, ...modes].sort((a, b) => a.order - b.order);
   }, [contributedViews]);
+
+  // Views that were merged into another one: old links and bookmarks still land there.
+  useEffect(() => {
+    const moved = movedViewPath(viewParam, location.search);
+    if (moved) navigate(`/app/${moved}`, { replace: true });
+  }, [viewParam, location.search, navigate]);
 
   // A view id from the URL is valid if it is built-in, a hub mode, contributed
   // by an active plugin, or a known plugin-backed view we can offer to install.

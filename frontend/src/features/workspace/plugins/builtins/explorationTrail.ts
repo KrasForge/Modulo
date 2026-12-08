@@ -1,5 +1,5 @@
 // Exploration trail model: which page led to which, within one session (the trail tree) and across all
-// sessions (the trail map).
+// sessions (the map in History).
 //
 // Lineage comes from Noesis: a page added while another was open carries `from_visit_id`; a followed
 // related-reading suggestion carries `discovered_via`, whose recorded action names the anchor page.
@@ -58,7 +58,7 @@ export function treeOrder(nodes: TrailNode[]): TrailNode[] {
 
 export const isLeaf = (node: TrailNode) => node.children.length === 0;
 
-// ── Trail map: all sessions ────────────────────────────────────────────────
+// ── History: all sessions ─────────────────────────────────────────────────
 
 export type Outcome = 'research' | 'decision' | 'bookmarked' | 'saved' | 'visited' | 'dead-end';
 export const OUTCOME_LABEL: Record<Outcome, string> = { research: 'Escalated to research', decision: 'Sent to a decision', bookmarked: 'Bookmarked', saved: 'Saved', visited: 'Visited', 'dead-end': 'Dead end' };
@@ -70,6 +70,28 @@ export interface TrailMap { nodes: MapNode[]; edges: MapEdge[]; themes: { term: 
 const OUTCOME_RANK: Outcome[] = ['research', 'decision', 'bookmarked', 'saved', 'dead-end', 'visited'];
 const better = (a: Outcome | undefined, b: Outcome) => (!a || OUTCOME_RANK.indexOf(b) < OUTCOME_RANK.indexOf(a) ? b : a);
 export const canonicalPageUrl = (url: string) => { try { const parsed = new URL(url); parsed.hash = ''; return parsed.href.replace(/\/$/, ''); } catch { return url; } };
+
+/** What became of one visited page: its state elsewhere in Modulo, a dead-end mark, saved, or just visited. */
+export function pageOutcome(sessionId: string, node: TrailNode, outcomeOf: (url: string) => Outcome | undefined, deadEnds: Set<string>): Outcome {
+  const own: Outcome = deadEnds.has(`${sessionId}|${node.key}`) ? 'dead-end' : node.visit.saved ? 'saved' : 'visited';
+  const elsewhere = outcomeOf(node.visit.url);
+  return elsewhere ? better(own, elsewhere) : own;
+}
+
+export interface HistoryFilter { query: string; since: number; hidden: ReadonlySet<Outcome> }
+/**
+ * The sessions History shows, for the list and the map alike. The query matches questions, page titles and
+ * notes. Hiding outcomes drops a session once none of its pages is left.
+ */
+export function filterSessions(sessions: ExplorationSession[], { query, since, hidden }: HistoryFilter, outcomeOf: (url: string) => Outcome | undefined, deadEnds: Set<string>): ExplorationSession[] {
+  const text = query.trim().toLowerCase();
+  return sessions.filter((session) => {
+    const trail = session.data.trail ?? [];
+    if (since && (session.updated_at_ms ?? session.created_at_ms ?? Date.now()) < since) return false;
+    if (text && ![session.inputs.intent, ...trail.flatMap((visit) => [visit.title, visit.note])].some((value) => value?.toLowerCase().includes(text))) return false;
+    return !hidden.size || trailTree(trail, session.data.suggestion_actions).some((node) => !hidden.has(pageOutcome(session.session_id, node, outcomeOf, deadEnds)));
+  });
+}
 
 /**
  * Questions and pages across sessions. Pages are merged by URL, so a page reached in several sessions is
@@ -88,10 +110,7 @@ export function trailMap(sessions: ExplorationSession[], outcomeOf: (url: string
     for (const node of tree) {
       const id = pageId(node.visit);
       const existing = nodes.get(id);
-      let outcome: Outcome = node.visit.saved ? 'saved' : 'visited';
-      if (deadEnds.has(`${session.session_id}|${node.key}`)) outcome = 'dead-end';
-      const elsewhere = outcomeOf(node.visit.url);
-      if (elsewhere) outcome = better(outcome, elsewhere);
+      const outcome = pageOutcome(session.session_id, node, outcomeOf, deadEnds);
       if (existing) {
         if (!existing.sessions.includes(session.session_id)) existing.sessions.push(session.session_id);
         existing.visits += 1; existing.outcome = better(existing.outcome, outcome);
@@ -112,7 +131,7 @@ export function trailMap(sessions: ExplorationSession[], outcomeOf: (url: string
   return { nodes: [...nodes.values()], edges: [...edges.values()], themes };
 }
 
-/** A past session, summarised for the Exploration log. */
+/** A past session, summarised for the History list. */
 export interface SessionSummary { id: string; question: string; status: string; minutes: number; pages: number; saved: number; branches: number; startedAt?: number; endedAt?: number; escalation?: string }
 export function summarise(session: ExplorationSession): SessionSummary {
   const trail = session.data.trail ?? [];

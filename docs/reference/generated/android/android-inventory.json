@@ -5,7 +5,7 @@
     "catalog": 270,
     "runnable": 270,
     "contributions": {
-      "views": 311,
+      "views": 310,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
@@ -4125,8 +4125,7 @@
       "contributions": {
         "views": [
           "information-intake",
-          "exploration-map",
-          "exploration-log",
+          "exploration-history",
           "exploration-questions",
           "deep-research-projects",
           "problem-board",
