@@ -6,7 +6,9 @@
 
 set -Eeuo pipefail
 
-readonly DEFAULT_RECOVERY_DIR='/path/to/mounted/vault'
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
 readonly POSTGRES_IMAGE='docker.io/library/postgres@sha256:71e27bf60b70bded003791b5573f8b808365613f341df20ffcf0c1ed7bc13ddf'
 readonly REDIS_IMAGE='docker.io/library/redis@sha256:3e0669e42d4fe421c9dea0ba5fbc04d336b80b4f32a6c7d25bee3a1d089288a1'
 readonly PAPERLESS_IMAGE='ghcr.io/paperless-ngx/paperless-ngx@sha256:6c86cad803970ea782683a8e80e7403444c5bf3cf70de63b4d3c8e87500db92f'
@@ -22,10 +24,11 @@ The recovery directory must contain:
 Environment overrides:
   PAPERLESS_RECOVERY_DIR  Recovery bundle directory
   PAPERLESS_KNOWN_HOSTS   SSH known_hosts file
+  PAPERLESS_OFFSITE_TARGET  user@host of the off-site Restic repository
 EOF
 }
 
-recovery_dir="${PAPERLESS_RECOVERY_DIR:-$DEFAULT_RECOVERY_DIR}"
+recovery_dir="${PAPERLESS_RECOVERY_DIR:-}"
 known_hosts_file="${PAPERLESS_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}"
 
 while (($#)); do
@@ -112,7 +115,7 @@ read_env_value() {
 }
 
 run_restic() {
-  restic -o "sftp.command=ssh -i $key_link -o IdentitiesOnly=yes -o UserKnownHostsFile=$known_hosts_file -o StrictHostKeyChecking=yes paperless-backup@198.51.100.10 -s sftp" "$@"
+  restic -o "sftp.command=ssh -i $key_link -o IdentitiesOnly=yes -o UserKnownHostsFile=$known_hosts_file -o StrictHostKeyChecking=yes ${PAPERLESS_OFFSITE_TARGET:?set PAPERLESS_OFFSITE_TARGET} -s sftp" "$@"
 }
 
 run_restic_with_retry() {

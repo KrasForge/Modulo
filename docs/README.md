@@ -60,22 +60,15 @@ the page is the bug: fix it in the same change.
 | [Security testing](operations/security-testing.md) | CodeQL, OWASP ZAP, secret scanning, policy CI, vulnerability handling |
 | [Runbooks](operations/runbooks.md) | Step-by-step operator procedures |
 
-## Personal infrastructure and security
-
-The devices, network and recovery procedures that host Modulo, Noesis and Praxis.
-Scripts in `scripts/verify-*.py` check these pages, so keep their required
-headings intact.
+## Security
 
 | Page | Covers |
 |---|---|
-| [Infrastructure overview](infrastructure/README.md) | Hosts, trust boundaries, how the pieces fit |
-| [Devices](infrastructure/devices.md) | Device inventory and rebuild procedures |
-| [Home network](infrastructure/home-network.md) | Topology, addressing, WireGuard, monitoring, recovery |
-| [Data lifecycle](infrastructure/data-lifecycle.md) | Retention classes and the Noesis data lifecycle |
-| [Recovery](infrastructure/recovery.md) | Disaster-recovery entry point for every loss scenario |
-| [Records](infrastructure/records.md) | Dated acceptance and verification evidence |
 | [Incident response](security/incident-response.md) | Playbooks for account, device and credential compromise |
-| [Identity recovery](security/identity-recovery.md) | Tier-0 identity roots, recovery factors, remediation plan |
+
+`scripts/verify-incident-playbooks.py` checks this page, so keep its required
+headings intact. Documentation of the owner's own devices, network, accounts and
+recovery routes is private and must not be added to this repository.
 
 ## Conventions for these docs
 
@@ -83,6 +76,5 @@ headings intact.
   new one, and add every new page to this index.
 - Link to code with repo-relative paths so links survive refactors that keep the file.
 - Record architecture decisions in the [decision log](architecture/decisions.md).
-  Record dated acceptance evidence in [records](infrastructure/records.md) or in
-  the relevant pull request, not in feature pages.
+  Record dated acceptance evidence in the relevant pull request, not in feature pages.
 - Never put secret values in docs. Document variable names and where each secret is kept.

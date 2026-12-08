@@ -4,8 +4,11 @@ set -euo pipefail
 # Read-only RouterOS health collection. Authentication uses the dedicated
 # modulo-monitor SSH key and a RouterOS group without write/policy privileges.
 umask 077
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
 
-router_host="${MIKROTIK_MONITOR_HOST:-192.0.2.1}"
+router_host="${MIKROTIK_MONITOR_HOST:-${HOMELAB_ROUTER_HOST:?set HOMELAB_ROUTER_HOST}}"
 router_user="${MIKROTIK_MONITOR_USER:-modulo-monitor}"
 identity_file="${MIKROTIK_MONITOR_KEY:-$HOME/.local/share/modulo/network-monitor/id_ed25519}"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/mikrotik-health-monitor"

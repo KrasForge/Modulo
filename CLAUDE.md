@@ -50,7 +50,9 @@ docs/            see docs/README.md; docs/reference/generated/ is machine-writte
   `npm run inventory:android --workspace=frontend`. CI runs the `:check` variant.
 - **Migrations are additive.** Add a new `V<n>__*.sql`. Never edit a shipped one.
 - **Docs verifiers.** `scripts/verify-*.py` check required headings in
-  `docs/infrastructure/*` and `docs/security/incident-response.md`.
+  `docs/security/incident-response.md`.
+- **This repository is public.** Never commit real addresses, host inventories,
+  account or recovery details. Personal infrastructure docs are kept outside Git.
 
 ## Running tests
 

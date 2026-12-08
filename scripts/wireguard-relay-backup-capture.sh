@@ -5,11 +5,14 @@ set -euo pipefail
 # into the mounted Cryptomator vault. Nothing from the configuration is
 # printed or stored in the repository.
 umask 077
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
 
-oracle_host="198.51.100.10"
-oracle_user="ubuntu"
-oracle_identity="/path/to/mounted/vault"
-vault_dir="/path/to/mounted/vault"
+oracle_host="${HOMELAB_RELAY_HOST:?set HOMELAB_RELAY_HOST}"
+oracle_user="${HOMELAB_RELAY_USER:-ubuntu}"
+oracle_identity="${HOMELAB_RELAY_IDENTITY:?set HOMELAB_RELAY_IDENTITY}"
+vault_dir="${HOMELAB_VAULT_DIR:?set HOMELAB_VAULT_DIR}"
 stamp="$(date +%Y%m%d%H%M%S)"
 archive_name="wireguard-oracle-relay-${stamp}.conf"
 tmp_dir="$(mktemp -d /tmp/modulo-wireguard-backup.XXXXXX)"

@@ -13,15 +13,15 @@ all:
           manage_ssh: false
         laptop:
           ansible_host: owner-evidence-required
-          ansible_user: ik
+          ansible_user: admin
           device_role: thin-workstation
           canonical_name: laptop
           manage_ssh: false
     homeservers:
       hosts:
         home-pi:
-          ansible_host: homeserver.local
-          ansible_user: ik
+          ansible_host: 192.0.2.10
+          ansible_user: admin
           device_role: always-on-homeserver
           canonical_name: home-pi
           manage_ssh: false
@@ -30,14 +30,14 @@ all:
       hosts:
         dev-netcup:
           ansible_host: 198.51.100.20
-          ansible_user: ik
+          ansible_user: admin
           device_role: disposable-development-compute
           canonical_name: dev-netcup
           manage_ssh: true
           baseline_ssh_permit_root_login: prohibit-password
-          remote_development_admin_user: ik
+          remote_development_admin_user: admin
           requires_container_runtime: true
-          private_network_id: 0000000000000000
+          private_network_id: "0000000000000000"
     production_servers:
       hosts:
         prod-oracle:
@@ -47,7 +47,7 @@ all:
           canonical_name: prod-oracle
           manage_ssh: false
           requires_container_runtime: true
-          private_network_id: 0000000000000000
+          private_network_id: "0000000000000000"
     private_network_members:
       children:
         development_servers:

@@ -45,20 +45,6 @@
 	}
 }
 
-# Temporary Cloudflare account-recovery proofs. Keep these host-scoped so the
-# tokens are not returned for unrelated domains served by this proxy.
-http://recovery-mail.example.com {
-	header X-Content-Type-Options nosniff
-	respond /.well-known/cf-2fa-verify.txt "redacted" 200
-	respond 404
-}
-
-http://recovery.example.com {
-	header X-Content-Type-Options nosniff
-	respond /.well-known/cf-2fa-verify.txt "redacted" 200
-	respond 404
-}
-
 {$NOESIS_SITE} {
 	encode zstd gzip
 	header {

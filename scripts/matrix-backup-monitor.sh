@@ -2,7 +2,10 @@
 set -euo pipefail
 umask 077
 
-vault_root=${MATRIX_BACKUP_ROOT:-"/path/to/mounted/vault"}
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
+vault_root=${MATRIX_BACKUP_ROOT:?set MATRIX_BACKUP_ROOT}
 state_root=${MATRIX_BACKUP_STATE_ROOT:-"$HOME/.local/state/matrix-backup-monitor"}
 max_age_seconds=${MATRIX_BACKUP_MAX_AGE_SECONDS:-129600}
 mkdir -p "$state_root"

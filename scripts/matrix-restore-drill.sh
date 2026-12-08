@@ -2,7 +2,10 @@
 set -euo pipefail
 
 ssh_target=${MATRIX_SSH_TARGET:-pi}
-vault_root=${MATRIX_BACKUP_ROOT:-"/path/to/mounted/vault"}
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
+vault_root=${MATRIX_BACKUP_ROOT:?set MATRIX_BACKUP_ROOT}
 backup=${1:-}
 if [[ -z "$backup" ]]; then
   latest=$(find "$vault_root" -mindepth 1 -maxdepth 1 -type d -name '20??????T??????Z' -printf '%f\n' | sort | tail -1)

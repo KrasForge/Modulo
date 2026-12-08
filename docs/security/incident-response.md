@@ -5,11 +5,8 @@ accounts: first actions, containment order, recovery path and acceptance
 evidence. They are for the owner (or a trusted helper) during an incident. They
 never contain credentials, recovery codes, private keys or token values.
 
-Related pages: [identity recovery](identity-recovery.md) for Tier-0 account
-recovery routes and factors, the [recovery runbook](../infrastructure/recovery.md)
-for restoring data and hosts, [devices](../infrastructure/devices.md) for rebuild
-profiles, and [home network](../infrastructure/home-network.md#suspected-compromise-of-an-admin-key-or-trusted-endpoint)
-for router/AP admin-key compromise. Vulnerabilities in Modulo itself are handled
+Recovery routes, device rebuild profiles and the network runbook are private and
+kept outside this repository. Vulnerabilities in Modulo itself are handled
 under [security testing](../operations/security-testing.md).
 
 ## Universal first response
@@ -30,7 +27,7 @@ under [security testing](../operations/security-testing.md).
 
 If primary email, the password manager and a daily hardware key may all be
 affected, use the full owner-led recovery exercise rather than improvising
-(recovery order and routes are in [identity recovery](identity-recovery.md)).
+(recovery order and routes are in the private recovery documentation).
 
 ## Lost or stolen hardware security key
 
@@ -178,7 +175,7 @@ sessions are attributable.
    systemd units, network listeners and persistence mechanisms.
 4. Rebuild a replacement from versioned configuration and immutable artifacts.
    Restore data into isolated volumes using the
-   [recovery runbook](../infrastructure/recovery.md).
+   private recovery runbook.
 5. Validate identity, TLS, authentication, data integrity and application health
    before changing DNS or rejoining private networks.
 

@@ -5,14 +5,17 @@ set -euo pipefail
 # Cryptomator vault.  The archive is deliberately never opened or sent to
 # Modulo; only its checksum and custody path are safe to record there.
 umask 077
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
 
 lock_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 mkdir -p "$lock_dir"
 exec 9>"$lock_dir/openwrt-backup-capture.lock"
 flock -n 9 || exit 0
 
-router_host="root@192.0.2.2"
-vault_dir="/path/to/mounted/vault"
+router_host="root@${HOMELAB_AP_HOST:?set HOMELAB_AP_HOST}"
+vault_dir="${HOMELAB_VAULT_DIR:?set HOMELAB_VAULT_DIR}"
 stamp="$(date +%Y%m%d%H%M%S)"
 remote_path="/tmp/openwrt-archer-c6-backup-${stamp}.tgz"
 local_tmp="$(mktemp /tmp/openwrt-archer-c6-backup.XXXXXX.tgz)"

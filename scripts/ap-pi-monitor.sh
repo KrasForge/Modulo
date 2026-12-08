@@ -4,6 +4,12 @@ set -euo pipefail
 # Metadata-only AP/Pi probe. It never reads wireless keys, credentials, or
 # client content; the AP SSH command returns only health booleans.
 umask 077
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
+ap_host="${HOMELAB_AP_HOST:?set HOMELAB_AP_HOST}"
+pi_host="${HOMELAB_PI_HOST:?set HOMELAB_PI_HOST}"
+pi_user="${HOMELAB_PI_USER:-$USER}"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ap-pi-monitor"
 state_path="$state_dir/last.json"
 mkdir -p "$state_dir"
@@ -19,19 +25,19 @@ pi_ping="down"
 pi_services="unknown"
 pi_storage="unknown"
 
-if ping -c 1 -W 2 192.0.2.2 >/dev/null 2>&1; then ap_ping="up"; fi
+if ping -c 1 -W 2 "$ap_host" >/dev/null 2>&1; then ap_ping="up"; fi
 if [[ "$ap_ping" == up ]]; then
   snapshot="$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new \
-    root@192.0.2.2 \
+    "root@$ap_host" \
     'lan=down; radios=down; uplink=unknown; errors=unknown; ubus call network.interface.lan status >/dev/null 2>&1 && lan=up; iwinfo radio0 info 2>/dev/null | grep -q "Mode: Master" && iwinfo radio1 info 2>/dev/null | grep -q "Mode: Master" && radios=up; ip link show br-trusted 2>/dev/null | grep -q "state UP" && ip link show eth0.10 2>/dev/null | grep -q "state UP" && uplink=up; rx=$(cat /sys/class/net/eth0/statistics/rx_errors 2>/dev/null || echo -1); tx=$(cat /sys/class/net/eth0/statistics/tx_errors 2>/dev/null || echo -1); [ "$rx" = 0 ] && [ "$tx" = 0 ] && errors=ok; printf "%s %s %s %s" "$lan" "$radios" "$uplink" "$errors"' 2>/dev/null || true)"
   read -r ap_lan ap_radios ap_uplink ap_uplink_errors <<<"$snapshot"
   if [[ -n "$snapshot" ]]; then ap_ssh="up"; fi
 fi
 
-if ping -c 1 -W 2 192.0.2.10 >/dev/null 2>&1; then pi_ping="up"; fi
+if ping -c 1 -W 2 "$pi_host" >/dev/null 2>&1; then pi_ping="up"; fi
 if [[ "$pi_ping" == up ]]; then
   if ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new \
-      ik@192.0.2.10 \
+      "$pi_user@$pi_host" \
       'test -r "$HOME/.local/state/pi-service-health/last.json" && grep -q '"'"'"overall":"ok"'"'"' "$HOME/.local/state/pi-service-health/last.json"' \
       >/dev/null 2>&1; then
     pi_services="ok"
@@ -39,7 +45,7 @@ if [[ "$pi_ping" == up ]]; then
     pi_services="degraded"
   fi
   if ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new \
-      ik@192.0.2.10 \
+      "$pi_user@$pi_host" \
       'df -P / | awk '"'"'NR == 2 {gsub(/%/, "", $5); exit ($5+0 > 90)}'"'"'' \
       >/dev/null 2>&1; then
     pi_storage="ok"

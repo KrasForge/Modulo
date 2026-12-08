@@ -90,8 +90,7 @@ These rules are enforced in code and CI, not just written down.
 ## Who it's for
 
 Modulo is built by its owner for their own use and runs on their own
-infrastructure: an Oracle production host, a home network and a Raspberry Pi
-homeserver, all documented under [`docs/infrastructure/`](docs/infrastructure/README.md).
+infrastructure, whose documentation is private.
 The code is published under the MIT license, and anyone can self-host it. It
 supports multiple users with strict per-owner isolation, but it is not a hosted
 SaaS product.

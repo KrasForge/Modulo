@@ -4,4 +4,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/home/ik/ChatGPT/Modulo/scripts/mikrotik-backup-capture.sh
+ExecStart=%h/ChatGPT/Modulo/scripts/mikrotik-backup-capture.sh

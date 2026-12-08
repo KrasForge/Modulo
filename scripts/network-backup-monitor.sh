@@ -2,10 +2,13 @@
 set -euo pipefail
 
 umask 077
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/network-backup-monitor"
 mkdir -p "$state_dir"
 state_path="$state_dir/last.json"
-vault_dir="/path/to/mounted/vault"
+vault_dir="${HOMELAB_VAULT_DIR:?set HOMELAB_VAULT_DIR}"
 
 python3 - "$vault_dir" "$state_path" <<'PY'
 import hashlib

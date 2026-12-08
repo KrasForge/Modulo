@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      MODULO_BASE_URL: https://modulo.198.51.100.10.sslip.io
+      MODULO_BASE_URL: https://modulo.example.com
       PAPERLESS_BASE_URL: http://localhost:8000
       PAPERLESS_SYNC_INTERVAL_SECONDS: "300"
       PAPERLESS_FULL_RECONCILE_SECONDS: "21600"

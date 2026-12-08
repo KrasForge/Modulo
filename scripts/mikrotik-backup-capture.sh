@@ -5,16 +5,19 @@ set -euo pipefail
 # desktop administration key authenticates the capture; no password file or
 # privileged sshpass process is needed. Backup contents are never printed.
 umask 077
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
 
 lock_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 mkdir -p "$lock_dir"
 exec 9>"$lock_dir/mikrotik-backup-capture.lock"
 flock -n 9 || exit 0
 
-router_host="192.0.2.1"
-router_user="router-admin"
+router_host="${HOMELAB_ROUTER_HOST:?set HOMELAB_ROUTER_HOST}"
+router_user="${HOMELAB_ROUTER_ADMIN:?set HOMELAB_ROUTER_ADMIN}"
 ssh_options=(-i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8)
-vault_dir="/path/to/mounted/vault"
+vault_dir="${HOMELAB_VAULT_DIR:?set HOMELAB_VAULT_DIR}"
 stamp="$(date +%Y%m%d%H%M%S)"
 remote_base="modulo-auto-${stamp}"
 tmp_dir="$(mktemp -d /tmp/modulo-mikrotik-backup.XXXXXX)"

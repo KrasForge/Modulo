@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Check the Noesis lifecycle contract and OCI backup exclusions."""
+"""Check the OCI backup contract for Noesis data."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = ROOT / "docs/infrastructure/data-lifecycle.md"
 BACKUP = ROOT / "deploy/oci/backup.sh"
 COMPOSE = ROOT / "deploy/oci/compose.yml"
 
@@ -15,22 +14,9 @@ def require(text: str, fragments: tuple[str, ...], source: Path) -> None:
         raise SystemExit(f"{source}: missing contract fragments: {missing}")
 
 
-policy = POLICY.read_text(encoding="utf-8")
 backup = BACKUP.read_text(encoding="utf-8")
 compose = COMPOSE.read_text(encoding="utf-8")
 
-require(
-    policy,
-    (
-        "Irreplaceable source state",
-        "Costly derived state",
-        "Disposable runtime state",
-        "Re-downloadable assets",
-        "maximum normal data-loss interval",
-        "Restore sequence",
-    ),
-    POLICY,
-)
 require(
     backup,
     (

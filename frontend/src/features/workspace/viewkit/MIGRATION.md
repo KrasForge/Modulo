@@ -68,7 +68,7 @@ Import everything from `./viewkit` (or `../viewkit`). Reference implementation:
 ## Verification (all must pass before you report done)
 
 ```sh
-cd /home/ik/Modulo/frontend
+cd /path/to/Modulo/frontend
 npx tsc --noEmit                       # must be silent
 npx eslint <your files> --ext ts,tsx   # must be silent (0 errors, 0 warnings)
 npx vitest run                         # 557 tests must still pass

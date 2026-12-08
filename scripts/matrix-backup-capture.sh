@@ -3,10 +3,13 @@ set -euo pipefail
 umask 077
 
 ssh_target=${MATRIX_SSH_TARGET:-pi}
-vault_root=${MATRIX_BACKUP_ROOT:-"/path/to/mounted/vault"}
+# Private addresses and paths live outside Git (see scripts/homelab.env.example).
+homelab_env="${MODULO_HOMELAB_ENV:-$HOME/.config/modulo/homelab.env}"
+if [[ -r "$homelab_env" ]]; then . "$homelab_env"; fi
+vault_root=${MATRIX_BACKUP_ROOT:?set MATRIX_BACKUP_ROOT}
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 
-if [[ ! -d "/path/to/mounted/vault" ]]; then
+if [[ ! -d "${HOMELAB_VAULT_MOUNT:?set HOMELAB_VAULT_MOUNT}" ]]; then
   printf '%s\n' 'Cryptomator recovery vault is not mounted; refusing to create an unprotected backup.' >&2
   exit 1
 fi
