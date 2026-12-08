@@ -267,7 +267,7 @@ function TimelineEntry({ record }: { record: LifeRecord }) {
       <div className="flex items-baseline justify-between gap-4">
         <h3 className="text-[14.5px] font-semibold text-zinc-950">
           {record.title || <span className="text-zinc-300">Untitled</span>}
-          {(record.status === 'Draft' || record.status === 'Hidden') && <span className="cv-noprint ml-2 text-[11px] font-normal uppercase tracking-wide text-zinc-400">{record.status}</span>}
+          {(record.status === 'Draft' || record.status === 'Hidden') && <span className="cv-noprint ml-2 text-xxs font-normal uppercase tracking-wide text-zinc-400">{record.status}</span>}
         </h3>
         {range && <span className="shrink-0 text-[12.5px] tabular-nums text-zinc-500">{range}</span>}
       </div>

@@ -63,12 +63,6 @@ test('universal inbox extracts text from a captured PDF and uploads the original
   await expect.poll(() => uploads).toBe(1);
   await expect(page.getByRole('button', { name: /evidence\.pdf · Document · Needs review/ })).toBeVisible();
 });
-  await page.goto('/app/document-inbox-ocr');
-  await page.getByLabel('Import document file').setInputFiles({ name: 'evidence.txt', mimeType: 'text/plain', buffer: Buffer.from('Browser source text') });
-  await expect(page.getByText('Document and extracted text saved in its source note.')).toBeVisible();
-  expect(uploads).toBe(1); expect(state.notes).toHaveLength(3); expect(state.notes[2].content).toContain('Browser source text');
-  await page.getByRole('button', { name: 'Open source note' }).click(); await expect(page).toHaveURL(/notes\?note=3/);
-});
 
 test('semantic search includes workspace records and opens the returned receipt', async ({ page }) => {
   const state = await installWorkspaceToolsFixture(page, ['semantic-search']);
