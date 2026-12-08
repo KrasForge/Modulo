@@ -27,7 +27,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.UnaryOperator;
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -270,7 +270,7 @@ public class FeedAutoSyncService {
   private static PluginStateStore.StateRecord read(PluginStateStore scoped, String namespace, String key) {
     try { return scoped.get(WORKSPACE, namespace, key); }
     catch (org.springframework.web.server.ResponseStatusException missing) {
-      if (missing.getStatus() == org.springframework.http.HttpStatus.NOT_FOUND) return null;
+      if (missing.getStatusCode() == org.springframework.http.HttpStatus.NOT_FOUND) return null;
       throw missing;
     }
   }

@@ -3,7 +3,7 @@ import { Receipt, Trash2 } from 'lucide-react';
 import { Input } from '@/ui';
 import { FieldGroup } from './viewkit';
 import { usePlugins } from './plugins/PluginProvider';
-import { PAPERLESS_DOCUMENT_SCHEMA, parsePaperlessDocument, type PaperlessDocument } from './paperless';
+import { PAPERLESS_DOCUMENT_SCHEMA, parsePaperlessDocument, type PaperlessDocument } from '../../packs/paperless/paperless';
 import type { StateView } from '../../services/pluginStateClient';
 
 /** Paperless documents, read-only, for linking receipts. */

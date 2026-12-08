@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitl
 import { ChoiceInline, FilterChips } from './viewkit';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
 import { newParaId, type InboxKind, type ParaData, type ParaInboxItem, type ParaTask, type Priority } from './para';
-import { routeCapture, type ParaDestination } from './paraRouting';
+import { routeCapture, type ParaDestination } from '../../packs/para/paraRouting';
 import { useParaStore } from './useParaStore';
 import { addFocusSession, focusMinutesOn, formatMinutes, useFocusSessions } from './focusSessions';
 

@@ -48,7 +48,7 @@ export function CtiGraphView({ navigateView }: WorkspaceViewProps) {
 
   return (
     <ViewShell title="CTI Graph" icon={Network}
-      subtitle={graph ? `${graph.nodes.length} records · ${graph.edges.length} relationships${!focus && graph.seed ? ` · largest cluster, around ${graph.nodes.find(node => node.id === graph.seed)?.name ?? 'the most connected record'}` : ''} · ${graph.projection === 'neo4j' ? 'Neo4j projection active' : 'read from Postgres'}` : 'Typed STIX-style relationships between actors, identities, infrastructure, malware and indicators.'}
+      subtitle={graph ? `${graph.nodes.length} records · ${graph.edges.length} relationships${!focus && graph.seed ? ` · largest cluster, around ${graph.nodes.find(node => node.id === graph.seed)?.name ?? 'the most connected record'}` : ''}` : 'Typed STIX-style relationships between actors, identities, infrastructure, malware and indicators.'}
       actions={<>
         {focus && <Button variant="outline" onClick={() => setFocus('')}>Overview</Button>}
         <Button variant="ghost" size="icon" aria-label="Refresh" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshCw /></Button>

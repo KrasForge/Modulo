@@ -165,7 +165,7 @@ class EnableBankingClientTest {
   void mapsProviderErrorsToStableCodes() throws Exception {
     EnableBankingClient client = client();
     assertThatThrownBy(() -> client.sessionStatus("expired")).isInstanceOfSatisfying(ResponseStatusException.class, error -> {
-      assertThat(error.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+      assertThat(error.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
       assertThat(error.getReason()).startsWith("BANK_EXPIRED_SESSION");
     });
   }

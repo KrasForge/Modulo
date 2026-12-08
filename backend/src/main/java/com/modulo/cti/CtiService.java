@@ -111,19 +111,16 @@ public class CtiService {
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final CtiTaxonomy taxonomy;
-  private final CtiGraphProjection graph;
   private final TransactionTemplate tx;
 
   public CtiService(
       JdbcTemplate jdbc,
       ObjectMapper json,
       CtiTaxonomy taxonomy,
-      CtiGraphProjection graph,
       PlatformTransactionManager manager) {
     this.jdbc = jdbc;
     this.json = json;
     this.taxonomy = taxonomy;
-    this.graph = graph;
     this.tx = new TransactionTemplate(manager);
   }
 
@@ -223,7 +220,6 @@ public class CtiService {
   // ------------------------------------------------------------------ object writes
 
   public Map<String, Object> create(long owner, ObjectInput input, String source) {
-    List<Runnable> after = new ArrayList<>();
     UUID id =
         tx.execute(
             status -> {
@@ -234,16 +230,13 @@ public class CtiService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "CTI_DUPLICATE_OBJECT");
               UUID created = insert(owner, c, source(source));
               change(owner, created, c.kind().id(), c.name(), "created", Map.of(), source(source));
-              after.add(project(owner, created, c));
               return created;
             });
-    after.forEach(Runnable::run);
     return object(owner, id);
   }
 
   public Map<String, Object> update(long owner, UUID id, ObjectInput input, String source) {
     if (input.revision() == null) throw bad("CTI_REVISION_REQUIRED");
-    List<Runnable> after = new ArrayList<>();
     tx.executeWithoutResult(
         status -> {
           Map<String, Object> existing = lock(owner, id);
@@ -259,14 +252,11 @@ public class CtiService {
           Map<String, Object> changed = diff(existing, c);
           write(owner, id, c);
           change(owner, id, kind, c.name(), "updated", changed, source(source));
-          after.add(project(owner, id, c));
         });
-    after.forEach(Runnable::run);
     return object(owner, id);
   }
 
   public void delete(long owner, UUID id, long revision) {
-    List<Runnable> after = new ArrayList<>();
     tx.executeWithoutResult(
         status -> {
           Map<String, Object> existing = lock(owner, id);
@@ -274,10 +264,8 @@ public class CtiService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "CTI_STALE_REVISION");
           jdbc.update("DELETE FROM cti_objects WHERE owner_id = ? AND id = ?", owner, id);
           change(owner, id, (String) existing.get("kind"), (String) existing.get("name"), "deleted", Map.of(), "manual");
-          infer(owner, "inference", after);
+          infer(owner, "inference");
         });
-    graph.deleteObject(owner, id);
-    after.forEach(Runnable::run);
   }
 
   /**
@@ -328,50 +316,24 @@ public class CtiService {
               Map.of("mergedId", sourceId.toString(), "mergedName", from.get("name")), "manual");
           change(owner, sourceId, kind.id(), (String) from.get("name"), "deleted",
               Map.of("mergedInto", targetId.toString()), "manual");
-          infer(owner, "inference", new ArrayList<>());
+          infer(owner, "inference");
         });
-    // Update the graph projection incrementally. A full reproject() here would load every object and
-    // relationship of the owner into memory on each merge, which exhausts the heap on a large estate.
-    projectMerge(owner, sourceId, targetId);
     return object(owner, targetId);
-  }
-
-  /**
-   * Mirrors a completed merge into the graph projection without rebuilding it: the duplicate's node is
-   * detached and deleted, the survivor's node is refreshed, and the survivor's current edges (including
-   * the ones the merge re-pointed) are upserted. Work is bounded by the survivor's degree.
-   */
-  private void projectMerge(long owner, UUID sourceId, UUID targetId) {
-    if (!graph.isAvailable()) return;
-    graph.deleteObject(owner, sourceId);
-    Map<String, Object> survivor = jdbc.queryForMap(
-        "SELECT kind, name, tlp, status FROM cti_objects WHERE owner_id = ? AND id = ?", owner, targetId);
-    graph.upsertObject(owner, targetId, (String) survivor.get("kind"), (String) survivor.get("name"),
-        (String) survivor.get("tlp"), (String) survivor.get("status"));
-    for (var edge : jdbc.queryForList(
-        "SELECT id, source_id, target_id, type FROM cti_relationships"
-            + " WHERE owner_id = ? AND inferred_by IS NULL AND (source_id = ? OR target_id = ?)",
-        owner, targetId, targetId))
-      graph.upsertRelationship(owner, (UUID) edge.get("id"), (UUID) edge.get("source_id"),
-          (UUID) edge.get("target_id"), (String) edge.get("type"));
   }
 
   // ------------------------------------------------------------------ relationships
 
   public Map<String, Object> link(long owner, RelationshipInput input, String source) {
-    List<Runnable> after = new ArrayList<>();
     Map<String, Object> result =
         tx.execute(status -> {
-          var linked = upsertRelationship(owner, input, source(source), after);
-          infer(owner, "inference", after);
+          var linked = upsertRelationship(owner, input, source(source));
+          infer(owner, "inference");
           return linked;
         });
-    after.forEach(Runnable::run);
     return result;
   }
 
   public void unlink(long owner, UUID id) {
-    List<Runnable> after = new ArrayList<>();
     tx.executeWithoutResult(
         status -> {
           var inferred = jdbc.queryForList("SELECT inferred_by FROM cti_relationships WHERE owner_id = ? AND id = ?", String.class, owner, id);
@@ -385,13 +347,11 @@ public class CtiService {
           var row = rows.get(0);
           change(owner, (UUID) row.get("oid"), (String) row.get("kind"), (String) row.get("name"), "unlinked",
               Map.of("type", row.get("type"), "targetId", row.get("target_id").toString()), "manual");
-          infer(owner, "inference", after);
+          infer(owner, "inference");
         });
-    graph.deleteRelationship(owner, id);
-    after.forEach(Runnable::run);
   }
 
-  private Map<String, Object> upsertRelationship(long owner, RelationshipInput input, String source, List<Runnable> after) {
+  private Map<String, Object> upsertRelationship(long owner, RelationshipInput input, String source) {
     if (input.sourceId() == null || input.targetId() == null) throw bad("CTI_RELATIONSHIP_ENDPOINT_REQUIRED");
     if (input.sourceId().equals(input.targetId())) throw bad("CTI_SELF_RELATIONSHIP");
     Map<String, Object> from = head(owner, input.sourceId());
@@ -424,7 +384,6 @@ public class CtiService {
     if (inserted) {
       change(owner, input.sourceId(), (String) from.get("kind"), (String) from.get("name"), "linked",
           Map.of("type", input.type(), "targetId", input.targetId().toString(), "targetName", to.get("name")), source);
-      after.add(() -> graph.upsertRelationship(owner, id, input.sourceId(), input.targetId(), input.type()));
     }
     return Map.of("id", id, "created", inserted);
   }
@@ -450,7 +409,6 @@ public class CtiService {
       throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CTI_BATCH_TOO_LARGE");
     if (objects.isEmpty() && relationships.isEmpty() && sightings.isEmpty() && batch.watch() == null) throw bad("CTI_EMPTY_BATCH");
     String source = source(batch.source() == null ? "ingest" : batch.source());
-    List<Runnable> after = new ArrayList<>();
     Map<String, Object> result =
         tx.execute(
             status -> {
@@ -460,7 +418,7 @@ public class CtiService {
               Set<UUID> touched = new LinkedHashSet<>();
               for (IngestObject item : objects) {
                 if (item == null) throw bad("CTI_INVALID_OBJECT");
-                Map<String, Object> outcome = upsert(owner, item, source, after);
+                Map<String, Object> outcome = upsert(owner, item, source);
                 String action = (String) outcome.get("action");
                 counts["created".equals(action) ? 0 : "updated".equals(action) ? 1 : 2]++;
                 touched.add((UUID) outcome.get("id"));
@@ -476,7 +434,7 @@ public class CtiService {
                 UUID from = resolve(owner, rel.source(), refs);
                 UUID to = resolve(owner, rel.target(), refs);
                 var outcome = upsertRelationship(owner, new RelationshipInput(from, to, rel.type(), rel.confidence(),
-                    rel.description(), rel.tlp(), rel.firstSeen(), rel.lastSeen()), source, after);
+                    rel.description(), rel.tlp(), rel.firstSeen(), rel.lastSeen()), source);
                 if (Boolean.TRUE.equals(outcome.get("created"))) linked++;
               }
               int sighted = 0;
@@ -493,15 +451,14 @@ public class CtiService {
               out.put("relationshipsCreated", linked);
               out.put("sightingsRecorded", sighted);
               out.put("results", results);
-              if (batch.watch() != null) out.put("watch", recordWatch(owner, batch.watch(), counts[0], touched, source, after));
-              out.put("inferred", infer(owner, "inference", after));
+              if (batch.watch() != null) out.put("watch", recordWatch(owner, batch.watch(), counts[0], touched, source));
+              out.put("inferred", infer(owner, "inference"));
               return out;
             });
-    after.forEach(Runnable::run);
     return result;
   }
 
-  private Map<String, Object> upsert(long owner, IngestObject item, String source, List<Runnable> after) {
+  private Map<String, Object> upsert(long owner, IngestObject item, String source) {
     Candidate c = prepare(item.kind(), item.name(), item.status(), item.tlp(), item.confidence(), item.description(),
         item.attributes(), item.labels(), item.firstSeen(), item.lastSeen(), null);
     Map<String, Object> existing = findByKey(owner, c.kind().id(), c.naturalKey(), true);
@@ -511,7 +468,6 @@ public class CtiService {
       int inserted = jdbc.update(insertSql() + " ON CONFLICT (owner_id, kind, natural_key) DO NOTHING", insertArgs(owner, id, c, source));
       if (inserted == 1) {
         change(owner, id, c.kind().id(), c.name(), "created", Map.of(), source);
-        after.add(project(owner, id, c));
         return new LinkedHashMap<>(Map.of("id", id, "kind", c.kind().id(), "action", "created"));
       }
       existing = findByKey(owner, c.kind().id(), c.naturalKey(), true);
@@ -533,11 +489,10 @@ public class CtiService {
     if (((List<?>) changed.get("fields")).isEmpty()) return new LinkedHashMap<>(Map.of("id", id, "kind", c.kind().id(), "action", "unchanged"));
     write(owner, id, merged);
     change(owner, id, c.kind().id(), merged.name(), "updated", changed, source);
-    after.add(project(owner, id, merged));
     return new LinkedHashMap<>(Map.of("id", id, "kind", c.kind().id(), "action", "updated"));
   }
 
-  private UUID recordWatch(long owner, WatchRun run, int created, Set<UUID> touched, String source, List<Runnable> after) {
+  private UUID recordWatch(long owner, WatchRun run, int created, Set<UUID> touched, String source) {
     ObjectNode attributes = json.createObjectNode();
     attributes.put("watchType", run.watchType());
     attributes.put("target", run.target());
@@ -548,11 +503,11 @@ public class CtiService {
     double previous = existing == null ? 0 : ((JsonNode) existing.get("attributes")).path("findings").asDouble(0);
     attributes.put("findings", (long) previous + created);
     String status = run.status() == null || run.status().isBlank() ? "active" : run.status();
-    var outcome = upsert(owner, new IngestObject(null, "watch", null, status, null, null, null, attributes, null, null, null), source, after);
+    var outcome = upsert(owner, new IngestObject(null, "watch", null, status, null, null, null, attributes, null, null, null), source);
     UUID watch = (UUID) outcome.get("id");
     for (UUID object : touched)
       if (!object.equals(watch))
-        upsertRelationship(owner, new RelationshipInput(watch, object, "concerns", null, null, null, null, null), source, after);
+        upsertRelationship(owner, new RelationshipInput(watch, object, "concerns", null, null, null, null, null), source);
     return watch;
   }
 
@@ -742,8 +697,7 @@ public class CtiService {
             + " WHERE owner_id = ? AND source_id = ANY(CAST(? AS uuid[])) AND target_id = ANY(CAST(? AS uuid[])) LIMIT 5000",
         owner, ids, ids);
     return Map.of("nodes", nodes, "edges", edges, "focus", focus == null ? "" : focus.toString(),
-        "seed", seed == null ? "" : seed.toString(),
-        "projection", graph.isAvailable() ? "neo4j" : "postgres-only");
+        "seed", seed == null ? "" : seed.toString());
   }
 
   public Map<String, Object> changes(long owner, String since, UUID objectId, int limit) {
@@ -798,7 +752,6 @@ public class CtiService {
         "SELECT count(*) FROM cti_relationships WHERE owner_id = ? AND inferred_by IS NOT NULL", Long.class, owner));
     out.put("sightingsLast30Days", jdbc.queryForObject(
         "SELECT coalesce(sum(count), 0) FROM cti_sightings WHERE owner_id = ? AND last_seen > now() - interval '30 days'", Long.class, owner));
-    out.put("graphProjection", graph.isAvailable() ? "neo4j" : "postgres-only");
     return out;
   }
 
@@ -807,7 +760,7 @@ public class CtiService {
         "views", new TreeSet<>(VIEWS.keySet()));
   }
 
-  /** All rows of the owner, for exports and reprojection. */
+  /** All rows of the owner, for exports. */
   List<Map<String, Object>> allObjects(long owner) {
     List<Map<String, Object>> out = new ArrayList<>();
     for (var row : jdbc.queryForList("SELECT " + SCORED_COLUMNS + " FROM" + SCORED_FROM
@@ -836,11 +789,6 @@ public class CtiService {
       out.add(rel);
     }
     return out;
-  }
-
-  public Map<String, Object> reproject(long owner) {
-    boolean done = graph.reproject(owner, allObjects(owner), allRelationships(owner));
-    return Map.of("projected", done, "projection", graph.isAvailable() ? "neo4j" : "postgres-only");
   }
 
   /** Internal write used by the export service to stamp read-only capsule attributes. */
@@ -881,7 +829,7 @@ public class CtiService {
    *
    * @return the number of edges added and retracted
    */
-  Map<String, Integer> infer(long owner, String source, List<Runnable> after) {
+  Map<String, Integer> infer(long owner, String source) {
     List<Edge> edges = new ArrayList<>();
     for (var row : jdbc.queryForList(
         "SELECT r.id, r.source_id, r.target_id, r.type, r.confidence, r.inferred_by, s.kind AS sk, t.kind AS tk,"
@@ -969,7 +917,6 @@ public class CtiService {
         added++;
         change(owner, edge.source(), from[0], from[1], "inferred",
             Map.of("type", edge.type(), "targetId", edge.target().toString(), "targetName", to[1], "rule", edge.rule()), source);
-        after.add(() -> graph.upsertRelationship(owner, id, edge.source(), edge.target(), edge.type()));
       }
     }
     for (Edge stale : existing.values()) {
@@ -977,7 +924,6 @@ public class CtiService {
       retracted++;
       change(owner, stale.source(), stale.sourceKind(), stale.sourceName(), "retracted",
           Map.of("type", stale.type(), "targetId", stale.target().toString(), "targetName", stale.targetName(), "rule", stale.inferredBy()), source);
-      after.add(() -> graph.deleteRelationship(owner, stale.id()));
     }
     return Map.of("added", added, "retracted", retracted);
   }
@@ -1008,9 +954,7 @@ public class CtiService {
 
   /** Re-runs inference for the owner, e.g. after a rule change. */
   public Map<String, Integer> reinfer(long owner) {
-    List<Runnable> after = new ArrayList<>();
-    Map<String, Integer> result = tx.execute(status -> infer(owner, "inference", after));
-    after.forEach(Runnable::run);
+    Map<String, Integer> result = tx.execute(status -> infer(owner, "inference"));
     return result;
   }
 
@@ -1119,12 +1063,10 @@ public class CtiService {
   // ------------------------------------------------------------------ sightings
 
   public Map<String, Object> addSighting(long owner, UUID objectId, SightingInput input, String source) {
-    List<Runnable> after = new ArrayList<>();
     Map<String, Object> result = tx.execute(status -> {
       UUID id = recordSighting(owner, objectId, input, source(source));
       return Map.<String, Object>of("id", id == null ? "" : id.toString(), "recorded", id != null);
     });
-    after.forEach(Runnable::run);
     return result;
   }
 
@@ -1345,10 +1287,6 @@ public class CtiService {
     if (value instanceof String text) return text.length() > 300 ? text.substring(0, 299) + "…" : text;
     if (value instanceof List<?> list) return list.size() > 50 ? List.copyOf(list.subList(0, 50)) : list;
     return value;
-  }
-
-  private Runnable project(long owner, UUID id, Candidate c) {
-    return () -> graph.upsertObject(owner, id, c.kind().id(), c.name(), c.tlp(), c.status());
   }
 
   private Map<String, Object> findByKey(long owner, String kind, String key, boolean forUpdate) {

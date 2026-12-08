@@ -86,7 +86,7 @@ export function CtiDashboardView({ data, navigateView }: WorkspaceViewProps) {
           </MetricRow>
           <MetricRow>
             {KNOWLEDGE.map(kind => <Metric key={kind} label={TAXONOMY.kinds[kind].title} value={summary.counts[kind] ?? 0} icon={KIND_ICONS[kind]} onOpen={() => open(kind)} />)}
-            <Metric label="Relationships" value={summary.relationships} icon={Network} detail={`${summary.inferredRelationships} inferred · ${summary.graphProjection === 'neo4j' ? 'Neo4j projection on' : 'Postgres graph'}`} onOpen={() => navigateView('cti-graph')} />
+            <Metric label="Relationships" value={summary.relationships} icon={Network} detail={`${summary.inferredRelationships} inferred`} onOpen={() => navigateView('cti-graph')} />
             <Metric label="Sightings (30 days)" value={summary.sightingsLast30Days} icon={Eye} detail={`${total('decayed-indicators')} decayed indicators`} tone={total('decayed-indicators') ? 'warning' : 'default'} onOpen={() => open('indicator')} />
           </MetricRow>
 

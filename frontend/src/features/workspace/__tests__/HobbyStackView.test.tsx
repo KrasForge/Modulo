@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HobbyStackView } from '../HobbyStackView';
+import { HobbyStackView } from '../../../packs/hobbies/HobbyStackView';
 import { emptyHobbyData, mergeDocumentedHobbyStack } from '../hobbies';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 

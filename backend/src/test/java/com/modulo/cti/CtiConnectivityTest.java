@@ -57,7 +57,7 @@ class CtiConnectivityTest {
     jdbc.execute("TRUNCATE users CASCADE");
     jdbc.update("INSERT INTO users(id,username) VALUES(1,'one'),(2,'two')");
     CtiTaxonomy taxonomy = new CtiTaxonomy();
-    cti = new CtiService(jdbc, json, taxonomy, new CtiGraphProjection(Optional.empty()), new DataSourceTransactionManager(source));
+    cti = new CtiService(jdbc, json, taxonomy, new DataSourceTransactionManager(source));
     exports = new CtiExportService(cti, taxonomy, new CtiAttackLibrary(), json);
     AuthenticatedUserService users = mock(AuthenticatedUserService.class);
     when(users.requireUserId()).thenReturn(1L);

@@ -3,7 +3,7 @@ package com.modulo.cti;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.*;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -256,7 +256,7 @@ public class TaxiiController {
 
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<Map<String, Object>> failure(ResponseStatusException failure) {
-    return ResponseEntity.status(failure.getStatus()).contentType(TAXII)
-        .body(Map.of("title", Objects.toString(failure.getReason(), "Request failed"), "http_status", String.valueOf(failure.getStatus().value())));
+    return ResponseEntity.status(failure.getStatusCode()).contentType(TAXII)
+        .body(Map.of("title", Objects.toString(failure.getReason(), "Request failed"), "http_status", String.valueOf(failure.getStatusCode().value())));
   }
 }

@@ -98,10 +98,7 @@ edge that already exists refreshes its confidence, description and seen window.
 most recently changed records. Leads, watches and enrichment are hidden by default
 so that a lead which concerns two clusters does not visually merge them; enable
 *Include leads, watches and enrichment* to see the analyst loop. Postgres is the
-source of truth and the graph is read from it. When Neo4j is configured, every
-change is also projected as `(:CtiObject {owner, id})-[:CTI_REL {type}]->` nodes
-and edges (best effort, like the note graph); `POST /api/cti/graph/reproject`
-rebuilds the projection for your account.
+source of truth and the graph is read from it.
 
 ### Inference rules
 
@@ -438,7 +435,6 @@ All endpoints are under `/api/cti`, owner-scoped, and return
 | `POST /relationships`, `DELETE /relationships/{id}` | Link and unlink |
 | `POST /ingest` | Idempotent batch upsert for watches and agents |
 | `GET /graph?focus=&depth=&limit=&workflow=` | Neighbourhood or overview |
-| `POST /graph/reproject` | Rebuild the Neo4j projection |
 | `GET /changes?since=&object=&limit=` | Change journal |
 | `GET /export/stix?tlp=&victims=&scope=`, `GET /export/misp?tlp=&info=&scope=` | Exports |
 | `POST /import/stix` | Import a STIX 2.1 bundle |

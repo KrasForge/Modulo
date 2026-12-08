@@ -127,7 +127,7 @@ public class BankingService {
       bank.deleteSession(sessionId);
     } catch (ResponseStatusException error) {
       // An expired or revoked session is gone at the provider already; forget it here anyway.
-      if (error.getStatus() != HttpStatus.NOT_FOUND && error.getStatus() != HttpStatus.UNPROCESSABLE_ENTITY) throw error;
+      if (error.getStatusCode() != HttpStatus.NOT_FOUND && error.getStatusCode() != HttpStatus.UNPROCESSABLE_ENTITY) throw error;
     }
     jdbc.update("DELETE FROM bank_sessions WHERE session_id=? AND owner_id=?", sessionId, owner);
   }

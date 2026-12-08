@@ -200,14 +200,13 @@ export interface Summary {
   relationships: number;
   views: Record<SavedView, Page<CtiObject>>;
   recentChanges: { items: CtiChange[]; totals: Record<string, number> };
-  graphProjection: 'neo4j' | 'postgres-only';
   inferredRelationships: number;
   sightingsLast30Days: number;
 }
 
 export interface GraphNode { id: string; kind: CtiKind; name: string; status: string; tlp: Tlp; confidence: number | null; depth: number }
 export interface GraphEdge { id: string; sourceId: string; targetId: string; type: string; confidence: number | null; inferredBy?: string | null }
-export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; focus: string; seed: string; projection: string }
+export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; focus: string; seed: string }
 
 export interface ObjectInput {
   kind: CtiKind;
@@ -304,14 +303,13 @@ function asSummary(value: unknown): Summary {
     relationships: Number(raw.relationships) || 0,
     views: Object.fromEntries(Object.keys(SAVED_VIEWS).map(id => [id, asPage<CtiObject>(views[id])])) as Summary['views'],
     recentChanges: asChanges(raw.recentChanges),
-    graphProjection: raw.graphProjection === 'neo4j' ? 'neo4j' : 'postgres-only',
     inferredRelationships: Number(raw.inferredRelationships) || 0,
     sightingsLast30Days: Number(raw.sightingsLast30Days) || 0,
   };
 }
 function asGraph(value: unknown): Graph {
   const raw = record(value);
-  return { nodes: array<GraphNode>(raw.nodes), edges: array<GraphEdge>(raw.edges), focus: String(raw.focus ?? ''), seed: String(raw.seed ?? ''), projection: String(raw.projection ?? 'postgres-only') };
+  return { nodes: array<GraphNode>(raw.nodes), edges: array<GraphEdge>(raw.edges), focus: String(raw.focus ?? ''), seed: String(raw.seed ?? '') };
 }
 function asDetail(value: unknown): CtiDetail {
   const raw = record(value);
@@ -336,7 +334,6 @@ export const ctiApi = {
     request<{ id: string; created: boolean }>('/relationships', { body: input }),
   unlink: (id: string) => request<{ deleted: boolean }>(`/relationships/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   graph: async (params: { focus?: string; depth?: number; limit?: number; scope?: string }) => asGraph(await request<unknown>(`/graph${query(params)}`)),
-  reproject: () => request<{ projected: boolean; projection: string }>('/graph/reproject', { body: {} }),
   changes: async (params: { since?: string; object?: string; limit?: number }) => asChanges(await request<unknown>(`/changes${query(params)}`)),
   exportStix: (tlp: Tlp, victims: boolean) => request<Record<string, unknown>>(`/export/stix${query({ tlp, victims })}`),
   exportMisp: (tlp: Tlp, info?: string) => request<Record<string, unknown>>(`/export/misp${query({ tlp, info })}`),

@@ -81,7 +81,7 @@ class BankingServiceTest {
     String state = start();
     when(users.requireUserId()).thenReturn(2L);
     assertThatThrownBy(() -> service.completeAuth("code", state)).isInstanceOfSatisfying(ResponseStatusException.class,
-        error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     verify(bank, never()).createSession(anyString());
 
     when(users.requireUserId()).thenReturn(1L);

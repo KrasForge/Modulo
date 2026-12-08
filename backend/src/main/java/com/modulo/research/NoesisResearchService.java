@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.*;
 import com.modulo.state.PluginStateStore;
 import com.modulo.security.AuthenticatedUserService;
-import com.modulo.service.NoteService;
-import com.modulo.entity.Note;
+import com.modulo.note.NoteService;
+import com.modulo.note.Note;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.http.HttpStatus;
@@ -36,7 +36,7 @@ public class NoesisResearchService {
     try { return get(id); } catch (RuntimeException e) {
       // Oracle's service instrumentation wraps store errors; preserve all errors except an expected missing key.
       for (Throwable cause = e; cause != null; cause = cause.getCause())
-        if (cause instanceof ResponseStatusException status && status.getStatus() == HttpStatus.NOT_FOUND && "STATE_NOT_FOUND".equals(status.getReason())) return null;
+        if (cause instanceof ResponseStatusException status && status.getStatusCode() == HttpStatus.NOT_FOUND && "STATE_NOT_FOUND".equals(status.getReason())) return null;
       throw e;
     }
   }

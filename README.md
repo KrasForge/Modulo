@@ -67,7 +67,7 @@ These rules are enforced in code and CI, not just written down.
   consent again. Approval decisions are signed and can be exported as a
   verifiable evidence bundle.
 - **Optional services stay optional.** The minimum install is the backend,
-  PostgreSQL, Keycloak and the web app. If Neo4j, IPFS, Ethereum anchoring,
+  PostgreSQL, Keycloak and the web app. If IPFS, Ethereum anchoring,
   NATS or external plugins are missing or down, Modulo logs it and continues to
   serve notes.
 
@@ -125,7 +125,7 @@ running services individually, the desktop app and local secrets, see
 |---|---|
 | Frontend | React 18 + TypeScript, Vite, Redux Toolkit, React Flow. Feature code uses only the `@modulo/core` API. |
 | Backend | Spring Boot 2.7 on Java 17: REST under `/api`, STOMP for live updates, gRPC for external plugins, the Blueprint interpreter and workflow engine |
-| Data | PostgreSQL (source of truth, Flyway migrations, pgvector), Neo4j (derived link graph) |
+| Data | PostgreSQL (Flyway migrations, pgvector) |
 | Identity | Keycloak OIDC with authorization code + PKCE |
 | Sandbox | QuickJS on WebAssembly for scripts, and import-free WASM for compiled nodes |
 | Native shells | Electron (`desktop/`), Capacitor for Android (`mobile/`) |
@@ -149,14 +149,15 @@ in `backend/`.
 | Path | Contents |
 |---|---|
 | `frontend/` | React 18 + TypeScript app (Vite, Vitest, Playwright) |
-| `backend/` | Spring Boot 2.7 / Java 17 API, WebSocket and workflow engine |
+| `backend/` | Spring Boot 3.5 / Java 17 API, WebSocket and workflow engine |
 | `desktop/` | Electron shell (standalone package) |
 | `mobile/` | Android app (Capacitor) and device testing |
 | `shared/` | Pack manifests and approval schemas shared by frontend and backend |
 | `plugin-contract/`, `services/` | External-plugin contract and supporting services |
 | `examples/` | Example WASM Blueprint nodes (AssemblyScript, Rust) |
 | `smart-contracts/` | Solidity contracts (Hardhat) |
-| `deploy/`, `helm/`, `k8s/`, `argocd/`, `terraform/` | Deployment definitions |
+| `deploy/` | Deployment definitions: the OCI production host and the Raspberry Pi |
+| `helm/plugin/`, `argocd/`, `k8s/nats/` | Kubernetes deployment of external plugins and their NATS broker. Retired cloud stacks are in commit `86644da`. |
 | `infra/personal/` | Ansible for the owner's personal infrastructure |
 | `tools/` | MCP servers for Modulo and Docker |
 | `docs/` | Documentation. Start at [docs/README.md](docs/README.md). |

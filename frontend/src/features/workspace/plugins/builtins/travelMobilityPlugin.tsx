@@ -1,6 +1,6 @@
 import type { PluginModule } from '../types';
-import { collectionPlugin, dashboardPlugin } from './domainPackPlugins';
-import travelPlanner from './travelPlannerPlugin';
+import { collectionPlugin, dashboardPlugin } from '../../../../packs/domain-collections/plugins/domainPackPlugins';
+import travelPlanner from '../../../../packs/personal-life/plugins/travelPlannerPlugin';
 
 // Travel & Mobility as one installable plugin. The tabs keep the view ids of the five plugins it
 // replaced, so routes, placement and the stored collections (keyed by those ids) are unchanged.

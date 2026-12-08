@@ -3,7 +3,7 @@ package com.modulo.research;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.*;
 import com.modulo.security.AuthenticatedUserService;
-import com.modulo.service.NoteService;
+import com.modulo.note.NoteService;
 import com.modulo.state.PluginStateStore;
 import org.junit.jupiter.api.*;
 import org.springframework.core.io.ClassPathResource;
@@ -64,13 +64,13 @@ class NoesisResearchServiceTest {
   @Test void requestReplayIsIdempotentAndPayloadReuseConflicts() {
     var first = service.create("research-123", request()); var replay = service.create("research-123", request());
     assertEquals(first.version(), replay.version()); verify(gateway, times(1)).answer(anyString(), anyString());
-    assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> service.create("research-123", request().put("question", "Different"))).getStatus());
+    assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> service.create("research-123", request().put("question", "Different"))).getStatusCode());
     assertThrows(ResponseStatusException.class, () -> service.create("research-456", request().put("publicQuestionConfirmed", false)));
   }
   @Test void ownerIsolationAndStaleRefreshAreEnforced() {
     var first = service.create("research-123", request());
-    assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> service.refresh(first.key(), refresh(0, "refresh-123"))).getStatus());
-    owner.set(2L); assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> service.get(first.key())).getStatus());
+    assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> service.refresh(first.key(), refresh(0, "refresh-123"))).getStatusCode());
+    owner.set(2L); assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> service.get(first.key())).getStatusCode());
     assertTrue(service.list(null).records().isEmpty());
   }
   @Test void refreshFailurePreservesPreviousResultAndRetrySucceeds() {

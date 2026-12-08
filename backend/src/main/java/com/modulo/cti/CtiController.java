@@ -109,11 +109,6 @@ public class CtiController {
     return cti.graph(users.requireUserId(), focus, depth, limit, scope);
   }
 
-  @PostMapping("/graph/reproject")
-  public Object reproject() {
-    return cti.reproject(users.requireUserId());
-  }
-
   @GetMapping("/changes")
   public Object changes(
       @RequestParam(required = false) String since,
@@ -282,7 +277,7 @@ public class CtiController {
 
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<Map<String, String>> failure(ResponseStatusException failure) {
-    return ResponseEntity.status(failure.getStatus())
+    return ResponseEntity.status(failure.getStatusCode())
         .body(Map.of("code", Objects.toString(failure.getReason(), "CTI_REQUEST_FAILED")));
   }
 }

@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HealthMeasurementsView, HealthMedicationsView, HealthSymptomsView } from '../HealthTrackerView';
-import healthTrackerPlugin from '../plugins/builtins/healthTrackerPlugin';
+import healthTrackerPlugin from '../../../packs/personal-life/plugins/healthTrackerPlugin';
 import { placedMode } from '../plugins/modes';
 import type { ViewContribution } from '../plugins/types';
 import { HEALTH_TRACKER_NAMESPACE, HEALTH_TRACKER_SCHEMA, emptyHealthTracker, parseHealthTracker, type HealthTrackerData } from '../healthTracker';

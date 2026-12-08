@@ -4,11 +4,11 @@
 import { cn } from '@/ui';
 import type { WorkspaceViewProps } from './plugins/types';
 import { useOptionalPlugins } from './plugins/PluginProvider';
-import { EducationAssignmentsView } from './EducationAssignmentsView';
-import { EducationCoreView } from './EducationCoreView';
-import { EducationCurriculumView } from './EducationCurriculumView';
-import { EducationDashboardView } from './EducationDashboardView';
-import { EducationStudyPlannerView } from './EducationStudyPlannerView';
+import { EducationAssignmentsView } from '../../packs/education/EducationAssignmentsView';
+import { EducationCoreView } from '../../packs/education/EducationCoreView';
+import { EducationCurriculumView } from '../../packs/education/EducationCurriculumView';
+import { EducationDashboardView } from '../../packs/education/EducationDashboardView';
+import { EducationStudyPlannerView } from '../../packs/education/EducationStudyPlannerView';
 
 const TABS = [
   { id: 'education-dashboard', label: 'Overview', render: (props: WorkspaceViewProps) => <EducationDashboardView {...props} /> },

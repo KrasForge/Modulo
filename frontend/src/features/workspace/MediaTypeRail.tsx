@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Layers } from "lucide-react";
 import { ScrollArea, cn } from "@/ui";
 import type { MediaType } from "./mediaLibrary";
-import { MEDIA_TYPE_ICONS } from "./mediaVisuals";
+import { MEDIA_TYPE_ICONS } from "../../packs/media/mediaVisuals";
 
 export interface MediaTypeRailGroup {
   /** Family heading; omitted when the rail lists a single family. */
