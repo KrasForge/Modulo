@@ -14,7 +14,9 @@ vi.mock('../../workspaceTools/shared', async importOriginal => ({ ...await impor
 vi.mock('../../useLifeCollection', () => ({ useLifeCollection: () => [{ version: 1, records: [], occurrenceCompletions: [] }, () => true] }));
 vi.mock('../GmailConnection', () => ({ GmailConnection: () => null }));
 vi.mock('../useNewsletterStore', async () => { const shared = await import('../../workspaceTools/shared'); const model = await import('../model'); return { useNewsletterStore: () => shared.useToolStore('newsletter-inbox', model.EMPTY_NEWSLETTERS, model.validateNewsletters) }; });
-vi.mock('../shared', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, newsletters: { notice: null } }) }));
+vi.mock('../shared', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, newsletters: { notice: null } }),
+  useAwarenessHistory: () => ({ history: [...signals], newsletters: { notice: null } }) }));
+vi.mock('../../FlowControls', () => ({ HandOffMenu: () => null }));
 vi.mock('../../useParaStore', () => ({ useParaStore: () => [{ areas: [{ id: 'health', name: 'Health' }] }] }));
 const props = { navigateView: vi.fn() } as unknown as WorkspaceViewProps;
 beforeEach(() => { for (const id of Object.keys(records)) delete records[id]; signals.length = 0; });
@@ -61,7 +63,39 @@ describe('Awareness plugin journeys', () => {
     fireEvent.change(screen.getByLabelText('PARA Area'), { target: { value: 'health' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save watchlist' }));
     await waitFor(() => expect(records['topic-watchlists'].items[0]?.areaId).toBe('health'));
-    expect(screen.getByText('Sleep research')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Sleep research' })).toBeTruthy();
+    expect(screen.getAllByText((_, element) => element?.tagName === 'MARK').map((mark) => mark.textContent)).toEqual(['Sleep', 'Recovery']);
+  });
+  it('previews what the keywords find while they are typed', async () => {
+    signals.push({ id: 'a', source: 'Feeds', title: 'Claude gets faster', body: '', url: 'https://example.org/a', date: '', route: 'feeds-reading-inbox' },
+      { id: 'b', source: 'Feeds', title: 'Reading Jean-Claude Passeron', body: '', url: 'https://example.org/b', date: '', route: 'feeds-reading-inbox' });
+    render(<TopicWatchlistsView {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add watchlist' }));
+    const preview = screen.getByRole('region', { name: 'Preview' });
+    fireEvent.change(screen.getByLabelText('Keywords or phrases (comma-separated)'), { target: { value: 'Claude, Gemini' } });
+    await waitFor(() => expect(preview.textContent).toContain('2 mentions in 2 items'));
+    expect(preview.querySelector('ul')?.textContent).toBe('Claude 2Gemini 0');
+    fireEvent.change(screen.getByLabelText('Exclude keywords'), { target: { value: 'Jean-Claude' } });
+    await waitFor(() => expect(preview.textContent).toContain('1 mention in 2 items, 1 excluded'));
+    expect(preview.textContent).not.toContain('Passeron');
+    expect(records['topic-watchlists'].items).toHaveLength(0);
+  });
+  it('keeps mentions new until marked seen, lists silent topics, and deletes after confirmation', async () => {
+    const list = (id: string, name: string, term: string) => ({ id, name, terms: [term], exclude: [], areaId: '', enabled: true });
+    records['topic-watchlists'] = { items: [list('a', 'Databases', 'PostgreSQL'), list('b', 'Hardware', 'FPGA')] };
+    signals.push({ id: 'f', source: 'Feeds', title: 'PostgreSQL 19 released', body: '', url: 'https://example.org/pg', date: new Date().toISOString(), route: 'feeds-reading-inbox', filed: 'Archived' });
+    render(<TopicWatchlistsView {...props} />);
+    expect(screen.getByText('1 new mention')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'No mentions' }).closest('section')?.textContent).toContain('Hardware');
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all seen' }));
+    await waitFor(() => expect(screen.getByText('Nothing new')).toBeTruthy());
+    expect(records['topic-watchlists'].seen).toEqual(['https://example.org/pg']);
+    fireEvent.click(screen.getByRole('button', { name: 'Hardware' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(records['topic-watchlists'].items).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(records['topic-watchlists'].items.map((item: { id: string }) => item.id)).toEqual(['a']));
+    expect(records['topic-watchlists'].seen).toEqual(['https://example.org/pg']);
   });
   it('sorts the briefing into radar, headlines and a per-feed digest, with bulk done and undo', async () => {
     const feed = (id: string, origin: string, extra: Partial<Signal>): Signal => ({ id, source: 'Feeds', title: `Story ${id}`, body: '', url: `https://example.org/${id}`, date: '2026-11-23T08:00:00Z', route: 'feeds-reading-inbox', origin, ...extra });

@@ -133,7 +133,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   // "Slow feed" is the usual reason to be on the radar, so only the others are worth a label.
   const reasonFor = (story: DedupedStory) => { const reason = lanes.get(story.key) === 'radar' ? storyReason(story) : undefined; return reason === 'Slow feed' ? undefined : reason; };
   const row = (story: DedupedStory, size: 'lead' | 'story' | 'line', showOrigin = true): ReactNode => <BriefingStory key={story.key} story={story} size={size} showOrigin={showOrigin}
-    reviewed={isReviewed(story)} reason={reasonFor(story)} watching={watchNames(story)}
+    reviewed={isReviewed(story)} reason={reasonFor(story)} watching={reasonFor(story)?.startsWith('Matches ') ? [] : watchNames(story)}
     disabled={disabled} flowReady={flowReady} onDecide={(decision) => decide(story, decision)} navigateView={navigateView} />;
 
   return <ToolPage wide title="Daily Briefing" icon={Newspaper}

@@ -20,6 +20,14 @@ export function useAwarenessSignals() {
   }, [sources]);
   return { newsletters, signals, autoArchived };
 }
+/** Everything Modulo still keeps, archived and saved items included, for the topic watchlists. */
+export function useAwarenessHistory() {
+  const sources = useLifeCollections(SOURCES);
+  const newsletters = useNewsletterStore();
+  const history = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [],
+    [...(sources['watched-pages']?.records ?? []), ...(sources['bookmark-read-later']?.records ?? [])], newsletters.value.items, true), [sources, newsletters.value]);
+  return { newsletters, history };
+}
 const SOURCE_TONE: Record<Signal['source'], string> = { Feeds: 'bg-info/15 text-info', Newsletters: 'bg-primary/15 text-primary', 'Page change': 'bg-warning/15 text-warning' };
 const OPEN_LABEL: Record<Signal['source'], string> = { Feeds: 'Open in Feeds', Newsletters: 'Open newsletter', 'Page change': 'Open watched page' };
 /** A grouped story: source chips, title, the first excerpt and links to the article and its sources. */

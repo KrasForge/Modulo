@@ -140,10 +140,11 @@ public class FeedAutoSyncService {
       if (!override.isBlank()) overrides.put(record.path("title").asText(), override);
     }
     List<String> focus = focusTerms(scoped);
+    List<WatchTerms> watchlists = watchlists(scoped);
     boolean[] changed = { false };
     FeedTriage.Result[] last = { null };
     update(scoped, INBOX, current -> {
-      FeedTriage.Result result = triage.triage(current.path("records"), focus, overrides, now);
+      FeedTriage.Result result = triage.triage(current.path("records"), focus, watchlists, overrides, now);
       last[0] = result;
       if (!result.changed()) return null;
       changed[0] = true;
@@ -166,15 +167,12 @@ public class FeedAutoSyncService {
     return changed[0];
   }
 
-  /** Titles and topics of active Deep Research / Decision Support work, active research projects, and watchlist terms. */
+  /** Titles and topics of active Deep Research / Decision Support work, and active research projects. */
   List<String> focusTerms(PluginStateStore scoped) {
     List<String> terms = new ArrayList<>();
     PluginStateStore.StateRecord projects = read(scoped, NAMESPACE, RESEARCH_PROJECTS);
     if (projects != null && projects.value() != null) for (JsonNode record : projects.value().path("records"))
       if ("Active".equals(record.path("status").asText())) terms.add(record.path("title").asText());
-    PluginStateStore.StateRecord watchlists = read(scoped, WATCHLISTS, "records");
-    if (watchlists != null && watchlists.value() != null) for (JsonNode watch : watchlists.value().path("items"))
-      if (watch.path("enabled").asBoolean(true)) watch.path("terms").forEach(term -> terms.add(term.asText()));
     String after = null;
     for (int page = 0; page < 20; page++) {
       PluginStateStore.Page result;
@@ -192,6 +190,21 @@ public class FeedAutoSyncService {
     }
     terms.removeIf(String::isBlank);
     return terms;
+  }
+
+  /** Enabled topic watchlists. The workspace stores them as {version, data: {items}}. */
+  static List<WatchTerms> watchlists(PluginStateStore scoped) {
+    List<WatchTerms> result = new ArrayList<>();
+    PluginStateStore.StateRecord record = read(scoped, WATCHLISTS, "records");
+    if (record == null || record.value() == null) return result;
+    for (JsonNode watch : record.value().path("data").path("items")) {
+      if (!watch.path("enabled").asBoolean(true)) continue;
+      List<String> terms = new ArrayList<>(), excluded = new ArrayList<>();
+      watch.path("terms").forEach(term -> terms.add(term.asText()));
+      watch.path("exclude").forEach(term -> excluded.add(term.asText()));
+      result.add(new WatchTerms(watch.path("name").asText(), terms, excluded));
+    }
+    return result;
   }
 
   void sync(PluginStateStore scoped, List<JsonNode> active, Instant now) {

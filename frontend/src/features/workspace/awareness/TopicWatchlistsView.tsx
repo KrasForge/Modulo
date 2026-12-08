@@ -1,80 +1,165 @@
-import { useEffect, useState } from 'react';
-import { Pause, Pencil, Play, Plus, Radar } from 'lucide-react';
-import { Button, Input, Label, cn } from '@/ui';
+// Topic Watchlists: what your intake said about the topics you follow. The overview gives every active topic
+// its recent activity and top mentions and folds the silent ones into a short list; a topic opens to all its
+// mentions, filterable by keyword. A mention is new until you open it, hand it off or mark it seen.
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, CheckCheck, Pause, Pencil, Play, Plus, Radar, Trash2 } from 'lucide-react';
+import { Button, cn } from '@/ui';
 import { useParaStore } from '../useParaStore';
 import type { WorkspaceViewProps } from '../plugins/types';
-import { field, uid, useAction, useToolStore } from '../workspaceTools/shared';
+import { uid, useAction, useToolStore } from '../workspaceTools/shared';
 import { ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
-import { EMPTY_WATCHLISTS, groupStories, matches, validateWatchlists, type Watchlist } from './model';
-import { StoryContent, useAwarenessSignals } from './shared';
-import { HandOffMenu } from '../FlowControls';
 import { useIncomingHandoff } from '../useIncomingHandoff';
-const terms = (value: string) => [...new Set(value.split(',').map(term => term.trim()).filter(Boolean))];
+import { EMPTY_WATCHLISTS, groupStories, validateWatchlists, type Watchlist } from './model';
+import { useAwarenessHistory } from './shared';
+import { ACTIVITY_DAYS, addSeen, topicActivity, type Mention, type Topic } from './watchActivity';
+import { WatchlistForm } from './WatchlistForm';
+import { ActivityStrip, MentionRow } from './WatchlistParts';
+
+/** Per topic in the overview: its newest unseen mentions, or just the latest one when nothing is new. */
+const TOP_MENTIONS = 3;
+const highlights = (topic: Topic) => topic.mentions.slice(0, topic.fresh ? Math.min(topic.fresh, TOP_MENTIONS) : 1);
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+const blank = (): Watchlist => ({ id: uid(), name: '', terms: [], exclude: [], areaId: '', enabled: true });
 
 export default function TopicWatchlistsView({ navigateView }: WorkspaceViewProps) {
-  const store = useToolStore('topic-watchlists', EMPTY_WATCHLISTS, validateWatchlists); const action = useAction(); const [para] = useParaStore();
-  const { newsletters, signals } = useAwarenessSignals(); const [draft, setDraft] = useState<Watchlist>(); const [keywords, setKeywords] = useState(''); const [excluded, setExcluded] = useState(''); const [selected, setSelected] = useState('');
-  const selectedWatch = store.value.items.find(item => item.id === selected);
-  const stories = groupStories(signals.filter(signal => selectedWatch ? matches(selectedWatch, signal) : store.value.items.some(watch => matches(watch, signal))));
-  const countFor = (watch: Watchlist) => groupStories(signals.filter(signal => matches(watch, signal))).length;
-  const edit = (watch: Watchlist) => { setDraft(watch); setKeywords(watch.terms.join(', ')); setExcluded(watch.exclude.join(', ')); };
+  const store = useToolStore('topic-watchlists', EMPTY_WATCHLISTS, validateWatchlists);
+  const action = useAction();
+  const [para] = useParaStore();
+  const { newsletters, history } = useAwarenessHistory();
+  const [draft, setDraft] = useState<Watchlist>();
+  const [selected, setSelected] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const busy = !store.ready || action.busy;
+
+  const stories = useMemo(() => groupStories(history), [history]);
+  const topics = useMemo(() => {
+    const seen = new Set(store.value.seen);
+    return store.value.items.map((watch) => topicActivity(watch, stories, seen));
+  }, [store.value, stories]);
+  const active = topics.filter((topic) => topic.watch.enabled && topic.mentions.length)
+    .sort((a, b) => b.fresh - a.fresh || b.mentions[0].time - a.mentions[0].time);
+  const quiet = topics.filter((topic) => !active.includes(topic));
+  const open = topics.find((topic) => topic.watch.id === selected);
+  const freshKeys = [...new Set(active.flatMap((topic) => topic.mentions.filter((mention) => mention.isNew).map((mention) => mention.story.key)))];
+
+  const show = (id: string, term = '') => { setSelected(id); setKeyword(term); setDeleting(false); };
+  const markSeen = (keys: string[]) => void action.run(() => store.save((previous) => ({ ...previous, seen: addSeen(previous.seen, keys, stories) })));
+  const toggle = (watch: Watchlist) => void action.run(() => store.save((previous) => ({ ...previous, items: previous.items.map((item) => item.id === watch.id ? { ...item, enabled: !item.enabled } : item) })));
+  const remove = (watch: Watchlist) => void action.run(async () => {
+    await store.save((previous) => ({ ...previous, items: previous.items.filter((item) => item.id !== watch.id) }));
+    show(''); setDraft(undefined);
+  });
+
   // Iteration hands open questions back to Awareness ("Watch for this"): open them as a draft watchlist.
   const incoming = useIncomingHandoff();
   const [fromHandoff, setFromHandoff] = useState<string | null>(null);
   useEffect(() => {
     const handoff = incoming.handoff;
     if (!handoff) return;
-    edit({ id: uid(), name: handoff.title.slice(0, 200), terms: [handoff.title.slice(0, 200)], exclude: [], areaId: '', enabled: true });
+    setDraft({ ...blank(), name: handoff.title.slice(0, 200), terms: [handoff.title.slice(0, 200)] });
     setFromHandoff(handoff.id);
     incoming.consume();
     // Prefill once when the handoff arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming.handoff?.id]);
-  const areaName = (id: string) => para.areas.find(area => area.id === id)?.name ?? 'Unavailable area';
-  const addButton = <Button size="sm" onClick={() => edit({ id: uid(), name: '', terms: [], exclude: [], areaId: '', enabled: true })}><Plus />Add watchlist</Button>;
+  const save = (next: Watchlist) => void action.run(async () => {
+    if (!next.name) throw new Error('Name this watchlist.');
+    await store.save((previous) => ({ ...previous, items: previous.items.some((item) => item.id === next.id)
+      ? previous.items.map((item) => item.id === next.id ? next : item) : [...previous.items, next] }));
+    show(next.id); setDraft(undefined);
+    if (fromHandoff) { incoming.complete(fromHandoff, `Became watchlist: ${next.name}`); setFromHandoff(null); }
+  });
+
+  const areaName = (id: string) => id ? para.areas.find((area) => area.id === id)?.name ?? 'Unavailable area' : '';
+  const addButton = <Button size="sm" onClick={() => { setFromHandoff(null); setDraft(blank()); }}><Plus />Add watchlist</Button>;
+  const mentionRow = (topic: Topic, mention: Mention) => <MentionRow key={mention.story.key} mention={mention} topic={topic.watch.name} navigateView={navigateView}
+    disabled={busy} onSeen={() => markSeen([mention.story.key])} />;
+
+  const overview = () => <>
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="min-w-0 flex-1 text-sm"><strong className="font-semibold">{freshKeys.length ? plural(freshKeys.length, 'new mention') : 'Nothing new'}</strong>
+        <span className="text-muted-foreground"> in {plural(stories.length, 'item')}, archived ones included</span></p>
+      {freshKeys.length > 0 && <Button size="sm" variant="outline" disabled={busy} onClick={() => markSeen(freshKeys)}><CheckCheck />Mark all seen</Button>}
+    </div>
+    {active.length > 0 && <div className="divide-y divide-border border-y border-border">
+      {active.map((topic) => <section key={topic.watch.id} aria-label={topic.watch.name} className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[15rem_minmax(0,1fr)]">
+        <div className="space-y-3">
+          <div>
+            <h2 className="text-base font-semibold leading-snug"><button type="button" className="text-left hover:underline" onClick={() => show(topic.watch.id)}>{topic.watch.name}</button></h2>
+            <p className="text-xs text-muted-foreground">{topic.fresh > 0 && <span className="font-medium text-primary">{topic.fresh} new · </span>}{plural(topic.mentions.length, 'mention')}</p>
+          </div>
+          <ActivityStrip days={topic.days} />
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">{topic.watch.terms.filter((term) => topic.termHits[term]).sort((a, b) => topic.termHits[b] - topic.termHits[a]).map((term) =>
+            <button key={term} type="button" className="text-muted-foreground hover:text-foreground hover:underline" onClick={() => show(topic.watch.id, term)}>{term} <span className="tabular-nums">{topic.termHits[term]}</span></button>)}</p>
+        </div>
+        <div className="min-w-0">
+          <ul className="-my-3 divide-y divide-border/60">{highlights(topic).map((mention) => mentionRow(topic, mention))}</ul>
+          {topic.mentions.length > highlights(topic).length && <Button size="sm" variant="ghost" className="mt-4" onClick={() => show(topic.watch.id)}>Show all {topic.mentions.length}</Button>}
+        </div>
+      </section>)}
+    </div>}
+    {quiet.length > 0 && <section aria-labelledby="quiet-topics">
+      <h2 id="quiet-topics" className="text-sm font-semibold">No mentions</h2>
+      <p className="text-xs text-muted-foreground">Your feeds, newsletters and watched pages did not mention these. They only find what your sources cover.</p>
+      <ul className="mt-2 divide-y divide-border/60">{quiet.map((topic) => <li key={topic.watch.id} className="flex items-baseline gap-3 py-2 text-sm">
+        <button type="button" className="w-60 shrink-0 truncate text-left font-medium hover:underline" onClick={() => show(topic.watch.id)}>{topic.watch.name}</button>
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={topic.watch.terms.join(', ')}>{topic.watch.terms.join(', ')}</span>
+        {!topic.watch.enabled && <span className="shrink-0 text-xs text-muted-foreground">Paused</span>}
+      </li>)}</ul>
+    </section>}
+  </>;
+
+  const detail = (topic: Topic) => {
+    const { watch } = topic;
+    const shown = topic.mentions.filter((mention) => !keyword || mention.terms.includes(keyword));
+    const fresh = shown.filter((mention) => mention.isNew);
+    const earlier = shown.filter((mention) => !mention.isNew);
+    const hit = watch.terms.filter((term) => topic.termHits[term]).sort((a, b) => topic.termHits[b] - topic.termHits[a]);
+    const silent = watch.terms.filter((term) => !topic.termHits[term]);
+    return <>
+      <Button size="sm" variant="ghost" className="-ml-2" onClick={() => show('')}><ArrowLeft />All topics</Button>
+      <header className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold leading-snug">{watch.name}</h2>
+          <p className="text-xs text-muted-foreground">{[watch.enabled ? '' : 'Paused', areaName(watch.areaId), watch.autoFlag ? 'Flags new matches for Exploration' : '', watch.exclude.length ? `Excludes ${watch.exclude.join(', ')}` : ''].filter(Boolean).join(' · ')}</p>
+        </div>
+        {deleting ? <div role="group" aria-label={`Delete ${watch.name}`} className="flex items-center gap-2 text-sm">Delete this watchlist?
+          <Button size="sm" variant="destructive" disabled={busy} onClick={() => remove(watch)}>Delete</Button><Button size="sm" variant="ghost" onClick={() => setDeleting(false)}>Keep</Button></div>
+          : <div className="flex flex-wrap gap-1">
+            <Button size="sm" variant="ghost" onClick={() => { setFromHandoff(null); setDraft(watch); }}><Pencil />Edit</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => toggle(watch)}>{watch.enabled ? <><Pause />Pause</> : <><Play />Resume</>}</Button>
+            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}><Trash2 />Delete</Button>
+          </div>}
+      </header>
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <aside className="space-y-5 lg:order-last">
+          <ActivityStrip days={topic.days} tall />
+          {hit.length > 0 && <div><h3 className="text-xs font-semibold">Keywords that matched</h3>
+            <ul className="mt-1">{hit.map((term) => <li key={term}><button type="button" aria-pressed={keyword === term} onClick={() => setKeyword(keyword === term ? '' : term)}
+              className={cn('flex w-full items-center justify-between rounded px-2 py-1 text-left text-sm', keyword === term ? 'bg-muted font-medium' : 'hover:bg-muted/50')}><span className="truncate">{term}</span><span className="text-xs tabular-nums text-muted-foreground">{topic.termHits[term]}</span></button></li>)}</ul></div>}
+          {silent.length > 0 && <div><h3 className="text-xs font-semibold">No hits</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{silent.join(', ')}</p></div>}
+        </aside>
+        <div className="min-w-0 space-y-6">
+          {fresh.length > 0 && <section aria-label="New mentions"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold">New <span className="font-normal text-muted-foreground">{fresh.length}</span></h3>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => markSeen(fresh.map((mention) => mention.story.key))}><CheckCheck />Mark seen</Button></div>
+            <ul className="divide-y divide-border/60">{fresh.map((mention) => mentionRow(topic, mention))}</ul></section>}
+          {earlier.length > 0 && <section aria-label="Seen mentions"><h3 className="text-sm font-semibold">{watch.enabled ? 'Seen' : 'Mentions'} <span className="font-normal text-muted-foreground">{earlier.length}</span></h3>
+            <ul className="divide-y divide-border/60">{earlier.map((mention) => mentionRow(topic, mention))}</ul></section>}
+          {!shown.length && <p className="text-sm text-muted-foreground">None of the {plural(stories.length, 'item')} Modulo still keeps mention these keywords. A watchlist only finds what your feeds, newsletters and watched pages cover; archived feed items stay {ACTIVITY_DAYS} days.</p>}
+        </div>
+      </div>
+    </>;
+  };
 
   return <ToolPage title="Topic Watchlists" icon={Radar} wide
-    description="Keywords and phrases matched across feeds, newsletters and web changes"
-    notice={<>{store.notice}{newsletters.notice}{action.alert}</>} actions={store.value.items.length || draft ? addButton : undefined}>
-    {draft && <form className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void action.run(async () => { if (!draft.name.trim()) throw new Error('Name this watchlist.'); const next = { ...draft, name: draft.name.trim(), terms: terms(keywords), exclude: terms(excluded) }; await store.save(previous => ({ items: [...previous.items.filter(item => item.id !== next.id), next] })); setSelected(next.id); setDraft(undefined);
-      if (fromHandoff) { incoming.complete(fromHandoff, `Became watchlist: ${next.name}`); setFromHandoff(null); } }); }}>
-      <div className="grid gap-1.5"><Label htmlFor="watch-name">Name</Label><Input id="watch-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required maxLength={1000} /></div>
-      <div className="grid gap-1.5"><Label htmlFor="watch-area">PARA Area</Label><select id="watch-area" className={field} value={draft.areaId} onChange={e => setDraft({ ...draft, areaId: e.target.value })}><option value="">No area</option>{para.areas.filter(area => !area.archivedAt || area.id === draft.areaId).map(area => <option key={area.id} value={area.id}>{area.parentId ? `${para.areas.find(parent => parent.id === area.parentId)?.name ?? ''} / ` : ''}{area.name}</option>)}{draft.areaId && !para.areas.some(area => area.id === draft.areaId) && <option value={draft.areaId}>Unavailable area</option>}</select></div>
-      <div className="grid gap-1.5"><Label htmlFor="watch-terms">Keywords or phrases (comma-separated)</Label><Input id="watch-terms" value={keywords} onChange={e => setKeywords(e.target.value)} required placeholder="climate adaptation, urban gardening" /></div>
-      <div className="grid gap-1.5"><Label htmlFor="watch-exclude">Exclude keywords</Label><Input id="watch-exclude" value={excluded} onChange={e => setExcluded(e.target.value)} /></div>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="size-4 accent-primary" checked={draft.autoFlag === true} onChange={e => setDraft({ ...draft, autoFlag: e.target.checked })} />Flag new matches for Exploration automatically</label>
-      <div className="flex gap-2 sm:col-span-2"><Button size="sm" disabled={!store.ready || action.busy}>Save watchlist</Button><Button size="sm" type="button" variant="ghost" onClick={() => setDraft(undefined)}>Cancel</Button></div>
-    </form>}
-
-    {store.value.items.length === 0 && !draft ? (
+    description="What your feeds, newsletters and watched pages say about the topics you follow"
+    notice={<>{store.notice}{newsletters.notice}{action.alert}</>} actions={topics.length && !draft ? addButton : undefined}>
+    {draft ? <WatchlistForm key={draft.id} initial={draft} stories={stories} disabled={busy} onSave={save} onCancel={() => { setDraft(undefined); setFromHandoff(null); }} />
+      : open ? detail(open) : topics.length ? overview() : (
       <ToolEmpty icon={Radar} title="No watchlists yet" action={addButton}>
         A watchlist collects every feed item, newsletter issue and page change that mentions its keywords, so you can skip the rest.
       </ToolEmpty>
-    ) : store.value.items.length > 0 && (
-      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <nav aria-label="Watchlists" className="space-y-1">
-          <button type="button" onClick={() => setSelected('')} className={cn('flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm', !selected ? 'bg-muted font-medium' : 'hover:bg-muted/50')}>
-            All watchlists<span className="text-xs tabular-nums text-muted-foreground">{groupStories(signals.filter(signal => store.value.items.some(watch => matches(watch, signal)))).length}</span>
-          </button>
-          {store.value.items.map(watch => <div key={watch.id} className={cn('group rounded-md px-3 py-2', selected === watch.id ? 'bg-muted' : 'hover:bg-muted/50', !watch.enabled && 'opacity-60')}>
-            <button type="button" className="flex w-full items-center justify-between text-left text-sm font-medium" onClick={() => setSelected(watch.id)}>
-              <span className="truncate">{watch.name}</span><span className="text-xs font-normal tabular-nums text-muted-foreground">{watch.enabled ? countFor(watch) : 'Paused'}</span>
-            </button>
-            <div className="mt-1 flex flex-wrap gap-1">{watch.terms.map(term => <span key={term} className="rounded bg-background px-1.5 py-0.5 text-xxs text-muted-foreground">{term}</span>)}</div>
-            <div className="mt-1 flex items-center gap-1 text-xxs text-muted-foreground">
-              <span className="min-w-0 flex-1 truncate">{watch.areaId ? areaName(watch.areaId) : ''}{watch.autoFlag ? `${watch.areaId ? ' · ' : ''}auto-flags for Exploration` : ''}</span>
-              <Button size="sm" variant="ghost" className="h-6 px-1.5" onClick={() => edit(watch)} aria-label={`Edit ${watch.name}`}><Pencil /></Button>
-              <Button size="sm" variant="ghost" className="h-6 px-1.5" disabled={!store.ready || action.busy} aria-label={watch.enabled ? 'Pause' : 'Resume'}
-                onClick={() => void action.run(() => store.save(previous => ({ items: previous.items.map(item => item.id === watch.id ? { ...item, enabled: !item.enabled } : item) })))}>{watch.enabled ? <Pause /> : <Play />}</Button>
-            </div>
-          </div>)}
-        </nav>
-        <section aria-label="Matches" className="min-w-0 space-y-2">
-          <h2 className="text-sm font-semibold">{selectedWatch ? selectedWatch.name : 'All watchlists'} <span className="font-normal text-muted-foreground">· {stories.length} matches</span></h2>
-          {stories.map(story => <article key={story.key} className="rounded-lg border border-border bg-card p-4"><StoryContent story={story} navigateView={navigateView} actions={<HandOffMenu from="Awareness" origin="watchlist" item={{ title: story.title, url: story.signals[0].url || undefined, note: story.signals[0].body.slice(0, 600), kind: 'story', topic: selectedWatch?.name }} />} /></article>)}
-          {!stories.length && <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No matches in the current intake. Add keywords, import newsletters, or sync your sources.</p>}
-        </section>
-      </div>
     )}
   </ToolPage>;
 }

@@ -76,12 +76,16 @@ export function groupBy<T extends Story>(stories: T[], name: (story: T) => strin
   return [...groups].sort((a, b) => Number(a[0] === 'Other') - Number(b[0] === 'Other') || b[1].length - a[1].length || a[0].localeCompare(b[0]));
 }
 
+/** Plain text without the closing line feeds add: "The post <title> appeared first on …", also in French. */
+export function withoutClosing(text: string, title: string): string {
+  const closing = ['The post ', 'L’article ', "L'article "].map((intro) => text.lastIndexOf(intro + title.slice(0, 12))).filter((index) => index >= 0);
+  return closing.length ? text.slice(0, Math.min(...closing)).trim() : text;
+}
+
 /** The start of a story as plain text, without the feed's closing "The post <title> appeared first on …". */
 export function excerpt(story: Story): string {
   const body = story.signals.find((signal) => signal.body)?.body ?? '';
   const plain = (text: string) => decodeEntities(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const title = plain(story.title); const text = plain(body.slice(0, 1200));
-  if (text === title) return '';
-  const closing = ['The post ', 'L’article ', "L'article "].map((intro) => text.lastIndexOf(intro + title.slice(0, 12))).filter((index) => index >= 0);
-  return closing.length ? text.slice(0, Math.min(...closing)).trim() : text;
+  return text === title ? '' : withoutClosing(text, title);
 }

@@ -89,6 +89,10 @@ public final class FeedTriage {
   }
 
   public Result triage(JsonNode inbox, List<String> focusTerms, Map<String, String> velocityOverrides, Instant now) {
+    return triage(inbox, focusTerms, List.of(), velocityOverrides, now);
+  }
+
+  Result triage(JsonNode inbox, List<String> focusTerms, List<WatchTerms> watchlists, Map<String, String> velocityOverrides, Instant now) {
     ArrayNode records = nodes.arrayNode();
     inbox.forEach(record -> records.add(record.deepCopy()));
     String before = records.toString();
@@ -155,7 +159,8 @@ public final class FeedTriage {
       String override = velocityOverrides.getOrDefault(item.source, "");
       item.slow = "slow".equals(override) || (override.isBlank() && perWeek > 0 && perWeek <= SLOW_PER_WEEK);
       item.fast = "fast".equals(override) || (override.isBlank() && perWeek >= FAST_PER_WEEK);
-      item.focus = focusMatch(title + " " + lead, focusTerms);
+      item.focus = watchMatch(title, values.path("summary").asText(""), watchlists);
+      if (item.focus == null) item.focus = focusMatch(title + " " + lead, focusTerms);
       unread.add(item);
     }
 
@@ -264,7 +269,17 @@ public final class FeedTriage {
     return "Promotion";
   }
 
-  /** The first focus term the text matches: a watchlist phrase, or two distinctive words of a research title. */
+  /** The first watchlist whose keywords the item mentions, as "name: keyword". */
+  static String watchMatch(String title, String summary, List<WatchTerms> watchlists) {
+    String text = plain(title) + "\n" + plain(summary);
+    for (WatchTerms watch : watchlists) {
+      String term = watch.match(text);
+      if (term != null) return watch.name() + ": " + term;
+    }
+    return null;
+  }
+
+  /** The first focus term the text matches: a phrase, or two distinctive words of a research title. */
   static String focusMatch(String text, List<String> focusTerms) {
     String haystack = " " + normalize(plain(text)) + " ";
     Set<String> textWords = new HashSet<>(words(text));

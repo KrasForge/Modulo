@@ -253,8 +253,14 @@ topic, the digest by feed. A single story, a group or a whole lane can be marked
 done, each with Undo. Keyboard: `J`/`K` move, `O` opens the article, `D` marks
 done, `L` saves to Read later, `F` flags for Exploration, `Z` undoes.
 
-**Topic Watchlists** (`topic-watchlists`) match case-insensitive keywords and
-phrases in titles, bodies and URLs; exclusion keywords win. A watchlist can
+**Topic Watchlists** (`topic-watchlists`) match keywords and phrases in titles
+and bodies, whole words only; exclusion keywords win. A single capitalised word
+needs a capital in the text (`React` skips "react to"), an all-caps word must be
+all caps, lowercase words and phrases ignore case, and a trailing `*` matches
+word beginnings (`Gewerbe*`). The page also searches archived and saved items
+that are still retained. Mentions stay new until opened, handed off or marked
+seen. The form previews what the keywords find, with hits per keyword. Matches
+put unread feed items on the briefing's radar. A watchlist can
 link to a PARA area or subarea, can be paused, and can filter the briefing.
 Matching applies to what has been captured into Modulo, not to web search or
 mailbox polling.

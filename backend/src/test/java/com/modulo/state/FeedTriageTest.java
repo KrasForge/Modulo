@@ -180,4 +180,28 @@ class FeedTriageTest {
     assertThat(find(result, "hand").path("status").asText()).isEqualTo("Archived");
     assertThat(find(result, "old").path("status").asText()).isEqualTo("Archived");
   }
+
+  /** The same cases run against the page's watchMatch.ts. */
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+      "Vite|An invite to the event|false", "Vite|Vite 9 is out|true", "CVE|See CVE-2026-1234|true", "FPGA|Cheap FPGAs|true",
+      "React|Traders continued to react to warnings|false", "React|Why React’s compiler matters|true", "react|REACT and React|true",
+      "SPICE|A spice blend, Spice Girls|false", "SPICE|SPICE models|true", "Node.js|Nodexjs|false", "Node.js|Node.js 26|true",
+      "security advisory|New Security  Advisory published|true", "Gewerbe|Die Gewerbesteuer steigt|false", "Gewerbe*|Die Gewerbesteuer steigt|true",
+      "§ 147 AO|nach § 147 AO aufbewahren|true", "*|anything|false" })
+  void watchlistKeywordsMatchWholeWords(String term, String text, boolean expected) {
+    assertThat(new WatchTerms("w", List.of(term), List.of()).match(text) != null).isEqualTo(expected);
+  }
+
+  @Test
+  void watchlistMatchesReachTheRadarUnlessExcluded() {
+    ArrayNode records = json.createArrayNode();
+    fastFeed(records, "Wire", 20);
+    item(records, "hit", "Wire", "Database news", "word ".repeat(60) + "PostgreSQL fixes a bug", "2026-11-24T05:00:00Z");
+    item(records, "excluded", "Wire", "PostgreSQL blend", "a sponsor message", "2026-11-24T05:00:00Z");
+    FeedTriage.Result result = triage.triage(records, List.of(), List.of(new WatchTerms("Stack", List.of("PostgreSQL"), List.of("sponsor"))), Map.of(), now);
+    assertThat(find(result, "hit").path("values").path("tier").asText()).isEqualTo("1");
+    assertThat(find(result, "hit").path("values").path("triageReason").asText()).isEqualTo("Matches Stack: PostgreSQL");
+    assertThat(find(result, "excluded").path("values").path("tier").asText()).isEqualTo("2");
+  }
 }

@@ -131,4 +131,16 @@ class FeedAutoSyncServiceTest {
     assertThat(merged.get(0).path("status").asText()).isEqualTo("Unread");
     assertThat(merged.get(1).path("status").asText()).isEqualTo("Archived");
   }
+
+  @Test
+  void readsEnabledWatchlistsFromTheWorkspaceToolRecord() throws Exception {
+    var value = new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"version\":1,\"data\":{\"items\":["
+        + "{\"name\":\"Stack\",\"terms\":[\"Keycloak\"],\"exclude\":[],\"enabled\":true},"
+        + "{\"name\":\"Paused\",\"terms\":[\"Caddy\"],\"exclude\":[],\"enabled\":false}]}}");
+    when(scoped.get("personal", FeedAutoSyncService.WATCHLISTS, "records"))
+        .thenReturn(new PluginStateStore.StateRecord("records", "workspace-tool", 1, 1, value, false, "", ""));
+    var watchlists = FeedAutoSyncService.watchlists(scoped);
+    assertThat(watchlists).extracting(WatchTerms::name).containsExactly("Stack");
+    assertThat(watchlists.get(0).match("Keycloak 30 released")).isEqualTo("Keycloak");
+  }
 }
