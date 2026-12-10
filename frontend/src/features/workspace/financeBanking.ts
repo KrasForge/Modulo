@@ -44,7 +44,11 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const bankingApi = {
-  status: () => call<BankingStatus>('/status'),
+  // An older server or a proxy page may omit fields; never let that take the finance views down.
+  status: async (): Promise<BankingStatus> => {
+    const body = await call<Partial<BankingStatus>>('/status');
+    return { ...body, configured: body.configured === true, missing: Array.isArray(body.missing) ? body.missing.map(String) : [] } as BankingStatus;
+  },
   aspsps: (country: string) => call<Aspsp[]>(`/aspsps?country=${encodeURIComponent(country)}`),
   startAuth: (aspspName: string, aspspCountry: string, days?: number) => call<{ url: string; state: string; validUntil: string }>('/auth', { method: 'POST', body: JSON.stringify({ aspspName, aspspCountry, days }) }),
   completeAuth: (code: string, state: string) => call<BankSession>('/sessions', { method: 'POST', body: JSON.stringify({ code, state }) }),
