@@ -330,14 +330,9 @@ a warning. SLO threshold breaches are reported separately.
 
 ### CI
 
-| Workflow | When | What |
-|----------|------|------|
-| [`nightly-performance.yml`](../../.github/workflows/nightly-performance.yml) | Daily 02:00 UTC; PRs to `main` touching `backend/`, `frontend/`, `k6-tests/`; manual with environment (`staging`/`development`) and profile | Starts the stack, runs k6, compares against the baseline, uploads results |
-| [`synthetic-monitoring.yml`](../../.github/workflows/synthetic-monitoring.yml) | Every 5 min on weekdays 09–18 UTC, every 15 min otherwise; manual | Uptime probe and user journey (login, create note, sync, search) |
-
-The synthetic workflow's default targets (`api.modulo.app`,
-`staging-api.modulo.app`) are placeholders; set a real `TARGET_URL` before
-relying on it.
+CI does not run the load suites or synthetic probes. The nightly k6 and
+synthetic-monitoring workflows were removed in December 2026: they targeted
+staging and production URLs that do not exist. Run the suites locally as above.
 
 ### Backend response-time tooling
 
