@@ -115,6 +115,9 @@ test('decision journal saves evidence, compares outcomes and survives reload', a
   await page.getByRole('button', { name: 'Save decision', exact: true }).click();
   await page.getByLabel('Actual outcome', { exact: true }).fill('One uninterrupted week');
   await page.getByLabel('Lessons learned', { exact: true }).fill('Keep the cadence');
+  // A review also records whether the expected outcome held (since the knowledge-flow decision reviews).
+  await expect(page.getByRole('button', { name: 'Complete review', exact: true })).toBeDisabled();
+  await page.getByRole('radiogroup', { name: 'Did the expected outcome hold?' }).getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Complete review', exact: true }).click();
   await expect(page.getByText('Outcome: One uninterrupted week', { exact: false })).toBeVisible();
   await page.reload(); await page.getByRole('button', { name: 'Choose a release cadence', exact: true }).click();
@@ -178,7 +181,9 @@ test('all eight plugin views fit a mobile viewport without page errors', async (
     // Phones switch between a hub's views from the picker under the app bar.
     await expect(page.getByRole('button', { name: new RegExp(`^${titles[index].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} — choose an? \\w+ view$`) })).toBeVisible();
     const heading = await page.getByRole('main').getByRole('heading', { name: titles[index], exact: true }).boundingBox();
-    expect(heading!.x).toBeLessThan(40);
+    // No desktop sidebar on a phone: the heading starts after the page padding and the view icon
+    // (16 + 16 + 12 = 44 px), not after a ~250 px rail.
+    expect(heading!.x).toBeLessThan(64);
   }
   expect(errors).toEqual([]);
   await page.screenshot({ path: '../.verification/workspace-tools-mobile.png', fullPage: true });

@@ -4,7 +4,8 @@ import type { CoreNote } from '../../src/core/types';
 
 export const workspaceToolIds = ['notes-editor', 'executable-runbooks', 'universal-inbox', 'workspace-time-machine', 'local-folder-bridge', 'workspace-briefings', 'living-documents', 'workspace-capsules', 'decision-journal'];
 export async function installWorkspaceToolsFixture(page: Page, additional: string[] = []) {
-  const records = await installWorkspaceFixture(page, [...workspaceToolIds, ...additional]);
+  // Each plugin once: the app treats a repeated installation as damaged settings.
+  const records = await installWorkspaceFixture(page, [...new Set([...workspaceToolIds, ...additional])]);
   const notes: CoreNote[] = [{ id: 1, title: 'Release procedure', content: '- [ ] Inspect inputs\n- [ ] Review [blueprint:review#manual]', tags: [], version: 1 }, { id: 2, title: 'Project evidence', content: 'The acceptance checks passed.', tags: [], version: 1 }];
   const requests: { path: string; body: Record<string, unknown> }[] = [];
   await page.route('**/api/**', async route => {
