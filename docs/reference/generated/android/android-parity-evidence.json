@@ -2,17 +2,17 @@
   "generatedBy": "frontend/scripts/phoneParity.mjs",
   "note": "Phone-viewport (412x883, touch) sweep of every contributed view with the whole catalog installed against an in-memory plugin-state API. Device runs are recorded by the android-emulator CI job.",
   "summary": {
-    "views": 223,
-    "failed": 0,
-    "recordViews": 33,
-    "persisted": 9
+    "views": 310,
+    "failed": 1,
+    "recordViews": 52,
+    "persisted": 18
   },
   "results": [
     {
       "view": "audit-core-browser",
       "plugin": "audit-core-browser",
       "rendered": true,
-      "title": "Core Browser",
+      "title": "Dashboard",
       "shown": "audit-core-browser",
       "interactive": true,
       "errors": [],
@@ -211,20 +211,10 @@
       "overflow": []
     },
     {
-      "view": "career-development",
-      "plugin": "career-development",
-      "rendered": true,
-      "title": "Development",
-      "shown": "career-development",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
       "view": "career-opportunities",
       "plugin": "career-opportunities",
       "rendered": true,
-      "title": "Opportunities",
+      "title": "Applications",
       "shown": "career-opportunities",
       "interactive": true,
       "errors": [],
@@ -234,18 +224,28 @@
       "view": "career-portfolio",
       "plugin": "career-portfolio",
       "rendered": true,
-      "title": "Portfolio",
+      "title": "CV",
       "shown": "career-portfolio",
       "interactive": true,
       "errors": [],
       "overflow": []
     },
     {
-      "view": "citation-manager",
-      "plugin": "citation-manager",
+      "view": "career-profiles",
+      "plugin": "career-profiles",
       "rendered": true,
-      "title": "Citation Manager",
-      "shown": "citation-manager",
+      "title": "Profiles",
+      "shown": "career-profiles",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "career-projects",
+      "plugin": "career-projects",
+      "rendered": true,
+      "title": "Portfolio",
+      "shown": "career-projects",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -341,6 +341,16 @@
       "overflow": []
     },
     {
+      "view": "cti-findings",
+      "plugin": "cti-findings",
+      "rendered": true,
+      "title": "Findings",
+      "shown": "cti-findings",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "cti-identities",
       "plugin": "cti-identities",
       "rendered": true,
@@ -386,6 +396,26 @@
       "rendered": true,
       "title": "Malware",
       "shown": "cti-malware",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "cti-tasks",
+      "plugin": "cti-tasks",
+      "rendered": true,
+      "title": "Tasks",
+      "shown": "cti-tasks",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "cti-transactions",
+      "plugin": "cti-transactions",
+      "rendered": true,
+      "title": "Transactions",
+      "shown": "cti-transactions",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -441,21 +471,11 @@
       "overflow": []
     },
     {
-      "view": "document-inbox-ocr",
-      "plugin": "document-inbox-ocr",
-      "rendered": true,
-      "title": "Document Inbox & OCR",
-      "shown": "document-inbox-ocr",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
       "view": "education-assignments",
       "plugin": "education-assignments",
       "rendered": true,
       "title": "Assignments",
-      "shown": "education-assignments",
+      "shown": "education-core",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -464,7 +484,7 @@
       "view": "education-core",
       "plugin": "education-core",
       "rendered": true,
-      "title": "Learning",
+      "title": "Courses",
       "shown": "education-core",
       "interactive": true,
       "errors": [],
@@ -480,7 +500,7 @@
       "plugin": "education-curriculum",
       "rendered": true,
       "title": "Curriculum",
-      "shown": "education-curriculum",
+      "shown": "education-core",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -490,7 +510,7 @@
       "plugin": "education-dashboard",
       "rendered": true,
       "title": "Dashboard",
-      "shown": "education-dashboard",
+      "shown": "education-core",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -500,7 +520,7 @@
       "plugin": "education-study",
       "rendered": true,
       "title": "Study",
-      "shown": "education-study",
+      "shown": "education-core",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -527,11 +547,32 @@
       "create": "no-create-control"
     },
     {
+      "view": "electronics-fpga",
+      "plugin": "electronics-lab",
+      "rendered": true,
+      "title": "FPGA builds",
+      "shown": "group-hardware-design",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
       "view": "electronics-parts",
       "plugin": "electronics-parts",
       "rendered": true,
       "title": "Parts & BOM",
-      "shown": "electronics-parts",
+      "shown": "group-electronics-parts",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "electronics-orders",
+      "plugin": "electronics-parts",
+      "rendered": true,
+      "title": "BOM & orders",
+      "shown": "group-electronics-parts",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -540,8 +581,18 @@
       "view": "electronics-projects",
       "plugin": "electronics-projects",
       "rendered": true,
-      "title": "Projects",
-      "shown": "electronics-projects",
+      "title": "Electronics projects",
+      "shown": "group-electronics-projects",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "electronics-boards",
+      "plugin": "electronics-projects",
+      "rendered": true,
+      "title": "PCB revisions",
+      "shown": "group-electronics-projects",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -550,7 +601,7 @@
       "view": "books",
       "plugin": "euer-datev",
       "rendered": true,
-      "title": "Books",
+      "title": "Bookkeeping",
       "shown": "books",
       "interactive": true,
       "errors": [],
@@ -602,12 +653,14 @@
     {
       "view": "executable-runbooks",
       "plugin": "executable-runbooks",
-      "rendered": true,
+      "rendered": false,
       "title": "Executable Runbooks",
       "shown": "executable-runbooks",
       "interactive": true,
       "errors": [],
-      "overflow": []
+      "overflow": [
+        "code[break-all font-mono] \"[blueprint:name#trigger-id]\" right=512"
+      ]
     },
     {
       "view": "feeds-reading-inbox",
@@ -623,7 +676,7 @@
       "view": "finance-subscriptions",
       "plugin": "finance-subscriptions",
       "rendered": true,
-      "title": "Finance",
+      "title": "Subscriptions & contracts",
       "shown": "finance-subscriptions",
       "interactive": true,
       "errors": [],
@@ -657,13 +710,15 @@
       "plugin": "focus",
       "rendered": true,
       "title": "Focus",
-      "shown": "focus",
+      "shown": "planner",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-write",
-      "control": "Start",
-      "namespaces": []
+      "create": "persisted",
+      "control": "Capture",
+      "namespaces": [
+        "workspace-para"
+      ]
     },
     {
       "view": "github-sync",
@@ -712,8 +767,158 @@
       "view": "health-tracker",
       "plugin": "health-tracker",
       "rendered": true,
-      "title": "Health",
+      "title": "Measurements",
       "shown": "health-tracker",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "health-medications",
+      "plugin": "health-tracker",
+      "rendered": true,
+      "title": "Medications",
+      "shown": "health-medications",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "health-symptoms",
+      "plugin": "health-tracker",
+      "rendered": true,
+      "title": "Symptoms",
+      "shown": "health-symptoms",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "health-appointments",
+      "plugin": "health-tracker",
+      "rendered": true,
+      "title": "Appointments",
+      "shown": "health-appointments",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "health-profile",
+      "plugin": "health-tracker",
+      "rendered": true,
+      "title": "Health profile",
+      "shown": "health-profile",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "health-care-items",
+      "plugin": "health-tracker",
+      "rendered": true,
+      "title": "Care items",
+      "shown": "health-care-items",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-alt-fashion",
+      "plugin": "hobby-alt-fashion",
+      "rendered": true,
+      "title": "Alt fashion",
+      "shown": "group-style",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-among-us",
+      "plugin": "hobby-among-us",
+      "rendered": true,
+      "title": "Among Us",
+      "shown": "group-video-games",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-applied-math",
+      "plugin": "hobby-applied-math",
+      "rendered": true,
+      "title": "Applied mathematics",
+      "shown": "hobby-applied-math",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-art-appreciation",
+      "plugin": "hobby-art-appreciation",
+      "rendered": true,
+      "title": "Art appreciation",
+      "shown": "group-visual-art",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-arthouse",
+      "plugin": "hobby-arthouse",
+      "rendered": true,
+      "title": "Arthouse & experimental film",
+      "shown": "group-cinema",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-audio-dsp",
+      "plugin": "hobby-audio-dsp",
+      "rendered": true,
+      "title": "Audio DSP & synthesis",
+      "shown": "hobby-audio-dsp",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-charta",
+      "plugin": "hobby-charta",
+      "rendered": true,
+      "title": "Charta",
+      "shown": "group-style",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-cooking",
+      "plugin": "hobby-cooking",
+      "rendered": true,
+      "title": "Cooking",
+      "shown": "group-kitchen",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-critical-theory",
+      "plugin": "hobby-critical-theory",
+      "rendered": true,
+      "title": "Critical theory & philosophy",
+      "shown": "group-theory-reading",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-darkroom",
+      "plugin": "hobby-darkroom",
+      "rendered": true,
+      "title": "Darkroom",
+      "shown": "group-analog",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -729,11 +934,221 @@
       "overflow": []
     },
     {
+      "view": "hobby-debating",
+      "plugin": "hobby-debating",
+      "rendered": true,
+      "title": "Debating",
+      "shown": "hobby-debating",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-design",
+      "plugin": "hobby-design",
+      "rendered": true,
+      "title": "UI/UX & graphic design",
+      "shown": "group-visual-art",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-drawing",
+      "plugin": "hobby-drawing",
+      "rendered": true,
+      "title": "Drawing & painting",
+      "shown": "group-visual-art",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-fermentation",
+      "plugin": "hobby-fermentation",
+      "rendered": true,
+      "title": "Fermentation",
+      "shown": "group-kitchen",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-film-photography",
+      "plugin": "hobby-film-photography",
+      "rendered": true,
+      "title": "Film photography",
+      "shown": "group-analog",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-film-theory",
+      "plugin": "hobby-film-theory",
+      "rendered": true,
+      "title": "Film theory",
+      "shown": "group-cinema",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-french",
+      "plugin": "hobby-french",
+      "rendered": true,
+      "title": "French",
+      "shown": "group-languages",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-full-stack",
+      "plugin": "hobby-full-stack",
+      "rendered": true,
+      "title": "Full-stack & homelab",
+      "shown": "hobby-full-stack",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "hobby-fun",
       "plugin": "hobby-fun",
       "rendered": true,
       "title": "Fun Menu",
-      "shown": "hobby-fun",
+      "shown": "group-hobby-studio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-go",
+      "plugin": "hobby-go",
+      "rendered": true,
+      "title": "Go",
+      "shown": "hobby-go",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-gongfu-tea",
+      "plugin": "hobby-gongfu-tea",
+      "rendered": true,
+      "title": "Gongfu tea",
+      "shown": "group-kitchen",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-guitar",
+      "plugin": "hobby-guitar",
+      "rendered": true,
+      "title": "Guitar",
+      "shown": "group-music-practice",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-hardware-design",
+      "plugin": "hobby-hardware-design",
+      "rendered": true,
+      "title": "Hardware design",
+      "shown": "group-hardware-design",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-jazz-piano",
+      "plugin": "hobby-jazz-piano",
+      "rendered": true,
+      "title": "Jazz piano",
+      "shown": "group-music-practice",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-league",
+      "plugin": "hobby-league",
+      "rendered": true,
+      "title": "League of Legends",
+      "shown": "group-video-games",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-lets-plays",
+      "plugin": "hobby-lets-plays",
+      "rendered": true,
+      "title": "Let's Plays",
+      "shown": "group-video-games",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-low-level",
+      "plugin": "hobby-low-level",
+      "rendered": true,
+      "title": "Low-level programming",
+      "shown": "hobby-low-level",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-mandarin",
+      "plugin": "hobby-mandarin",
+      "rendered": true,
+      "title": "Mandarin",
+      "shown": "group-languages",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-minecraft",
+      "plugin": "hobby-minecraft",
+      "rendered": true,
+      "title": "Minecraft server",
+      "shown": "group-video-games",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-music-theory",
+      "plugin": "hobby-music-theory",
+      "rendered": true,
+      "title": "Music theory",
+      "shown": "group-music-practice",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-native-languages",
+      "plugin": "hobby-native-languages",
+      "rendered": true,
+      "title": "German, Russian & English",
+      "shown": "group-languages",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-pokemon",
+      "plugin": "hobby-pokemon",
+      "rendered": true,
+      "title": "Pokémon",
+      "shown": "group-video-games",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -743,7 +1158,77 @@
       "plugin": "hobby-practice",
       "rendered": true,
       "title": "Practice & Artifacts",
-      "shown": "hobby-practice",
+      "shown": "group-hobby-studio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-production",
+      "plugin": "hobby-production",
+      "rendered": true,
+      "title": "Music production",
+      "shown": "group-music-production",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-psychoanalysis",
+      "plugin": "hobby-psychoanalysis",
+      "rendered": true,
+      "title": "Psychoanalysis",
+      "shown": "group-theory-reading",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-rock-bands",
+      "plugin": "hobby-rock-bands",
+      "rendered": true,
+      "title": "Rock bands",
+      "shown": "hobby-rock-bands",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-rpg-maker",
+      "plugin": "hobby-rpg-maker",
+      "rendered": true,
+      "title": "RPG Maker",
+      "shown": "group-video-games",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-running",
+      "plugin": "hobby-running",
+      "rendered": true,
+      "title": "Running",
+      "shown": "hobby-running",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-security-research",
+      "plugin": "hobby-security-research",
+      "rendered": true,
+      "title": "Security research",
+      "shown": "hobby-security-research",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-social-science",
+      "plugin": "hobby-social-science",
+      "rendered": true,
+      "title": "Psychology, politics & economics",
+      "shown": "group-theory-reading",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -753,7 +1238,7 @@
       "plugin": "hobby-stack",
       "rendered": true,
       "title": "Stack",
-      "shown": "hobby-stack",
+      "shown": "group-hobby-studio",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -765,6 +1250,56 @@
       "rendered": true,
       "title": "Hobbies",
       "shown": "hobby-studio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-urbex",
+      "plugin": "hobby-urbex",
+      "rendered": true,
+      "title": "Urbex",
+      "shown": "hobby-urbex",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-video-essays",
+      "plugin": "hobby-video-essays",
+      "rendered": true,
+      "title": "Essays",
+      "shown": "group-cinema",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-weightlifting",
+      "plugin": "hobby-weightlifting",
+      "rendered": true,
+      "title": "Weightlifting",
+      "shown": "hobby-weightlifting",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-yugioh",
+      "plugin": "hobby-yugioh",
+      "rendered": true,
+      "title": "Yu-Gi-Oh!",
+      "shown": "group-video-games",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "hobby-zines",
+      "plugin": "hobby-zines",
+      "rendered": true,
+      "title": "Zines",
+      "shown": "group-analog",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -783,8 +1318,58 @@
       "view": "home-maintenance",
       "plugin": "home-maintenance",
       "rendered": true,
-      "title": "Home",
+      "title": "Maintenance",
       "shown": "home-maintenance",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "home-meters",
+      "plugin": "home-maintenance",
+      "rendered": true,
+      "title": "Meters & utilities",
+      "shown": "home-meters",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "home-housing",
+      "plugin": "home-maintenance",
+      "rendered": true,
+      "title": "Housing",
+      "shown": "home-housing",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "home-supplies",
+      "plugin": "home-maintenance",
+      "rendered": true,
+      "title": "Supplies",
+      "shown": "home-supplies",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "home-emergency",
+      "plugin": "home-maintenance",
+      "rendered": true,
+      "title": "Emergency sheet",
+      "shown": "home-emergency",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "home-documents",
+      "plugin": "home-maintenance",
+      "rendered": true,
+      "title": "Documents & IDs",
+      "shown": "home-documents",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -793,7 +1378,7 @@
       "view": "homelab-assets",
       "plugin": "homelab-assets",
       "rendered": true,
-      "title": "Infrastructure",
+      "title": "Homelab infrastructure",
       "shown": "homelab-assets",
       "interactive": true,
       "errors": [],
@@ -813,7 +1398,7 @@
       "view": "homelab-operations",
       "plugin": "homelab-operations",
       "rendered": true,
-      "title": "Operations",
+      "title": "Homelab operations",
       "shown": "homelab-operations",
       "interactive": true,
       "errors": [],
@@ -824,17 +1409,150 @@
       "view": "information-intake",
       "plugin": "information-intake",
       "rendered": true,
-      "title": "Information Intake",
+      "title": "Explore",
       "shown": "information-intake",
       "interactive": true,
       "errors": [],
       "overflow": [],
       "create": "persisted",
-      "control": "Start Exploration",
+      "control": "Add to Planner (weekly)",
       "namespaces": [
-        "/api/integrations/noesis/intake/call",
-        "information-intake"
+        "workspace-life-collections"
       ]
+    },
+    {
+      "view": "exploration-history",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "History",
+      "shown": "exploration-history",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Start exploring",
+      "namespaces": [
+        "workspace-settings"
+      ]
+    },
+    {
+      "view": "exploration-questions",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Questions",
+      "shown": "exploration-questions",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "deep-research-projects",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Research projects",
+      "shown": "deep-research-projects",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "problem-board",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Problems",
+      "shown": "problem-board",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "noesis-decision",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Decide with Noesis",
+      "shown": "noesis-decision",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "noesis-problem",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Solve a problem",
+      "shown": "noesis-problem",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-write",
+      "control": "Start troubleshooting",
+      "namespaces": []
+    },
+    {
+      "view": "noesis-playbooks",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Playbooks",
+      "shown": "noesis-playbooks",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "noesis-practice",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Retrieval practice",
+      "shown": "noesis-practice",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "noesis-creation",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Create with Noesis",
+      "shown": "noesis-creation",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-write",
+      "control": "Create with Noesis — choose a Knowledge view",
+      "namespaces": []
+    },
+    {
+      "view": "noesis-maintenance",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Maintenance session",
+      "shown": "noesis-maintenance",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add to Planner (monthly)",
+      "namespaces": [
+        "workspace-settings",
+        "workspace-life-collections"
+      ]
+    },
+    {
+      "view": "noesis-iteration",
+      "plugin": "information-intake",
+      "rendered": true,
+      "title": "Iteration session",
+      "shown": "noesis-iteration",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
     },
     {
       "view": "journal-reflection",
@@ -858,11 +1576,91 @@
       "create": "no-create-control"
     },
     {
-      "view": "learning-goals",
-      "plugin": "learning-goals",
+      "view": "knowledge-flow",
+      "plugin": "knowledge-flow",
       "rendered": true,
-      "title": "Learning Goals",
-      "shown": "learning-goals",
+      "title": "Knowledge flow",
+      "shown": "knowledge-flow",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "topic-threads",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Topic threads",
+      "shown": "topic-threads",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "literature-search",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Literature",
+      "shown": "literature-search",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "review-comments",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Reviewer comments",
+      "shown": "review-comments",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "analysis-decisions",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Analysis decisions",
+      "shown": "analysis-decisions",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "recurring-problems",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Recurring problems",
+      "shown": "recurring-problems",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "personal-curriculum",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Personal curriculum",
+      "shown": "personal-curriculum",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "watched-pages",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Watched pages",
+      "shown": "watched-pages",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "browser-extension",
+      "plugin": "knowledge-flow",
+      "rendered": true,
+      "title": "Browser extension",
+      "shown": "browser-extension",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -978,7 +1776,7 @@
       "plugin": "media-albums",
       "rendered": true,
       "title": "Albums",
-      "shown": "media-albums",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -988,7 +1786,7 @@
       "plugin": "media-animation",
       "rendered": true,
       "title": "Animation",
-      "shown": "media-animation",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -998,7 +1796,7 @@
       "plugin": "media-architecture",
       "rendered": true,
       "title": "Architecture",
-      "shown": "media-architecture",
+      "shown": "media-family-seen",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1008,7 +1806,7 @@
       "plugin": "media-args",
       "rendered": true,
       "title": "ARGs",
-      "shown": "media-args",
+      "shown": "media-family-played",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1018,7 +1816,7 @@
       "plugin": "media-articles",
       "rendered": true,
       "title": "Articles",
-      "shown": "media-articles",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1028,7 +1826,7 @@
       "plugin": "media-audiobooks",
       "rendered": true,
       "title": "Audiobooks",
-      "shown": "media-audiobooks",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1038,7 +1836,7 @@
       "plugin": "media-board-games",
       "rendered": true,
       "title": "Board games",
-      "shown": "media-board-games",
+      "shown": "media-family-played",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1048,7 +1846,7 @@
       "plugin": "media-books",
       "rendered": true,
       "title": "Books",
-      "shown": "media-books",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1058,7 +1856,7 @@
       "plugin": "media-card-games",
       "rendered": true,
       "title": "Card games",
-      "shown": "media-card-games",
+      "shown": "media-family-played",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1068,7 +1866,7 @@
       "plugin": "media-circus",
       "rendered": true,
       "title": "Circus & physical theatre",
-      "shown": "media-circus",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1078,7 +1876,7 @@
       "plugin": "media-comics-graphic-novels",
       "rendered": true,
       "title": "Comics & graphic novels",
-      "shown": "media-comics-graphic-novels",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1088,7 +1886,7 @@
       "plugin": "media-commercials-titles",
       "rendered": true,
       "title": "Commercials & title sequences",
-      "shown": "media-commercials-titles",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1098,7 +1896,7 @@
       "plugin": "media-concerts",
       "rendered": true,
       "title": "Concerts",
-      "shown": "media-concerts",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1108,7 +1906,7 @@
       "plugin": "media-courses",
       "rendered": true,
       "title": "Courses",
-      "shown": "media-courses",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1118,7 +1916,7 @@
       "plugin": "media-dance",
       "rendered": true,
       "title": "Ballet & dance",
-      "shown": "media-dance",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1128,7 +1926,7 @@
       "plugin": "media-debates",
       "rendered": true,
       "title": "Debates & dialogues",
-      "shown": "media-debates",
+      "shown": "media-family-spoken",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1148,7 +1946,7 @@
       "plugin": "media-dj-mixes",
       "rendered": true,
       "title": "DJ mixes & mixtapes",
-      "shown": "media-dj-mixes",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1158,7 +1956,7 @@
       "plugin": "media-documentaries",
       "rendered": true,
       "title": "Documentaries",
-      "shown": "media-documentaries",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1168,7 +1966,7 @@
       "plugin": "media-ebooks",
       "rendered": true,
       "title": "Ebooks",
-      "shown": "media-ebooks",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1178,7 +1976,7 @@
       "plugin": "media-essays",
       "rendered": true,
       "title": "Essays",
-      "shown": "media-essays",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1188,7 +1986,7 @@
       "plugin": "media-experimental-film",
       "rendered": true,
       "title": "Experimental film & video art",
-      "shown": "media-experimental-film",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1198,7 +1996,7 @@
       "plugin": "media-graphic-design",
       "rendered": true,
       "title": "Graphic design & posters",
-      "shown": "media-graphic-design",
+      "shown": "media-family-seen",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1208,7 +2006,7 @@
       "plugin": "media-illustration",
       "rendered": true,
       "title": "Illustration",
-      "shown": "media-illustration",
+      "shown": "media-family-seen",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1218,7 +2016,7 @@
       "plugin": "media-interviews",
       "rendered": true,
       "title": "Interviews & conversations",
-      "shown": "media-interviews",
+      "shown": "media-family-spoken",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1239,11 +2037,112 @@
       ]
     },
     {
+      "view": "media-family-written",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Written",
+      "shown": "media-family-written",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "no-create-control"
+    },
+    {
+      "view": "media-family-seen",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Seen",
+      "shown": "media-family-seen",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add media",
+      "namespaces": [
+        "workspace-media-library"
+      ]
+    },
+    {
+      "view": "media-family-watched",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Watched",
+      "shown": "media-family-watched",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add media",
+      "namespaces": [
+        "workspace-media-library"
+      ]
+    },
+    {
+      "view": "media-family-listened",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Listened",
+      "shown": "media-family-listened",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add media",
+      "namespaces": [
+        "workspace-media-library"
+      ]
+    },
+    {
+      "view": "media-family-spoken",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Spoken",
+      "shown": "media-family-spoken",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add media",
+      "namespaces": [
+        "workspace-media-library"
+      ]
+    },
+    {
+      "view": "media-family-played",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Played",
+      "shown": "media-family-played",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add media",
+      "namespaces": [
+        "workspace-media-library"
+      ]
+    },
+    {
+      "view": "media-family-live",
+      "plugin": "media-library",
+      "rendered": true,
+      "title": "Live",
+      "shown": "media-family-live",
+      "interactive": true,
+      "errors": [],
+      "overflow": [],
+      "create": "persisted",
+      "control": "Add media",
+      "namespaces": [
+        "workspace-media-library"
+      ]
+    },
+    {
       "view": "media-live-performances",
       "plugin": "media-live-performances",
       "rendered": true,
       "title": "Live performances",
-      "shown": "media-live-performances",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1253,7 +2152,7 @@
       "plugin": "media-live-recordings",
       "rendered": true,
       "title": "Live recordings",
-      "shown": "media-live-recordings",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1263,7 +2162,7 @@
       "plugin": "media-magazines-zines",
       "rendered": true,
       "title": "Magazines & zines",
-      "shown": "media-magazines-zines",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1273,7 +2172,7 @@
       "plugin": "media-magic",
       "rendered": true,
       "title": "Magic & illusion",
-      "shown": "media-magic",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1283,7 +2182,7 @@
       "plugin": "media-manga",
       "rendered": true,
       "title": "Manga",
-      "shown": "media-manga",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1293,7 +2192,7 @@
       "plugin": "media-movies",
       "rendered": true,
       "title": "Movies",
-      "shown": "media-movies",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1303,7 +2202,7 @@
       "plugin": "media-music-videos",
       "rendered": true,
       "title": "Music videos",
-      "shown": "media-music-videos",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1313,7 +2212,7 @@
       "plugin": "media-musicals",
       "rendered": true,
       "title": "Musicals",
-      "shown": "media-musicals",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1323,7 +2222,7 @@
       "plugin": "media-novellas",
       "rendered": true,
       "title": "Novellas",
-      "shown": "media-novellas",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1333,7 +2232,7 @@
       "plugin": "media-opera",
       "rendered": true,
       "title": "Opera",
-      "shown": "media-opera",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1343,7 +2242,7 @@
       "plugin": "media-oral-histories",
       "rendered": true,
       "title": "Oral histories",
-      "shown": "media-oral-histories",
+      "shown": "media-family-spoken",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1353,7 +2252,7 @@
       "plugin": "media-performance-art",
       "rendered": true,
       "title": "Performance art",
-      "shown": "media-performance-art",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1363,7 +2262,7 @@
       "plugin": "media-photography",
       "rendered": true,
       "title": "Photography",
-      "shown": "media-photography",
+      "shown": "media-family-seen",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1373,7 +2272,7 @@
       "plugin": "media-podcasts",
       "rendered": true,
       "title": "Podcasts",
-      "shown": "media-podcasts",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1383,7 +2282,7 @@
       "plugin": "media-poetry",
       "rendered": true,
       "title": "Poetry",
-      "shown": "media-poetry",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1393,7 +2292,7 @@
       "plugin": "media-product-design",
       "rendered": true,
       "title": "Industrial & product design",
-      "shown": "media-product-design",
+      "shown": "media-family-seen",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1403,7 +2302,7 @@
       "plugin": "media-puzzles",
       "rendered": true,
       "title": "Puzzles",
-      "shown": "media-puzzles",
+      "shown": "media-family-played",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1413,7 +2312,7 @@
       "plugin": "media-radio-documentaries",
       "rendered": true,
       "title": "Radio documentaries & features",
-      "shown": "media-radio-documentaries",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1423,7 +2322,7 @@
       "plugin": "media-radio-drama",
       "rendered": true,
       "title": "Radio drama & audio fiction",
-      "shown": "media-radio-drama",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1433,7 +2332,7 @@
       "plugin": "media-readings",
       "rendered": true,
       "title": "Readings",
-      "shown": "media-readings",
+      "shown": "media-family-spoken",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1443,7 +2342,7 @@
       "plugin": "media-short-films",
       "rendered": true,
       "title": "Short films",
-      "shown": "media-short-films",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1453,7 +2352,7 @@
       "plugin": "media-short-stories",
       "rendered": true,
       "title": "Short stories",
-      "shown": "media-short-stories",
+      "shown": "media-family-written",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1463,7 +2362,7 @@
       "plugin": "media-songs",
       "rendered": true,
       "title": "Songs",
-      "shown": "media-songs",
+      "shown": "media-family-listened",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1473,7 +2372,7 @@
       "plugin": "media-speeches-lectures",
       "rendered": true,
       "title": "Speeches & lectures",
-      "shown": "media-speeches-lectures",
+      "shown": "media-family-spoken",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1483,7 +2382,7 @@
       "plugin": "media-standup",
       "rendered": true,
       "title": "Stand-up",
-      "shown": "media-standup",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1493,7 +2392,7 @@
       "plugin": "media-theatre",
       "rendered": true,
       "title": "Theatre",
-      "shown": "media-theatre",
+      "shown": "media-family-live",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1503,7 +2402,7 @@
       "plugin": "media-ttrpgs",
       "rendered": true,
       "title": "TTRPGs",
-      "shown": "media-ttrpgs",
+      "shown": "media-family-played",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1513,7 +2412,7 @@
       "plugin": "media-tv-series",
       "rendered": true,
       "title": "TV series",
-      "shown": "media-tv-series",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1523,7 +2422,7 @@
       "plugin": "media-video-games",
       "rendered": true,
       "title": "Video games",
-      "shown": "media-video-games",
+      "shown": "media-family-played",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1533,7 +2432,7 @@
       "plugin": "media-visual-art",
       "rendered": true,
       "title": "Painting & visual art",
-      "shown": "media-visual-art",
+      "shown": "media-family-seen",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1543,7 +2442,7 @@
       "plugin": "media-web-series",
       "rendered": true,
       "title": "Web series",
-      "shown": "media-web-series",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1553,7 +2452,7 @@
       "plugin": "media-youtube-videos",
       "rendered": true,
       "title": "YouTube videos",
-      "shown": "media-youtube-videos",
+      "shown": "media-family-watched",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1564,46 +2463,6 @@
       "rendered": true,
       "title": "Metadata & Artwork Resolver",
       "shown": "metadata-artwork-resolver",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
-      "view": "mobility-dashboard",
-      "plugin": "mobility-dashboard",
-      "rendered": true,
-      "title": "Dashboard",
-      "shown": "mobility-dashboard",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
-      "view": "mobility-documents",
-      "plugin": "mobility-documents",
-      "rendered": true,
-      "title": "Documents",
-      "shown": "mobility-documents",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
-      "view": "mobility-operations",
-      "plugin": "mobility-operations",
-      "rendered": true,
-      "title": "Operations",
-      "shown": "mobility-operations",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
-      "view": "mobility-vehicles",
-      "plugin": "mobility-vehicles",
-      "rendered": true,
-      "title": "Vehicles",
-      "shown": "mobility-vehicles",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1623,7 +2482,7 @@
       "plugin": "music-practice",
       "rendered": true,
       "title": "Practice",
-      "shown": "music-practice",
+      "shown": "group-music-practice",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -1644,7 +2503,7 @@
       "plugin": "music-track-lab",
       "rendered": true,
       "title": "Track Lab",
-      "shown": "music-track-lab",
+      "shown": "group-music-production",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1883,7 +2742,7 @@
       "plugin": "reminders-notifications",
       "rendered": true,
       "title": "Reminders & Notifications",
-      "shown": "reminders-notifications",
+      "shown": "planner",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1925,7 +2784,6 @@
       "create": "persisted",
       "control": "New search",
       "namespaces": [
-        "workspace-settings",
         "saved-searches"
       ]
     },
@@ -2047,7 +2905,7 @@
     },
     {
       "view": "travel-planner",
-      "plugin": "travel-planner",
+      "plugin": "travel-mobility",
       "rendered": true,
       "title": "Travel",
       "shown": "travel-planner",
@@ -2056,11 +2914,51 @@
       "overflow": []
     },
     {
+      "view": "mobility-vehicles",
+      "plugin": "travel-mobility",
+      "rendered": true,
+      "title": "Vehicles",
+      "shown": "mobility-vehicles",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "mobility-operations",
+      "plugin": "travel-mobility",
+      "rendered": true,
+      "title": "Operations",
+      "shown": "mobility-operations",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "mobility-documents",
+      "plugin": "travel-mobility",
+      "rendered": true,
+      "title": "Documents",
+      "shown": "mobility-documents",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "mobility-dashboard",
+      "plugin": "travel-mobility",
+      "rendered": true,
+      "title": "Dashboard",
+      "shown": "mobility-dashboard",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "ttrpg-campaigns",
       "plugin": "ttrpg-campaigns",
       "rendered": true,
-      "title": "Campaigns",
-      "shown": "ttrpg-campaigns",
+      "title": "TTRPG campaigns",
+      "shown": "group-ttrpg",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2079,8 +2977,8 @@
       "view": "ttrpg-sessions",
       "plugin": "ttrpg-sessions",
       "rendered": true,
-      "title": "Sessions",
-      "shown": "ttrpg-sessions",
+      "title": "TTRPG sessions",
+      "shown": "group-ttrpg",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -2090,8 +2988,8 @@
       "view": "ttrpg-world",
       "plugin": "ttrpg-world",
       "rendered": true,
-      "title": "World & Characters",
-      "shown": "ttrpg-world",
+      "title": "TTRPG world & characters",
+      "shown": "group-ttrpg",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2150,8 +3048,18 @@
       "view": "wealth-balance-sheet",
       "plugin": "wealth-balance-sheet",
       "rendered": true,
-      "title": "Balance Sheet",
+      "title": "Net worth",
       "shown": "wealth-balance-sheet",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance-review",
+      "plugin": "wealth-cashflow",
+      "rendered": true,
+      "title": "Review",
+      "shown": "finance-review",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2160,8 +3068,28 @@
       "view": "wealth-cashflow",
       "plugin": "wealth-cashflow",
       "rendered": true,
-      "title": "Cash Flow & Savings",
+      "title": "Transactions",
       "shown": "wealth-cashflow",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance-budget",
+      "plugin": "wealth-cashflow",
+      "rendered": true,
+      "title": "Budget",
+      "shown": "finance-budget",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance-tax",
+      "plugin": "wealth-cashflow",
+      "rendered": true,
+      "title": "Tax & business",
+      "shown": "finance-tax",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2187,21 +3115,11 @@
       "overflow": []
     },
     {
-      "view": "web-archive-read-later",
-      "plugin": "web-archive-read-later",
+      "view": "finance-goals",
+      "plugin": "wealth-investments-goals",
       "rendered": true,
-      "title": "Web Archive & Read Later",
-      "shown": "web-archive-read-later",
-      "interactive": true,
-      "errors": [],
-      "overflow": []
-    },
-    {
-      "view": "web-watch",
-      "plugin": "web-watch",
-      "rendered": true,
-      "title": "Web Watch",
-      "shown": "web-watch",
+      "title": "Savings goals",
+      "shown": "finance-goals",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2244,6 +3162,16 @@
       "rendered": true,
       "title": "What Changed?",
       "shown": "workspace-briefings",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workspace-health",
+      "plugin": "workspace-briefings",
+      "rendered": true,
+      "title": "Workspace Health",
+      "shown": "workspace-health",
       "interactive": true,
       "errors": [],
       "overflow": []

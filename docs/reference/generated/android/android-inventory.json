@@ -818,7 +818,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -914,7 +916,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -946,7 +950,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -1768,7 +1774,10 @@
       "schemas": [
         "modulo.workspace.electronics"
       ],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -1801,7 +1810,10 @@
       "module": "frontend/src/packs/electronics/plugins/electronicsPartsPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -1834,7 +1846,10 @@
       "module": "frontend/src/packs/electronics/plugins/electronicsProjectsPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -1935,7 +1950,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -1971,7 +1988,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -2003,7 +2022,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -2035,7 +2056,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -2156,7 +2179,10 @@
       "module": "frontend/src/packs/personal-life/plugins/financeSubscriptionsPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -3964,7 +3990,10 @@
       "module": "frontend/src/packs/personal-life/plugins/homeInventoryPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save",
+        "links.external"
+      ],
       "nativeDependencies": [
         "external-links",
         "file-download"
@@ -3999,7 +4028,10 @@
       "module": "frontend/src/packs/personal-life/plugins/homeMaintenancePlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save",
+        "links.external"
+      ],
       "nativeDependencies": [
         "external-links",
         "file-download"
@@ -4317,7 +4349,11 @@
       "module": "frontend/src/features/workspace/plugins/builtins/knowledgeFlowPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save",
+        "links.external",
+        "remote.fetch"
+      ],
       "nativeDependencies": [
         "clipboard",
         "desktop-native-services",
@@ -7872,7 +7908,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -7904,7 +7942,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -7936,7 +7976,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -7968,7 +8010,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -8354,7 +8398,9 @@
       "module": "frontend/src/features/workspace/plugins/builtins/travelMobilityPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -8698,7 +8744,10 @@
       "module": "frontend/src/features/workspace/plugins/builtins/financePlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -8733,7 +8782,10 @@
       "module": "frontend/src/features/workspace/plugins/builtins/financePlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -8769,7 +8821,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -8802,7 +8856,10 @@
       "module": "frontend/src/features/workspace/plugins/builtins/financePlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.pick",
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download",
         "file-picker"
@@ -9151,7 +9208,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -9183,7 +9242,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -9215,7 +9276,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
@@ -9247,7 +9310,9 @@
       "module": "frontend/src/packs/domain-collections/plugins/domainPackPlugins.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
+      "capabilities": [
+        "files.save"
+      ],
       "nativeDependencies": [
         "file-download"
       ],
