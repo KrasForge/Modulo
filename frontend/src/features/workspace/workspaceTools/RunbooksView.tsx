@@ -30,7 +30,7 @@ export default function RunbooksView({ data, onOpenNote }: WorkspaceViewProps) {
     : ['FAILED', 'CANCELLED', 'DEAD_LETTER'].includes(state) ? <XCircle className="size-3.5 text-destructive" />
       : current ? <CircleDot className="size-3.5 text-primary" /> : <Circle className="size-3.5 text-muted-foreground" />;
   return <ToolPage title="Executable Runbooks" icon={ListChecks} wide notice={<>{store.notice}{action.alert}</>}
-    description={<>Markdown checklists run step by step; append <code className="break-all font-mono">[blueprint:name#trigger-id]</code> to run a Blueprint</>}>
+    description="Markdown checklists, run step by step">
     <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <div className="space-y-4">
         <fieldset disabled={!store.ready || action.busy} className="space-y-2 rounded-lg border border-border bg-card p-4">
@@ -43,6 +43,7 @@ export default function RunbooksView({ data, onOpenNote }: WorkspaceViewProps) {
               await store.save(previous => ({ runs: [next, ...previous.runs] })); setSelected(next.id); setConsent(false); setEvidence('');
             })}><Play />Start run</Button>
           </div>
+          <p className="text-xs text-muted-foreground">A step ending in <code className="break-all font-mono">[blueprint:name#trigger-id]</code> runs that Blueprint.</p>
         </fieldset>
         <section aria-label="Runs" className="space-y-2">
           <h2 className="text-sm font-semibold">Runs</h2>
