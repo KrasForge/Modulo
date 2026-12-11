@@ -37,7 +37,7 @@ export default function BriefingsView({ data, onOpenNote }: WorkspaceViewProps) 
     notice={<>{store.notice}{action.alert}</>}
     actions={<Button size="sm" disabled={!store.ready || action.busy || data.loading || baseline?.notes !== data.notes || !!error} onClick={() => void action.run(() => store.save({ since: now(), notes: hashes, plugins: installed }))}><CheckCheck />Mark briefing read</Button>}>
     <BriefingSection title="Notes" count={changed.length + removed.length} empty="No note changes.">
-      {changed.map(note => <li key={note.id}><button className={link} onClick={() => onOpenNote(note.id)}><span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xxs text-muted-foreground">{store.value.notes[note.id] ? 'Edited' : 'Added'}</span>{note.title}</button></li>)}
+      {changed.map(note => { const kind = store.value.notes[note.id] ? 'Edited' : 'Added'; return <li key={note.id}><button className={link} aria-label={`${kind}: ${note.title}`} onClick={() => onOpenNote(note.id)}><span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xxs text-muted-foreground">{kind}</span>{note.title}</button></li>; })}
       {removed.map(id => <li key={id} className="text-sm text-muted-foreground">Removed or trashed: note #{id}</li>)}
     </BriefingSection>
     {plugins.isEnabled(DECISION_JOURNAL_PLUGIN_ID) && <DecisionReviews />}
