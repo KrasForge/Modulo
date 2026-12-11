@@ -3,7 +3,7 @@
   "note": "Phone-viewport (412x883, touch) sweep of every contributed view with the whole catalog installed against an in-memory plugin-state API. Device runs are recorded by the android-emulator CI job.",
   "summary": {
     "views": 310,
-    "failed": 1,
+    "failed": 0,
     "recordViews": 52,
     "persisted": 18
   },
@@ -653,14 +653,12 @@
     {
       "view": "executable-runbooks",
       "plugin": "executable-runbooks",
-      "rendered": false,
+      "rendered": true,
       "title": "Executable Runbooks",
       "shown": "executable-runbooks",
       "interactive": true,
       "errors": [],
-      "overflow": [
-        "code[break-all font-mono] \"[blueprint:name#trigger-id]\" right=512"
-      ]
+      "overflow": []
     },
     {
       "view": "feeds-reading-inbox",
@@ -2104,7 +2102,7 @@
       "create": "persisted",
       "control": "Add media",
       "namespaces": [
-        "workspace-media-library"
+        "workspace-settings"
       ]
     },
     {
