@@ -1,6 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PluginProvider, usePlugins, type PluginsApi } from '../PluginProvider';
+import { PluginProvider, type PluginsApi } from '../PluginProvider';
+import { usePlugins } from '../pluginsContext';
 import { PluginStateClient } from '../../../../services/pluginStateClient';
 const control = vi.hoisted(() => ({ client: undefined as unknown, identity: 'alice', onAuth: () => {}, notify: () => {},
   onState: (_event: { workspace: string; namespace: string; key: string }) => {}, refresh: vi.fn() }));

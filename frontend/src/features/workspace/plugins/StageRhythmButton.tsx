@@ -1,7 +1,7 @@
 // "Add to Planner" for a stage's rhythm (Awareness daily, Exploration weekly, Maintenance monthly).
 import { CalendarCheck, CalendarPlus } from 'lucide-react';
 import { useLifeCollection } from '../useLifeCollection';
-import { useOptionalPlugins } from './PluginProvider';
+import { useOptionalPlugins } from './pluginsContext';
 import { STAGE_RHYTHMS, hasRhythm, rhythmReminder } from './stageRhythms';
 
 const REMINDERS = 'reminders-notifications';

@@ -1,6 +1,6 @@
 import { legacyBrowserStorage, readLegacyValue } from '../../services/legacy/browserLegacyStorage';
 import { useEffect, useRef, useState } from 'react';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import type { PluginStateClient } from '../../services/pluginStateClient';
 import { importCollection, readCollection, saveCollection, validateCollection, type OperationalCollection } from './operationalState';
 

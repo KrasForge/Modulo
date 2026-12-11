@@ -1,6 +1,6 @@
 // Decisions whose review date has come go to Iteration ("Review the outcome"), once per decision.
 import { useEffect } from 'react';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { useToolStore } from './workspaceTools/shared';
 import { emptyDecisions, validateDecisions } from './workspaceTools/decisions';
 import { decisionIsDue } from './learningTools';

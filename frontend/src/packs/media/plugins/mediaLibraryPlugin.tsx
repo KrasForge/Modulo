@@ -2,7 +2,7 @@
 import { BookOpen, Eye, Gamepad2, Headphones, Mic, PenLine, Theater, Tv, type LucideIcon } from 'lucide-react';
 import { MediaLibraryView } from '../MediaLibraryView';
 import { MEDIA_FAMILIES, mediaFamilyTypes, mediaFamilyViewId, type MediaFamily } from '../../../features/workspace/mediaLibrary';
-import { usePlugins } from '../../../features/workspace/plugins/PluginProvider';
+import { usePlugins } from '../../../features/workspace/plugins/pluginsContext';
 import type { PluginModule } from '../../../features/workspace/plugins/types';
 
 function MediaLibrarySurface() {

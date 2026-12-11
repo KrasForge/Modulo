@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/ui';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { exportWorkspaceState, parseWorkspaceBackup, restoreWorkspaceState, type RestoreReport, type WorkspaceBackup } from './fullBackup';
 import { Panel } from './viewkit';
 

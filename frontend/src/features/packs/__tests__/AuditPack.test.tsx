@@ -7,7 +7,7 @@ import * as packs from '../workspacePackService';
 vi.mock('../../../services/authenticatedRequest',()=>({authenticatedRequest:vi.fn()}));
 import {createMemoryWorkspace} from '../../../__tests__/helpers/memoryWorkspaceState';
 const memory=vi.hoisted(()=>({current:undefined as unknown as ReturnType<typeof createMemoryWorkspace>}));
-vi.mock('../../workspace/plugins/PluginProvider',()=>({usePlugins:()=>memory.current.api}));
+vi.mock('../../workspace/plugins/pluginsContext',()=>({usePlugins:()=>memory.current.api}));
 vi.mock('../workspacePackService',()=>({createPackPlan:vi.fn(),applyPackPlan:vi.fn()}));
 beforeEach(()=>{localStorage.clear();memory.current=createMemoryWorkspace();vi.mocked(authenticatedRequest).mockImplementation(async path=>new Response(JSON.stringify(String(path).endsWith('/api/audit-pack')?{installed:false,signingConfigured:false}:[]),{status:200}));});
 afterEach(()=>{cleanup();vi.clearAllMocks();localStorage.clear();});

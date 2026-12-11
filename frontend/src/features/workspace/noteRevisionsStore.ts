@@ -3,7 +3,7 @@ import type { LegacyStorage } from '../../services/legacy/browserLegacyStorage';
 import { decodeLegacyJson, preserveLegacySource, retireLegacySource } from '../../services/legacy/legacyStateImport';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PluginStateClient, StateJson, StateView } from '../../services/pluginStateClient';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { NOTE_REVISIONS_KEY, type NoteRevision } from './workspaceRecovery';
 
 /** Previous note versions, one server record per revision so long notes never hit the record size limit. */

@@ -2,7 +2,7 @@
 // the Daily Briefing), checked at most once a day per source.
 import { useEffect, useRef } from 'react';
 import { scholarServer } from '@/platform';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { useLifeCollection } from './useLifeCollection';
 import { newLifeId, type LifeRecord } from './lifeStore';
 import { normalizeDoi } from './scholarly';

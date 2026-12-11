@@ -10,7 +10,7 @@ import { uid, useAction, useToolStore } from '../workspaceTools/shared';
 import { ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { useIncomingHandoff } from '../useIncomingHandoff';
 import { EMPTY_WATCHLISTS, groupStories, validateWatchlists, type Watchlist } from './model';
-import { useAwarenessHistory } from './shared';
+import { useAwarenessHistory } from './useAwareness';
 import { ACTIVITY_DAYS, addSeen, topicActivity, type Mention, type Topic } from './watchActivity';
 import { WatchlistForm } from './WatchlistForm';
 import { ActivityStrip, MentionRow } from './WatchlistParts';

@@ -3,7 +3,7 @@
 // (their routes still work), and this hub renders whichever one the route names, with tabs to switch.
 import { cn } from '@/ui';
 import type { WorkspaceViewProps } from './plugins/types';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { EducationAssignmentsView } from '../../packs/education/EducationAssignmentsView';
 import { EducationCoreView } from '../../packs/education/EducationCoreView';
 import { EducationCurriculumView } from '../../packs/education/EducationCurriculumView';

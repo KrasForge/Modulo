@@ -41,7 +41,7 @@ import {
   useToast,
 } from '@/ui';
 import { PLUGINS, type PluginInfo } from './plugins';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { usePhoneLayout } from './mobile/usePhoneLayout';
 import { isRunnable } from './plugins/types';
 import { PacksView } from './PacksView';

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { CoreNote } from '@modulo/core';
 import type { WorkspaceViewProps } from '../plugins/types';
-import { usePlugins } from '../plugins/PluginProvider';
+import { usePlugins } from '../plugins/pluginsContext';
 import { PACKS } from '../plugins/packs';
 import { type PropertyDefinition, type PropertyValue, writePropertyFrontmatter } from '../../knowledge/propertyFrontmatter';
 import { attachments, attachmentBlob, base64, fromBase64, uploadFile } from './attachments';

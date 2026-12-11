@@ -13,7 +13,7 @@ vi.mock('../../workspaceTools/shared', async importOriginal => ({ ...await impor
 } }));
 vi.mock('../../useLifeCollection', () => ({ useLifeCollection: () => [{ version: 1, records: [], occurrenceCompletions: [] }, () => true] }));
 vi.mock('../../useFlowSend', () => ({ useFlowSend: () => flow }));
-vi.mock('../shared', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, autoArchived: 0, newsletters: { notice: null } }) }));
+vi.mock('../useAwareness', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, autoArchived: 0, newsletters: { notice: null } }) }));
 
 const feed = (id: string, title: string, extra: Partial<Signal> = {}): Signal => ({ id, source: 'Feeds', title, body: '', url: `https://example.org/${id}`, date: '2026-12-07T08:00:00Z', ingestedAt: '2026-12-07T09:00:00Z', route: 'feeds-reading-inbox', origin: id, tier: '1', ...extra });
 const story = (title: string, body = '', topic?: string): Story => ({ key: title, revision: '1', title, signals: [feed(title, title, { body, topic })] });

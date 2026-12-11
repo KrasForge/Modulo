@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePlugins } from './PluginProvider';
+import { usePlugins } from './pluginsContext';
 import type { PluginStateClient, StateJson } from '../../../services/pluginStateClient';
 import { browserLegacyRecovery, browserLegacyValue, importBrowserLegacyState } from '../../../services/legacy/legacyStateImport';
 import { Capacitor } from '@capacitor/core';

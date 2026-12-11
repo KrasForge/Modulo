@@ -6,7 +6,7 @@ import { ParaAreasView } from '../ParaCoreViews';
 import { EMPTY_PARA, parsePara, type ParaData } from '../../../features/workspace/para';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../../../features/workspace/plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../../../features/workspace/plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const writePara = (data: ParaData) => memory.current.seed('para', 'data', data, 'modulo.workspace.para');
 const readPara = (): ParaData => parsePara(memory.current.value('para', 'data') ?? EMPTY_PARA);

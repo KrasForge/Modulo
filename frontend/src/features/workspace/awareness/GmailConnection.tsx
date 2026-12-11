@@ -1,4 +1,4 @@
-import { usePlugins } from '../plugins/PluginProvider';
+import { usePlugins } from '../plugins/pluginsContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { field, request, useAction } from '../workspaceTools/shared';

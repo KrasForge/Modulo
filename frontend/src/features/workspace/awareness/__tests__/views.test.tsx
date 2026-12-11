@@ -14,7 +14,7 @@ vi.mock('../../workspaceTools/shared', async importOriginal => ({ ...await impor
 vi.mock('../../useLifeCollection', () => ({ useLifeCollection: () => [{ version: 1, records: [], occurrenceCompletions: [] }, () => true] }));
 vi.mock('../GmailConnection', () => ({ GmailConnection: () => null }));
 vi.mock('../useNewsletterStore', async () => { const shared = await import('../../workspaceTools/shared'); const model = await import('../model'); return { useNewsletterStore: () => shared.useToolStore('newsletter-inbox', model.EMPTY_NEWSLETTERS, model.validateNewsletters) }; });
-vi.mock('../shared', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, newsletters: { notice: null } }),
+vi.mock('../useAwareness', async importOriginal => ({ ...await importOriginal<object>(), useAwarenessSignals: () => ({ signals, newsletters: { notice: null } }),
   useAwarenessHistory: () => ({ history: [...signals], newsletters: { notice: null } }) }));
 vi.mock('../../FlowControls', () => ({ HandOffMenu: () => null }));
 vi.mock('../../useParaStore', () => ({ useParaStore: () => [{ areas: [{ id: 'health', name: 'Health' }] }] }));

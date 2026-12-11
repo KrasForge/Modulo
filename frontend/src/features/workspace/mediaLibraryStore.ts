@@ -3,7 +3,7 @@ import type { PluginStateClient, StateJson, StateView } from '../../services/plu
 import { browserLegacyValue, decodeLegacyJson, preserveLegacySource, retireLegacySource } from '../../services/legacy/legacyStateImport';
 import { legacyBrowserStorage } from '../../services/legacy/browserLegacyStorage';
 import type { LegacyStorage } from '../../services/legacy/browserLegacyStorage';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { registerWorkspaceLegacySource } from './workspaceLegacyMigration';
 import {
   LEGACY_MEDIA_LIBRARY_STORE_KEY,

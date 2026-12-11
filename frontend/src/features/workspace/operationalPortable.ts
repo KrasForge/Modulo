@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PluginStateClient, StateJson, StateView } from '../../services/pluginStateClient';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { readCollection, validateCollection, type OperationalCollection } from './operationalState';
 import {
   EXPENSE_COLLECTION, TIME_COLLECTION, TODO_COLLECTION,

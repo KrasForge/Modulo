@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileArchive } from 'lucide-react';
 import { PaperlessRecordsView } from '../PaperlessRecordsView';
 import { paperlessDocumentUrl, paperlessReferences } from '../paperless';
-import { usePlugins } from '../../../features/workspace/plugins/PluginProvider';
+import { usePlugins } from '../../../features/workspace/plugins/pluginsContext';
 import type { NotePanelProps, PluginModule } from '../../../features/workspace/plugins/types';
 
 function PaperlessReferences({ note }: NotePanelProps) {

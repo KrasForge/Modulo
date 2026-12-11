@@ -2,7 +2,7 @@
 // content area, one item per view contributed to the mode. The active item id
 // is the route's view id, so `/app/:view` URLs keep working unchanged.
 import { Fragment, useEffect, useState } from 'react';
-import { usePlugins } from './PluginProvider';
+import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { viewSectionLabel, type ModeInfo } from './modes';

@@ -8,7 +8,7 @@ import { SOPS_STORE_KEY, emptySops, parseSops } from '../../sops';
 import { useToolStore } from '../../workspaceTools/shared';
 import { emptyDecisions, validateDecisions } from '../../workspaceTools/decisions';
 import { useFlowSend } from '../../useFlowSend';
-import { useOptionalPlugins } from '../PluginProvider';
+import { useOptionalPlugins } from '../pluginsContext';
 import { ProblemSessionExtras, ProblemTypeFields } from './ProblemExtras';
 import { blankChoices, environmentWithExtras, problemType, type ProblemOrigin, type StartChoices } from '../../problemSupport';
 

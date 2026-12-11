@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/ui';
 import { authService } from '../auth/authService';
 import type { PluginStateClient } from '../../services/pluginStateClient';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { intakeCall, intakePreflight, type IntakeReadiness } from './plugins/builtins/noesisIntakeApi';
 import { LINK_NAMESPACE, linkKey, modesForPlugin, readLink, refreshLink, startModeFromRecord, type NoesisMode } from './noesisRecordLinks';
 
