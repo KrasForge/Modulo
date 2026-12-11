@@ -4,7 +4,7 @@ import { PluginStateClient, type StateRecord } from '../../../services/pluginSta
 import { TODO_COLLECTION, TIME_COLLECTION, EXPENSE_COLLECTION } from '../operationalSchemas';
 import { useOperationalCollection } from '../useOperationalCollection';
 const { api } = vi.hoisted(() => ({ api: { stateSessionKey: 'alice', isEnabled: () => true, state: vi.fn() } }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => api }));
 const opened: PluginStateClient[] = [];
 afterEach(() => { opened.forEach(client => client.close()); opened.length = 0; localStorage.clear(); });
 async function client(subject: string, namespace: string) {

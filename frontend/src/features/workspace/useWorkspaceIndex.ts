@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CoreNote } from '@modulo/core';
 import { collectLifeOsEntities, type LifeOsEntity } from './lifeOs';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { stateEntities } from './searchIndex';
 import { useLifeOsServerSnapshot } from './useLifeOsServerSnapshot';
 

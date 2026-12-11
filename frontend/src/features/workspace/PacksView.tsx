@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Workflow as BlueprintIcon } from 'lucide-react';
 import { Button, Card, Spinner, useToast } from '@/ui';
 import { PLUGINS } from './plugins';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { PACKS, type Pack } from './plugins/packs';
 import { addLocalBlueprints, hasLocalBlueprint, usePackBlueprints } from '../blueprint/localBlueprints';
 

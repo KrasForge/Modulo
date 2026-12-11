@@ -10,7 +10,7 @@ import type { CoreNote } from '@modulo/core';
 import { CATALOG } from '../../../features/workspace/plugins/catalog';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../../../features/workspace/plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api, useOptionalPlugins: () => null }));
+vi.mock('../../../features/workspace/plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api, useOptionalPlugins: () => null }));
 /** Let the server store open/sync so edits reach (and come back from) the in-memory server. */
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const readSops = (): SopData => parseSops(memory.current.value('personal-sops', 'data') ?? emptySops());

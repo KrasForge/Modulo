@@ -2,7 +2,7 @@
 import { Compass } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button, type ButtonProps } from '@/ui';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { exploreRoute } from './explore';
 import type { NotePanelProps } from './plugins/types';
 

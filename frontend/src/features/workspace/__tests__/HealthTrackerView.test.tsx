@@ -10,7 +10,7 @@ import { isoDate, addDays } from '../planner';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const stored = (): HealthTrackerData => parseHealthTracker(memory.current.value(HEALTH_TRACKER_NAMESPACE, 'data') ?? emptyHealthTracker());
 const today = isoDate(new Date());

@@ -42,7 +42,7 @@ import {
   ROUTINES_PLUGIN_ID,
   WORKOUT_PLANNER_PLUGIN_ID,
 } from '../../features/workspace/plugins';
-import { usePlugins } from '../../features/workspace/plugins/PluginProvider';
+import { usePlugins } from '../../features/workspace/plugins/pluginsContext';
 import type { WorkspaceViewProps } from '../../features/workspace/plugins/types';
 import { useLifeCollections } from '../../features/workspace/useLifeCollection';
 import { useParaStore } from '../../features/workspace/useParaStore';

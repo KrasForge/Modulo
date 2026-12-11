@@ -8,7 +8,7 @@ const mock = vi.hoisted(() => ({ call: vi.fn(), set: vi.fn(), retry: vi.fn(),
   pointer: { namespace: 'research' } as { namespace: string; decisionId?: string; revision?: number;
     pendingKey?: string; pendingContent?: Record<string, unknown> } }));
 vi.mock('../noesisIntakeApi', () => ({ intakeCall: mock.call }));
-vi.mock('../../PluginProvider', () => ({ usePlugins: () => ({ state: mock.state }) }));
+vi.mock('../../pluginsContext', () => ({ usePlugins: () => ({ state: mock.state }) }));
 vi.mock('../../usePluginState', () => ({ usePluginState: () => ({
   value: mock.pointer, ready: true, pending: false, error: undefined, conflict: undefined,
   set: mock.set, retry: mock.retry,

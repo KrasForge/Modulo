@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { StateView } from '../../services/pluginStateClient';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 
 export type WorkspaceNamespaceRecords = Record<string, Record<string, StateView>>;
 

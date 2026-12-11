@@ -4,7 +4,7 @@ import { PluginStateClient, type StateRecord, type StateTransport } from '../../
 import { useToolStore } from '../shared';
 
 const host = vi.hoisted(() => ({ state: vi.fn(), stateSessionKey: 'first-account', isEnabled: () => true }));
-vi.mock('../../plugins/PluginProvider', () => ({ usePlugins: () => host }));
+vi.mock('../../plugins/pluginsContext', () => ({ usePlugins: () => host }));
 vi.mock('../../../../services/authenticatedRequest', () => ({ authenticatedRequest: async () => new Response(null, { status: 204 }) }));
 const initial = { count: 0 };
 function validate(value: unknown) {

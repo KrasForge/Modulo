@@ -4,25 +4,14 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, NotebookPen, Star } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Textarea, cn } from '@/ui';
-import { JOURNAL_CONFIG } from './lifeConfigs';
-import { emptyLifeCollection, newLifeId, type LifeRecord } from './lifeStore';
-import { REVIEW_CHECKLIST, reviewSignals } from './para';
+import { emptyLifeCollection, type LifeRecord } from './lifeStore';
+import { reviewSignals } from './para';
 import { useLifeCollection } from './useLifeCollection';
 import { useParaStore } from './useParaStore';
 import { dateOf } from './plannerDayUtils';
+import { JOURNAL_PLUGIN_ID, newJournalEntry, type EntryKind } from './plannerJournalModel';
 
-export const JOURNAL_PLUGIN_ID = JOURNAL_CONFIG.id;
-type EntryKind = 'Daily' | 'Weekly';
 
-export function newJournalEntry(date: string, kind: EntryKind, signals: string[] = []): LifeRecord {
-  return {
-    id: newLifeId('record'),
-    title: kind === 'Weekly' ? `Weekly review ${date}` : `Journal ${date}`,
-    status: 'Draft', category: kind, date, recurrence: 'Once', favorite: false, tags: [], values: {}, log: [],
-    checklist: kind === 'Weekly' ? REVIEW_CHECKLIST.map((title) => ({ id: newLifeId('check'), title, done: false })) : [],
-    ...(kind === 'Weekly' && signals.length ? { notes: `Signals when the review started:\n${signals.map((signal) => `- ${signal}`).join('\n')}` } : {}),
-  };
-}
 
 /** Textarea that saves on blur, so typing never races the shared record. */
 function FieldBox({ label, value, onSave }: { label: string; value: string; onSave: (value: string) => void }) {

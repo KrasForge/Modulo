@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
 import type { PluginStateClient, StateJson } from '../../../services/pluginStateClient';
-import { usePlugins } from '../plugins/PluginProvider';
+import { usePlugins } from '../plugins/pluginsContext';
 import { PluginStateNotice } from '../plugins/PluginStateNotice';
 import type { CoreNote } from '@modulo/core';
 

@@ -78,7 +78,8 @@ import {
   TAGS_PLUGIN_ID,
   TIMELINE_PLUGIN_ID,
 } from './plugins';
-import { PluginProvider, usePlugins } from './plugins/PluginProvider';
+import { PluginProvider } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { PluginErrorBoundary } from './plugins/PluginErrorBoundary';
 import { HubView } from './plugins/HubView';
 import {

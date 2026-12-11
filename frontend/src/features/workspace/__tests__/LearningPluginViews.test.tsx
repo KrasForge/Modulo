@@ -12,7 +12,7 @@ import { flashcardFromNote, newLearningRecord } from '../learningTools';
 import type { WorkspaceViewProps } from '../plugins/types';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const readLifeCollection = (id: string): LifeCollectionData => parseLifeCollection(memory.current.value('life-collections', id) ?? emptyLifeCollection());
 const writeLifeCollection = (id: string, data: LifeCollectionData) => memory.current.seed('life-collections', id, data, LIFE_COLLECTION_SCHEMA);

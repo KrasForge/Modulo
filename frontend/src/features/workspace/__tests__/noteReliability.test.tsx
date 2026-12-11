@@ -45,7 +45,7 @@ vi.mock('../../../services/websocket', () => ({
   },
 }));
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const notes = [
   { id: 901, title: 'First', content: 'Saved text', tags: [] },

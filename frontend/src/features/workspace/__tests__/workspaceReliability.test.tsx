@@ -23,7 +23,7 @@ import { WorkspaceRecordView } from '../WorkspaceRecordView';
 import type { WorkspaceData } from '../useCoreWorkspace';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 
 const note = (id = 7, title = 'Original', content = 'Body'): CoreNote => ({
   id,

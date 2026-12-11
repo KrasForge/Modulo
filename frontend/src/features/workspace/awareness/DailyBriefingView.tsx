@@ -8,7 +8,7 @@ import type { WorkspaceViewProps } from '../plugins/types';
 import { useAction, useToolStore } from '../workspaceTools/shared';
 import { FilterTabs, ToolEmpty, ToolPage } from '../workspaceTools/ToolPage';
 import { EMPTY_BRIEFING, EMPTY_WATCHLISTS, groupStories, matches, validateBriefing, validateWatchlists } from './model';
-import { useAwarenessSignals } from './shared';
+import { useAwarenessSignals } from './useAwareness';
 import { collapseStories, originOf, type DedupedStory } from './dedupe';
 import { useStoryEmbeddings } from './useStoryEmbeddings';
 import { exploreRoute } from '../explore';

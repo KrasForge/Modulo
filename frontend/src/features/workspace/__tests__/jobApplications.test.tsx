@@ -14,7 +14,7 @@ vi.mock('../attachmentBlobs', () => ({
   putAttachment: files.put, deleteAttachment: files.remove, getAttachment: vi.fn(), attachmentUrl: vi.fn(),
 }));
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const stored = (): JobApplicationsData => parseJobApplications(memory.current.value(JOB_APPLICATIONS_NAMESPACE, 'data') ?? emptyJobApplications());
 const seed = (applications: JobApplication[]) => memory.current.seed(JOB_APPLICATIONS_NAMESPACE, 'data', { version: 1, applications }, JOB_APPLICATIONS_SCHEMA);

@@ -13,7 +13,7 @@ const mock = vi.hoisted(() => ({
 }));
 vi.mock('../noesisIntakeApi', () => ({ intakeCall: mock.call, intakePreflight: mock.preflight }));
 vi.mock('../../../useLifeCollection', () => ({ useLifeCollection: () => [{ version: 1, records: [], occurrenceCompletions: [] }, () => true] }));
-vi.mock('../../PluginProvider', () => ({ usePlugins: () => ({ state: mock.state }), useOptionalPlugins: () => null }));
+vi.mock('../../pluginsContext', () => ({ usePlugins: () => ({ state: mock.state }), useOptionalPlugins: () => null }));
 vi.mock('../../usePluginState', () => ({
   usePluginState: (_plugin: string, key: string) => ({
     value: key === 'research.pending' && mock.pendingValue

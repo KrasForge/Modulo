@@ -11,7 +11,7 @@ const client = {
   set: async (key: string, value: unknown, schemaId: string, schemaVersion: number) => { mock.writes.push(key); mock.entries.set(key, { key, value, schemaId, schemaVersion }); for (const fn of mock.watchers) fn(); },
   delete: async (key: string) => { mock.entries.delete(key); for (const fn of mock.watchers) fn(); },
 };
-vi.mock('../../plugins/PluginProvider', () => ({ usePlugins: () => ({ stateSessionKey: 'account-one', isEnabled: () => true, state: async () => client }) }));
+vi.mock('../../plugins/pluginsContext', () => ({ usePlugins: () => ({ stateSessionKey: 'account-one', isEnabled: () => true, state: async () => client }) }));
 vi.mock('../../workspaceTools/shared', async importOriginal => ({ ...await importOriginal<object>(), request: vi.fn().mockResolvedValue({}) }));
 const issue = (id: string): Newsletter => ({ id, title: id, sender: '', body: 'A newsletter body', url: '', messageId: id, receivedAt: '2026-09-13', status: 'Unread' });
 beforeEach(() => { mock.entries.clear(); mock.watchers.clear(); mock.writes.length = 0; mock.closed = false; });

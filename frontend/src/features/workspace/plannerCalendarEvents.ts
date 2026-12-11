@@ -2,7 +2,7 @@
 // the server, shared with every device) and the visible events per day. The day-blocks calendar is
 // left out of "All calendars" because its events are already the Planner's day blocks.
 import { useMemo } from 'react';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { useLifeCollection } from './useLifeCollection';
 import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
 import { recordInstance, useSelfHostedSetting } from './dayBlockEditor';

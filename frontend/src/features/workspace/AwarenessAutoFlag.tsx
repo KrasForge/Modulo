@@ -1,9 +1,9 @@
 // Watchlists with "flag automatically" hand new matching stories to Exploration, once per story.
 import { useEffect } from 'react';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { useToolStore } from './workspaceTools/shared';
 import { EMPTY_WATCHLISTS, groupStories, storiesToAutoFlag, validateWatchlists } from './awareness/model';
-import { useAwarenessSignals } from './awareness/shared';
+import { useAwarenessSignals } from './awareness/useAwareness';
 import { useHandoffs } from './useHandoffs';
 
 export function AwarenessAutoFlag() {

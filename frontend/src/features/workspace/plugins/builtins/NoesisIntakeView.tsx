@@ -12,7 +12,7 @@ import { trailTree, treeOrder, type SuggestionAction, type TrailVisit } from './
 import { useDeadEnds } from './useExplorationHistory';
 import { PaperLinks } from './PaperLinks';
 import type { ScholarWork } from '@/platform';
-import { usePlugins } from '../PluginProvider';
+import { usePlugins } from '../pluginsContext';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
 import { intakeCall, intakePreflight, type IntakeReadiness } from './noesisIntakeApi';
