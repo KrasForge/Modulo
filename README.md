@@ -223,7 +223,7 @@ the binding [decision log](docs/architecture/decisions.md).
 | Plugin state acceptance | `state-acceptance.yml` | |
 | Edge authorization policy | `policy-ci.yml` | Rego policies for the optional Envoy + OPA overlay |
 | Pack assets | `pack-assets.yml` | |
-| Supply chain and secrets | `signed-production.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [releases and supply chain](docs/operations/releases-and-supply-chain.md) |
+| Builds, secrets and scanning | `docker-build.yml`, `multiarch-build.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [releases and supply chain](docs/operations/releases-and-supply-chain.md) |
 | Incident-response docs | `scripts/verify-*.py` | Required headings in `docs/security/incident-response.md` |
 
 A single `Required checks` job in `ci.yml` fails unless every validation job
@@ -236,14 +236,13 @@ succeeds.
 ## Benchmarks
 
 Modulo does not yet publish measured performance numbers. The load suites and
-their thresholds exist and run nightly, but the checked-in baseline
+their thresholds exist, but the checked-in baseline
 ([`k6-tests/baselines/performance-baselines.json`](k6-tests/baselines/performance-baselines.json))
 is a placeholder awaiting real data. The thresholds below are the targets the
 suites assert, not results.
 
-Run against a local stack via `npm run test:load:all` (requires
-[k6](https://k6.io/)); CI runs them in
-[`nightly-performance.yml`](.github/workflows/nightly-performance.yml).
+Run them against a local stack with `npm run test:load:all` (requires
+[k6](https://k6.io/)). CI does not run them.
 
 | Workload / Metric | Threshold | Suite |
 | :--- | :--- | :--- |
