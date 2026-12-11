@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CoreNote } from '@modulo/core';
 import type { WorkspaceViewProps } from '../plugins/types';
-import { usePlugins } from '../plugins/PluginProvider';
+import { usePlugins } from '../plugins/pluginsContext';
 import { bodyOf, download, field, now, replaceNote, uid, useAction, useToolStore } from './shared';
 import { ToolPage } from './ToolPage';
 import { History } from 'lucide-react';

@@ -2,7 +2,7 @@ import { legacyBrowserStorage, readLegacyValue } from '../../services/legacy/bro
 import { useEffect, useRef, useState } from 'react';
 import type { CanvasState } from './canvasStore';
 import { CANVAS_PLUGIN_ID } from './plugins';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { emptySyncedCanvas, importLegacyCanvas, LEGACY_CANVAS_KEY, readSyncedCanvas, saveCanvasDiff } from './canvasSync';
 import type { PluginStateClient } from '../../services/pluginStateClient';
 

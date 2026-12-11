@@ -5,7 +5,7 @@ import { importLegacyState } from '../../../../services/legacy/legacyStateImport
 import { useDurableRecord } from '../useDurableRecord';
 import { validateSavedSearches } from '../../savedSearchesStore';
 const api = vi.hoisted(() => ({ state: vi.fn(), stateSessionKey: 'alice', isEnabled: () => true }));
-vi.mock('../PluginProvider', () => ({ usePlugins: () => api }));
+vi.mock('../pluginsContext', () => ({ usePlugins: () => api }));
 const schema = 'modulo.saved-searches';
 const searches = [{ id: 'one', name: 'Research', text: 'paper', tags: ['work'] }];
 const jsonSearches = (value: unknown) => JSON.parse(JSON.stringify(validateSavedSearches(value)));

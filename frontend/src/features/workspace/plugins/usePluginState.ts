@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
-import { usePlugins } from './PluginProvider';
+import { usePlugins } from './pluginsContext';
 import type { PluginStateClient, StateJson } from '../../../services/pluginStateClient';
 
 /** Typed namespace-bound state for plugin surfaces. Cached data remains editable while offline. */

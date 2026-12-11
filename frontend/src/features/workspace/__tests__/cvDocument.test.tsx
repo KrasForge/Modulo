@@ -8,7 +8,7 @@ import { LIFE_COLLECTION_SCHEMA } from '../useLifeCollection';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 
 const entry = (over: Partial<LifeRecord> & { values?: Record<string, string> }): LifeRecord => ({ ...blankCvEntry(over.category ?? 'Experience'), ...over });

@@ -16,7 +16,7 @@ import type { ViewContribution } from '../plugins/types';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const stored = (): HouseholdData => parseHousehold(memory.current.value(HOUSEHOLD_NAMESPACE, 'data') ?? emptyHousehold());
 const seed = (data: Partial<HouseholdData>) => memory.current.seed(HOUSEHOLD_NAMESPACE, 'data', { ...emptyHousehold(), ...data }, HOUSEHOLD_SCHEMA);

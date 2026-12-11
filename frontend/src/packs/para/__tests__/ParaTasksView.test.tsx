@@ -6,7 +6,7 @@ import { ParaTasksView } from '../ParaTasksView';
 import { parsePara, type ParaData } from '../../../features/workspace/para';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../../../features/workspace/plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../../../features/workspace/plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 
 const settle = () => act(async () => {
   await memory.current.flush();

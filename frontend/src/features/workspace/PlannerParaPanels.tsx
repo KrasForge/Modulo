@@ -5,10 +5,11 @@ import { ArrowRight, Box, CalendarPlus, FolderKanban, Inbox, ListTodo, Map as Ma
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Popover, PopoverContent, PopoverTrigger, Progress, ToastAction, useToast } from '@/ui';
 import { ChoiceInline, FilterChips } from './viewkit';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
-import { newParaId, type InboxKind, type ParaData, type ParaInboxItem, type ParaTask, type Priority } from './para';
+import { newParaId, type InboxKind, type ParaData, type ParaInboxItem, type ParaTask } from './para';
 import { routeCapture, type ParaDestination } from '../../packs/para/paraRouting';
 import { useParaStore } from './useParaStore';
 import { addFocusSession, focusMinutesOn, formatMinutes, useFocusSessions } from './focusSessions';
+import { nextUpTasks, activeArcs } from './plannerParaModel';
 
 const KINDS: InboxKind[] = ['Thought', 'Task', 'Idea', 'Link'];
 const DESTINATIONS: { value: ParaDestination; label: string; icon: typeof ListTodo; key: keyof Pick<ParaData, 'tasks' | 'projects' | 'areas' | 'resources'> }[] = [
@@ -126,26 +127,7 @@ export function PlanTaskControl({ task, defaultDate, onPlan }: { task: ParaTask;
   );
 }
 
-const PRIORITY_RANK: Record<Priority, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
-const PLANNABLE = new Set<ParaTask['status']>(['Inbox', 'Next', 'Scheduled']);
 
-/** Open tasks worth planning on `date`: overdue ones first, then by project and task priority. */
-export function nextUpTasks(para: ParaData, date: string, limit = 8): ParaTask[] {
-  const projects = new Map(para.projects.map((project) => [project.id, project]));
-  const projectRank = (task: ParaTask) => {
-    const project = task.projectId ? projects.get(task.projectId) : undefined;
-    if (!project) return 4;
-    return project.status === 'Active' ? PRIORITY_RANK[project.priority] : 4 + PRIORITY_RANK[project.priority];
-  };
-  return para.tasks
-    .filter((task) => !task.archivedAt && PLANNABLE.has(task.status) && (!task.doDate || task.doDate < date))
-    .filter((task) => !task.projectId || !projects.get(task.projectId)?.archivedAt)
-    .sort((a, b) => Number(!(a.doDate && a.doDate < date)) - Number(!(b.doDate && b.doDate < date))
-      || projectRank(a) - projectRank(b)
-      || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
-      || (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999'))
-    .slice(0, limit);
-}
 
 /** Day sidebar card: the next open tasks, each one click from today or a day block. */
 export function PlannerNextUp({ date, onOpenTasks }: { date: string; onOpenTasks: () => void }) {
@@ -271,12 +253,6 @@ export function PlannerFocusToday({ date }: { date: string }) {
   );
 }
 
-/** Active and closing arcs, highest level first. */
-export function activeArcs(para: ParaData) {
-  const rank = { 'Core Arc': 0, Goal: 1, Milestone: 2 } as const;
-  return para.goals.filter((goal) => !goal.archivedAt && (goal.status === 'Active' || goal.status === 'Closing'))
-    .sort((a, b) => rank[a.level] - rank[b.level] || b.progress - a.progress);
-}
 
 /** Strip above Week, Month and Year: where the active arcs stand. */
 export function PlannerArcsStrip({ onOpenArcs }: { onOpenArcs: () => void }) {

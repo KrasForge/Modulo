@@ -5,7 +5,7 @@ import { HubView } from '../plugins/HubView';
 import type { ModeInfo } from '../plugins/modes';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => ({ preferences: undefined }) }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => ({ preferences: undefined }) }));
 vi.mock('../mobile/phoneScreen', () => ({ usePhoneScreen: () => false }));
 
 const MEDIA = { id: 'media', label: 'Media', icon: BookOpen, order: 30 } as ModeInfo;

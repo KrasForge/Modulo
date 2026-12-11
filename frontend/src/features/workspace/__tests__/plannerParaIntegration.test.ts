@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { activeArcs, nextUpTasks } from '../PlannerParaPanels';
+import { activeArcs, nextUpTasks } from '../plannerParaModel';
 import { addFocusSession, focusMinutesFor, focusMinutesOn, formatMinutes, validateFocus } from '../focusSessions';
-import { newJournalEntry } from '../PlannerJournal';
-import { restoreArchived } from '../../../packs/para/ParaCoreViews';
+import { newJournalEntry } from '../plannerJournalModel';
+import { restoreArchived } from '../../../packs/para/paraArchive';
 import { REVIEW_CHECKLIST, createEmptyPara, type ParaData, type ParaGoal, type ParaProject, type ParaTask } from '../para';
 
 const task = (id: string, extra: Partial<ParaTask> = {}): ParaTask => ({ id, title: id, status: 'Next', priority: 'P3', energy: 'Medium', ...extra });

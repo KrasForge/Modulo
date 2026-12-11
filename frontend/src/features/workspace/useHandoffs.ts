@@ -2,7 +2,7 @@
 // namespace, so the app and the browser extension can add items without overwriting each other.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { PluginStateClient, StateJson } from '../../services/pluginStateClient';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { CAPTURE_JSON_SCHEMA, CAPTURE_SCHEMA, FLOW_PLUGIN_ID, HANDOFF_JSON_SCHEMA, HANDOFF_SCHEMA, STATUS_JSON_SCHEMA, STATUS_SCHEMA, TRAIL_JSON_SCHEMA, TRAIL_SCHEMA, newHandoff, parseCapture, parseHandoff, type Capture, type ExplorationTrail, type FlowStatus, type Handoff } from './knowledgeFlow';
 import { request } from './workspaceTools/shared';
 

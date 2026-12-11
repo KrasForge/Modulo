@@ -5,7 +5,7 @@ import { BookMarked, Download, Loader2, ShieldCheck } from 'lucide-react';
 import { scholarServer, type ScholarCheck } from '@/platform';
 import { Button, cn } from '@/ui';
 import type { NotePanelProps } from './plugins/types';
-import { useOptionalPlugins } from './plugins/PluginProvider';
+import { useOptionalPlugins } from './plugins/pluginsContext';
 import { useLifeCollection } from './useLifeCollection';
 import type { LifeRecord } from './lifeStore';
 import { claimSources } from './evidenceOutline';

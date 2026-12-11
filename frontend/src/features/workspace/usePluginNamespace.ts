@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PluginStateClient, StateView } from '../../services/pluginStateClient';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 
 /** Live records of one plugin namespace. */
 export function usePluginNamespace(id: string) {

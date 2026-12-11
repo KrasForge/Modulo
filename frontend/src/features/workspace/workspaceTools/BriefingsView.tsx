@@ -3,7 +3,7 @@ import { CheckCheck, History } from 'lucide-react';
 import { Button } from '@/ui';
 import { Link } from 'react-router-dom';
 import type { WorkspaceViewProps } from '../plugins/types';
-import { usePlugins } from '../plugins/PluginProvider';
+import { usePlugins } from '../plugins/pluginsContext';
 import { emptyDecisions, validateDecisions } from './decisions';
 import { DECISION_JOURNAL_PLUGIN_ID } from '../foundationTools';
 import { dayKey } from '../noteDates';

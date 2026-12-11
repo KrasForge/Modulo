@@ -8,7 +8,7 @@ import {
   type LifeCollectionData,
 } from './lifeStore';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 
 export const LIFE_COLLECTION_SCHEMA = 'modulo.workspace.life-collection';
 

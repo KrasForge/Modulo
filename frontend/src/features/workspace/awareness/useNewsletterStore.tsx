@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePlugins } from '../plugins/PluginProvider';
+import { usePlugins } from '../plugins/pluginsContext';
 import { PluginStateNotice } from '../plugins/PluginStateNotice';
 import type { PluginStateClient, StateJson } from '../../../services/pluginStateClient';
 import { download, request } from '../workspaceTools/shared';

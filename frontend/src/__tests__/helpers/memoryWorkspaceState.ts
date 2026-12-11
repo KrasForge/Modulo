@@ -8,7 +8,7 @@ import {
 /**
  * In-memory stand-in for the server plugin-state API. Real PluginStateClients
  * run against it, so hooks exercise the same cache/outbox/sync path as in the app.
- * Use with: vi.mock('<path>/plugins/PluginProvider', () => ({ usePlugins: () => memory.api }))
+ * Use with: vi.mock('<path>/plugins/pluginsContext', () => ({ usePlugins: () => memory.api }))
  */
 export function createMemoryWorkspace(session = 'alice') {
   const server = new Map<string, Map<string, StateRecord>>();

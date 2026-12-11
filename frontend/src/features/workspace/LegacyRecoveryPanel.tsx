@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/ui';
 import { accountOfPartition, legacyRecoveryFile, storageFromRecoveryFile } from '../../services/legacy/legacyRecovery';
-import { usePlugins } from './plugins/PluginProvider';
+import { usePlugins } from './plugins/pluginsContext';
 import { replayLegacyStorage, type ReplayResult } from './legacyReplay';
 import { Panel } from './viewkit';
 

@@ -4,7 +4,7 @@ import { createDatabase, addRow, updateCell, renameColumn, useDatabase } from '.
 import { DATABASE_LEGACY_KEY, DATABASE_SCHEMA, importLegacyDatabases, validateDatabase } from '../databaseSync';
 import { PluginStateClient, StateRequestError, type StateJson, type StateRecord, type StateTransport } from '../../../services/pluginStateClient';
 const api = vi.hoisted(() => ({ state: vi.fn(), stateSessionKey: 'alice', isEnabled: () => true }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => api }));
 async function setup() {
   const records = new Map<string, StateRecord>();
   const transport: StateTransport = {

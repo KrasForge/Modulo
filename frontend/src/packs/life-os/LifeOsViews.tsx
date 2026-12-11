@@ -1,6 +1,6 @@
 import { restoreWorkspaceBackup } from '../../features/workspace/restoreWorkspace';
 import { restorePortableServerStores } from '../../features/workspace/workspacePortableState';
-import { usePlugins } from '../../features/workspace/plugins/PluginProvider';
+import { usePlugins } from '../../features/workspace/plugins/pluginsContext';
 import { entityPath } from '../../features/workspace/entityNavigation';
 import { dayKey } from '../../features/workspace/noteDates';
 import { useEffect, useMemo, useState } from 'react';

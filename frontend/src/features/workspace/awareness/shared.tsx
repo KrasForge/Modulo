@@ -1,33 +1,10 @@
-import { useLifeCollections } from '../useLifeCollection';
-import { useMemo } from 'react';
-import { useNewsletterStore } from './useNewsletterStore';
-import { collectSignals, type Signal, type Story } from './model';
+import { type Signal, type Story } from './model';
 import { decodeEntities, originOf, type DedupedStory } from './dedupe';
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { cn } from '@/ui';
 import { ago } from './triage';
 
-const SOURCES = ['feeds-reading-inbox', 'bookmark-read-later', 'watched-pages'];
-export function useAwarenessSignals() {
-  const sources = useLifeCollections(SOURCES);
-  const newsletters = useNewsletterStore();
-  const signals = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [], [...(sources['watched-pages']?.records ?? []), ...(sources['bookmark-read-later']?.records ?? [])], newsletters.value.items), [sources, newsletters.value]);
-  // Feed items the server's triage archived in the last week (podcasts, hiring and event posts, stubs).
-  const autoArchived = useMemo(() => {
-    const since = Date.now() - 7 * 86_400_000;
-    return (sources['feeds-reading-inbox']?.records ?? []).filter((item) => item.status === 'Archived' && item.values.tier === '3' && Date.parse(item.values.triagedAt ?? '') >= since).length;
-  }, [sources]);
-  return { newsletters, signals, autoArchived };
-}
-/** Everything Modulo still keeps, archived and saved items included, for the topic watchlists. */
-export function useAwarenessHistory() {
-  const sources = useLifeCollections(SOURCES);
-  const newsletters = useNewsletterStore();
-  const history = useMemo(() => collectSignals(sources['feeds-reading-inbox']?.records ?? [],
-    [...(sources['watched-pages']?.records ?? []), ...(sources['bookmark-read-later']?.records ?? [])], newsletters.value.items, true), [sources, newsletters.value]);
-  return { newsletters, history };
-}
 const SOURCE_TONE: Record<Signal['source'], string> = { Feeds: 'bg-info/15 text-info', Newsletters: 'bg-primary/15 text-primary', 'Page change': 'bg-warning/15 text-warning' };
 const OPEN_LABEL: Record<Signal['source'], string> = { Feeds: 'Open in Feeds', Newsletters: 'Open newsletter', 'Page change': 'Open watched page' };
 /** A grouped story: source chips, title, the first excerpt and links to the article and its sources. */

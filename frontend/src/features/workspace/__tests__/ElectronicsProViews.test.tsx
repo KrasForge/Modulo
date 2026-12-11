@@ -12,7 +12,7 @@ import type { ViewContribution } from '../plugins/types';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
-vi.mock('../plugins/PluginProvider', () => ({ usePlugins: () => memory.current.api }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const stored = (): ElectronicsData => parseElectronicsData(memory.current.value('electronics', 'data') ?? emptyElectronicsData());
 const seed = (patch: Partial<ElectronicsData>) => memory.current.seed('electronics', 'data', { ...emptyElectronicsData(), projects: [{ id: 'proj', title: 'Courant front-end', type: 'Module', status: 'PCB', revision: 'A', nextAction: '', definitionOfDone: '' }], ...patch }, 'modulo.workspace.electronics');

@@ -1,9 +1,8 @@
 import {authenticatedRequest} from '../../../services/authenticatedRequest';
 import {packInstallations} from './packInstallations';
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { PluginRuntime } from './runtime';
 import { CATALOG } from './catalog';
-import type { Contributions, InstallPhase, PluginManifest } from './types';
 import { authService } from '../../auth/authService';
 import { WorkspaceStateHost, acquireStateReplica } from '../../../services/workspaceStateHost';
 import { androidStateReplica, createStatePersistence } from '../../../services/androidStatePersistence';
@@ -16,31 +15,11 @@ import { PluginStateNotice } from './PluginStateNotice';
 import { SystemBanner } from '../mobile/SystemBanner';
 import { WorkspaceLegacyStateNotice } from '../WorkspaceLegacyStateNotice';
 import webSocketService from '../../../services/websocket';
+import { PluginsContext, type PluginsApi } from './pluginsContext';
 
-export interface PluginsApi {
-  state: (id: string) => Promise<PluginStateClient>;
-  workspaceState: (namespace: string) => Promise<PluginStateClient>;
-  /** Any of the account's namespaces by its server name, for full-workspace backup and restore (#496). */
-  backupState: (namespace: string) => Promise<PluginStateClient>;
-  stateSessionKey: string;
-  preferences?: PluginStateClient;
-  /** True once the initial activation of installed plugins has finished. */
-  ready: boolean;
-  catalog: PluginManifest[];
-  contributions: Contributions;
-  installedIds: Set<string>;
-  isInstalled: (id: string) => boolean;
-  isEnabled: (id: string) => boolean;
-  phaseOf: (id: string) => InstallPhase;
-  errorOf: (id: string) => string | undefined;
-  dependents: (id: string) => string[];
-  manifest: (id: string) => PluginManifest | undefined;
-  install: (id: string) => Promise<void>;
-  uninstall: (id: string) => Promise<void>;
-  setEnabled: (id: string, enabled: boolean) => Promise<void>;
-}
+export type { PluginsApi } from './pluginsContext';
 
-const PluginsContext = createContext<PluginsApi | null>(null);
+
 
 export function PluginProvider({ children }: { children: ReactNode }) {
   const [stateHost, setStateHost] = useState<WorkspaceStateHost>();
@@ -204,13 +183,3 @@ export function PluginProvider({ children }: { children: ReactNode }) {
   </PluginsContext.Provider>;
 }
 
-/** The plugin API when rendered inside a PluginProvider, otherwise null (e.g. isolated tests). */
-export function useOptionalPlugins(): PluginsApi | null {
-  return useContext(PluginsContext);
-}
-
-export function usePlugins(): PluginsApi {
-  const ctx = useContext(PluginsContext);
-  if (!ctx) throw new Error('usePlugins must be used within a PluginProvider');
-  return ctx;
-}

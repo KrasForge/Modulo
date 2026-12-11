@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GmailConnection } from '../GmailConnection';
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../../workspaceTools/shared', async importOriginal => ({ ...await importOriginal<object>(), request }));
-vi.mock('../../plugins/PluginProvider', () => ({ usePlugins: () => ({ stateSessionKey: 'account-one' }) }));
+vi.mock('../../plugins/pluginsContext', () => ({ usePlugins: () => ({ stateSessionKey: 'account-one' }) }));
 const initial = { configured: true, connected: false, email: '', searchQuery: 'label:newsletters newer_than:30d', enabled: false, lastSync: '', error: '', importedCount: 0, connectionId: '' };
 beforeEach(() => { request.mockReset(); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('Gmail account connection', () => {

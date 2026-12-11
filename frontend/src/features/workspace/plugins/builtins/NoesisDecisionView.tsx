@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { usePlugins } from '../PluginProvider';
+import { usePlugins } from '../pluginsContext';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
 import { saveDecisionToJournal } from '../../decisionJournalBridge';
