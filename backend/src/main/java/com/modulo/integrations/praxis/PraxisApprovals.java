@@ -3,7 +3,12 @@ package com.modulo.integrations.praxis;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.audit.AuditEventService;
+import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.blueprint.approval.ApprovalSigningService;
+import java.time.format.DateTimeFormatterBuilder;
+import java.util.UUID;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -38,9 +43,13 @@ public class PraxisApprovals {
   private final PraxisSubmissions submissions;
   private final AuditEventService audit;
   private final ObjectMapper json;
+  private final ApprovalSigningService signing;
+  private final PraxisEffectDecisions decisions;
 
   public PraxisApprovals(ObjectProvider<PraxisClient> clients, PraxisIdentity identity, PraxisSubmissions submissions,
-      AuditEventService audit, ObjectMapper json) {
+      AuditEventService audit, ObjectMapper json, ApprovalSigningService signing, PraxisEffectDecisions decisions) {
+    this.signing = signing;
+    this.decisions = decisions;
     this.clients = clients;
     this.identity = identity;
     this.submissions = submissions;
@@ -58,7 +67,92 @@ public class PraxisApprovals {
     PraxisClient client = clients.getIfAvailable();
     if (client == null) throw new PraxisException(503, "praxis_not_configured", null, null);
     PraxisIdentity.Principal user = identity.current();
-    JsonNode accepted = client.decide(processId, effectId, version, attemptId, approved, reason, user.onBehalfOf());
+    // Another owner's task and a task that does not exist are indistinguishable here.
+    if (!submissions.owns(user.ownerId(), processId)) throw new PraxisException(404, "process_not_found", null, null);
+    JsonNode accepted = signing != null && signing.configured()
+        ? decideSigned(client, user, processId, effectId, version, attemptId, approved, reason)
+        : client.decide(processId, effectId, version, attemptId, approved, reason, user.onBehalfOf());
+    audit(user, processId, effectId, version, attemptId, approved, reason);
+    return accepted;
+  }
+
+  /**
+   * MODULO-02: the decision is signed with Modulo's approval key as a {@code modulo.approval.decision.v1}
+   * statement bound to the effect the reviewer saw, stored, and sent to {@code POST /v1/effects/{id}/decision}.
+   * A retry re-sends the stored statement, so a lost response never produces a second decision.
+   */
+  private JsonNode decideSigned(PraxisClient client, PraxisIdentity.Principal user, String processId, String effectId,
+      long version, String attemptId, boolean approved, String reason) {
+    JsonNode effect = null;
+    for (JsonNode candidate : client.approvals(processId, user.onBehalfOf()).path("approvals")) {
+      if (effectId.equals(candidate.path("effect_id").asText())) effect = candidate;
+    }
+    String outcome = approved ? "APPROVE" : "REJECT";
+    var stored = decisions.find(user.ownerId(), effectId, version);
+    if (effect == null && stored.isEmpty()) throw new PraxisException(404, "effect_not_found", null, null);
+    if (effect != null && (effect.path("version").asLong() != version || !attemptId.equals(effect.path("attempt_id").asText()))) {
+      throw new PraxisException(409, "stale_process_attempt", null, null);
+    }
+    JsonNode envelope;
+    UUID decisionId;
+    if (stored.isPresent()) {
+      if (!stored.get().outcome().equals(outcome)) throw new PraxisException(409, "decision_already_signed", null, null);
+      decisionId = stored.get().id();
+      envelope = stored.get().envelope();
+    } else {
+      decisionId = UUID.randomUUID();
+      Map<String, Object> signed = signing.signStatement(statement(decisionId, processId, effect, user, outcome, reason));
+      if (!decisions.insert(decisionId, user.ownerId(), processId, effect, outcome, signed)) {
+        throw new PraxisException(409, "decision_already_signed", null, null);
+      }
+      envelope = json.valueToTree(signed);
+    }
+    try {
+      JsonNode accepted = client.decideSigned(effectId, envelope, user.onBehalfOf());
+      decisions.accepted(decisionId, accepted);
+      ObjectNode result = accepted.isObject() ? ((ObjectNode) accepted).deepCopy() : json.createObjectNode();
+      ObjectNode evidence = result.putObject("evidence");
+      evidence.put("decisionId", decisionId.toString());
+      evidence.set("envelope", envelope);
+      return result;
+    } catch (PraxisException refused) {
+      if (refused.status() >= 400 && refused.status() < 500) decisions.refused(decisionId, refused.code());
+      throw refused;
+    }
+  }
+
+  private static Map<String, String> statement(UUID decisionId, String processId, JsonNode effect,
+      PraxisIdentity.Principal user, String outcome, String reason) {
+    Map<String, String> fields = new LinkedHashMap<>();
+    fields.put("decisionId", decisionId.toString());
+    fields.put("requestId", effect.path("effect_id").asText());
+    fields.put("requestRevision", Long.toString(effect.path("version").asLong()));
+    fields.put("runId", effect.path("process_id").asText());
+    fields.put("runAttempt", effect.path("attempt_id").asText());
+    fields.put("nodeId", "praxis-effect");
+    fields.put("blueprintDigest", ApprovalService.hash("praxis-task:" + processId));
+    fields.put("evidenceDigest", PraxisEvidence.effectDigest(effect));
+    fields.put("policyDigest", ApprovalService.hash("praxis-policy:" + effect.path("kind").asText() + ":"
+        + effect.path("target").asText()));
+    fields.put("nonceDigest", ApprovalService.hash(UUID.randomUUID().toString()));
+    fields.put("checkpoint", "praxis-effect-decision");
+    fields.put("actor", user.onBehalfOf());
+    fields.put("outcome", outcome);
+    fields.put("comment", java.text.Normalizer.normalize(reason, java.text.Normalizer.Form.NFC));
+    fields.put("commentDigest", ApprovalService.hash(fields.get("comment")));
+    fields.put("decidedAt", new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now()));
+    fields.put("idempotencyKey", "modulo-" + decisionId);
+    return fields;
+  }
+
+  public List<Map<String, Object>> evidence(String processId) {
+    PraxisIdentity.Principal user = identity.current();
+    if (!submissions.owns(user.ownerId(), processId)) throw new PraxisException(404, "process_not_found", null, null);
+    return decisions.evidence(user.ownerId(), processId);
+  }
+
+  private void audit(PraxisIdentity.Principal user, String processId, String effectId, long version, String attemptId,
+      boolean approved, String reason) {
     Map<String, Object> entry = new LinkedHashMap<>();
     entry.put("source", SOURCE);
     entry.put("ownerId", user.ownerId());
@@ -77,7 +171,6 @@ public class PraxisApprovals {
       log.error("Praxis accepted a decision but its audit entry could not be written: {} ({})",
           entry.entrySet().stream().filter(field -> !"reason".equals(field.getKey())).toList(), error.toString());
     }
-    return accepted;
   }
 
   /**
@@ -111,13 +204,39 @@ public class PraxisApprovals {
         if (error.status() == 0 || error.status() == 401) break;
         continue;
       }
+      Map<String, Object> verification = null;
       for (JsonNode approval : pending.path("approvals")) {
-        if (approval.isObject()) approvals.add(normalize(processId, submission, approval));
+        if (!approval.isObject()) continue;
+        if (verification == null) verification = verification(client, processId, user.onBehalfOf());
+        Map<String, Object> item = normalize(processId, submission, approval);
+        item.put("verification", verification);
+        item.put("signed", signing != null && signing.configured());
+        approvals.add(item);
       }
     }
     result.put("complete", complete);
     return result;
   }
+
+  /** Whether Praxis verified the task's result yet; the reviewer sees it next to the effect. */
+  private Map<String, Object> verification(PraxisClient client, String processId, String onBehalfOf) {
+    Map<String, Object> result = new LinkedHashMap<>();
+    try {
+      JsonNode process = client.inspect(processId, onBehalfOf);
+      JsonNode verification = process.path("verification");
+      result.put("state", process.path("state").asText(null));
+      result.put("available", verification.isObject());
+      result.put("approved", verification.isObject() ? verification.path("approved").asBoolean(false) : null);
+      result.put("requiredFailures", verification.path("required_failures").isArray()
+          ? json.convertValue(verification.get("required_failures"), List.class) : List.of());
+    } catch (PraxisException unavailable) {
+      result.put("available", false);
+      result.put("approved", null);
+    }
+    return result;
+  }
+
+  static final int PAYLOAD_PREVIEW = 4000;
 
   /** The fields the inbox shows and needs to decide; Praxis' names become camelCase. */
   static Map<String, Object> normalize(String processId, Map<String, Object> submission, JsonNode approval) {
@@ -137,6 +256,11 @@ public class PraxisApprovals {
     item.put("summary", submission.get("objective"));
     item.put("requestedAt", requestedAt(approval));
     item.put("submittedAt", submission.get("createdAt"));
+    // The authority approving grants: exactly this kind of effect on this target, once.
+    item.put("capability", Map.of("kind", kind, "target", target, "irreversible", !approval.path("reversible").asBoolean(false)));
+    String payload = approval.path("payload").isMissingNode() ? "{}" : approval.path("payload").toPrettyString();
+    item.put("payloadPreview", payload.length() > PAYLOAD_PREVIEW ? payload.substring(0, PAYLOAD_PREVIEW) + "\n…" : payload);
+    item.put("payloadTruncated", payload.length() > PAYLOAD_PREVIEW);
     return item;
   }
 

@@ -153,6 +153,18 @@ public class PraxisClient {
   }
 
   /**
+   * {@code POST /v1/effects/{effect_id}/decision} (Praxis ADR 0007): a signed reviewer decision.
+   * Praxis verifies it, applies an approved effect once, and answers a replay of a settled
+   * decision with its stored response.
+   */
+  public JsonNode decideSigned(String effectId, JsonNode envelope, String onBehalfOf) {
+    if (!PROCESS_ID.matcher(effectId).matches()) throw new IllegalArgumentException("invalid_effect_id");
+    ObjectNode body = json.createObjectNode();
+    body.set("envelope", envelope);
+    return send("POST", "/v1/effects/" + effectId + "/decision", body, onBehalfOf, Map.of()).body();
+  }
+
+  /**
    * {@code POST /v1/processes/{id}/publication}. 200 {@code accepted}/{@code duplicate};
    * 409 when ineligible or not finished; 503 when Noesis is unavailable; 404
    * {@code route_not_found} when the host has publication turned off.

@@ -99,6 +99,7 @@ Never edit a migration after it has been deployed; add a new one.
 | V29 | `cti_objects`, `cti_relationships`, `cti_changes` (threat-intelligence knowledge base) |
 | V30 | `cti_relationships.inferred_by`, `cti_notes`, `cti_sightings`, `cti_taxii_collections`, `cti_taxii_tokens`, `cti_taxii_feeds` |
 | V35 | `praxis_stream_cursors`, `praxis_stream_events` (durable Praxis event bridge and outbox) |
+| V36 | `praxis_effect_decisions` (signed Praxis effect decisions and their evidence) |
 
 Several tables are protected by database triggers, not only by service code: for
 example, workflow runs reject terminal-state regressions and invalid attempt

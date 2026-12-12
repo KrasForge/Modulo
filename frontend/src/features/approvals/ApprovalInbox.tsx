@@ -95,7 +95,8 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
     setBusy(true); setError('');
     try {
       await praxisApi.decide(approval.processId, {effect_id: approval.effectId, version: approval.version, attempt_id: approval.attemptId}, approved, reason.trim());
-      onDecided(approved ? 'Approved in Praxis.' : 'Rejected in Praxis.');
+      const signed = approval.signed ? ' The signed decision is kept with the task as evidence.' : '';
+      onDecided((approved ? 'Approved in Praxis.' : 'Rejected in Praxis.') + signed);
     } catch (e) {
       if (e instanceof PraxisError && e.status === 409) {
         onDecided(`Praxis refused the decision on "${approval.title}" because the task moved on since it was loaded (${e.code}). ${e.message} Review the refreshed approval before deciding again.`, true);
@@ -107,7 +108,14 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
     <p className="font-medium">{approval.title}</p>
     {approval.summary && <p className="mt-1 text-sm">Task: {approval.summary}</p>}
     <p className="text-sm text-muted-foreground">{approval.reversible ? 'Reversible' : 'Not reversible'} · version {approval.version}
-      {approval.requestedAt && <> · Requested <time dateTime={approval.requestedAt}>{date(approval.requestedAt)}</time></>}</p>
+      {approval.requestedAt && <> · Requested <time dateTime={approval.requestedAt}>{date(approval.requestedAt)}</time></>}
+      {approval.signed && <> · Decision signed by Modulo</>}</p>
+    {approval.capability && <p className="mt-1 text-sm">Grants: one <code>{approval.capability.kind}</code> to <code>{approval.capability.target}</code>{approval.capability.irreversible ? ' (cannot be undone)' : ''}</p>}
+    {approval.verification && <p className="mt-1 text-sm">Result verification: {verificationLabel(approval.verification)}</p>}
+    {approval.payloadPreview !== undefined && <details className="mt-2 max-w-xl">
+      <summary className="cursor-pointer text-sm">Payload{approval.payloadTruncated ? ' (shortened)' : ''}</summary>
+      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border p-2 text-xs">{approval.payloadPreview}</pre>
+    </details>}
     {error && <p role="alert" className="my-2">{error}</p>}
     <label htmlFor={reasonId} className="mt-2 block text-sm">Reason (required, sent to Praxis)</label>
     <textarea id={reasonId} className={`${field} min-h-16 w-full max-w-xl`} value={reason} maxLength={2000} disabled={busy} onChange={e => setReason(e.target.value)} />
@@ -116,6 +124,12 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
       <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Reject</button>
     </div>
   </li>;
+}
+function verificationLabel(verification: NonNullable<PendingPraxisApproval['verification']>): string {
+  if (!verification.available) return 'not available yet';
+  if (verification.approved) return 'approved';
+  const failures = verification.requiredFailures ?? [];
+  return failures.length ? `not approved (${failures.join(', ')})` : 'not approved';
 }
 /**
  * A change an agent proposed through modulo_mcp. Applying writes it only if its target is still

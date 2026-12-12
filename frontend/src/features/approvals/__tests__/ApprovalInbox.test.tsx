@@ -59,6 +59,19 @@ test('merges Praxis approvals with workflow approvals, each labeled with its sou
   expect(items[0]).toHaveTextContent('Praxis task approval');expect(items[0]).toHaveTextContent('file write → docs/x.md');expect(items[0]).toHaveTextContent('Task: Update the docs');
   expect(items[1]).toHaveTextContent('Workflow approval');expect(items[1]).toHaveTextContent('Invoice review');
 });
+test('a signed Praxis approval shows its capability, verification and payload before the decision', async () => {
+  const signed: PendingPraxisApproval = {...effect, kind:'message_send', target:'ops', reversible:false, title:'message send → ops',
+    capability:{kind:'message_send', target:'ops', irreversible:true}, payloadPreview:'{\n  "text" : "Release 4.2 is out"\n}',
+    payloadTruncated:false, verification:{available:true, approved:false, requiredFailures:['tests']}, signed:true};
+  praxis.pendingApprovals.mockResolvedValue({configured:true,complete:true,approvals:[signed]});
+  inbox();
+  await screen.findByText('Praxis task approval');
+  const item = screen.getAllByRole('listitem')[0];
+  expect(item).toHaveTextContent('Decision signed by Modulo');
+  expect(item).toHaveTextContent('Grants: one message_send to ops (cannot be undone)');
+  expect(item).toHaveTextContent('Result verification: not approved (tests)');
+  expect(item).toHaveTextContent('Release 4.2 is out');
+});
 test('with Praxis not configured the inbox shows only workflow approvals', async () => {
   inbox();
   expect(await screen.findByRole('link',{name:'Invoice review'})).toBeTruthy();

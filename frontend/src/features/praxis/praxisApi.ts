@@ -74,6 +74,15 @@ export interface PendingPraxisApproval {
   summary: string | null;
   requestedAt: string | null;
   submittedAt: string | null;
+  /** The authority approving grants: this kind of effect on this target, once (MODULO-02). */
+  capability?: { kind: string; target: string; irreversible: boolean };
+  /** The effect's payload as JSON text, cut at 4000 characters. */
+  payloadPreview?: string;
+  payloadTruncated?: boolean;
+  /** Praxis' verification of the task's result, if it has one yet. */
+  verification?: { available: boolean; approved: boolean | null; state?: string | null; requiredFailures?: string[] };
+  /** The decision will be signed with Modulo's approval key and verified by Praxis. */
+  signed?: boolean;
 }
 
 export interface PendingPraxisApprovals {

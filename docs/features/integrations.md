@@ -192,6 +192,23 @@ sees a Praxis credential and never names a user.
 
 ### Configure Praxis
 
+For signed decisions, list Modulo's approval public key (the base64 DER of
+`modulo.approvals.signing.public-key-file`) in Praxis and let Modulo's users
+approve:
+
+```toml
+[[decision_signers]]
+id = "modulo"
+client = "modulo"
+public_key = "MCowBQYDK2VwAyEA..."
+
+[[effect_policy]]
+kind = "message_send"
+target = "ops"
+policy = "human"
+approvers = ["modulo/*"]
+```
+
 In Praxis, add Modulo as a client with `delegate = true`:
 
 ```sh
@@ -261,6 +278,8 @@ Praxis ties process ownership to it and accounts can be renamed.
 | Approvals | `GET`/`POST /api/praxis/processes/{id}/approvals` | same path |
 | Pending approvals for the inbox | `GET /api/praxis/approvals` | `GET /v1/processes/{id}/approvals` for each process in `praxis_submissions` |
 | Publish to knowledge base | `POST /api/praxis/processes/{id}/publication` | same path |
+| Signed decision (when signing is configured) | `POST /api/praxis/processes/{id}/approvals` | `POST /v1/effects/{effect_id}/decision` |
+| Decision evidence | `GET /api/praxis/processes/{id}/decisions` | none; stored in `praxis_effect_decisions` |
 
 - **Submission.** One idempotency key per task form; a retry after a lost
   response returns the same process (`duplicate: true`). The browser can set
@@ -323,6 +342,30 @@ Praxis ties process ownership to it and accounts can be renamed.
   source, process, effect, version, attempt, decision, reason, time); a refused
   or stale one is not. See
   [Praxis approvals in the inbox](workflows-and-approvals.md#praxis-approvals-in-the-inbox).
+- **Signed decisions.** With `modulo.approvals.signing.*` configured, a
+  decision on a Praxis effect is signed with Modulo's approval key as a
+  `modulo.approval.decision.v1` statement, the same format as workflow
+  decisions (`shared/approval/canonical.mjs`). `requestId` is the effect id,
+  `requestRevision` its version, `runId`/`runAttempt` the proposing process
+  and attempt, `actor` the delegated identity (`user-<id>`), and
+  `evidenceDigest` the SHA-256 of the effect content the reviewer saw,
+  computed exactly as Praxis does (`PraxisEvidence`; payloads with
+  floating-point numbers cannot be signed). The envelope is stored in
+  `praxis_effect_decisions` before it is sent, so a retry after a lost
+  response re-sends the same statement and Praxis returns its stored
+  receipt. A different decision on the same effect version answers
+  `409 decision_already_signed`. Praxis' answer is stored with the envelope;
+  together they are the evidence listed by
+  `GET /api/praxis/processes/{id}/decisions`. Without signing configured, the
+  unsigned route above is used.
+- **Inbox details.** Each Praxis approval also carries `capability` (the one
+  effect kind and target approving grants, and whether it is irreversible),
+  `payloadPreview` (pretty JSON, cut at 4000 characters), `verification`
+  (Praxis' verification of the task result) and `signed`.
+- **Owner isolation.** Every decision and evidence request is checked against
+  the signed-in user's `praxis_submissions` first. Another user's task and a
+  task that does not exist both answer `404 process_not_found`, and Praxis is
+  not asked.
 - **Errors.** Praxis codes pass through (`404`, `409`, `422`, `429` with
   `Retry-After`, `503`). A Praxis `401` means Modulo's own credentials are
   wrong, so it becomes `502 praxis_authentication_failed` and never signs the
@@ -342,6 +385,14 @@ Praxis ties process ownership to it and accounts can be renamed.
   the bridge mid-stream and checks that a restarted bridge resumes from
   `last_cursor` with each event stored and pushed once; it also covers push
   retries, backoff, a gone process, stale leases and cleanup.
+- `PraxisEvidenceTest` checks the evidence digest against a value computed by
+  Praxis itself; `PraxisSignedDecisionTest` (Testcontainers) covers the signed
+  statement and its binding, the retry with the stored statement, a stale
+  version, a recorded refusal, and identical `404`s for another owner.
+  `PraxisSignedDecisionHostIntegrationTest` runs the whole path against a real
+  host: a `local` process stages a `message_send`, the inbox lists it, the
+  signed approval is verified by Praxis and delivered once to a loopback
+  receiver, and a replay delivers nothing more.
 - `PraxisHostIntegrationTest` runs against a real Praxis host with the `fake`
   executor; `PraxisStreamHostIntegrationTest` kills the bridge while a `local`
   executor process runs and compares the outbox with the host's own event
