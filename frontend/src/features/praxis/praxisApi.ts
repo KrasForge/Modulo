@@ -96,6 +96,22 @@ export interface PraxisEvent {
   event: { event_id: string; process_id: string; type: string; timestamp?: string; payload: Record<string, unknown> };
 }
 
+/** One durable bridge event, as pushed on /user/queue/praxis and replayed by GET /api/praxis/stream. */
+export interface PraxisStreamEvent {
+  id: number;
+  processId: string;
+  cursor: number;
+  type: string;
+  /** The Praxis event: an object on the queue, a JSON string from the replay route. */
+  event: unknown;
+}
+
+export interface PraxisStreamPage {
+  events: PraxisStreamEvent[];
+  next: number;
+  complete: boolean;
+}
+
 export class PraxisError extends Error {
   constructor(public readonly code: string, public readonly status: number, public readonly retryAfter?: number) {
     super(PRAXIS_MESSAGES[code] ?? `Praxis request failed (${code}).`);
@@ -160,6 +176,8 @@ export const praxisApi = {
       method: 'POST',
       body: JSON.stringify({ effectId: approval.effect_id, version: approval.version, attemptId: approval.attempt_id, approved, reason }),
     }),
+  /** Durable bridge events after outbox id `after` (MODULO-01); see PraxisEventFeed. */
+  stream: (after: number) => call<PraxisStreamPage>(`/stream?after=${after}`),
   publish: (id: string) =>
     call<{ publication: { status: 'accepted' | 'duplicate'; document_id?: string } }>(`/processes/${encodeURIComponent(id)}/publication`, { method: 'POST' }),
 };

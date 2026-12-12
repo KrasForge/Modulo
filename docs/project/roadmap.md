@@ -27,10 +27,11 @@ There are no open issues or epics. All planned epics are closed:
 None of these is scheduled. Open an epic with acceptance criteria before starting.
 They are listed roughly by how directly they build on existing work.
 
-1. **Praxis hardening.** The client is tested against Praxis's `fake` executor
-   only. Next steps: exercise real executors, check SSE reconnect and cursor
-   durability under failure, and connect Praxis approvals and auto-publication to
-   Modulo's own approval inbox and Execution Center.
+1. **Praxis hardening.** Events now flow through a durable bridge that survives a
+   backend restart, tested against a real host with the `local` executor (see
+   [Praxis](../features/integrations.md#praxis)). Next steps: the remote executor
+   once `praxis.host` can configure it, and signed approval decisions in the
+   Reviewer Inbox and Execution Center.
 2. **Verifiable revision history.** Today a single piece of content can be
    anchored with `BlockchainService`/`IpfsService`. The proposal is a per-revision
    hash chain with historical diff, restore and a verification view.

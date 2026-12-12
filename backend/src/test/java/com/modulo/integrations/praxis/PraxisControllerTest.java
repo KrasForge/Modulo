@@ -23,6 +23,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.audit.AuditEventService;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +38,7 @@ class PraxisControllerTest {
   private final PraxisClient client = mock(PraxisClient.class);
   private final PraxisIdentity identity = mock(PraxisIdentity.class);
   private final PraxisSubmissions submissions = mock(PraxisSubmissions.class);
+  private final PraxisStreamStore streams = mock(PraxisStreamStore.class);
   private final AuditEventService audit = mock(AuditEventService.class);
   private PraxisController controller;
   private MockMvc mvc;
@@ -47,7 +50,7 @@ class PraxisControllerTest {
     when(clients.getIfAvailable()).thenReturn(client);
     when(identity.current()).thenReturn(new PraxisIdentity.Principal(42, "user-42"));
     controller = new PraxisController(clients, identity, submissions, new PraxisProperties(), json,
-        new PraxisApprovals(clients, identity, submissions, audit, json));
+        new PraxisApprovals(clients, identity, submissions, audit, json), streams);
     mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PraxisErrors())
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
   }
@@ -78,6 +81,7 @@ class PraxisControllerTest {
     assertThat(spec.getValue().has("environment")).isFalse();
     assertThat(spec.getValue().path("metadata").path("praxis_host").path("publish").asBoolean()).isTrue();
     verify(submissions).record(42, "p-1", "form-1", "Summarize", "fake", true);
+    verify(streams).subscribe(42, "p-1", "user-42");
   }
 
   @Test
@@ -189,7 +193,7 @@ class PraxisControllerTest {
     ObjectProvider<PraxisClient> none = mock(ObjectProvider.class);
     MockMvc disabled = MockMvcBuilders.standaloneSetup(
         new PraxisController(none, identity, submissions, new PraxisProperties(), json,
-            new PraxisApprovals(none, identity, submissions, audit, json)))
+            new PraxisApprovals(none, identity, submissions, audit, json), streams))
         .setControllerAdvice(new PraxisErrors())
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
     disabled.perform(get("/api/praxis/status")).andExpect(jsonPath("$.configured").value(false))
@@ -200,5 +204,27 @@ class PraxisControllerTest {
         .andExpect(status().isOk()).andExpect(jsonPath("$.configured").value(false))
         .andExpect(jsonPath("$.approvals").isEmpty());
     verify(submissions, never()).list(any(Long.class));
+  }
+
+  @Test
+  void streamReplaysOnlyTheSignedInUsersEventsAndAdvancesPastSettledRowsOnly() throws Exception {
+    List<Map<String, Object>> rows = new java.util.ArrayList<>();
+    for (long id = 11; id <= 13; id++) {
+      Map<String, Object> row = new java.util.LinkedHashMap<>();
+      row.put("id", id);
+      row.put("processId", "p-1");
+      row.put("cursor", id - 10);
+      row.put("settled", id < 13);
+      rows.add(row);
+    }
+    when(streams.replay(42, 10, null)).thenReturn(rows);
+    mvc.perform(get("/api/praxis/stream").param("after", "10"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.events.length()").value(3))
+        .andExpect(jsonPath("$.events[0].settled").doesNotExist())
+        .andExpect(jsonPath("$.next").value(12))
+        .andExpect(jsonPath("$.complete").value(true));
+    mvc.perform(get("/api/praxis/stream").param("after", "-1")).andExpect(status().is4xxClientError());
+    mvc.perform(get("/api/praxis/stream").param("processId", "../x")).andExpect(status().is4xxClientError());
   }
 }
