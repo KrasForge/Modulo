@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ApprovalInbox } from '../ApprovalInbox';
 import { signatureLabel } from '../signatureLabel';
@@ -7,10 +7,12 @@ import * as api from '../approvalService';
 const { praxis } = vi.hoisted(() => ({ praxis: { pendingApprovals: vi.fn(), decide: vi.fn() } }));
 vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../praxis/praxisApi'), praxisApi: praxis}));
 import { PraxisError, type PendingPraxisApproval } from '../../praxis/praxisApi';
+const { drafts } = vi.hoisted(() => ({ drafts: { pending: vi.fn(), apply: vi.fn(), reject: vi.fn() } }));
+vi.mock('../agentProposals', async () => ({...await vi.importActual('../agentProposals'), agentProposals: drafts}));
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();});
+beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
@@ -102,4 +104,29 @@ test('a stale-attempt conflict (409) is shown clearly and the inbox reloads', as
   praxis.decide.mockResolvedValue({});
   fireEvent.click(screen.getByRole('button',{name:'Approve'}));
   await waitFor(() => expect(praxis.decide).toHaveBeenLastCalledWith('p-1',{effect_id:'e-1',version:3,attempt_id:'a-3'},true,'Looks right'));
+});
+
+const proposal = {id:'p-1',kind:'record_append' as const,target:{namespace:'reading-list',key:'records'},baseVersion:4,
+  payload:{arrayPath:'/data/records',entry:{title:'B'}},summary:'Add B to the reading list',agent:'claude',status:'pending' as const,createdAt:'2026-12-01T10:00:00Z'};
+test('an agent proposal is listed with its target and change, and applying reports success', async () => {
+  drafts.pending.mockResolvedValue([proposal]);
+  drafts.apply.mockResolvedValue({...proposal,status:'applied',outcome:{version:5}});
+  inbox();
+  const item = (await screen.findByText('Agent proposal')).closest('li')!;
+  expect(item).toHaveTextContent('Add B to the reading list');
+  expect(item).toHaveTextContent('Record entry: reading-list/records (version 4)');
+  expect(item).toHaveTextContent('From claude');
+  fireEvent.click(within(item).getByRole('button',{name:'Apply'}));
+  expect(await screen.findByRole('status')).toHaveTextContent('Applied: Add B to the reading list');
+  expect(drafts.apply).toHaveBeenCalledWith('p-1');
+});
+test('a proposal whose target changed is reported as a conflict, never applied silently', async () => {
+  drafts.pending.mockResolvedValue([proposal]);
+  drafts.apply.mockResolvedValue({...proposal,status:'conflict',outcome:{reason:'record_changed_since_proposal'}});
+  inbox();
+  const item = (await screen.findByText('Agent proposal')).closest('li')!;
+  fireEvent.click(within(item).getByRole('button',{name:'Apply'}));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('record_changed_since_proposal');
+  expect(alert).toHaveTextContent('Nothing was overwritten');
 });

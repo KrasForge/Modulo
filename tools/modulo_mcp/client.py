@@ -264,6 +264,28 @@ class ModuloClient:
             raise ModuloError("Note creation was not confirmed by the backend")
         return result
 
+    # ── Notes (read) and agent proposals (/api/agent-proposals) ─────────────
+
+    def search_notes(self, query: str) -> dict[str, Any]:
+        if not query.strip():
+            raise ModuloError("query is required")
+        notes = self._request(f"/api/notes/search?{urlencode({'query': query})}")
+        return {"notes": [{"id": n.get("id"), "title": n.get("title"), "version": n.get("version"),
+                           "tags": [t.get("name") for t in n.get("tags") or [] if isinstance(t, dict)]}
+                          for n in notes or [] if isinstance(n, dict)]}
+
+    def get_note(self, note_id: int) -> dict[str, Any]:
+        if not isinstance(note_id, int) or note_id < 1:
+            raise ModuloError("note_id must be a positive integer")
+        return self._request(f"/api/notes/{note_id}")
+
+    def propose(self, body: dict[str, Any]) -> dict[str, Any]:
+        return self._request("/api/agent-proposals", "POST", body)
+
+    def list_proposals(self, status: str | None = "pending") -> dict[str, Any]:
+        query = f"?{urlencode({'status': status})}" if status else ""
+        return self._request(f"/api/agent-proposals{query}")
+
     # ── CTI knowledge base (/api/cti) ────────────────────────────────────────
     CTI_KINDS = ("actor", "identity", "infrastructure", "malware", "indicator", "campaign", "victim",
                  "lead", "task", "watch", "enrichment", "disclosure", "transaction")

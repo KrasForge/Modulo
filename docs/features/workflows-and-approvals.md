@@ -372,6 +372,27 @@ Praxis approvals could not be loaded. The **Approvals** panel in Praxis Tasks
 shows how many approvals a task is waiting on and links here; it no longer
 keeps its own list.
 
+### Agent proposals in the inbox
+
+An agent connected through `tools/modulo_mcp` with the default scopes
+(`read,stage_draft`) cannot change notes, records or tasks. Its `propose_*` tools
+call `POST /api/agent-proposals`, which stores a proposal in the owner's
+`agent-proposals` plugin-state namespace (schema `modulo.agent-proposal`): the
+kind (`note_create`, `note_update`, `record_create`, `record_put`,
+`record_append`, `task_status`), the target, the change, a summary, the agent and
+`baseVersion`, the version of the target when the proposal was made. Like every
+plugin-state change it reaches all of the owner's clients on `/user/queue/state`,
+and the inbox reloads when one arrives.
+
+The inbox lists pending proposals as **Agent proposal** rows with the change.
+**Apply** (`POST /api/agent-proposals/{id}/apply`) first marks the proposal
+`applying`, so a second apply fails, then writes the change only if the target is
+still at `baseVersion`: notes through the notes API with its version check, records
+and PARA tasks through the plugin-state store with `expectedVersion`. If the target
+changed, the proposal becomes `conflict` with the reason and nothing is written.
+**Reject** marks it `rejected`. Proposals are owner-scoped like all plugin state:
+another user gets `404`. A proposal cannot target the `agent-proposals` namespace.
+
 ### Rules enforced when a decision commits
 
 The decision transaction locks the request and re-checks all of the following
@@ -515,6 +536,13 @@ separately for each decision. Anchoring is not performed and always reports
 tampered, unsupported, and mismatched-root packages.
 
 ## Tests
+
+- `AgentProposalServiceTest` (Testcontainers) covers proposals that write nothing
+  until applied, conflicts when the target changed, PARA task status, note creation
+  and edits through the notes API, double apply, owner isolation and forbidden
+  targets. `tools/modulo_mcp/test_scopes.py` checks the scope partition and that
+  proposals go to the proposal API (`python3 -m unittest test_scopes test_client`
+  in `tools/modulo_mcp`).
 
 | Command | Covers |
 | --- | --- |
