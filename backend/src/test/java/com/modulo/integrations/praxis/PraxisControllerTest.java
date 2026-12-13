@@ -49,8 +49,9 @@ class PraxisControllerTest {
     ObjectProvider<PraxisClient> clients = mock(ObjectProvider.class);
     when(clients.getIfAvailable()).thenReturn(client);
     when(identity.current()).thenReturn(new PraxisIdentity.Principal(42, "user-42"));
+    when(submissions.owns(eq(42L), anyString())).thenReturn(true);
     controller = new PraxisController(clients, identity, submissions, new PraxisProperties(), json,
-        new PraxisApprovals(clients, identity, submissions, audit, json), streams);
+        new PraxisApprovals(clients, identity, submissions, audit, json, null, null), streams);
     mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PraxisErrors())
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
   }
@@ -193,7 +194,7 @@ class PraxisControllerTest {
     ObjectProvider<PraxisClient> none = mock(ObjectProvider.class);
     MockMvc disabled = MockMvcBuilders.standaloneSetup(
         new PraxisController(none, identity, submissions, new PraxisProperties(), json,
-            new PraxisApprovals(none, identity, submissions, audit, json), streams))
+            new PraxisApprovals(none, identity, submissions, audit, json, null, null), streams))
         .setControllerAdvice(new PraxisErrors())
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
     disabled.perform(get("/api/praxis/status")).andExpect(jsonPath("$.configured").value(false))

@@ -29,9 +29,9 @@ They are listed roughly by how directly they build on existing work.
 
 1. **Praxis hardening.** Events now flow through a durable bridge that survives a
    backend restart, tested against a real host with the `local` executor (see
-   [Praxis](../features/integrations.md#praxis)). Next steps: the remote executor
-   once `praxis.host` can configure it, and signed approval decisions in the
-   Reviewer Inbox and Execution Center.
+   [Praxis](../features/integrations.md#praxis)). Reviewers decide staged effects in the
+   Approvals inbox with signed decisions that Praxis verifies. The durable bridge is
+   also tested with a process on a remote worker registered at the host.
 2. **Verifiable revision history.** Today a single piece of content can be
    anchored with `BlockchainService`/`IpfsService`. The proposal is a per-revision
    hash chain with historical diff, restore and a verification view.

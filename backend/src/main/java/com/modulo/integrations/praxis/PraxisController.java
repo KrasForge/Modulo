@@ -283,6 +283,12 @@ public class PraxisController {
         reason);
   }
 
+  /** Signed decisions on this task's effects with Praxis' answers: the portable evidence (MODULO-02). */
+  @GetMapping("/processes/{id}/decisions")
+  public Map<String, Object> decisions(@PathVariable String id) {
+    return Map.of("decisions", approvals.evidence(id));
+  }
+
   @PostMapping("/processes/{id}/publication")
   public JsonNode publish(@PathVariable String id) {
     return client().publish(id, identity.current().onBehalfOf());

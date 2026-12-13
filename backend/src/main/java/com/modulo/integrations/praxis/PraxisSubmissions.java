@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -23,6 +24,18 @@ public class PraxisSubmissions {
     jdbc.update("INSERT INTO praxis_submissions(owner_id, process_id, idempotency_key, objective, executor, publish_requested) "
         + "VALUES (?,?,?,?,?,?) ON CONFLICT (owner_id, process_id) DO NOTHING",
         ownerId, processId, idempotencyKey, objective, executor, publishRequested);
+  }
+
+  /** Whether this owner submitted the process through Modulo: the boundary of every Praxis action here. */
+  public boolean owns(long ownerId, String processId) {
+    Integer found = jdbc.queryForObject("SELECT count(*) FROM praxis_submissions WHERE owner_id=? AND process_id=?",
+        Integer.class, ownerId, processId);
+    return found != null && found > 0;
+  }
+
+  public Optional<String> objective(long ownerId, String processId) {
+    return jdbc.queryForList("SELECT objective FROM praxis_submissions WHERE owner_id=? AND process_id=?",
+        String.class, ownerId, processId).stream().findFirst();
   }
 
   public List<Map<String, Object>> list(long ownerId) {

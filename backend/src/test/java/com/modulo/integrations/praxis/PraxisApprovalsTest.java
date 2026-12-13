@@ -53,6 +53,7 @@ class PraxisApprovalsTest {
     clients = mock(ObjectProvider.class);
     when(clients.getIfAvailable()).thenReturn(client);
     when(identity.current()).thenReturn(new PraxisIdentity.Principal(7, "user-7"));
+    when(submissions.owns(eq(7L), anyString())).thenReturn(true);
   }
 
   @AfterEach
@@ -89,7 +90,7 @@ class PraxisApprovalsTest {
     // Another user's process exists on the host but was never submitted by user 7.
     route("/v1/processes/p-other/approvals", 200, "{\"approvals\":[{\"effect_id\":\"e-9\"}]}");
 
-    Map<String, Object> result = new PraxisApprovals(clients, identity, submissions, audit, json).pending();
+    Map<String, Object> result = new PraxisApprovals(clients, identity, submissions, audit, json, null, null).pending();
 
     assertThat(result).containsEntry("configured", true).containsEntry("complete", true);
     List<Map<String, Object>> approvals = (List<Map<String, Object>>) result.get("approvals");
@@ -98,7 +99,11 @@ class PraxisApprovalsTest {
         .containsEntry("source", "praxis").containsEntry("processId", "p-1").containsEntry("effectProcessId", "p-1c")
         .containsEntry("effectId", "e-1").containsEntry("version", 2L).containsEntry("attemptId", "a-3")
         .containsEntry("title", "file write → docs/x.md").containsEntry("summary", "Deploy docs")
-        .containsEntry("requestedAt", "2026-09-27T09:00:00Z").containsEntry("submittedAt", "2026-09-27T08:00:00Z");
+        .containsEntry("requestedAt", "2026-09-27T09:00:00Z").containsEntry("submittedAt", "2026-09-27T08:00:00Z")
+        .containsEntry("capability", Map.of("kind", "file_write", "target", "docs/x.md", "irreversible", false))
+        .containsEntry("payloadPreview", "{ }").containsEntry("payloadTruncated", false).containsEntry("signed", false);
+    // Verification status is looked up for the task (here Praxis has no answer: shown as unavailable).
+    assertThat((Map<String, Object>) approvals.get(0).get("verification")).containsEntry("available", false);
     assertThat(requests).extracting(request -> request[1])
         .containsExactly("/v1/processes/p-1/approvals", "/v1/processes/p-2/approvals");
     assertThat(requests).allSatisfy(request -> assertThat(request[2]).isEqualTo("user-7"));
@@ -112,7 +117,7 @@ class PraxisApprovalsTest {
     route("/v1/processes/broken/approvals", 500, "{\"error\":{\"code\":\"internal\"}}");
     route("/v1/processes/p-1/approvals", 200, "{\"approvals\":[{\"effect_id\":\"e-1\",\"attempt_id\":\"a\",\"version\":1}]}");
 
-    Map<String, Object> result = new PraxisApprovals(clients, identity, submissions, audit, json).pending();
+    Map<String, Object> result = new PraxisApprovals(clients, identity, submissions, audit, json, null, null).pending();
 
     assertThat(result).containsEntry("complete", false);
     assertThat((List<Map<String, Object>>) result.get("approvals")).singleElement()
@@ -123,7 +128,7 @@ class PraxisApprovalsTest {
   @SuppressWarnings("unchecked")
   void notConfiguredIsAnEmptyListNotAnError() {
     ObjectProvider<PraxisClient> none = mock(ObjectProvider.class);
-    Map<String, Object> result = new PraxisApprovals(none, identity, submissions, audit, json).pending();
+    Map<String, Object> result = new PraxisApprovals(none, identity, submissions, audit, json, null, null).pending();
 
     assertThat(result).containsEntry("configured", false).containsEntry("complete", true);
     assertThat((List<?>) result.get("approvals")).isEmpty();
@@ -137,7 +142,7 @@ class PraxisApprovalsTest {
   void anAcceptedDecisionIsRelayedWithItsBindingAndThenAudited() throws Exception {
     route("/v1/processes/p-1/approvals", 200, "{\"effect\":{\"effect_id\":\"e-1\",\"state\":\"approved\"}}");
 
-    JsonNode accepted = new PraxisApprovals(clients, identity, submissions, audit, json)
+    JsonNode accepted = new PraxisApprovals(clients, identity, submissions, audit, json, null, null)
         .decide("p-1", "e-1", 4, "a-2", true, "Diff checked");
 
     assertThat(accepted.path("effect").path("state").asText()).isEqualTo("approved");
@@ -169,7 +174,7 @@ class PraxisApprovalsTest {
   @Test
   void anAcceptedRejectionIsAuditedAsRejected() {
     route("/v1/processes/p-1/approvals", 200, "{}");
-    new PraxisApprovals(clients, identity, submissions, audit, json).decide("p-1", "e-1", 1, "a-1", false, "Wrong target");
+    new PraxisApprovals(clients, identity, submissions, audit, json, null, null).decide("p-1", "e-1", 1, "a-1", false, "Wrong target");
     verify(audit).record(eq(PraxisApprovals.AUDIT_EVENT), isNull(), isNull(), isNull(), eq("REJECTED"), isNull(),
         anyString());
   }
@@ -177,7 +182,7 @@ class PraxisApprovalsTest {
   @Test
   void aStaleAttemptIsNotAudited() {
     route("/v1/processes/p-1/approvals", 409, "{\"error\":{\"code\":\"stale_process_attempt\",\"details\":{}}}");
-    PraxisApprovals approvals = new PraxisApprovals(clients, identity, submissions, audit, json);
+    PraxisApprovals approvals = new PraxisApprovals(clients, identity, submissions, audit, json, null, null);
 
     assertThatThrownBy(() -> approvals.decide("p-1", "e-1", 1, "old", true, "ok"))
         .isInstanceOfSatisfying(PraxisException.class, error -> {
@@ -191,7 +196,7 @@ class PraxisApprovalsTest {
   void aDecisionPraxisRefusesIsNotAudited() {
     route("/v1/processes/p-1/approvals", 409, "{\"error\":{\"code\":\"approval_rejected\",\"details\":{}}}");
     route("/v1/processes/p-2/approvals", 403, "{\"error\":{\"code\":\"action_denied\",\"details\":{}}}");
-    PraxisApprovals approvals = new PraxisApprovals(clients, identity, submissions, audit, json);
+    PraxisApprovals approvals = new PraxisApprovals(clients, identity, submissions, audit, json, null, null);
 
     assertThatThrownBy(() -> approvals.decide("p-1", "e-1", 1, "a-1", true, "ok")).isInstanceOf(PraxisException.class);
     assertThatThrownBy(() -> approvals.decide("p-2", "e-2", 1, "a-1", false, "no")).isInstanceOf(PraxisException.class);
@@ -202,7 +207,7 @@ class PraxisApprovalsTest {
   @SuppressWarnings("unchecked")
   void aDecisionWithoutPraxisConfiguredIsRefusedAndNotAudited() {
     ObjectProvider<PraxisClient> none = mock(ObjectProvider.class);
-    assertThatThrownBy(() -> new PraxisApprovals(none, identity, submissions, audit, json)
+    assertThatThrownBy(() -> new PraxisApprovals(none, identity, submissions, audit, json, null, null)
         .decide("p-1", "e-1", 1, "a-1", true, "ok"))
         .isInstanceOfSatisfying(PraxisException.class, error -> assertThat(error.code()).isEqualTo("praxis_not_configured"));
     verify(audit, never()).record(any(), any(), any(), any(), any(), any(), any());
@@ -214,9 +219,27 @@ class PraxisApprovalsTest {
     doThrow(new IllegalStateException("database down")).when(audit)
         .record(any(), any(), any(), any(), any(), any(), any());
 
-    JsonNode accepted = new PraxisApprovals(clients, identity, submissions, audit, json)
+    JsonNode accepted = new PraxisApprovals(clients, identity, submissions, audit, json, null, null)
         .decide("p-1", "e-1", 1, "a-1", true, "ok");
 
     assertThat(accepted.path("accepted").asBoolean()).isTrue();
+  }
+
+  @Test
+  void anotherOwnersTaskIsNotFoundExactlyLikeAMissingOne() {
+    when(submissions.owns(7, "p-theirs")).thenReturn(false);
+    when(submissions.owns(7, "p-missing")).thenReturn(false);
+    route("/v1/processes/p-theirs/approvals", 200, "{\"accepted\":true}");
+    PraxisApprovals approvals = new PraxisApprovals(clients, identity, submissions, audit, json, null, null);
+    PraxisException theirs = org.junit.jupiter.api.Assertions.assertThrows(PraxisException.class,
+        () -> approvals.decide("p-theirs", "e-1", 1, "a-1", true, "ok"));
+    PraxisException missing = org.junit.jupiter.api.Assertions.assertThrows(PraxisException.class,
+        () -> approvals.decide("p-missing", "e-1", 1, "a-1", true, "ok"));
+    assertThat(theirs.status()).isEqualTo(missing.status()).isEqualTo(404);
+    assertThat(theirs.code()).isEqualTo(missing.code()).isEqualTo("process_not_found");
+    assertThat(requests).isEmpty();                              // Praxis was never asked
+    PraxisException evidence = org.junit.jupiter.api.Assertions.assertThrows(PraxisException.class,
+        () -> approvals.evidence("p-theirs"));
+    assertThat(evidence.code()).isEqualTo("process_not_found");
   }
 }

@@ -60,6 +60,44 @@ public class ApprovalSigningService {
 
   public boolean configured() { return privateKey!=null; }
 
+  /**
+   * Signs a {@code modulo.approval.decision.v1} statement that is not a workflow decision (a
+   * Praxis effect decision) with the same key, and returns its portable envelope. {@code keyId}
+   * is filled in here.
+   */
+  public Map<String, Object> signStatement(Map<String, String> statementFields) {
+    if (privateKey == null) throw new IllegalStateException("approval signing is not configured");
+    var fields = new LinkedHashMap<>(statementFields);
+    fields.put("format", "modulo.approval.decision.v1");
+    fields.put("keyId", keyId);
+    String statement = DecisionStatement.canonical(fields);
+    String encoded = Base64.getEncoder().encodeToString(publicKey.getEncoded());
+    try {
+      jdbc.update(
+          "INSERT INTO approval_signing_keys(key_id,algorithm,key_version,public_key) VALUES"
+              + " (?,'Ed25519',1,?) ON CONFLICT DO NOTHING",
+          keyId,
+          encoded);
+      var envelope = new LinkedHashMap<String, Object>();
+      envelope.put("decisionId", fields.get("decisionId"));
+      envelope.put("signatureState", "SERVER_SIGNED");
+      envelope.put("formatVersion", 1);
+      envelope.put("algorithm", "Ed25519");
+      envelope.put("keyId", keyId);
+      envelope.put("publicKey", encoded);
+      envelope.put("statement", statement);
+      envelope.put("digest", ApprovalService.hash(statement));
+      envelope.put(
+          "signature",
+          Base64.getEncoder().encodeToString(sign(statement.getBytes(StandardCharsets.UTF_8))));
+      envelope.put("anchored", false);
+      return envelope;
+    } catch (GeneralSecurityException failure) {
+      throw new ApprovalFailure(
+          org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "APPROVAL_SIGNING_FAILED");
+    }
+  }
+
   public String signDecision(UUID decision) {
     if (privateKey == null) return "UNSIGNED";
     try {

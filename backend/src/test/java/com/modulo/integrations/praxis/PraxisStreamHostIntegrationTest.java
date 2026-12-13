@@ -65,11 +65,23 @@ class PraxisStreamHostIntegrationTest {
 
   @Test
   void aKilledBridgeResumesALocalProcessWithTheHostsExactEventSequence() throws Exception {
+    killAndResume("local");
+  }
+
+  /** The same with the process placed on a remote worker registered at the host (Praxis #297). */
+  @Test
+  void aKilledBridgeResumesARemoteWorkerProcessWithTheHostsExactEventSequence() throws Exception {
+    String executor = System.getenv("PRAXIS_IT_REMOTE_EXECUTOR");
+    org.junit.jupiter.api.Assumptions.assumeTrue(executor != null && !executor.isBlank(), "no remote worker configured");
+    killAndResume(executor);
+  }
+
+  private void killAndResume(String executorName) throws Exception {
     String python = System.getenv().getOrDefault("PRAXIS_IT_PYTHON", "/usr/bin/python3");
     String script = "import time\nfrom pathlib import Path\n"
         + "for step in range(3):\n    print('step', step, flush=True)\n    time.sleep(1)\n"
         + "Path('output').write_text('done')\n";
-    ObjectNode spec = JSON.createObjectNode().put("objective", "Bridge a local run").put("executor", "local");
+    ObjectNode spec = JSON.createObjectNode().put("objective", "Bridge a " + executorName + " run").put("executor", executorName);
     spec.putObject("inputs").putArray("argv").add(python).add("-c").add(script);
     spec.putObject("contract").putArray("required_outputs").add("output");
     spec.putObject("metadata").putObject("modulo").put("source", "modulo-it");
@@ -106,6 +118,11 @@ class PraxisStreamHostIntegrationTest {
         "SELECT cursor FROM praxis_stream_events WHERE owner_id=5 AND process_id=? ORDER BY cursor", Long.class, processId);
     assertThat(expected).isNotEmpty();
     assertThat(bridged).containsExactlyElementsOf(expected);   // nothing lost, nothing twice
+    if (!"local".equals(executorName)) {
+      assertThat(jdbc.queryForList("SELECT event_type FROM praxis_stream_events WHERE process_id=?", String.class, processId))
+          .contains("worker.placed");
+      assertThat(client.inspect(processId, "user-5").path("state").asText()).isEqualTo("completed");
+    }
   }
 
   private static long count(JdbcTemplate jdbc, String processId) {
