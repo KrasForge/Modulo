@@ -5,9 +5,12 @@ import { ApprovalError, decideApproval, getApproval, getApprovalEvidence, getDec
 const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 import { signatureLabel } from './signatureLabel';
 import { praxisApi, PraxisError, type PendingPraxisApproval } from '../praxis/praxisApi';
+import { agentProposals, describeTarget, PROPOSAL_NAMESPACE, type AgentProposal } from './agentProposals';
+import { webSocketService } from '../../services/websocket';
 const date = (value: string) => new Date(value).toLocaleString();
 /** One inbox row: a Modulo workflow approval or a Praxis task approval, labeled with its source. */
-type InboxItem = {source: 'workflow'; at: string; approval: Approval} | {source: 'praxis'; at: string; approval: PendingPraxisApproval};
+type InboxItem = {source: 'workflow'; at: string; approval: Approval} | {source: 'praxis'; at: string; approval: PendingPraxisApproval}
+  | {source: 'agent'; at: string; proposal: AgentProposal};
 const newestFirst = (a: InboxItem, b: InboxItem) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
 export function ApprovalInbox() {
   const [params, setParams] = useSearchParams();
@@ -17,6 +20,7 @@ export function ApprovalInbox() {
   const [items, setItems] = useState<Approval[]>([]);
   const [praxis, setPraxis] = useState<PendingPraxisApproval[]>([]);
   const [praxisNotice, setPraxisNotice] = useState('');
+  const [proposals, setProposals] = useState<AgentProposal[]>([]);
   // Survives the reload that follows a Praxis decision; the decided row itself is gone by then.
   const [outcome, setOutcome] = useState<{text: string; conflict: boolean}>();
   const [error, setError] = useState('');
@@ -25,7 +29,7 @@ export function ApprovalInbox() {
   // Praxis approvals are pending by definition, so they join the pending filter on its first page.
   const withPraxis = state === 'PENDING' && page === 0;
   useEffect(() => {
-    const controller = new AbortController(); setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice('');
+    const controller = new AbortController(); setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]);
     const workflow = listApprovals(state, page, controller.signal).then(setItems).catch(e => {if (!controller.signal.aborted) setError(e.message);});
     // Praxis never blocks workflow approvals: not configured is an empty list, a failure is a notice.
     const tasks = !withPraxis ? Promise.resolve() : praxisApi.pendingApprovals().then(result => {
@@ -33,13 +37,22 @@ export function ApprovalInbox() {
       setPraxis(result.approvals);
       if (!result.complete) setPraxisNotice('Some Praxis tasks could not be checked for approvals. Refresh to try again.');
     }).catch(e => {if (!controller.signal.aborted) setPraxisNotice(`Praxis approvals could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}`);});
-    void Promise.all([workflow, tasks]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
+    // Agent proposals are pending too; a failure to load them never hides the other approvals.
+    const drafts = !withPraxis ? Promise.resolve() : agentProposals.pending()
+      .then(found => {if (!controller.signal.aborted) setProposals(found);}).catch(() => undefined);
+    void Promise.all([workflow, tasks, drafts]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
     return () => controller.abort();
   }, [state, page, refresh, withPraxis]);
+  // A proposal made or decided elsewhere (another device, the agent) arrives over the state queue.
+  useEffect(() => webSocketService.subscribeState(update => {
+    if (update.namespace === PROPOSAL_NAMESPACE) setRefresh(n => n + 1);
+  }), []);
   const merged: InboxItem[] = [
     ...items.map(approval => ({source: 'workflow' as const, at: approval.createdAt, approval})),
     ...praxis.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
+    ...proposals.map(proposal => ({source: 'agent' as const, at: proposal.createdAt, proposal})),
   ].sort(newestFirst);
+  const decided = (text: string, conflict?: boolean) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1);};
   return <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
     <h1 className="text-xl font-semibold">Approvals</h1>
     {id ? <ApprovalDetail key={id} id={id} onBack={() => {setParams({}); setRefresh(n => n + 1);}} /> : <>
@@ -53,7 +66,9 @@ export function ApprovalInbox() {
       {outcome && <p role={outcome.conflict ? 'alert' : 'status'} className="my-2">{outcome.text}</p>}
       {praxisNotice && <p role="status" className="my-2 text-sm">{praxisNotice}</p>}
       {loading ? <p role="status">Loading approvals…</p> : !merged.length ? <p role="status">No approvals match this filter.</p> : <ul className="divide-y divide-border border-y border-border">
-        {merged.map(entry => entry.source === 'praxis'
+        {merged.map(entry => entry.source === 'agent'
+          ? <AgentProposalItem key={`agent-${entry.proposal.id}`} proposal={entry.proposal} onDecided={decided} />
+          : entry.source === 'praxis'
           ? <PraxisApprovalItem key={`praxis-${entry.approval.processId}-${entry.approval.effectId}-${entry.approval.version}-${entry.approval.attemptId}`} approval={entry.approval} onDecided={(text, conflict) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1);}} />
           : <li key={entry.approval.id} className="py-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Workflow approval</p>
             <Link className="font-medium underline" to={`?request=${encodeURIComponent(entry.approval.id)}`}>{entry.approval.blueprintName || 'Blueprint approval'}</Link>
@@ -99,6 +114,41 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
     <div className="mt-2 flex gap-2">
       <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(true)}>Approve</button>
       <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Reject</button>
+    </div>
+  </li>;
+}
+/**
+ * A change an agent proposed through modulo_mcp. Applying writes it only if its target is still
+ * at the version the agent read; otherwise the server records a conflict and nothing is overwritten.
+ */
+function AgentProposalItem({proposal, onDecided}: {proposal: AgentProposal; onDecided: (text: string, conflict?: boolean) => void}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function decide(apply: boolean) {
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      const result = apply ? await agentProposals.apply(proposal.id) : await agentProposals.reject(proposal.id, 'Rejected in the inbox');
+      if (result.status === 'conflict') {
+        onDecided(`Not applied: "${proposal.summary}" was proposed for an older version and the target has changed since (${result.outcome?.reason ?? 'conflict'}). Nothing was overwritten.`, true);
+      } else onDecided(apply ? `Applied: ${proposal.summary}` : `Rejected: ${proposal.summary}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to decide the proposal.');
+    } finally {setBusy(false);}
+  }
+  return <li className="py-4">
+    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Agent proposal</p>
+    <p className="font-medium">{proposal.summary}</p>
+    <p className="mt-1 text-sm">{describeTarget(proposal)}</p>
+    <p className="text-sm text-muted-foreground">From {proposal.agent} · <time dateTime={proposal.createdAt}>{date(proposal.createdAt)}</time></p>
+    <details className="mt-2 max-w-xl">
+      <summary className="cursor-pointer text-sm">Proposed change</summary>
+      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border p-2 text-xs">{JSON.stringify(proposal.payload, null, 2)}</pre>
+    </details>
+    {error && <p role="alert" className="my-2">{error}</p>}
+    <div className="mt-2 flex gap-2">
+      <button className={field} disabled={busy} onClick={() => void decide(true)}>Apply</button>
+      <button className={field} disabled={busy} onClick={() => void decide(false)}>Reject</button>
     </div>
   </li>;
 }

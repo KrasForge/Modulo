@@ -10,11 +10,31 @@ export MODULO_BASE_URL=http://localhost:8080
 export MODULO_API_TOKEN='<access token for your signed-in Modulo account>'
 ```
 
+## Scopes: read, stage_draft, write
+
+`MODULO_MCP_SCOPES` (comma-separated) decides which tools the server exposes. The default is
+`read,stage_draft`: an agent can read everything and propose changes, but it changes nothing
+by itself.
+
+| Scope | Tools | Effect |
+| --- | --- | --- |
+| `read` | `search_notes`, `get_note`, `list_*`, `get_*`, `cti_search`, `cti_get`, `cti_summary`, `cti_changes`, `cti_graph` | Reads only |
+| `stage_draft` | `propose_note`, `propose_note_edit`, `propose_record`, `propose_record_append`, `propose_record_replace`, `propose_task_status`, `list_proposals` | Stores a proposal in the owner's `agent-proposals` namespace |
+| `write` | `create_note`, `create_plugin_record`, `append_plugin_entry`, `update_para_task_status`, `register_plugin_schema`, `cti_ingest`, `cti_link`, `cti_enrich`, `cti_add_sighting`, `cti_add_note` | Changes data directly |
+
+A proposal records the version of its target when it is made (`base_version`, or the current
+version). It reaches every signed-in client through the plugin-state queue and appears in the
+**Approvals** inbox as an *Agent proposal* with its change. **Apply** writes the change only if
+the target is still at that version; otherwise the proposal becomes a `conflict` with the reason
+and nothing is overwritten. `MODULO_MCP_AGENT` names the agent on its proposals. Grant `write`
+only to an agent you trust to change data without review, for example
+`MODULO_MCP_SCOPES=read,stage_draft,write`. An unknown scope stops the server at startup.
+
 Configure your MCP client to launch `python3 tools/modulo_mcp/server.py` with these variables in its environment. Alternatively, set `MODULO_API_TOKEN_FILE` to a file containing only the token. Tokens expire; replace the token when authentication fails. For a remote backend, use an HTTPS URL.
 
 For a browser login that returns a refresh token, set `MODULO_API_TOKEN_FILE` and `MODULO_OIDC_REFRESH_TOKEN_FILE` to separate mode-0600 files containing the access and refresh tokens. On an API 401 the server refreshes the session through Modulo's Keycloak realm, rotates both files, and retries once. When the Keycloak session itself expires, sign in again and replace both files. Password grant is disabled for the frontend client; the MCP does not store account passwords.
 
-Tools:
+Tools (each needs its scope, see above):
 
 - `list_installed_plugins`: inspect saved installation settings. An account with only built-in defaults may have no installation record yet.
 - `list_plugin_records` and `get_plugin_record`: inspect keys, values, schemas, and versions before writing.

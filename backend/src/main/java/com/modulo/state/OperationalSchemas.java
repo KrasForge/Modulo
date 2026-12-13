@@ -39,6 +39,25 @@ final class OperationalSchemas {
           namespace.equals("information-intake")
               ? "{\"type\":\"object\",\"required\":[\"sourceKey\",\"sourceDigest\",\"recordKeys\",\"counts\",\"importedAt\"],\"properties\":{\"sourceKey\":{\"enum\":[\"modulo-information-intake-v1\"]},\"sourceDigest\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64},\"recordKeys\":{\"type\":\"array\",\"maxItems\":5000,\"items\":{\"type\":\"string\",\"maxLength\":128}},\"counts\":{\"type\":\"object\"},\"importedAt\":{\"type\":\"string\",\"maxLength\":40}},\"additionalProperties\":false}"
               : null;
+      case "modulo.agent-proposal" ->
+          namespace.equals("agent-proposals")
+              ? """
+                {"type":"object","required":["id","kind","target","payload","summary","agent","status","createdAt"],
+                 "properties":{
+                   "id":{"type":"string","minLength":1,"maxLength":80},
+                   "kind":{"enum":["note_create","note_update","record_create","record_put","record_append","task_status"]},
+                   "target":{"type":"object"},
+                   "baseVersion":{"type":"integer","minimum":0},
+                   "payload":{"type":"object"},
+                   "summary":{"type":"string","minLength":1,"maxLength":500},
+                   "agent":{"type":"string","minLength":1,"maxLength":120},
+                   "status":{"enum":["pending","applying","applied","rejected","conflict"]},
+                   "createdAt":{"type":"string","maxLength":40},
+                   "decidedAt":{"type":"string","maxLength":40},
+                   "outcome":{"type":"object"}
+                 },"additionalProperties":false}
+                """
+              : null;
       case "modulo.todo" ->
           namespace.equals("todo-lists")
               ? "{\"type\":\"object\",\"required\":[\"id\",\"title\",\"list\",\"priority\",\"done\"],\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":120},\"title\":{\"type\":\"string\",\"maxLength\":10000},\"list\":{\"type\":\"string\",\"maxLength\":10000},\"priority\":{\"enum\":[\"LOW\",\"MEDIUM\",\"HIGH\",\"URGENT\"]},\"done\":{\"type\":\"boolean\"},\"noteId\":{\"type\":\"integer\",\"minimum\":1},\"dueDate\":{\"type\":\"string\",\"maxLength\":10}}}"
