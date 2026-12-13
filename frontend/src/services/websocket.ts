@@ -3,6 +3,8 @@ import { authenticatedStomp } from './authenticatedStomp';
 import { Client, StompSubscription, IMessage, ReconnectionTimeMode } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { workspaceSocketUrl } from './workspaceSocketUrl';
+import { praxisApi, type PraxisStreamEvent } from '../features/praxis/praxisApi';
+import { PraxisEventFeed } from '../features/praxis/praxisEventFeed';
 
 // Types for WebSocket messages
 export interface NoteUpdateMessage {
@@ -43,6 +45,8 @@ class WebSocketService {
   private client: Client | null = null;
   private noteSubscription: StompSubscription | null = null;
   private stateSubscription: StompSubscription | null = null;
+  private praxisSubscription: StompSubscription | null = null;
+  private readonly praxisFeed = new PraxisEventFeed(after => praxisApi.stream(after));
   private isConnected = false;
   private callbacks: Set<NoteUpdateCallback> = new Set();
   private stateCallbacks: Set<PluginStateUpdateCallback> = new Set();
@@ -57,6 +61,7 @@ class WebSocketService {
       if (next === identity) return;
       identity = next;
       this.disconnect();
+      this.praxisFeed.reset();
       if (next) void this.connect();
     });
   }
@@ -81,6 +86,7 @@ class WebSocketService {
 
         this.subscribeToNotes();
         this.subscribeToPluginState();
+        this.subscribeToPraxis();
       },
       onDisconnect: () => {
         if (this.client !== client) return;
@@ -88,6 +94,7 @@ class WebSocketService {
         this.isConnected = false;
         this.noteSubscription = null;
         this.stateSubscription = null;
+        this.praxisSubscription = null;
       },
       onStompError: (frame) => {
         if (this.client !== client) return;
@@ -100,6 +107,7 @@ class WebSocketService {
         this.isConnected = false;
         this.noteSubscription = null;
         this.stateSubscription = null;
+        this.praxisSubscription = null;
         this.reconnectAttempts++;
       },
       onWebSocketError: (error) => {
@@ -154,6 +162,21 @@ class WebSocketService {
     });
   }
 
+  /** Durable Praxis events: subscribe first, then replay what this session may have missed. */
+  private subscribeToPraxis() {
+    if (!this.client || !this.isConnected) return;
+    this.praxisSubscription = this.client.subscribe('/user/queue/praxis', (message: IMessage) => {
+      try {
+        this.praxisFeed.push(JSON.parse(message.body) as PraxisStreamEvent);
+      } catch (error) {
+        console.error('Error parsing Praxis WebSocket message:', error);
+      }
+    });
+    this.praxisFeed.catchUp().catch(() => {
+      // Praxis may be disabled or briefly unreachable; the next connect replays again.
+    });
+  }
+
   public async connect(): Promise<void> {
     if (!this.account() || this.isConnected || this.client?.active) return;
     if (!this.client) this.initializeClient();
@@ -165,6 +188,8 @@ class WebSocketService {
     this.noteSubscription = null;
     this.stateSubscription?.unsubscribe();
     this.stateSubscription = null;
+    this.praxisSubscription?.unsubscribe();
+    this.praxisSubscription = null;
 
     if (this.client) {
       void this.client.deactivate();
@@ -188,6 +213,11 @@ class WebSocketService {
     return () => {
       this.stateCallbacks.delete(callback);
     };
+  }
+
+  /** Each durable Praxis event once, in outbox order per (re)connect (MODULO-01). */
+  public subscribePraxis(callback: (event: PraxisStreamEvent) => void): () => void {
+    return this.praxisFeed.subscribe(callback);
   }
 
   public isWebSocketConnected(): boolean {

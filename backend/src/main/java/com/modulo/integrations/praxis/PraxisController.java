@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -42,6 +43,7 @@ public class PraxisController {
   private final PraxisProperties properties;
   private final ObjectMapper json;
   private final PraxisApprovals approvals;
+  private final PraxisStreamStore streamStore;
   private final ThreadPoolExecutor streams = new ThreadPoolExecutor(0, MAX_STREAMS, 30, TimeUnit.SECONDS,
       new SynchronousQueue<>(), runnable -> {
         Thread thread = new Thread(runnable, "praxis-events");
@@ -50,7 +52,8 @@ public class PraxisController {
       });
 
   public PraxisController(ObjectProvider<PraxisClient> clients, PraxisIdentity identity, PraxisSubmissions submissions,
-      PraxisProperties properties, ObjectMapper json, PraxisApprovals approvals) {
+      PraxisProperties properties, ObjectMapper json, PraxisApprovals approvals, PraxisStreamStore streamStore) {
+    this.streamStore = streamStore;
     this.clients = clients;
     this.identity = identity;
     this.submissions = submissions;
@@ -126,7 +129,35 @@ public class PraxisController {
     String processId = receipt.path("process_id").asText("");
     if (!PraxisClient.PROCESS_ID.matcher(processId).matches()) throw new PraxisException(502, "praxis_invalid_response", null, null);
     submissions.record(user.ownerId(), processId, idempotencyKey, objective, executor, publish);
+    streamStore.subscribe(user.ownerId(), processId, user.onBehalfOf());
     return receipt;
+  }
+
+  /**
+   * Durable events of the signed-in user's processes after outbox id {@code after}, oldest first
+   * (at most 500). A client calls it after every (re)connect to {@code /user/queue/praxis}, drops
+   * any id it has already handled, and resumes next time from {@code next}: the highest id past
+   * the settle window, so a row that committed late is never skipped. While {@code complete} is
+   * false it pages on with {@code after} = the last id returned.
+   */
+  @GetMapping("/stream")
+  public Map<String, Object> stream(@RequestParam(value = "after", defaultValue = "0") long after,
+      @RequestParam(value = "processId", required = false) String processId) {
+    if (after < 0) throw new IllegalArgumentException("invalid_event_cursor");
+    if (processId != null && !PraxisClient.PROCESS_ID.matcher(processId).matches()) {
+      throw new IllegalArgumentException("invalid_process_id");
+    }
+    List<Map<String, Object>> events = streamStore.replay(identity.current().ownerId(), after, processId);
+    long next = after;
+    for (Map<String, Object> event : events) {
+      if (!Boolean.TRUE.equals(event.remove("settled"))) break;
+      next = (Long) event.get("id");
+    }
+    Map<String, Object> page = new LinkedHashMap<>();
+    page.put("events", events);
+    page.put("next", next);
+    page.put("complete", events.size() < PraxisStreamStore.REPLAY_LIMIT);
+    return page;
   }
 
   @GetMapping("/processes/{id}")

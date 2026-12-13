@@ -256,6 +256,7 @@ Praxis ties process ownership to it and accounts can be renamed.
 | Status and result | `GET /api/praxis/processes/{id}` | `GET /v1/processes/{id}` |
 | Subtasks | `GET /api/praxis/processes/{id}/tree` | `GET /v1/processes/{id}/tree` |
 | Live progress | `GET /api/praxis/processes/{id}/events` (SSE, `Last-Event-ID` or `after`) | `GET /v1/processes/{id}/events` |
+| Durable events, all tasks | `/user/queue/praxis` (STOMP) and `GET /api/praxis/stream?after=<id>` | `GET /v1/processes/{id}/events?after=last_cursor`, read by the backend |
 | Cancel / suspend / resume / retry | `POST /api/praxis/processes/{id}/control` with `attemptId` | `POST /v1/processes/{id}/control` |
 | Approvals | `GET`/`POST /api/praxis/processes/{id}/approvals` | same path |
 | Pending approvals for the inbox | `GET /api/praxis/approvals` | `GET /v1/processes/{id}/approvals` for each process in `praxis_submissions` |
@@ -281,6 +282,25 @@ Praxis ties process ownership to it and accounts can be renamed.
   stream with `fetch` (because `EventSource` cannot send the session token),
   advances its cursor only after handling an event, and reconnects with
   `Last-Event-ID`.
+- **Durable event bridge.** Every submitted task is also followed by the
+  backend (`PraxisStreamBridge`), so events reach the user even with no page
+  open. A consumer leases the task's row in `praxis_stream_cursors`, reads
+  Praxis from `last_cursor`, and for each event writes a
+  `praxis_stream_events` row and advances `last_cursor` in one transaction. A
+  killed backend therefore resumes after the last committed event once the
+  30-second lease expires; nothing is skipped, and the
+  `(owner, process, cursor)` key stores no event twice. A refused or
+  unreachable host is retried after 1, 2, 4 … up to 300 seconds; `403`/`404`
+  stops following the task; Praxis closing the stream marks it finished.
+  Delivered events and settled cursors are deleted after 7 days.
+- **Delivery to clients.** The outbox is pushed to `/user/queue/praxis` at
+  least once. Each message carries its outbox `id`, `processId`, Praxis
+  `cursor`, `type` and `event`. Web, Electron and Android share
+  `PraxisEventFeed`: after every (re)connect it replays
+  `GET /api/praxis/stream?after=<next>`, holds live messages until the replay
+  is done, and hands each id to listeners once. `next` advances only past rows
+  older than 5 seconds, so a row that committed after a higher id is fetched
+  again, never skipped. The feed keeps nothing in `localStorage`.
 - **Pending approvals.** `GET /api/praxis/approvals` asks Praxis for the
   pending approvals of each process the user submitted through Modulo (the
   newest 200 in `praxis_submissions`), with the user's delegated identity, and
@@ -318,8 +338,15 @@ Praxis ties process ownership to it and accounts can be renamed.
   inbox listing (only submitted processes, delegated identity, not configured)
   and decision auditing (accepted decisions audited, refused and stale ones
   not).
+- `PraxisStreamBridgeTest` (Testcontainers PostgreSQL, loopback Praxis) kills
+  the bridge mid-stream and checks that a restarted bridge resumes from
+  `last_cursor` with each event stored and pushed once; it also covers push
+  retries, backoff, a gone process, stale leases and cleanup.
 - `PraxisHostIntegrationTest` runs against a real Praxis host with the `fake`
-  executor. [`scripts/praxis-host-it.sh`](../../scripts/praxis-host-it.sh)
+  executor; `PraxisStreamHostIntegrationTest` kills the bridge while a `local`
+  executor process runs and compares the outbox with the host's own event
+  sequence. The remote executor is not covered: `praxis.host` configures only
+  `fake` and `local`. [`scripts/praxis-host-it.sh`](../../scripts/praxis-host-it.sh)
   `[praxis-checkout]` generates an internal CA, server and client
   certificates, a certificate from an unrelated CA and Modulo's token, starts
   `praxis.host serve` with mutual TLS and runs the test. CI runs it as

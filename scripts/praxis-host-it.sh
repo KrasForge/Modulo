@@ -4,7 +4,8 @@
 # Builds an internal CA, the Praxis server certificate, Modulo's client certificate and a
 # certificate from an unrelated CA; generates Modulo's bearer token with
 # `python -m praxis.host token --client modulo`; starts `praxis.host serve` with the fake
-# executor, mutual TLS and a delegating Modulo client; then runs PraxisHostIntegrationTest.
+# and local executors, mutual TLS and a delegating Modulo client; then runs
+# PraxisHostIntegrationTest and PraxisStreamHostIntegrationTest (MODULO-01, needs Docker).
 #
 # Usage: scripts/praxis-host-it.sh [path-to-praxis-checkout]
 # Without a path, krasforge/praxis is cloned at PRAXIS_REF. Needs uv, openssl and Maven.
@@ -50,7 +51,7 @@ DIGEST="$(sed -n 's/^token_sha256 = "\(.*\)"$/\1/p' client.toml)"
 
 cat > host.toml <<EOF
 data_dir = "$WORK/data"
-executors = ["fake"]
+executors = ["fake", "local"]
 
 [server]
 host = "127.0.0.1"
@@ -79,7 +80,8 @@ if ! kill -0 "$HOST_PID" 2>/dev/null; then cat host.log; exit 1; fi
 export PRAXIS_IT_URL="https://127.0.0.1:$PORT"
 export PRAXIS_IT_CA="$WORK/ca.pem" PRAXIS_IT_CERT="$WORK/modulo.pem" PRAXIS_IT_KEY="$WORK/modulo.key"
 export PRAXIS_IT_TOKEN_FILE="$WORK/token"
+export PRAXIS_IT_PYTHON="$(command -v python3)"
 export PRAXIS_IT_ROGUE_CERT="$WORK/rogue.pem" PRAXIS_IT_ROGUE_KEY="$WORK/rogue.key"
 cd "$ROOT"
-mvn -q -pl backend test -Dtest=PraxisHostIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true \
+mvn -q -pl backend test -Dtest='PraxisHostIntegrationTest,PraxisStreamHostIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true \
   || { echo "--- praxis host log"; tail -50 "$WORK/host.log"; exit 1; }
