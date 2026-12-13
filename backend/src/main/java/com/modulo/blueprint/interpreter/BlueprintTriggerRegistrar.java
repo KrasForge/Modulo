@@ -88,8 +88,9 @@ final class BlueprintTriggerRegistrar {
                     break;
                 case "trigger.note.saved": {
                     String triggerId = node.getId();
+                    Map<String, Object> filter = node.getConfig();
                     PluginEventListener<NoteEvent> listener = event -> {
-                        if (ownedNote(event.getNote(), entry.getOwnerId())) {
+                        if (ownedNote(event.getNote(), entry.getOwnerId()) && com.modulo.blueprint.NoteTagFilter.matches(event.getNote(), filter)) {
                             dispatch(graph, registryId, triggerId, Map.of("note", event.getNote()), event.getId());
                         }
                     };

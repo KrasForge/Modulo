@@ -1,0 +1,131 @@
+{
+  "manifestVersion": 2,
+  "id": "org.modulo.personal-harness",
+  "version": "1.0.0",
+  "name": "Personal Harness",
+  "minIrVersion": 1,
+  "minCatalogVersion": "1.0.0",
+  "contributes": {},
+  "capabilities": [
+    "blueprints:write",
+    "network:noesis",
+    "notes:write",
+    "templates:write"
+  ],
+  "policies": {
+    "upgrade": "preserve-user-content",
+    "removal": "preserve-user-content",
+    "demoData": "opt-in"
+  },
+  "resources": [
+    {
+      "id": "quick-capture",
+      "kind": "template",
+      "title": "Quick capture",
+      "spec": {
+        "title": "Capture",
+        "markdown": "#inbox\n\n"
+      },
+      "requires": [],
+      "capabilities": [
+        "templates:write"
+      ]
+    },
+    {
+      "id": "shadow-triage",
+      "kind": "blueprint",
+      "title": "Shadow triage",
+      "spec": {
+        "ir": {
+          "irVersion": 1,
+          "metadata": {
+            "name": "Shadow triage",
+            "description": "Capture first, triage later: a note saved with #inbox gets a cited Noesis brief, is tagged #triaged, and its follow-ups wait in the Approvals inbox. Nothing notifies you.",
+            "createdAt": "2026-12-13T00:00:00.000Z",
+            "updatedAt": "2026-12-13T00:00:00.000Z"
+          },
+          "nodes": [
+            {
+              "id": "capture",
+              "type": "trigger.note.saved",
+              "nodeVersion": 1,
+              "config": {
+                "tag": "inbox",
+                "skipTag": "triaged"
+              }
+            },
+            {
+              "id": "triage",
+              "type": "action.harness.triage",
+              "nodeVersion": 1,
+              "config": {
+                "domain": "general"
+              }
+            },
+            {
+              "id": "follow-up",
+              "type": "action.harness.followup",
+              "nodeVersion": 1
+            }
+          ],
+          "edges": [
+            {
+              "id": "e1",
+              "kind": "exec",
+              "fromNode": "capture",
+              "fromPin": "then",
+              "toNode": "triage",
+              "toPin": "in"
+            },
+            {
+              "id": "e2",
+              "kind": "exec",
+              "fromNode": "triage",
+              "fromPin": "then",
+              "toNode": "follow-up",
+              "toPin": "in"
+            },
+            {
+              "id": "e3",
+              "kind": "data",
+              "fromNode": "capture",
+              "fromPin": "note",
+              "toNode": "triage",
+              "toPin": "note"
+            },
+            {
+              "id": "e4",
+              "kind": "data",
+              "fromNode": "triage",
+              "fromPin": "note",
+              "toNode": "follow-up",
+              "toPin": "note"
+            },
+            {
+              "id": "e5",
+              "kind": "data",
+              "fromNode": "triage",
+              "fromPin": "brief",
+              "toNode": "follow-up",
+              "toPin": "brief"
+            },
+            {
+              "id": "e6",
+              "kind": "data",
+              "fromNode": "triage",
+              "fromPin": "snapshot",
+              "toNode": "follow-up",
+              "toPin": "snapshot"
+            }
+          ]
+        }
+      },
+      "requires": [],
+      "capabilities": [
+        "blueprints:write",
+        "network:noesis",
+        "notes:write"
+      ]
+    }
+  ]
+}

@@ -3,6 +3,10 @@ import serverSchema from '../../../../../../backend/src/main/resources/pack-mani
 import {expect,test} from 'vitest';
 import knowledge from '../../../../../../shared/packs/knowledge-base.v2.json';
 import audit from '../../../../../../shared/packs/security-audit.v2.json';
+import harness from '../../../../../../shared/packs/personal-harness.v2.json';
+import harnessExample from '../../../packs/examples/personal-harness.v2.json';
+import {HARNESS_NODES} from '../../noesisNodes';
+import {NOTES_NODES} from '../../nodeCatalog';
 import {validatePackV2,validatePackSchema} from '../packManifestV2';
 import {validateManifest,type PackManifest} from '../packManifest';
 import {createCoreCatalog} from '../../nodeCatalog';
@@ -24,3 +28,10 @@ test('owner injection, unsafe removal, invalid schema refs and prototype fields 
 });
 
 test('browser schema mirror matches the authoritative backend schema',()=>{expect(browserSchema).toEqual(serverSchema);});
+test('the Personal Harness pack validates with the note trigger and harness nodes registered',()=>{
+  expect(validatePackSchema(harness)).toBe(true);
+  expect(validatePackV2(harness).ok).toBe(true);
+  const catalog=createCoreCatalog();for(const node of [...NOTES_NODES,...HARNESS_NODES])catalog.register(node);
+  expect(validateManifest(harness as unknown as PackManifest,catalog).ok).toBe(true);
+  expect(harnessExample).toEqual(harness);
+});

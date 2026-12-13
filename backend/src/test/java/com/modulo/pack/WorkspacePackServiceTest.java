@@ -313,4 +313,29 @@ class WorkspacePackServiceTest {
     apply(packs.planUninstall(1, manifest.getId()));
     assertEquals(2, count("plugin_registry"));
   }
+
+  @Test
+  void personalHarnessInstallsUpgradesRollsBackAndUninstallsWithItsNodesRegistered() throws Exception {
+    var registry = new com.modulo.blueprint.BlueprintNodeRegistry();
+    var harness = new com.modulo.harness.PersonalHarnessNodes(null, null, null, null, null, json);
+    harness.register(registry);
+    org.springframework.test.util.ReflectionTestUtils.setField(packs, "nodeRegistry", registry);
+    var first = sample("personal-harness");
+    var plan = packs.plan(1, first, false);
+    assertTrue(consent(plan).containsAll(List.of("network:noesis", "notes:write", "blueprints:write")));
+    apply(plan);
+    UUID original = (UUID) packs.installations(1).get(0).get("active_release");
+    assertEquals("ACTIVE", packs.installations(1).get(0).get("state"));
+    var second = sample("personal-harness");
+    second.setVersion("1.1.0");
+    apply(packs.plan(1, second, false));
+    assertNotEquals(original, packs.installations(1).get(0).get("active_release"));
+    apply(packs.planRollback(1, first.getId(), original));
+    assertEquals(original, packs.installations(1).get(0).get("active_release"));
+    apply(packs.planUninstall(1, first.getId()));
+    assertEquals("UNINSTALLED", packs.installations(1).get(0).get("state"));
+    // Without the harness nodes the pack is refused before anything is planned.
+    org.springframework.test.util.ReflectionTestUtils.setField(packs, "nodeRegistry", new com.modulo.blueprint.BlueprintNodeRegistry());
+    assertThrows(ResponseStatusException.class, () -> packs.plan(1, sample("personal-harness"), false));
+  }
 }

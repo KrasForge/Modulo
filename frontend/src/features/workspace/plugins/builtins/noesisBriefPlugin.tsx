@@ -2,12 +2,12 @@
 // the daily knowledge brief (news, economics, tech, web3, research
 // publications) from a Noesis instance and feed it into note-creating
 // automations.
-import { NOESIS_NODES } from '../../../blueprint/noesisNodes';
+import { HARNESS_NODES, NOESIS_NODES } from '../../../blueprint/noesisNodes';
 import type { PluginModule } from '../types';
 
 const noesisBriefPlugin: PluginModule = {
   activate(ctx) {
-    for (const node of NOESIS_NODES) ctx.addBlueprintNode(node);
+    for (const node of [...NOESIS_NODES, ...HARNESS_NODES]) ctx.addBlueprintNode(node);
   },
 };
 
