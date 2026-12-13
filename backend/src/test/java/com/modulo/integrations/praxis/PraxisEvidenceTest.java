@@ -23,9 +23,24 @@ class PraxisEvidenceTest {
   }
 
   @Test
-  void floatingPointPayloadsAreRefusedRatherThanGuessed() throws Exception {
-    var effect = json.readTree("{\"effect_id\":\"e\",\"process_id\":\"p\",\"attempt_id\":\"a\",\"kind\":\"k\",\"target\":\"t\","
-        + "\"payload\":{\"x\":1.5}}");
-    assertThatThrownBy(() -> PraxisEvidence.effectDigest(effect)).hasMessage("praxis_effect_unsignable");
+  void floatsArePrintedExactlyAsPythonReprPrintsThem() {
+    double[] values = {1.5, 0.1, 1.0, -0.0, 0.0, 100.0, 1e16, 1.5e16, 1e-05, 0.0001, 123456789012345.6,
+        1234567890123456.7, 2.5e-07, -3.75, 1.0 / 3, 9007199254740992.0, 1e22, 5e-324, 1.7976931348623157e308,
+        0.30000000000000004};
+    String[] python = {"1.5", "0.1", "1.0", "-0.0", "0.0", "100.0", "1e+16", "1.5e+16", "1e-05", "0.0001",
+        "123456789012345.6", "1234567890123456.8", "2.5e-07", "-3.75", "0.3333333333333333", "9007199254740992.0",
+        "1e+22", "5e-324", "1.7976931348623157e+308", "0.30000000000000004"};
+    for (int i = 0; i < values.length; i++) {
+      assertThat(PraxisEvidence.pythonRepr(values[i])).as("repr of %s", values[i]).isEqualTo(python[i]);
+    }
+    assertThatThrownBy(() -> PraxisEvidence.pythonRepr(Double.NaN)).hasMessage("praxis_effect_unsignable");
+  }
+
+  @Test
+  void aPayloadWithFloatsMatchesPraxisDigest() throws Exception {
+    // praxis.host.decisions.effect_digest of the same effect, computed in Python.
+    var effect = json.readTree("{\"effect_id\":\"e\",\"process_id\":\"p\",\"attempt_id\":\"a\",\"kind\":\"k\","
+        + "\"target\":\"t\",\"payload\":{\"ratio\":0.1,\"big\":1.5e16,\"tiny\":2.5e-07,\"whole\":2.0}}");
+    assertThat(PraxisEvidence.effectDigest(effect)).isEqualTo("b4d4d2bb91c586ddcd2f03d05fc6ae95643068a826d319ae0f4ffa9495eb20e6");
   }
 }

@@ -349,8 +349,8 @@ Praxis ties process ownership to it and accounts can be renamed.
   `requestRevision` its version, `runId`/`runAttempt` the proposing process
   and attempt, `actor` the delegated identity (`user-<id>`), and
   `evidenceDigest` the SHA-256 of the effect content the reviewer saw,
-  computed exactly as Praxis does (`PraxisEvidence`; payloads with
-  floating-point numbers cannot be signed). The envelope is stored in
+  computed exactly as Praxis does (`PraxisEvidence`, including Python's
+  float formatting; only non-finite numbers cannot be signed). The envelope is stored in
   `praxis_effect_decisions` before it is sent, so a retry after a lost
   response re-sends the same statement and Praxis returns its stored
   receipt. A different decision on the same effect version answers

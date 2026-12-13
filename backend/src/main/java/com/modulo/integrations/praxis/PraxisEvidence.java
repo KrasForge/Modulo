@@ -13,8 +13,9 @@ import java.util.Locale;
  * {@code json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)}.
  *
  * <p>Reproduced byte for byte: keys sorted by code point, the same string escapes, integers as
- * decimals. Floating-point payload values are refused: Python and Java print some of them
- * differently, and a wrong digest would only be a refusal from Praxis anyway.
+ * decimals, and floats as Python's {@code repr}: the shortest digits that read back as the same
+ * double, plain for decimal exponents -4..15 and {@code 1.5e+16} style otherwise. Non-finite
+ * numbers are refused.
  */
 public final class PraxisEvidence {
   private PraxisEvidence() {}
@@ -62,6 +63,8 @@ public final class PraxisEvidence {
       string(node.asText(), out);
     } else if (node.isIntegralNumber()) {
       out.append(node.bigIntegerValue().toString());
+    } else if (node.isFloatingPointNumber()) {
+      out.append(pythonRepr(node.doubleValue()));
     } else if (node.isBoolean()) {
       out.append(node.asBoolean() ? "true" : "false");
     } else if (node.isNull()) {
@@ -69,6 +72,31 @@ public final class PraxisEvidence {
     } else {
       throw new IllegalArgumentException("praxis_effect_unsignable");
     }
+  }
+
+  /** Python's {@code repr(float)}, which {@code json.dumps} uses. */
+  static String pythonRepr(double value) {
+    if (Double.isNaN(value) || Double.isInfinite(value)) throw new IllegalArgumentException("praxis_effect_unsignable");
+    if (value == 0) return (1 / value < 0) ? "-0.0" : "0.0";
+    java.math.BigDecimal exact = new java.math.BigDecimal(value);
+    java.math.BigDecimal shortest = exact;
+    for (int precision = 1; precision <= 17; precision++) {
+      java.math.BigDecimal candidate = exact.round(new java.math.MathContext(precision, java.math.RoundingMode.HALF_EVEN));
+      if (candidate.doubleValue() == value) {
+        shortest = candidate;
+        break;
+      }
+    }
+    shortest = shortest.stripTrailingZeros();
+    String digits = shortest.unscaledValue().abs().toString();
+    int exponent = digits.length() - 1 - shortest.scale();
+    String sign = value < 0 ? "-" : "";
+    if (exponent >= -4 && exponent < 16) {
+      String plain = shortest.abs().toPlainString();
+      return sign + (plain.contains(".") ? plain : plain + ".0");
+    }
+    String mantissa = digits.length() == 1 ? digits : digits.charAt(0) + "." + digits.substring(1);
+    return sign + mantissa + "e" + (exponent < 0 ? "-" : "+") + String.format(Locale.ROOT, "%02d", Math.abs(exponent));
   }
 
   private static int byCodePoint(String a, String b) {
