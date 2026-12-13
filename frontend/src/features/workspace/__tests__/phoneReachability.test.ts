@@ -36,5 +36,6 @@ describe('phone reachability', () => {
     const unreachable = views.filter(view => placedMode(view) !== null && !tapPath(views, view)).map(view => view.id);
     expect(unreachable).toEqual([]);
     await runtime.dispose();
-  });
+    // Walks the whole catalog; under a full parallel suite this exceeds the 10 s default.
+  }, 60_000);
 });
