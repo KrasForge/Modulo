@@ -9,7 +9,7 @@
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
-      "blueprintNodes": 14
+      "blueprintNodes": 16
     },
     "androidIssues": {
       "P13": 213,
@@ -6849,7 +6849,9 @@
         "noteFences": [],
         "editorActions": [],
         "blueprintNodes": [
-          "action.noesis.brief"
+          "action.noesis.brief",
+          "action.harness.triage",
+          "action.harness.followup"
         ]
       },
       "module": "frontend/src/features/workspace/plugins/builtins/noesisBriefPlugin.tsx",

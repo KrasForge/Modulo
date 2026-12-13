@@ -59,4 +59,12 @@ class OwnedSocketInterceptorTest {
         assertThrows(AccessDeniedException.class, this::connect);
         assertThrows(AccessDeniedException.class, () -> interceptor.preSend(frame(StompCommand.SUBSCRIBE, "/user/queue/notes"), null));
     }
+    @Test void theOwnersPraxisQueueCanBeSubscribedAndDeliveredButNotSentTo() {
+        connect();
+        assertNotNull(interceptor.preSend(frame(StompCommand.SUBSCRIBE, "/user/queue/praxis"), null));
+        assertThrows(AccessDeniedException.class, () -> interceptor.preSend(frame(StompCommand.SEND, "/user/queue/praxis"), null));
+        assertNotNull(interceptor.outbound().preSend(frame(StompCommand.MESSAGE, "/queue/praxis-usersession"), null));
+        interceptor.preSend(frame(StompCommand.DISCONNECT, null), null);
+        assertNull(interceptor.outbound().preSend(frame(StompCommand.MESSAGE, "/queue/praxis-usersession"), null));
+    }
 }
