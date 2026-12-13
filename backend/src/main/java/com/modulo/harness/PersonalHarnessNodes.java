@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.agents.AgentProposalService;
 import com.modulo.integrations.praxis.PraxisClient;
+import com.modulo.integrations.praxis.PraxisStreamStore;
 import com.modulo.integrations.praxis.PraxisSubmissions;
 import com.modulo.blueprint.BlueprintNodeExecutionContext;
 import com.modulo.blueprint.BlueprintNodeRegistration;
@@ -52,11 +53,13 @@ public class PersonalHarnessNodes {
   private final ObjectMapper json;
   private ObjectProvider<PraxisClient> praxis;
   private PraxisSubmissions submissions;
+  private PraxisStreamStore streams;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
-  void usePraxis(ObjectProvider<PraxisClient> praxis, PraxisSubmissions submissions) {
+  void usePraxis(ObjectProvider<PraxisClient> praxis, PraxisSubmissions submissions, PraxisStreamStore streams) {
     this.praxis = praxis;
     this.submissions = submissions;
+    this.streams = streams;
   }
 
   public PersonalHarnessNodes(ObjectProvider<BlueprintNodeRegistry> registries, NoesisGateway noesis, NoteService notes,
@@ -142,6 +145,8 @@ public class PersonalHarnessNodes {
       JsonNode receipt = client.submit(spec, key, onBehalfOf);
       String processId = receipt.path("process_id").asText("");
       submissions.record(context.ownerId(), processId, key, truncate(objective, 2000), executor, false);
+      // Followed by the durable bridge like any task the owner submits (MODULO-01).
+      if (streams != null) streams.subscribe(context.ownerId(), processId, onBehalfOf);
       note.getTags().add(tags.createOrGetTag(TRIAGED));
       outputs.put("note", notes.save(note));
       outputs.put("processId", processId);

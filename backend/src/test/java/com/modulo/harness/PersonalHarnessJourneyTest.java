@@ -184,7 +184,8 @@ class PersonalHarnessJourneyTest {
     var provider = mock(org.springframework.beans.factory.ObjectProvider.class);
     when(provider.getIfAvailable()).thenReturn(client);
     var submissions = mock(com.modulo.integrations.praxis.PraxisSubmissions.class);
-    nodes.usePraxis(provider, submissions);
+    var streams = mock(com.modulo.integrations.praxis.PraxisStreamStore.class);
+    nodes.usePraxis(provider, submissions, streams);
     Note capture = capture();
     capture.setVersion(3L);
     var result = nodes.triage(context("action.harness.triage", Map.of("mode", "praxis", "executor", "local"),
@@ -195,6 +196,7 @@ class PersonalHarnessJourneyTest {
     assertThat(spec.getValue().path("executor").asText()).isEqualTo("local");
     assertThat(spec.getValue().path("inputs").path("capture").path("title").asText()).isEqualTo("Heat pumps in old buildings");
     verify(submissions).record(eq(1L), eq("p-9"), eq("harness-1-3"), anyString(), eq("local"), eq(false));
+    verify(streams).subscribe(1L, "p-9", "user-1");
     assertThat(NoteTagFilter.matches(capture, Map.of("tag", "inbox", "skipTag", "triaged"))).isFalse();
     verifyNoInteractions(noesis);
   }
