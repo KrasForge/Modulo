@@ -14,13 +14,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PRAXIS_REF="${PRAXIS_REF:-8abf2566b54368d17b2bba17eba678dc9c53f6bf}"
+PRAXIS_REF="${PRAXIS_REF:-d81448aa8071d53278701de0cd8fe4167665c950}"
 PORT="${PRAXIS_IT_PORT:-18443}"
 HOOK_PORT="${PRAXIS_IT_HOOK_PORT:-18444}"
+WORKER_PORT="${PRAXIS_IT_WORKER_PORT:-18445}"
 WORK="$(mktemp -d)"
 HOST_PID=""
 HOOK_PID=""
+WORKER_PID=""
 cleanup() {
+  if [ -n "$WORKER_PID" ]; then kill "$WORKER_PID" 2>/dev/null || true; wait "$WORKER_PID" 2>/dev/null || true; fi
   if [ -n "$HOST_PID" ]; then kill "$HOST_PID" 2>/dev/null || true; wait "$HOST_PID" 2>/dev/null || true; fi
   if [ -n "$HOOK_PID" ]; then kill "$HOOK_PID" 2>/dev/null || true; wait "$HOOK_PID" 2>/dev/null || true; fi
   rm -rf "$WORK"
@@ -41,11 +44,13 @@ cert() { # name, CN, CA key, CA cert, extensions
   openssl req -newkey rsa:2048 -nodes -keyout "$1.key" -out "$1.csr" -subj "/CN=$2" 2>/dev/null
   openssl x509 -req -in "$1.csr" -CA "$4" -CAkey "$3" -CAcreateserial -out "$1.pem" -days 2 ${5:+-extfile "$5"} 2>/dev/null
 }
-openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 2 -subj "/CN=praxis-it internal CA" 2>/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 2 -subj "/CN=praxis-it internal CA" \
+  -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null
 openssl req -x509 -newkey rsa:2048 -nodes -keyout rogue-ca.key -out rogue-ca.pem -days 2 -subj "/CN=unrelated CA" 2>/dev/null
-printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\n' > server.ext
+printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\nauthorityKeyIdentifier=keyid,issuer\nbasicConstraints=CA:FALSE\n' > server.ext
 cert server localhost ca.key ca.pem server.ext
 cert modulo modulo ca.key ca.pem
+cert worker praxis-worker ca.key ca.pem
 cert rogue modulo rogue-ca.key rogue-ca.pem
 
 # The token goes to stderr once; the [[clients]] block with its digest to stdout.
@@ -53,6 +58,9 @@ cert rogue modulo rogue-ca.key rogue-ca.pem
 grep -o 'praxis_[A-Za-z0-9_-]*' token.out > token
 chmod 600 token ./*.key
 DIGEST="$(sed -n 's/^token_sha256 = "\(.*\)"$/\1/p' client.toml)"
+export PRAXIS_WORKER_TOKEN="$(openssl rand -hex 32)" PRAXIS_DISPATCH_TOKEN="$(openssl rand -hex 32)"
+REGISTRATION_DIGEST="$(printf '%s' "$PRAXIS_WORKER_TOKEN" | sha256sum | cut -d' ' -f1)"
+DISPATCH_DIGEST="$(printf '%s' "$PRAXIS_DISPATCH_TOKEN" | sha256sum | cut -d' ' -f1)"
 
 # Modulo's approval signing key (MODULO-02): Praxis trusts only the public half in host.toml.
 openssl genpkey -algorithm ed25519 -outform DER -out sign.key.der 2>/dev/null
@@ -116,6 +124,37 @@ approvers = ["modulo/*"]
 kind = "message_send"
 adapter = "webhook"
 base_url = "http://127.0.0.1:$HOOK_PORT"
+
+[remote]
+executors = ["remote"]
+dispatch_token_env = "PRAXIS_DISPATCH_TOKEN"
+heartbeat_ttl_seconds = 10
+
+[[remote.workers]]
+id = "worker-1"
+url = "http://127.0.0.1:$WORKER_PORT"
+token_sha256 = "$REGISTRATION_DIGEST"
+EOF
+
+# A remote worker (Praxis #297): registers at the host with its own token over mutual TLS,
+# runs the local executor under the advertised name "remote", and accepts dispatch only with
+# the host's dispatch token.
+cat > worker.toml <<EOF
+worker_id = "worker-1"
+data_dir = "$WORK/worker-data"
+registry_url = "https://127.0.0.1:$PORT"
+registration_token_env = "PRAXIS_WORKER_TOKEN"
+dispatch_token_sha256 = "$DISPATCH_DIGEST"
+executors = { remote = "local" }
+capacity = 2
+heartbeat_seconds = 1
+registry_ca_file = "$WORK/ca.pem"
+registry_client_certfile = "$WORK/worker.pem"
+registry_client_keyfile = "$WORK/worker.key"
+
+[server]
+host = "127.0.0.1"
+port = $WORKER_PORT
 EOF
 
 (cd "$PRAXIS" && uv run -q --with uvicorn python -m praxis.host check --config "$WORK/host.toml")
@@ -127,6 +166,14 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 if ! kill -0 "$HOST_PID" 2>/dev/null; then cat host.log; exit 1; fi
+(cd "$PRAXIS" && exec uv run -q --with uvicorn python -m praxis.host worker --config "$WORK/worker.toml") > worker.log 2>&1 &
+WORKER_PID=$!
+for _ in $(seq 1 60); do
+  code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$WORKER_PORT/v1/worker" || true)"
+  [ "$code" = "403" ] || [ "$code" = "422" ] && break
+  sleep 1
+done
+if ! kill -0 "$WORKER_PID" 2>/dev/null; then cat worker.log; exit 1; fi
 
 export PRAXIS_IT_URL="https://127.0.0.1:$PORT"
 export PRAXIS_IT_CA="$WORK/ca.pem" PRAXIS_IT_CERT="$WORK/modulo.pem" PRAXIS_IT_KEY="$WORK/modulo.key"
@@ -134,7 +181,8 @@ export PRAXIS_IT_TOKEN_FILE="$WORK/token"
 export PRAXIS_IT_PYTHON="$(command -v python3)"
 export PRAXIS_IT_SIGN_KEY="$WORK/sign.key.der" PRAXIS_IT_SIGN_PUB="$WORK/sign.pub.der"
 export PRAXIS_IT_HOOK_URL="http://127.0.0.1:$HOOK_PORT"
+export PRAXIS_IT_REMOTE_EXECUTOR="remote"
 export PRAXIS_IT_ROGUE_CERT="$WORK/rogue.pem" PRAXIS_IT_ROGUE_KEY="$WORK/rogue.key"
 cd "$ROOT"
 mvn -q -pl backend test -Dtest='PraxisHostIntegrationTest,PraxisStreamHostIntegrationTest,PraxisSignedDecisionHostIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true \
-  || { echo "--- praxis host log"; tail -50 "$WORK/host.log"; exit 1; }
+  || { echo "--- praxis host log"; tail -50 "$WORK/host.log"; echo "--- worker log"; tail -30 "$WORK/worker.log"; exit 1; }

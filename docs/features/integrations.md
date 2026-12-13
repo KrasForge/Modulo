@@ -395,9 +395,9 @@ Praxis ties process ownership to it and accounts can be renamed.
   receiver, and a replay delivers nothing more.
 - `PraxisHostIntegrationTest` runs against a real Praxis host with the `fake`
   executor; `PraxisStreamHostIntegrationTest` kills the bridge while a `local`
-  executor process runs and compares the outbox with the host's own event
-  sequence. The remote executor is not covered: `praxis.host` configures only
-  `fake` and `local`. [`scripts/praxis-host-it.sh`](../../scripts/praxis-host-it.sh)
+  executor process runs, and again for a process placed on a remote worker
+  (`python -m praxis.host worker`, registered at the host over mutual TLS), and
+  compares the outbox with the host's own event sequence. [`scripts/praxis-host-it.sh`](../../scripts/praxis-host-it.sh)
   `[praxis-checkout]` generates an internal CA, server and client
   certificates, a certificate from an unrelated CA and Modulo's token, starts
   `praxis.host serve` with mutual TLS and runs the test. CI runs it as
