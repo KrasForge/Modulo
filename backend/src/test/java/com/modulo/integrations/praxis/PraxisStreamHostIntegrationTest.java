@@ -118,10 +118,11 @@ class PraxisStreamHostIntegrationTest {
         "SELECT cursor FROM praxis_stream_events WHERE owner_id=5 AND process_id=? ORDER BY cursor", Long.class, processId);
     assertThat(expected).isNotEmpty();
     assertThat(bridged).containsExactlyElementsOf(expected);   // nothing lost, nothing twice
+    // The task really ran (in Bubblewrap, locally or on the worker): a sandbox that cannot start fails it.
+    assertThat(client.inspect(processId, "user-5").path("state").asText()).isEqualTo("completed");
     if (!"local".equals(executorName)) {
       assertThat(jdbc.queryForList("SELECT event_type FROM praxis_stream_events WHERE process_id=?", String.class, processId))
           .contains("worker.placed");
-      assertThat(client.inspect(processId, "user-5").path("state").asText()).isEqualTo("completed");
     }
   }
 
