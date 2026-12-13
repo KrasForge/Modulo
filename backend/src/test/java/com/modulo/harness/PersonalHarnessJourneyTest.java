@@ -139,7 +139,8 @@ class PersonalHarnessJourneyTest {
     JsonNode first = pending.get(pending.size() - 1);
     assertThat(first.path("kind").asText()).isEqualTo("note_create");
     assertThat(first.path("agent").asText()).isEqualTo("personal-harness");
-    assertThat(first.path("payload").path("content").asText()).contains("Brief: Heat pumps in old buildings");
+    assertThat(first.path("payload").path("content").asText())
+        .contains("Brief: Heat pumps in old buildings", "Sources:", "https://source.test/");
     verify(notes, times(2)).save(any());                     // the brief and the tag; no follow-up note yet
   }
 
@@ -173,5 +174,37 @@ class PersonalHarnessJourneyTest {
     assertThat(registry.isKnown("trigger.note.saved", 1)).isTrue();
     assertThat(registry.capability("action.harness.triage", 1)).contains("network:noesis");
     assertThat(registry.handler("action.harness.followup", 1)).isPresent();
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void praxisModeSubmitsOneTriageTaskPerCaptureVersionAsTheOwner() {
+    var client = mock(com.modulo.integrations.praxis.PraxisClient.class);
+    when(client.submit(any(), anyString(), anyString())).thenReturn(json.createObjectNode().put("process_id", "p-9"));
+    var provider = mock(org.springframework.beans.factory.ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(client);
+    var submissions = mock(com.modulo.integrations.praxis.PraxisSubmissions.class);
+    nodes.usePraxis(provider, submissions);
+    Note capture = capture();
+    capture.setVersion(3L);
+    var result = nodes.triage(context("action.harness.triage", Map.of("mode", "praxis", "executor", "local"),
+        Map.of("note", capture)));
+    assertThat(result.outputs()).containsEntry("status", "submitted").containsEntry("processId", "p-9");
+    var spec = org.mockito.ArgumentCaptor.forClass(ObjectNode.class);
+    verify(client).submit(spec.capture(), eq("harness-1-3"), eq("user-1"));
+    assertThat(spec.getValue().path("executor").asText()).isEqualTo("local");
+    assertThat(spec.getValue().path("inputs").path("capture").path("title").asText()).isEqualTo("Heat pumps in old buildings");
+    verify(submissions).record(eq(1L), eq("p-9"), eq("harness-1-3"), anyString(), eq("local"), eq(false));
+    assertThat(NoteTagFilter.matches(capture, Map.of("tag", "inbox", "skipTag", "triaged"))).isFalse();
+    verifyNoInteractions(noesis);
+  }
+
+  @Test
+  void praxisModeWithoutPraxisConfiguredLeavesTheCaptureUntriaged() {
+    Note capture = capture();
+    var result = nodes.triage(context("action.harness.triage", Map.of("mode", "praxis", "executor", "local"),
+        Map.of("note", capture)));
+    assertThat(result.outputs()).containsEntry("status", "unavailable");
+    assertThat(NoteTagFilter.matches(capture, Map.of("tag", "inbox", "skipTag", "triaged"))).isTrue();
   }
 }

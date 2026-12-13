@@ -39,6 +39,9 @@ export const ATTACHMENT_LIMIT = 10 * 1024 * 1024;
 /** The marker lets a retried import find the note it already created. */
 export const shareMarker = (id: string) => `<!-- modulo-share:${id} -->`;
 
+/** Shared items are captures: tagged for later triage (the Personal Harness pack triages #inbox). */
+export const SHARE_TAG = 'inbox';
+
 const URL_ONLY = /^\s*(https?:\/\/\S+)\s*$/i;
 
 export function sharedNote(share: SharedItem): { title: string; content: string } {

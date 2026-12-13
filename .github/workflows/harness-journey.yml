@@ -1,0 +1,27 @@
+name: Personal Harness journey
+on:
+  pull_request:
+    paths:
+      - 'frontend/src/features/approvals/**'
+      - 'frontend/src/features/workspace/ShareIntake.tsx'
+      - 'frontend/src/services/androidShare.ts'
+      - 'frontend/tests/harness-journey.spec.ts'
+      - 'frontend/tests/fixtures/harness.*'
+      - 'frontend/playwright.harness.config.ts'
+      - 'shared/packs/personal-harness.v2.json'
+      - '.github/workflows/harness-journey.yml'
+jobs:
+  share-to-inbox:
+    # Same pinned image as the approval accessibility job: Playwright's Chromium dependencies.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npx playwright test --config playwright.harness.config.ts
+        working-directory: frontend

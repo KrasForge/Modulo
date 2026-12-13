@@ -49,7 +49,8 @@ export const HARNESS_NODES: NodeDescriptor[] = [
     description:
       'Asks Noesis (config "domain", a public KB domain) about the note, saves a "Brief:" note in ' +
       'which every finding cites its sources, and tags the capture #triaged. Without an answer ' +
-      'nothing is tagged, so the next save retries.',
+      'nothing is tagged, so the next save retries. With mode "praxis" (and "executor") it submits ' +
+      'a triage task to Praxis instead; effects it stages wait for a signed decision in the inbox.',
     execIn: true,
     execOut: ['then'],
     inputs: [{ id: 'note', name: 'Note', type: DataTypes.Note }],

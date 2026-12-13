@@ -26,7 +26,7 @@ export interface WorkspaceData {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  createNote: (title?: string, content?: string) => Promise<CoreNote | null>;
+  createNote: (title?: string, content?: string, tags?: string[]) => Promise<CoreNote | null>;
   updateNote: (
     id: number,
     patch: { title?: string; content?: string; markdownContent?: string },
@@ -153,10 +153,10 @@ export function useCoreWorkspace(): WorkspaceData {
   }, []);
 
   const createNote = useCallback(
-    async (title = 'Untitled Note', content = ''): Promise<CoreNote | null> => {
+    async (title = 'Untitled Note', content = '', tags?: string[]): Promise<CoreNote | null> => {
       try {
         // A new note starts with an empty body; the title lives in its own field.
-        const created = await api.createNote(title, content);
+        const created = await api.createNote(title, content, tags);
         upsertNote(created);
         return created;
       } catch (e) {
