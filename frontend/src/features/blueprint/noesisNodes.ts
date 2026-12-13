@@ -34,3 +34,51 @@ export const NOESIS_NODES: NodeDescriptor[] = [
     capability: 'network:noesis',
   },
 ];
+
+/**
+ * Personal Harness pack nodes (MODULO-04), executed by the backend's PersonalHarnessNodes.
+ * Triage asks Noesis about a captured note and writes a brief whose findings cite numbered
+ * sources; Follow-up proposes up to three follow-ups in the Approvals inbox.
+ */
+export const HARNESS_NODES: NodeDescriptor[] = [
+  {
+    type: 'action.harness.triage',
+    version: 1,
+    category: 'action',
+    title: 'Triage Capture with Noesis',
+    description:
+      'Asks Noesis (config "domain", a public KB domain) about the note, saves a "Brief:" note in ' +
+      'which every finding cites its sources, and tags the capture #triaged. Without an answer ' +
+      'nothing is tagged, so the next save retries. With mode "praxis" (and "executor") it submits ' +
+      'a triage task to Praxis instead; effects it stages wait for a signed decision in the inbox.',
+    execIn: true,
+    execOut: ['then'],
+    inputs: [{ id: 'note', name: 'Note', type: DataTypes.Note }],
+    outputs: [
+      { id: 'note', name: 'Capture', type: DataTypes.Note },
+      { id: 'brief', name: 'Brief', type: DataTypes.Note },
+      { id: 'snapshot', name: 'Evidence', type: DataTypes.Any },
+      { id: 'status', name: 'Status', type: DataTypes.String },
+    ],
+    capability: 'network:noesis',
+  },
+  {
+    type: 'action.harness.followup',
+    version: 1,
+    category: 'action',
+    title: 'Propose Follow-ups',
+    description:
+      'Proposes up to three follow-up notes from the triage findings in the Approvals inbox. ' +
+      'Nothing is created until you apply a proposal.',
+    execIn: true,
+    execOut: ['then'],
+    inputs: [
+      { id: 'note', name: 'Capture', type: DataTypes.Note },
+      { id: 'brief', name: 'Brief', type: DataTypes.Note },
+      { id: 'snapshot', name: 'Evidence', type: DataTypes.Any },
+    ],
+    outputs: [{ id: 'proposals', name: 'Proposals', type: DataTypes.String }],
+    capability: 'notes:write',
+  },
+];
+

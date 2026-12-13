@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileText, Share2 } from 'lucide-react';
 import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, useToast } from '@/ui';
 import { deviceDocuments } from '../../services/deviceDocuments';
-import { importShare, nativeShareBridge, sharedNote, ATTACHMENT_LIMIT, type SharedItem } from '../../services/androidShare';
+import { importShare, nativeShareBridge, sharedNote, ATTACHMENT_LIMIT, SHARE_TAG, type ShareBridge, type SharedItem } from '../../services/androidShare';
 import type { WorkspaceData } from './useCoreWorkspace';
 import { uploadFile } from './workspaceTools/attachments';
 
@@ -14,8 +14,11 @@ const size = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(
  * its attachments) or discards them. Nothing is marked done until every file
  * reached the server, so a failed upload keeps the share for a retry.
  */
-export function ShareIntake({ data, onOpenNote }: { data: WorkspaceData; onOpenNote: (id: number) => void }) {
-  const bridge = nativeShareBridge();
+export function ShareIntake({ data, onOpenNote, bridge = nativeShareBridge() }: {
+  data: WorkspaceData; onOpenNote: (id: number) => void;
+  /** The Android share bridge; replaceable for tests. */
+  bridge?: ShareBridge;
+}) {
   const { toast } = useToast();
   const [shares, setShares] = useState<SharedItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -53,7 +56,7 @@ export function ShareIntake({ data, onOpenNote }: { data: WorkspaceData; onOpenN
           return notes.current.notes.find(note => (note.markdownContent ?? note.content ?? '').includes(marker))?.id;
         },
         createNote: async (title, content) => {
-          const note = await notes.current.createNote(title, content);
+          const note = await notes.current.createNote(title, content, [SHARE_TAG]);
           if (!note) throw new Error('The note could not be created. Check the connection and retry.');
           return note.id;
         },
