@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Phase 3 exit gate (KrasForge/praxis-harness#9) against real processes; see gate.py.
+# Usage: scripts/phase3-gate/run.sh [path-to-praxis-checkout]
+# Without a path, krasforge/praxis is fetched at PRAXIS_REF. Needs Docker, uv, openssl, Java 17, Maven.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PRAXIS_REF="${PRAXIS_REF:-d81448aa8071d53278701de0cd8fe4167665c950}"
+PRAXIS="${1:-}"
+if [ -z "$PRAXIS" ]; then
+  PRAXIS="$(mktemp -d)/praxis"
+  git init -q "$PRAXIS"
+  git -C "$PRAXIS" fetch -q --depth 1 https://github.com/krasforge/praxis "$PRAXIS_REF"
+  git -C "$PRAXIS" checkout -q FETCH_HEAD
+fi
+cd "$ROOT"
+JAR="$(ls backend/target/backend-*.jar 2>/dev/null | head -1 || true)"
+if [ -z "$JAR" ]; then
+  mvn -B -q -pl backend -am package -DskipTests -Djacoco.skip=true
+  JAR="$(ls backend/target/backend-*.jar | head -1)"
+fi
+exec uv run -q --no-project --with websockets --with cryptography python scripts/phase3-gate/gate.py \
+  --praxis "$PRAXIS" --jar "$JAR"

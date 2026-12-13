@@ -219,7 +219,7 @@ server (`online`).
 | `music-studio-library` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `music-track-lab` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `newsletter-inbox` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |
-| `noesis-brief` | none | read | 1 workflow | — | server state | queue | P07 | P13 |
+| `noesis-brief` | none | read | 3 workflow | — | server state | queue | P07 | P13 |
 | `notes-editor` | 1 view, 2 note panels | CRUD | 7 workflow | file-download (share sheet / SAF create) | note-tree, notes, note-revisions | queue | P05 | P13 |
 | `notion-database` | 1 fence | CRUD | 1 editor, render | — | notion-database | queue | P07 | P14 |
 | `obsidian-outline` | 1 note panel | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |

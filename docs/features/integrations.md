@@ -385,6 +385,14 @@ Praxis ties process ownership to it and accounts can be renamed.
   the bridge mid-stream and checks that a restarted bridge resumes from
   `last_cursor` with each event stored and pushed once; it also covers push
   retries, backoff, a gone process, stale leases and cleanup.
+- `scripts/phase3-gate/run.sh` is the Phase 3 exit gate against real processes
+  (CI: **Phase 3 exit gate**): PostgreSQL, a `praxis.host` with a remote worker,
+  and the packaged backend, signed in with tokens from a local JWK set. A STOMP
+  client like the apps subscribes to `/user/queue/praxis` and replays after every
+  connect. The backend is killed with SIGKILL while a task streams and restarted;
+  the gate requires the client's events to equal Praxis' journal with none twice
+  and live STOMP delivery, then approves the staged effect through the inbox API
+  and requires exactly one delivery, also on a retried decision.
 - `PraxisEvidenceTest` checks the evidence digest against a value computed by
   Praxis itself; `PraxisSignedDecisionTest` (Testcontainers) covers the signed
   statement and its binding, the retry with the stored statement, a stale
