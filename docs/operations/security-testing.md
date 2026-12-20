@@ -128,7 +128,7 @@ that takes tens of minutes it is not a per-PR gate.
 |------|--------|--------|
 | Baseline (passive spider) | `zap-baseline.py` | `http://localhost/` |
 | Active | `zap-full-scan.py` | `http://localhost/` |
-| API | `zap-api-scan.py` | `http://localhost:8080/api` |
+| API | `zap-api-scan.py` | `http://localhost:8080/api-docs` (OpenAPI) |
 
 Rules files are [`.github/zap/zap-baseline-rules.tsv`](../../.github/zap/zap-baseline-rules.tsv)
 and `zap-active-rules.tsv`. Both are currently empty, so ZAP's default

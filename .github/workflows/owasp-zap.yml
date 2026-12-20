@@ -35,10 +35,6 @@ permissions:
   pull-requests: write
   actions: read
 
-env:
-  DOCKER_BUILDKIT: 0
-  COMPOSE_DOCKER_CLI_BUILD: 0
-
 jobs:
   zap-security-scan:
     name: OWASP ZAP Security Scan
@@ -208,9 +204,6 @@ jobs:
           echo "=== PostgreSQL Logs ==="
           docker compose --env-file .env.staging logs db --tail 50
           
-          echo "=== Flyway Logs ==="
-          docker compose --env-file .env.staging logs flyway --tail 50
-          
           echo "=== Backend Logs ==="
           docker compose --env-file .env.staging logs backend --tail 50
           
@@ -261,18 +254,14 @@ jobs:
             -a -d -T 300 -m 10 \
             -z "-config replacer.full_list(0).description=auth1 -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Authorization -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=Bearer" || ZAP_EXIT_CODE=$?
           
-          # Handle ZAP exit codes properly
-          # 0 = No issues, 1 = INFO alerts, 2 = WARN alerts, 3 = FAIL alerts (high risk)
-          if [ "${ZAP_EXIT_CODE:-0}" -eq 3 ]; then
-            echo "ZAP Baseline Scan found high-risk vulnerabilities (exit code 3)"
-            exit 1
-          elif [ "${ZAP_EXIT_CODE:-0}" -eq 2 ]; then
-            echo "ZAP Baseline Scan found medium-risk warnings (exit code 2) - continuing"
-          elif [ "${ZAP_EXIT_CODE:-0}" -eq 1 ]; then
-            echo "ZAP Baseline Scan found low-risk info alerts (exit code 1) - continuing"
-          else
-            echo "ZAP Baseline Scan completed successfully (exit code ${ZAP_EXIT_CODE:-0})"
-          fi
+          # 0: no alerts; 1: a rule set to FAIL; 2: warnings only; 3: the scan itself did not work
+          case "${ZAP_EXIT_CODE:-0}" in
+            0) echo "ZAP Baseline Scan: no alerts" ;;
+            2) echo "ZAP Baseline Scan: warnings only, see the report" ;;
+            1) echo "::error::ZAP Baseline Scan: a rule set to FAIL was triggered"; exit 1 ;;
+            *) echo "::error::ZAP Baseline Scan did not complete (exit code $ZAP_EXIT_CODE)"; exit 1 ;;
+          esac
+          test -s zap-baseline-results/zap-baseline-report.json
 
       - name: Run ZAP Active Scan  
         if: matrix.scan_type == 'active' || github.event.inputs.scan_type == 'active' || github.event.inputs.scan_type == 'full'
@@ -297,18 +286,14 @@ jobs:
             -a -d -T 600 -m 20 \
             -z "-config replacer.full_list(0).description=auth1 -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Authorization -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=Bearer" || ZAP_EXIT_CODE=$?
           
-          # Handle ZAP exit codes properly
-          # 0 = No issues, 1 = INFO alerts, 2 = WARN alerts, 3 = FAIL alerts (high risk)
-          if [ "${ZAP_EXIT_CODE:-0}" -eq 3 ]; then
-            echo "ZAP Active Scan found high-risk vulnerabilities (exit code 3)"
-            exit 1
-          elif [ "${ZAP_EXIT_CODE:-0}" -eq 2 ]; then
-            echo "ZAP Active Scan found medium-risk warnings (exit code 2) - continuing"
-          elif [ "${ZAP_EXIT_CODE:-0}" -eq 1 ]; then
-            echo "ZAP Active Scan found low-risk info alerts (exit code 1) - continuing"
-          else
-            echo "ZAP Active Scan completed successfully (exit code ${ZAP_EXIT_CODE:-0})"
-          fi
+          # 0: no alerts; 1: a rule set to FAIL; 2: warnings only; 3: the scan itself did not work
+          case "${ZAP_EXIT_CODE:-0}" in
+            0) echo "ZAP Active Scan: no alerts" ;;
+            2) echo "ZAP Active Scan: warnings only, see the report" ;;
+            1) echo "::error::ZAP Active Scan: a rule set to FAIL was triggered"; exit 1 ;;
+            *) echo "::error::ZAP Active Scan did not complete (exit code $ZAP_EXIT_CODE)"; exit 1 ;;
+          esac
+          test -s zap-active-results/zap-active-report.json
 
       - name: Run ZAP API Security Scan
         if: matrix.scan_type == 'active' || github.event.inputs.scan_type == 'active' || github.event.inputs.scan_type == 'full'
@@ -319,19 +304,27 @@ jobs:
           mkdir -p zap-api-results
           chmod 777 zap-api-results
           
+          curl -fsS http://localhost:8080/api-docs -o zap-api-results/openapi.json
+          echo "The API description lists $(jq '.paths | length' zap-api-results/openapi.json) paths"
+
           docker run --rm \
-            --network container:$(docker compose --env-file .env.staging ps -q frontend) \
+            --network host \
             -v $(pwd)/zap-api-results:/zap/wrk/:rw \
-            -t ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
-            -t http://localhost:8080/api \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t http://localhost:8080/api-docs \
             -f openapi \
             -r zap-api-report.html \
             -J zap-api-report.json \
             -w zap-api-report.md \
             -d \
-            -T 600 \
-            -z "-config replacer.full_list(0).description=auth1 -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Authorization -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=Bearer" \
-            || echo "API scan completed with findings"
+            -T 10 || ZAP_EXIT_CODE=$?
+
+          # 0: no alerts; 1: a rule set to FAIL; 2: warnings only; 3: the scan itself did not work
+          if [ "${ZAP_EXIT_CODE:-0}" -eq 1 ] || [ "${ZAP_EXIT_CODE:-0}" -gt 2 ]; then
+            echo "::error::ZAP API scan failed (exit code $ZAP_EXIT_CODE)"
+            exit 1
+          fi
+          test -s zap-api-results/zap-api-report.json
 
       - name: Process ZAP Results
         if: always()
@@ -398,7 +391,7 @@ jobs:
           
           Scan Date: $(date)
           Target: http://localhost/
-          API Target: http://localhost:8080/api
+          API Target: http://localhost:8080/api-docs
           
           Security Findings:
           - High Risk: $HIGH_RISK_COUNT
