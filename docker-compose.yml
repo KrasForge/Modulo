@@ -78,6 +78,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 120s # migrations run before the first request is answered
 
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
@@ -98,7 +99,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16 # migration V19 creates the "vector" extension
     ports:
       - "5432:5432"
     environment:
