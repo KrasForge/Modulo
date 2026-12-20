@@ -13,7 +13,7 @@ COPY backend/src/main/resources/pack-manifest-v2.schema.json backend/src/main/re
 COPY docs/reference/examples docs/reference/examples
 RUN npm run build:strict --workspace=frontend
 
-FROM nginx:1.28.0-alpine@sha256:30f1c0d78e0ad60901648be663a710bdadf19e4c10ac6782c235200619158284
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 RUN apk add --no-cache curl && addgroup -g 1001 -S appgroup && \
     adduser -u 1001 -S appuser -G appgroup && \
     chown -R appuser:appgroup /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d && \
