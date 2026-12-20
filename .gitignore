@@ -138,3 +138,8 @@ deploy/oci/backup.env
 **/__pycache__/
 /tools/modulo_mcp/backups/
 /frontend/*.bak-*
+
+# Build output: made by "npm run build:frontend" and "hardhat compile"
+/frontend/dist/
+/smart-contracts/artifacts/
+/smart-contracts/cache/
