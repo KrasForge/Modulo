@@ -192,7 +192,7 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
                 await noteRegistry.connect(user2).updateNote(1, newHash);
                 expect.fail("Should have thrown error");
             } catch (error) {
-                expect(error.message).to.include("Only the owner");
+                expect(error.message).to.include("Not the owner of this note");
             }
         });
 
@@ -243,8 +243,11 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
             expect(deactivateEvent.args.noteId.toString()).to.equal("1");
             
             // Note should still exist but be inactive
+            expect((await noteRegistry.getNote(1)).isActive).to.be.false;
+
+            // Its hash is no longer registered
             const result = await noteRegistry.verifyNote(sampleHash);
-            expect(result.exists).to.be.true;
+            expect(result.exists).to.be.false;
             expect(result.isActive).to.be.false;
             
             // Active count should decrease
@@ -257,7 +260,7 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
                 await noteRegistry.connect(user2).deactivateNote(1);
                 expect.fail("Should have thrown error");
             } catch (error) {
-                expect(error.message).to.include("Only the owner");
+                expect(error.message).to.include("Not the owner of this note");
             }
         });
 
@@ -327,7 +330,7 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
                 await noteRegistry.connect(user2).transferOwnership(1, user2.address);
                 expect.fail("Should have thrown error");
             } catch (error) {
-                expect(error.message).to.include("Only the owner");
+                expect(error.message).to.include("Not the owner of this note");
             }
         });
 
@@ -336,7 +339,7 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
                 await noteRegistry.connect(user1).transferOwnership(1, ethers.constants.AddressZero);
                 expect.fail("Should have thrown error");
             } catch (error) {
-                expect(error.message).to.include("Invalid new owner");
+                expect(error.message).to.include("Cannot transfer to zero address");
             }
         });
 
@@ -345,7 +348,7 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
                 await noteRegistry.connect(user1).transferOwnership(1, user1.address);
                 expect.fail("Should have thrown error");
             } catch (error) {
-                expect(error.message).to.include("Cannot transfer to self");
+                expect(error.message).to.include("Cannot transfer to yourself");
             }
         });
 
@@ -358,14 +361,13 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
             }
         });
 
-        it("Should handle transfer of deactivated note", async function () {
+        it("Should reject transfer of deactivated note", async function () {
             await noteRegistry.connect(user1).deactivateNote(1);
-            
-            // Transfer should still work for deactivated notes
-            await noteRegistry.connect(user1).transferOwnership(1, user2.address);
-            
-            const isUser2Owner = await noteRegistry.isNoteOwner(1, user2.address);
-            expect(isUser2Owner).to.be.true;
+
+            await expect(
+                noteRegistry.connect(user1).transferOwnership(1, user2.address)
+            ).to.be.revertedWith("Note is not active");
+            expect(await noteRegistry.isNoteOwner(1, user1.address)).to.be.true;
         });
     });
 
@@ -434,17 +436,35 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
             expect(emptyCount.toString()).to.equal("0");
         });
 
-        it("Should handle non-existent note queries gracefully", async function () {
+        it("Should reject queries for non-existent notes", async function () {
             const nonExistentHash = "0x9999999999999999999999999999999999999999999999999999999999999999";
-            const noteData = await noteRegistry.getNoteByHash(nonExistentHash);
-            // Contract might return empty note or throw - handle both cases
-            if (noteData.owner) {
-                expect(noteData.owner).to.equal(ethers.constants.AddressZero);
-            }
+            await expect(noteRegistry.getNoteByHash(nonExistentHash)).to.be.revertedWith("Note does not exist");
+            await expect(noteRegistry.getNote(999)).to.be.revertedWith("Note does not exist");
         });
     });
 
     describe("Edge Cases and Error Handling", function () {
+        it("Should reject an update to the hash the note already has", async function () {
+            await noteRegistry.connect(user1).registerNote(sampleHash, sampleTitle);
+            await expect(
+                noteRegistry.connect(user1).updateNote(1, sampleHash)
+            ).to.be.revertedWith("Note hash already exists");
+        });
+
+        it("Should free the hash of a deactivated note for a new registration", async function () {
+            await noteRegistry.connect(user1).registerNote(sampleHash, sampleTitle);
+            await noteRegistry.connect(user1).deactivateNote(1);
+            await noteRegistry.connect(user2).registerNote(sampleHash, sampleTitle2);
+
+            expect((await noteRegistry.getNoteByHash(sampleHash)).owner).to.equal(user2.address);
+            expect((await noteRegistry.getNote(1)).owner).to.equal(user1.address);
+        });
+
+        it("Should reject note id zero", async function () {
+            await noteRegistry.connect(user1).registerNote(sampleHash, sampleTitle);
+            await expect(noteRegistry.getNote(0)).to.be.revertedWith("Note does not exist");
+        });
+
         it("Should reject operations on non-existent notes", async function () {
             try {
                 await noteRegistry.connect(user1).updateNote(999, sampleHash);
@@ -524,11 +544,11 @@ describe("NoteRegistry - Corrected Branch Coverage", function () {
             
             await noteRegistry.connect(user1).deactivateNote(1);
             
-            // Should still be able to transfer deactivated note
-            await noteRegistry.connect(user1).transferOwnership(1, user2.address);
-            
-            const isUser2Owner = await noteRegistry.isNoteOwner(1, user2.address);
-            expect(isUser2Owner).to.be.true;
+            // A deactivated note stays with its owner
+            await expect(
+                noteRegistry.connect(user1).transferOwnership(1, user2.address)
+            ).to.be.revertedWith("Note is not active");
+            expect(await noteRegistry.isNoteOwner(1, user1.address)).to.be.true;
         });
         
         it("Should handle empty string edge cases", async function () {

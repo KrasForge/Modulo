@@ -1,10 +1,10 @@
 import { ethers } from 'ethers';
 
-// Contract ABI - This will be generated after compilation
+// The interface of NoteRegistry.sol; smart-contracts/test/AppInterface.test.js compares the two
 const CONTRACT_ABI = [
   // Events
-  "event NoteRegistered(address indexed owner, uint256 indexed noteId, bytes32 indexed hash, string title, uint256 timestamp)",
-  "event NoteUpdated(address indexed owner, uint256 indexed noteId, bytes32 indexed newHash, uint256 timestamp)",
+  "event NoteRegistered(address indexed owner, uint256 indexed noteId, bytes32 hash, string title, uint256 timestamp)",
+  "event NoteUpdated(address indexed owner, uint256 indexed noteId, bytes32 newHash, uint256 timestamp)",
   "event NoteDeactivated(address indexed owner, uint256 indexed noteId, uint256 timestamp)",
   "event OwnershipTransferred(uint256 indexed noteId, address indexed previousOwner, address indexed newOwner)",
   
