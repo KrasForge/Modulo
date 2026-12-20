@@ -134,7 +134,7 @@ services:
       - internal
 
   db:
-    image: postgres:16.10-alpine
+    image: pgvector/pgvector:pg16 # migration V19 creates the "vector" extension
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-modulodb}
       POSTGRES_USER: ${POSTGRES_USER:-modulo}

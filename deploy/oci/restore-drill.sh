@@ -21,7 +21,7 @@ if [[ -n ${MODULO_MIGRATION_IMAGE:-} ]]; then
 fi
 trap 'exit 130' INT
 trap 'exit 143' TERM
-docker run -d --name "$container" --network "$network" -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_USER=drill_admin postgres:16.10-alpine >/dev/null
+docker run -d --name "$container" --network "$network" -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_USER=drill_admin pgvector/pgvector:pg16 >/dev/null
 ready=false
 for ((attempt=0;attempt<60;attempt++)); do
   if docker exec "$container" pg_isready -h 127.0.0.1 -U drill_admin >/dev/null 2>&1; then ready=true; break; fi

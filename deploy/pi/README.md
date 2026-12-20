@@ -66,7 +66,7 @@ first start; create your user in the Keycloak admin console at
 | frontend | nginx serving the Vite build | 128 MB |
 | backend | Spring Boot (Temurin 17) | 1.5 GB |
 | keycloak | `quay.io/keycloak/keycloak:24.0` | 768 MB |
-| db | `postgres:16-alpine` | 512 MB |
+| db | `pgvector/pgvector:pg16` | 512 MB |
 
 Committed total ≈ 3 GB; an 8 GB Pi keeps more than half free for page cache and builds.
 Only Caddy publishes ports (80/443) — Postgres and Keycloak are not
