@@ -371,7 +371,13 @@ jobs:
               
               # Count high risk findings
               if command -v jq >/dev/null 2>&1; then
-                HIGH_COUNT=$(jq -r '.site[]?.alerts[]? | select(.riskcode == "3" or .riskcode == "4") | .riskcode' "$json_report" 2>/dev/null | wc -l || echo 0)
+                # A high alert counts unless every instance is a reviewed false positive (.github/zap/false-positives.tsv).
+                HIGH_FILTER='($fp | split("\n") | map(select(length > 0 and (startswith("#") | not)) | split("\t"))) as $fps
+                  | .site[]?.alerts[]? | select(.riskcode == "3" or .riskcode == "4") | . as $a
+                  | ([.instances[]? | .uri as $u | any($fps[]; .[0] == $a.pluginid and (.[1] as $re | $u | test($re)))] | (length > 0 and all)) as $known
+                  | select($known == ($want == "known")) | "\($a.pluginid) \($a.alert): \([.instances[]?.uri] | unique | join(" "))"'
+                jq -r --rawfile fp .github/zap/false-positives.tsv --arg want known "$HIGH_FILTER" "$json_report" | sed 's/^/Reviewed false positive, not counted: /'
+                HIGH_COUNT=$(jq -r --rawfile fp .github/zap/false-positives.tsv --arg want new "$HIGH_FILTER" "$json_report" | tee /dev/stderr | wc -l)
                 MEDIUM_COUNT=$(jq -r '.site[]?.alerts[]? | select(.riskcode == "2") | .riskcode' "$json_report" 2>/dev/null | wc -l || echo 0)
                 
                 HIGH_RISK_COUNT=$((HIGH_RISK_COUNT + HIGH_COUNT))
