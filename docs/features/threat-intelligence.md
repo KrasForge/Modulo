@@ -386,6 +386,10 @@ its own token for one collection, shown once:
 
 - TAXII clients use HTTP Basic with the token ID as username and the secret as
   password, or `Authorization: Bearer <token id>.<secret>`.
+- Requests with credentials over plain HTTP are refused (403, no Basic
+  challenge), so a secret is never accepted in cleartext. Behind a TLS proxy the
+  `X-Forwarded-Proto` header counts; `modulo.cti.taxii.require-https=false`
+  turns this off for a local test setup.
 - Discovery is `https://<your host>/api/taxii2/`; the API root is
   `/api/taxii2/root/`.
 - A token sees only its collection; any other collection ID answers 404. Revoking

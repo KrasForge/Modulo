@@ -5,7 +5,7 @@ work=$(mktemp -d)
 source_container="modulo-backup-fixture-$$"
 cleanup() { docker rm -fv "$source_container" >/dev/null 2>&1 || true; rm -rf -- "$work"; }
 trap cleanup EXIT
-docker run -d --name "$source_container" --network none -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_USER=backup_fixture -e POSTGRES_DB=modulodb postgres:16.10-alpine >/dev/null
+docker run -d --name "$source_container" --network none -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_USER=backup_fixture -e POSTGRES_DB=modulodb pgvector/pgvector:pg16 >/dev/null
 for ((i=0;i<60;i++)); do
   if docker exec "$source_container" pg_isready -h 127.0.0.1 -U backup_fixture >/dev/null 2>&1; then break; fi
   sleep 1

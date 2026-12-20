@@ -54,7 +54,7 @@ public class HealthController {
         } catch (Exception e) {
             logger.error("Health check failed", e);
             response.put("status", "DOWN");
-            response.put("error", e.getMessage());
+            response.put("error", "check failed");
             return ResponseEntity.status(503).body(response);
         }
     }
@@ -95,7 +95,7 @@ public class HealthController {
         } catch (Exception e) {
             logger.error("Detailed health check failed", e);
             response.put("status", "DOWN");
-            response.put("error", e.getMessage());
+            response.put("error", "check failed");
             response.put("timestamp", System.currentTimeMillis());
             return ResponseEntity.status(503).body(response);
         }
@@ -122,7 +122,8 @@ public class HealthController {
                         ready = false;
                     }
                 } catch (Exception e) {
-                    checks.put("database", "error: " + e.getMessage());
+                    logger.warn("Database readiness check failed", e);
+                    checks.put("database", "error");
                     ready = false;
                 }
             } else {
@@ -140,7 +141,7 @@ public class HealthController {
             logger.error("Readiness check failed", e);
             response.put("status", "DOWN");
             response.put("ready", false);
-            response.put("error", e.getMessage());
+            response.put("error", "check failed");
             return ResponseEntity.status(503).body(response);
         }
     }
@@ -164,7 +165,7 @@ public class HealthController {
             logger.error("Liveness check failed", e);
             response.put("status", "DOWN");
             response.put("alive", false);
-            response.put("error", e.getMessage());
+            response.put("error", "check failed");
             return ResponseEntity.status(503).body(response);
         }
     }
@@ -192,7 +193,7 @@ public class HealthController {
         } catch (Exception e) {
             logger.error("Uptime check failed", e);
             response.put("status", "DOWN");
-            response.put("error", e.getMessage());
+            response.put("error", "check failed");
             return ResponseEntity.status(503).body(response);
         }
     }
@@ -212,12 +213,11 @@ public class HealthController {
             boolean valid = connection.isValid(5);
             check.put("status", valid ? "UP" : "DOWN");
             check.put("message", valid ? "Database connection healthy" : "Database connection invalid");
-            check.put("driver", connection.getMetaData().getDriverName());
-            check.put("url", connection.getMetaData().getURL().replaceAll("password=[^&]*", "password=***"));
             
         } catch (Exception e) {
             check.put("status", "DOWN");
-            check.put("message", "Database connection failed: " + e.getMessage());
+            logger.warn("Database health check failed", e);
+            check.put("message", "Database connection failed");
         }
         
         return check;
@@ -243,7 +243,8 @@ public class HealthController {
             
         } catch (Exception e) {
             check.put("status", "DOWN");
-            check.put("message", "Memory check failed: " + e.getMessage());
+            logger.warn("Memory health check failed", e);
+            check.put("message", "Memory check failed");
         }
         
         return check;

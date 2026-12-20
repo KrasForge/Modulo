@@ -40,7 +40,7 @@ through an SSH tunnel.
 | frontend | built or digest-pinned | 160 MB | `MODULO_OIDC_ISSUER=${MODULO_URL}/auth/realms/modulo` |
 | backend | built or digest-pinned | 1.5 GB | `docker` profile, Flyway, OTel disabled, IPFS off |
 | keycloak | [`keycloak.Containerfile`](../../deploy/oci/keycloak.Containerfile) | 1.25 GB | Production mode (`start --optimized`), served at `/auth`, PostgreSQL-backed |
-| db | `postgres:16.10-alpine` | 768 MB | Also hosts the `keycloak` database ([`postgres-init/10-keycloak.sh`](../../deploy/oci/postgres-init/10-keycloak.sh)) |
+| db | `pgvector/pgvector:pg16` | 768 MB | Also hosts the `keycloak` database ([`postgres-init/10-keycloak.sh`](../../deploy/oci/postgres-init/10-keycloak.sh)) |
 | noesis | built from `NOESIS_CONTEXT` | 5 GB | Bound to localhost only |
 
 Networks: `edge` (Caddy, frontend), `internal` (everything), `egress` (backend

@@ -207,6 +207,7 @@ See [Plugins](../features/plugins.md).
 | `modulo.remote.credential-key` | `MODULO_REMOTE_CREDENTIAL_KEY` | empty | Base64 32-byte AES key for server-held service credentials (feeds, CalDAV, ntfy, metadata, the urlscan.io key, CTI TAXII feed passwords). Empty: credential endpoints answer 503. |
 | `modulo.remote.allow-private-networks` | `MODULO_REMOTE_ALLOW_PRIVATE_NETWORKS` | `false` | Let server-side fetchers reach private addresses. Any signed-in user can then make the server call internal hosts. |
 | `modulo.cti.taxii.public-url` | `MODULO_CTI_TAXII_PUBLIC_URL` | empty | Public origin advertised in TAXII discovery (for example `https://modulo.example`). Empty: derived from the request. |
+| `modulo.cti.taxii.require-https` | `MODULO_CTI_TAXII_REQUIRE_HTTPS` | `true` | Refuse TAXII requests that carry partner credentials over plain HTTP (403, no Basic challenge). Behind a TLS proxy the `X-Forwarded-Proto` header counts. Turn off only for a local test setup. |
 | `modulo.cti.taxii.poll-check-ms` | `MODULO_CTI_TAXII_POLL_CHECK_MS` | `300000` | How often the server checks for TAXII feeds whose poll interval has elapsed. |
 | `modulo.cti.taxii.poll-initial-ms` | `MODULO_CTI_TAXII_POLL_INITIAL_MS` | `120000` | Delay before the first TAXII feed check after startup. |
 | `modulo.praxis.enabled` | `MODULO_PRAXIS_ENABLED` | `false` | Praxis control-plane client (mutual TLS plus bearer token). |

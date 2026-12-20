@@ -11,3 +11,6 @@ case "$client" in
   *[!A-Za-z0-9._-]*|'') echo 'Invalid MODULO_OIDC_CLIENT_ID' >&2; exit 1 ;;
 esac
 printf 'window.__MODULO_CONFIG__ = {"oidcIssuer":"%s","oidcClientId":"%s"};\n' "$issuer" "$client" > /usr/share/nginx/html/runtime-config.js
+# The Keycloak origin joins the CSP (connect-src, frame-src, form-action) in nginx.conf.
+origin=$(printf '%s' "$issuer" | sed -E 's#^(https?://[^/]+).*#\1#')
+printf 'set $modulo_oidc_origin "%s";\n' "$origin" > /etc/nginx/conf.d/modulo-oidc-origin.inc

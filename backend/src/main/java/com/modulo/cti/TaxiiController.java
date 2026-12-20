@@ -30,6 +30,7 @@ public class TaxiiController {
 
   private final CtiTaxiiService taxii;
   private final String publicUrl;
+  private final boolean requireHttps;
   /** Recent add-objects statuses (TAXII 2.1 section 4.3), bounded per JVM. */
   private final Map<String, Map<String, Object>> statuses =
       Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
@@ -39,8 +40,10 @@ public class TaxiiController {
         }
       });
 
-  public TaxiiController(CtiTaxiiService taxii, @Value("${modulo.cti.taxii.public-url:}") String publicUrl) {
+  public TaxiiController(CtiTaxiiService taxii, @Value("${modulo.cti.taxii.public-url:}") String publicUrl,
+      @Value("${modulo.cti.taxii.require-https:true}") boolean requireHttps) {
     this.taxii = taxii;
+    this.requireHttps = requireHttps;
     this.publicUrl = publicUrl == null ? "" : publicUrl.replaceAll("/+$", "");
   }
 
@@ -60,6 +63,10 @@ public class TaxiiController {
   }
 
   private CtiTaxiiService.Principal principal(HttpServletRequest request) {
+    // Partner secrets travel in the Authorization header (TAXII 2.1 requires HTTP Basic), so they
+    // are refused on plain HTTP; behind a proxy isSecure() follows X-Forwarded-Proto. No Basic
+    // challenge either, so clients are never invited to send a secret in cleartext.
+    if (requireHttps && !request.isSecure()) throw new TaxiiError(HttpStatus.FORBIDDEN, "TAXII requires HTTPS");
     return taxii.authenticate(request.getHeader(HttpHeaders.AUTHORIZATION))
         .orElseThrow(() -> new TaxiiError(HttpStatus.UNAUTHORIZED, "Authentication required"));
   }

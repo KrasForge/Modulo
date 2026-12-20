@@ -128,7 +128,7 @@ that takes tens of minutes it is not a per-PR gate.
 |------|--------|--------|
 | Baseline (passive spider) | `zap-baseline.py` | `http://localhost/` |
 | Active | `zap-full-scan.py` | `http://localhost/` |
-| API | `zap-api-scan.py` | `http://localhost:8080/api` |
+| API | `zap-api-scan.py` | `http://localhost:8080/api-docs` (OpenAPI) |
 
 Rules files are [`.github/zap/zap-baseline-rules.tsv`](../../.github/zap/zap-baseline-rules.tsv)
 and `zap-active-rules.tsv`. Both are currently empty, so ZAP's default
@@ -136,7 +136,15 @@ thresholds apply. Add `<rule id>\tIGNORE|WARN|FAIL` lines to tune them, with a
 comment explaining every `IGNORE`.
 
 Gate: the job fails if any report contains a High-risk alert. Medium findings
-are reported but do not fail. Reports (HTML, JSON, Markdown) are uploaded as
+are reported but do not fail. A High alert is skipped only when every instance
+matches an entry in [`.github/zap/false-positives.tsv`](../../.github/zap/false-positives.tsv)
+(rule id, URL regex, the evidence that it is false); skipped alerts are still
+listed in the job log. Keep entries narrow: one rule, one endpoint.
+
+Known medium findings that stay by design: `style-src 'unsafe-inline'` (chart
+and math libraries inject styles) and `https:` in `connect-src`, `img-src` and
+`media-src` (notes, attachments, feeds and covers load arbitrary URLs). The
+Keycloak pages carry Keycloak's own policy. Reports (HTML, JSON, Markdown) are uploaded as
 artifacts and SARIF goes to the Security tab.
 
 Run locally against a running stack:

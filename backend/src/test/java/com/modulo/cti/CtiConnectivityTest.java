@@ -155,7 +155,7 @@ class CtiConnectivityTest {
   @SuppressWarnings("unchecked")
   void taxiiServerScopesTokensToOneTlpCappedCollection() throws Exception {
     CtiTaxiiService taxii = new CtiTaxiiService(jdbc, exports, credentials, this::fetch);
-    MockMvc mvc = MockMvcBuilders.standaloneSetup(new TaxiiController(taxii, "https://modulo.example"))
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new TaxiiController(taxii, "https://modulo.example", true))
         .defaultRequest(get("/").accept(MediaType.ALL)).build();
     create(1, "actor", "TronzitVeca", "green", attrs());
     create(1, "indicator", null, "green", attrs("indicatorType", "domain", "value", "evil.example.ink"));
@@ -170,34 +170,34 @@ class CtiConnectivityTest {
     mvc.perform(get("/api/taxii2/")).andExpect(status().isOk())
         .andExpect(header().string("Content-Type", CtiTaxiiService.MEDIA_TYPE))
         .andExpect(jsonPath("$.default").value("https://modulo.example/api/taxii2/root/"));
-    mvc.perform(get("/api/taxii2/root/collections/")).andExpect(status().isUnauthorized())
+    mvc.perform(get("/api/taxii2/root/collections/").secure(true)).andExpect(status().isUnauthorized())
         .andExpect(header().string("WWW-Authenticate", "Basic realm=\"Modulo TAXII\""));
-    mvc.perform(get("/api/taxii2/root/collections/").header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
+    mvc.perform(get("/api/taxii2/root/collections/").secure(true).header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
         (token.get("username") + ":wrong").getBytes(StandardCharsets.UTF_8)))).andExpect(status().isUnauthorized());
-    mvc.perform(get("/api/taxii2/root/collections/").header("Authorization", bearer))
+    mvc.perform(get("/api/taxii2/root/collections/").secure(true).header("Authorization", bearer))
         .andExpect(status().isOk()).andExpect(jsonPath("$.collections[0].title").value("Partners"))
         .andExpect(jsonPath("$.collections[0].can_write").value(false));
-    mvc.perform(get("/api/taxii2/root/collections/" + UUID.randomUUID() + "/objects/").header("Authorization", basic))
+    mvc.perform(get("/api/taxii2/root/collections/" + UUID.randomUUID() + "/objects/").secure(true).header("Authorization", basic))
         .andExpect(status().isNotFound());
 
     List<Map<String, Object>> all = taxii.collectionObjects(taxii.authenticate(basic).orElseThrow());
     assertFalse(json.writeValueAsString(all).contains("198.51.100.9"), "red records stay out of a green collection");
-    String page = mvc.perform(get(root + "objects/").param("limit", "2").header("Authorization", basic))
+    String page = mvc.perform(get(root + "objects/").secure(true).param("limit", "2").header("Authorization", basic))
         .andExpect(status().isOk()).andExpect(jsonPath("$.more").value(true)).andExpect(jsonPath("$.next").value("2"))
         .andExpect(header().exists("X-TAXII-Date-Added-Last")).andReturn().getResponse().getContentAsString();
     assertEquals(2, json.readTree(page).path("objects").size());
-    mvc.perform(get(root + "objects/").param("next", "2").param("limit", "500").header("Authorization", basic))
+    mvc.perform(get(root + "objects/").secure(true).param("next", "2").param("limit", "500").header("Authorization", basic))
         .andExpect(status().isOk()).andExpect(jsonPath("$.more").value(false));
-    mvc.perform(get(root + "objects/").param("match[type]", "indicator").header("Authorization", basic))
+    mvc.perform(get(root + "objects/").secure(true).param("match[type]", "indicator").header("Authorization", basic))
         .andExpect(jsonPath("$.objects.length()").value(1)).andExpect(jsonPath("$.objects[0].pattern").value("[domain-name:value = 'evil.example.ink']"));
     String last = CtiTaxiiService.dateAdded(all.get(all.size() - 1));
-    mvc.perform(get(root + "objects/").param("added_after", last).header("Authorization", basic))
+    mvc.perform(get(root + "objects/").secure(true).param("added_after", last).header("Authorization", basic))
         .andExpect(jsonPath("$.objects.length()").value(0));
-    mvc.perform(get(root + "manifest/").header("Authorization", basic))
+    mvc.perform(get(root + "manifest/").secure(true).header("Authorization", basic))
         .andExpect(jsonPath("$.objects[0].media_type").value("application/stix+json;version=2.1"));
     String indicatorId = all.stream().filter(o -> "indicator".equals(o.get("type"))).findFirst().orElseThrow().get("id").toString();
-    mvc.perform(get(root + "objects/" + indicatorId + "/").header("Authorization", basic)).andExpect(jsonPath("$.objects[0].id").value(indicatorId));
-    mvc.perform(post(root + "objects/").header("Authorization", basic).contentType(CtiTaxiiService.MEDIA_TYPE).content("{\"objects\":[]}"))
+    mvc.perform(get(root + "objects/" + indicatorId + "/").secure(true).header("Authorization", basic)).andExpect(jsonPath("$.objects[0].id").value(indicatorId));
+    mvc.perform(post(root + "objects/").secure(true).header("Authorization", basic).contentType(CtiTaxiiService.MEDIA_TYPE).content("{\"objects\":[]}"))
         .andExpect(status().isForbidden());
 
     // A writable collection accepts objects through the idempotent import and reports a status.
@@ -207,17 +207,17 @@ class CtiConnectivityTest {
     String envelope = json.writeValueAsString(Map.of("objects", List.of(Map.of("type", "indicator", "spec_version", "2.1",
         "id", "indicator--" + UUID.randomUUID(), "created", "2026-11-01T00:00:00.000Z", "modified", "2026-11-01T00:00:00.000Z",
         "pattern", "[ipv4-addr:value = '203.0.113.50']", "pattern_type", "stix", "valid_from", "2026-11-01T00:00:00.000Z"))));
-    String status = mvc.perform(post("/api/taxii2/root/collections/" + inbox.get("id") + "/objects/").header("Authorization", writerAuth)
+    String status = mvc.perform(post("/api/taxii2/root/collections/" + inbox.get("id") + "/objects/").secure(true).header("Authorization", writerAuth)
             .contentType(CtiTaxiiService.MEDIA_TYPE).content(envelope))
         .andExpect(status().isAccepted()).andExpect(jsonPath("$.success_count").value(1)).andReturn().getResponse().getContentAsString();
-    mvc.perform(get("/api/taxii2/root/status/" + json.readTree(status).path("id").asText() + "/").header("Authorization", writerAuth))
+    mvc.perform(get("/api/taxii2/root/status/" + json.readTree(status).path("id").asText() + "/").secure(true).header("Authorization", writerAuth))
         .andExpect(jsonPath("$.status").value("complete"));
-    mvc.perform(get("/api/taxii2/root/collections/" + inbox.get("id") + "/objects/").header("Authorization", writerAuth))
+    mvc.perform(get("/api/taxii2/root/collections/" + inbox.get("id") + "/objects/").secure(true).header("Authorization", writerAuth))
         .andExpect(status().isForbidden());
     assertEquals(1L, cti.list(1, "indicator", null, "203.0.113.50", null, null, null, 0, 5).get("total"));
 
     taxii.revokeToken(1, (UUID) token.get("id"));
-    mvc.perform(get("/api/taxii2/root/collections/").header("Authorization", basic)).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/taxii2/root/collections/").secure(true).header("Authorization", basic)).andExpect(status().isUnauthorized());
     assertTrue(((List<Map<String, Object>>) taxii.collections(1).get(0).get("tokens")).get(0).get("revokedAt") != null);
   }
 

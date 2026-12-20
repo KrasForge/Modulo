@@ -1,0 +1,4 @@
+# Reviewed ZAP false positives: rule id <TAB> URL regex <TAB> why. The security gate skips a high
+# alert only when every instance matches an entry; skipped alerts are still listed in the job log.
+# Keep entries as narrow as possible and give the evidence.
+40018	^http://localhost:8080/api/plugin-state/callback/workspaces/workspace/namespace/key(\\?.*)?$	All plugin-state SQL is parameterised (PluginStateStore); without a plugin token every variant answers 404 STATE_ACCESS_DENIED, and a non-numeric expectedVersion is a 400 from type conversion. Replayed through MockMvc on 2026-12-20: no data returned for any variant.
