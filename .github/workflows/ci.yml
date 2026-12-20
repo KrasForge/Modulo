@@ -35,6 +35,21 @@ jobs:
       # JaCoCo coverage gate; the suite takes 20-25 min on a hosted runner.
       timeout-minutes: 40
 
+  smart-contracts:
+    name: Smart contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Install from the root: the contracts are an npm workspace.
+      - run: npm ci --no-audit --no-fund
+      # Also compares the contract interfaces written into the app with the compiled contracts.
+      - run: npm test
+
   # B9 (#302) — core/experience boundary guard.
   # Blocks merges that re-introduce direct imports of workspace internals
   # (workspaceApi, workspace/types, useWorkspaceData) from feature-pack code.

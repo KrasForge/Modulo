@@ -43,8 +43,8 @@ describe("Branch Coverage Enhancement Suite", function () {
                 expect(await noteRegistry.noteCount()).to.equal(2);
                 
                 // Test ownership verification
-                expect(await noteRegistry.noteOwners(hash1)).to.equal(owner.address);
-                expect(await noteRegistry.noteOwners(hash2)).to.equal(user1.address);
+                expect((await noteRegistry.getNoteByHash(hash1)).owner).to.equal(owner.address);
+                expect((await noteRegistry.getNoteByHash(hash2)).owner).to.equal(user1.address);
                 
                 // Test verification function branches
                 const [exists1, isOwner1, isActive1] = await noteRegistry.verifyNote(hash1);
@@ -67,38 +67,35 @@ describe("Branch Coverage Enhancement Suite", function () {
             
             it("Should test deactivation branches", async function () {
                 const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("deactivation-test"));
-                
+
                 await noteRegistry.registerNote(hash, "Deactivation Test");
-                expect(await noteRegistry.activeNotes(hash)).to.be.true;
-                
-                // Test successful deactivation
-                await noteRegistry.deactivateNote(hash);
-                expect(await noteRegistry.activeNotes(hash)).to.be.false;
-                
-                // Test that verification returns correct values for deactivated note
+                expect((await noteRegistry.getNote(1)).isActive).to.be.true;
+
+                await noteRegistry.deactivateNote(1);
+                expect((await noteRegistry.getNote(1)).isActive).to.be.false;
+                expect(await noteRegistry.getActiveNoteCount(owner.address)).to.equal(0);
+
+                // The note is kept, its hash is not registered any more
                 const [exists, isOwner, isActive] = await noteRegistry.verifyNote(hash);
-                expect(exists).to.be.true;
-                expect(isOwner).to.be.true;
+                expect(exists).to.be.false;
+                expect(isOwner).to.be.false;
                 expect(isActive).to.be.false;
             });
             
             it("Should test ownership transfer branches", async function () {
                 const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("transfer-test"));
-                
+
                 await noteRegistry.registerNote(hash, "Transfer Test");
-                expect(await noteRegistry.noteOwners(hash)).to.equal(owner.address);
-                
-                // Test successful ownership transfer
-                await noteRegistry.transferOwnership(hash, user1.address);
-                expect(await noteRegistry.noteOwners(hash)).to.equal(user1.address);
-                
-                // Test that new owner can verify note
+                expect(await noteRegistry.isNoteOwner(1, owner.address)).to.be.true;
+
+                await noteRegistry.transferOwnership(1, user1.address);
+                expect(await noteRegistry.isNoteOwner(1, user1.address)).to.be.true;
+
                 const [exists, isOwner, isActive] = await noteRegistry.connect(user1).verifyNote(hash);
                 expect(exists).to.be.true;
                 expect(isOwner).to.be.true;
                 expect(isActive).to.be.true;
-                
-                // Test that old owner is no longer owner
+
                 const [, oldIsOwner] = await noteRegistry.verifyNote(hash);
                 expect(oldIsOwner).to.be.false;
             });
@@ -168,43 +165,36 @@ describe("Branch Coverage Enhancement Suite", function () {
             it("Should test note pricing branches", async function () {
                 const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("pricing-test"));
                 const price = ethers.utils.parseEther("1");
-                
-                // Register a premium note
-                await noteMonetization.registerNote(hash, "Premium Note", price);
-                
-                // Test price retrieval
-                const noteInfo = await noteMonetization.notes(hash);
-                expect(noteInfo.price).to.equal(price);
+
+                await noteMonetization.registerNote(hash, "Premium Note", true, price, "test", "");
+                const noteInfo = await noteMonetization.notes(1);
+                expect(noteInfo.accessPrice).to.equal(price);
                 expect(noteInfo.isPremium).to.be.true;
-                
-                // Test free vs premium access branches
-                expect(await noteMonetization.hasAccess(hash, owner.address)).to.be.true; // Owner always has access
-                expect(await noteMonetization.hasAccess(hash, user1.address)).to.be.false; // User doesn't have access yet
-                
-                // Test price update branches
+
+                expect(await noteMonetization.checkNoteAccess(1, owner.address)).to.be.true; // the owner always has access
+                expect(await noteMonetization.checkNoteAccess(1, user1.address)).to.be.false;
+
                 const newPrice = ethers.utils.parseEther("2");
-                await noteMonetization.updateNotePrice(hash, newPrice);
-                const updatedNote = await noteMonetization.notes(hash);
-                expect(updatedNote.price).to.equal(newPrice);
-                
-                // Test converting premium to free
-                await noteMonetization.updateNotePrice(hash, 0);
-                const freeNote = await noteMonetization.notes(hash);
-                expect(freeNote.price).to.equal(0);
+                await noteMonetization.updateNotePrice(1, newPrice);
+                expect((await noteMonetization.notes(1)).accessPrice).to.equal(newPrice);
+                await expect(noteMonetization.updateNotePrice(1, 0)).to.be.revertedWith("Price out of valid range");
+
+                // A note becomes free through its premium status, not through a price of zero
+                await noteMonetization.updateNotePremiumStatus(1, false, 0);
+                const freeNote = await noteMonetization.notes(1);
+                expect(freeNote.accessPrice).to.equal(0);
                 expect(freeNote.isPremium).to.be.false;
-                
-                // Now anyone should have access
-                expect(await noteMonetization.hasAccess(hash, user1.address)).to.be.true;
+                expect(await noteMonetization.checkNoteAccess(1, user1.address)).to.be.true;
             });
             
             it("Should test platform fee branches", async function () {
-                const initialFee = await noteMonetization.platformFee();
+                const initialFee = await noteMonetization.platformFeePercent();
                 expect(initialFee).to.equal(250); // 2.5%
                 
                 // Test fee update
                 const newFee = 500; // 5%
                 await noteMonetization.updatePlatformFee(newFee);
-                expect(await noteMonetization.platformFee()).to.equal(newFee);
+                expect(await noteMonetization.platformFeePercent()).to.equal(newFee);
                 
                 // Test fee recipient update
                 await noteMonetization.updateFeeRecipient(user1.address);
@@ -213,18 +203,16 @@ describe("Branch Coverage Enhancement Suite", function () {
             
             it("Should test pause functionality branches", async function () {
                 const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("pause-test"));
-                
-                // Test normal operation
-                await noteMonetization.registerNote(hash, "Pause Test", 0);
-                expect(await noteMonetization.hasAccess(hash, owner.address)).to.be.true;
-                
-                // Test pause
+                const register = () => noteMonetization.registerNote(hash, "Pause Test", false, 0, "test", "");
+
                 await noteMonetization.pause();
                 expect(await noteMonetization.paused()).to.be.true;
-                
-                // Test unpause
+                await expect(register()).to.be.revertedWith("Pausable: paused");
+
                 await noteMonetization.unpause();
                 expect(await noteMonetization.paused()).to.be.false;
+                await register();
+                expect(await noteMonetization.checkNoteAccess(1, owner.address)).to.be.true;
             });
         });
     });
@@ -252,90 +240,57 @@ describe("Branch Coverage Enhancement Suite", function () {
         
         it("Should test error condition branches", async function () {
             const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("error-test"));
-            
-            // Test operations on non-existent notes
-            try {
-                await noteRegistry.deactivateNote(hash);
-                expect.fail("Should have thrown error");
-            } catch (error) {
-                expect(error.message).to.include("Note does not exist");
-            }
-            
-            try {
-                await noteRegistry.transferOwnership(hash, user1.address);
-                expect.fail("Should have thrown error");
-            } catch (error) {
-                expect(error.message).to.include("Note does not exist");
-            }
-            
-            // Register note and test owner-only operations
+
+            await expect(noteRegistry.deactivateNote(1)).to.be.revertedWith("Note does not exist");
+            await expect(noteRegistry.transferOwnership(1, user1.address)).to.be.revertedWith("Note does not exist");
+
             await noteRegistry.registerNote(hash, "Error Test");
-            
-            // Test non-owner operations
-            try {
-                await noteRegistry.connect(user1).deactivateNote(hash);
-                expect.fail("Should have thrown error");
-            } catch (error) {
-                expect(error.message).to.include("Only the owner");
-            }
-            
-            try {
-                await noteRegistry.connect(user1).transferOwnership(hash, user2.address);
-                expect.fail("Should have thrown error");
-            } catch (error) {
-                expect(error.message).to.include("Only the owner");
-            }
+            await expect(
+                noteRegistry.connect(user1).deactivateNote(1)
+            ).to.be.revertedWith("Not the owner of this note");
+            await expect(
+                noteRegistry.connect(user1).transferOwnership(1, user2.address)
+            ).to.be.revertedWith("Not the owner of this note");
         });
     });
 
     describe("🔄 State Transition Branch Coverage", function () {
         it("Should test complex state transitions", async function () {
             const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("state-test"));
-            
-            // Initial state: not registered
-            const [exists1] = await noteRegistry.verifyNote(hash);
-            expect(exists1).to.be.false;
-            
-            // State 1: registered and active
+
+            // Not registered
+            expect((await noteRegistry.verifyNote(hash)).exists).to.be.false;
+
+            // Registered and active
             await noteRegistry.registerNote(hash, "State Test");
-            const [exists2, isOwner2, isActive2] = await noteRegistry.verifyNote(hash);
-            expect(exists2).to.be.true;
-            expect(isOwner2).to.be.true;
-            expect(isActive2).to.be.true;
-            
-            // State 2: registered but inactive
-            await noteRegistry.deactivateNote(hash);
-            const [exists3, isOwner3, isActive3] = await noteRegistry.verifyNote(hash);
-            expect(exists3).to.be.true;
-            expect(isOwner3).to.be.true;
-            expect(isActive3).to.be.false;
-            
-            // State 3: transferred ownership (still inactive)
-            // Note: Cannot transfer inactive notes, so this will fail as expected
-            try {
-                await noteRegistry.transferOwnership(hash, user1.address);
-                expect.fail("Should not allow transfer of inactive note");
-            } catch (error) {
-                expect(error.message).to.include("Note is not active");
-            }
+            const [exists, isOwner, isActive] = await noteRegistry.verifyNote(hash);
+            expect(exists).to.be.true;
+            expect(isOwner).to.be.true;
+            expect(isActive).to.be.true;
+
+            // Inactive: kept, but it can no longer be changed or transferred
+            await noteRegistry.deactivateNote(1);
+            expect((await noteRegistry.getNote(1)).isActive).to.be.false;
+            await expect(
+                noteRegistry.transferOwnership(1, user1.address)
+            ).to.be.revertedWith("Note is not active");
         });
         
         it("Should test monetization state transitions", async function () {
             const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("monetization-state"));
-            
-            // State 1: Free note
-            await noteMonetization.registerNote(hash, "Monetization Test", 0);
-            expect(await noteMonetization.hasAccess(hash, user1.address)).to.be.true;
-            
-            // State 2: Premium note
-            const price = ethers.utils.parseEther("1");
-            await noteMonetization.updateNotePrice(hash, price);
-            expect(await noteMonetization.hasAccess(hash, user1.address)).to.be.false;
-            expect(await noteMonetization.hasAccess(hash, owner.address)).to.be.true; // Owner always has access
-            
-            // State 3: Back to free
-            await noteMonetization.updateNotePrice(hash, 0);
-            expect(await noteMonetization.hasAccess(hash, user1.address)).to.be.true;
+
+            // Free
+            await noteMonetization.registerNote(hash, "Monetization Test", false, 0, "test", "");
+            expect(await noteMonetization.checkNoteAccess(1, user1.address)).to.be.true;
+
+            // Premium
+            await noteMonetization.updateNotePremiumStatus(1, true, ethers.utils.parseEther("1"));
+            expect(await noteMonetization.checkNoteAccess(1, user1.address)).to.be.false;
+            expect(await noteMonetization.checkNoteAccess(1, owner.address)).to.be.true;
+
+            // Free again
+            await noteMonetization.updateNotePremiumStatus(1, false, 0);
+            expect(await noteMonetization.checkNoteAccess(1, user1.address)).to.be.true;
         });
     });
 });

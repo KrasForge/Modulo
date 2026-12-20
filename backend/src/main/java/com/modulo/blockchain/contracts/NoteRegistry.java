@@ -16,7 +16,7 @@ import org.web3j.tx.Contract;
 import org.web3j.tx.TransactionManager;
 import org.web3j.tx.gas.ContractGasProvider;
 import org.web3j.tuples.generated.Tuple5;
-import org.web3j.tuples.generated.Tuple6;
+import org.web3j.tuples.generated.Tuple3;
 
 import java.math.BigInteger;
 import java.util.Arrays;
@@ -33,9 +33,8 @@ public class NoteRegistry extends Contract {
     
     public static final String FUNC_REGISTEROTE = "registerNote";
     public static final String FUNC_VERIFYNOTE = "verifyNote";
-    public static final String FUNC_GETNOTEBYID = "getNoteById";
     public static final String FUNC_UPDATENOTE = "updateNote";
-    public static final String FUNC_GETNOTESOWNEDBY = "getNotesOwnedBy";
+    public static final String FUNC_GETNOTESBYOWNER = "getNotesByOwner";
     public static final String FUNC_GETTOTALNOTECOUNT = "getTotalNoteCount";
     public static final String FUNC_NOTES = "notes";
     public static final String FUNC_NOTECOUNT = "noteCount";
@@ -78,54 +77,23 @@ public class NoteRegistry extends Contract {
     }
 
     /**
-     * Verify if a note exists on the blockchain
+     * Whether a hash is registered, whether the caller owns its note, and whether that note is active
      */
-    public RemoteFunctionCall<Tuple6<Address, Bytes32, Uint256, Utf8String, Bool, Uint256>> verifyNote(byte[] contentHash) {
+    public RemoteFunctionCall<Tuple3<Boolean, Boolean, Boolean>> verifyNote(byte[] contentHash) {
         final org.web3j.abi.datatypes.Function function = new org.web3j.abi.datatypes.Function(
                 FUNC_VERIFYNOTE,
                 Arrays.<Type>asList(new Bytes32(contentHash)),
                 Arrays.<TypeReference<?>>asList(
-                        new TypeReference<Address>() {},
-                        new TypeReference<Bytes32>() {},
-                        new TypeReference<Uint256>() {},
-                        new TypeReference<Utf8String>() {},
                         new TypeReference<Bool>() {},
-                        new TypeReference<Uint256>() {}));
-        return new RemoteFunctionCall<Tuple6<Address, Bytes32, Uint256, Utf8String, Bool, Uint256>>(function,
-                () -> {
-                    List<Type> results = executeCallMultipleValueReturn(function);
-                    return new Tuple6<Address, Bytes32, Uint256, Utf8String, Bool, Uint256>(
-                            (Address) results.get(0),
-                            (Bytes32) results.get(1),
-                            (Uint256) results.get(2),
-                            (Utf8String) results.get(3),
-                            (Bool) results.get(4),
-                            (Uint256) results.get(5));
-                });
-    }
-
-    /**
-     * Get note by ID
-     */
-    public RemoteFunctionCall<Tuple5<Address, Bytes32, Uint256, Utf8String, Bool>> getNoteById(BigInteger noteId) {
-        final org.web3j.abi.datatypes.Function function = new org.web3j.abi.datatypes.Function(
-                FUNC_GETNOTEBYID,
-                Arrays.<Type>asList(new Uint256(noteId)),
-                Arrays.<TypeReference<?>>asList(
-                        new TypeReference<Address>() {},
-                        new TypeReference<Bytes32>() {},
-                        new TypeReference<Uint256>() {},
-                        new TypeReference<Utf8String>() {},
+                        new TypeReference<Bool>() {},
                         new TypeReference<Bool>() {}));
-        return new RemoteFunctionCall<Tuple5<Address, Bytes32, Uint256, Utf8String, Bool>>(function,
+        return new RemoteFunctionCall<Tuple3<Boolean, Boolean, Boolean>>(function,
                 () -> {
                     List<Type> results = executeCallMultipleValueReturn(function);
-                    return new Tuple5<Address, Bytes32, Uint256, Utf8String, Bool>(
-                            (Address) results.get(0),
-                            (Bytes32) results.get(1),
-                            (Uint256) results.get(2),
-                            (Utf8String) results.get(3),
-                            (Bool) results.get(4));
+                    return new Tuple3<Boolean, Boolean, Boolean>(
+                            (Boolean) results.get(0).getValue(),
+                            (Boolean) results.get(1).getValue(),
+                            (Boolean) results.get(2).getValue());
                 });
     }
 
@@ -144,9 +112,9 @@ public class NoteRegistry extends Contract {
     /**
      * Get notes owned by an address
      */
-    public RemoteFunctionCall<List> getNotesOwnedBy(String owner) {
+    public RemoteFunctionCall<List> getNotesByOwner(String owner) {
         final org.web3j.abi.datatypes.Function function = new org.web3j.abi.datatypes.Function(
-                FUNC_GETNOTESOWNEDBY,
+                FUNC_GETNOTESBYOWNER,
                 Arrays.<Type>asList(new Address(owner)),
                 Arrays.<TypeReference<?>>asList(new TypeReference<DynamicArray<Uint256>>() {}));
         return new RemoteFunctionCall<List>(function,
@@ -179,7 +147,7 @@ public class NoteRegistry extends Contract {
     }
 
     /**
-     * Get note details by storage mapping
+     * Get note details by ID, from the public "notes" mapping
      */
     public RemoteFunctionCall<Tuple5<Address, Bytes32, Uint256, Utf8String, Bool>> notes(BigInteger noteId) {
         final org.web3j.abi.datatypes.Function function = new org.web3j.abi.datatypes.Function(
