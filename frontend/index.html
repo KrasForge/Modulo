@@ -3,10 +3,8 @@
   <head>
     <script src="/runtime-config.js"></script>
     <meta charset="UTF-8" />
-    <!-- sockjs-client (STOMP/WebSocket transport) references the Node global
-         `global`, which Vite does not define in the browser. Define it before
-         any module loads so the WebSocket/collab clients work in dev + prod. -->
-    <script>window.global = window;</script>
+    <!-- sockjs-client needs `window.global` before any module loads (see the file). -->
+    <script src="/global-shim.js"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Modulo</title>
@@ -53,14 +51,13 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     
-    <!-- Security headers -->
-    <!-- connect-src must allow http(s) so the SPA can reach the Keycloak token
-         endpoint (e.g. http://localhost:8180), the backend API and the audit
-         collector, which live on different origins/ports than the app. With the
-         old "connect-src 'self' ws: wss:" the OIDC code->token fetch was blocked
-         ("Refused to connect ... violates Content Security Policy"), failing
-         login. style-src allows the Google Fonts stylesheet referenced below. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' http: https: ws: wss:;" />
+    <!-- Security headers. The only policy in the Android app; in the browser the
+         stricter header from frontend/nginx.conf applies as well. Scripts come
+         only from the app itself (vite.config.ts allows the dev server's inline
+         React refresh preamble during `npm run dev` only). connect-src keeps
+         http: for a Keycloak or Android server on another origin/port, and
+         https: because notes, attachments and feeds fetch arbitrary URLs. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' http: https: ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
 
     <!-- Dark base + pre-React splash to avoid a white flash on load.
          Colours mirror the app default theme (styles/index.css, bart). -->

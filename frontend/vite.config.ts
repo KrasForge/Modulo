@@ -1,10 +1,17 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 
+// The dev server injects an inline React refresh preamble; allow inline scripts there only.
+const devInlineScripts: Plugin = {
+  name: 'modulo-dev-inline-scripts',
+  apply: 'serve',
+  transformIndexHtml: (html) => html.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';"),
+};
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), devInlineScripts],
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),
