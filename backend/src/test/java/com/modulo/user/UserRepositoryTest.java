@@ -57,7 +57,7 @@ class UserRepositoryTest {
         oauthUser.setEmail("oauth@example.com");
         oauthUser.setGoogleSubject("google-123456789");
         oauthUser.setAzureSubject("azure-987654321");
-        oauthUser.setKeycloakSubject("keycloak-abcdef123");
+        oauthUser.setOidcSubject("oidc-abcdef123");
         oauthUser.setMetaMaskSubject("metamask-0x123abc");
         oauthUser.setMigrationStatus(MigrationStatus.IN_PROGRESS);
         oauthUser.setCreatedAt(LocalDateTime.now());
@@ -237,9 +237,9 @@ class UserRepositoryTest {
         }
 
         @Test
-        @DisplayName("Should find user by Keycloak subject")
-        void shouldFindUserByKeycloakSubject() {
-            Optional<User> foundUser = userRepository.findByKeycloakSubject("keycloak-abcdef123");
+        @DisplayName("Should find user by OIDC subject")
+        void shouldFindUserByOidcSubject() {
+            Optional<User> foundUser = userRepository.findByOidcSubject("oidc-abcdef123");
             
             assertThat(foundUser).isPresent();
             assertThat(foundUser.get().getUsername()).isEqualTo("oauthuser");
@@ -271,9 +271,9 @@ class UserRepositoryTest {
         }
 
         @Test
-        @DisplayName("Should return empty for non-existent Keycloak subject")
-        void shouldReturnEmptyForNonExistentKeycloakSubject() {
-            Optional<User> foundUser = userRepository.findByKeycloakSubject("nonexistent-keycloak");
+        @DisplayName("Should return empty for non-existent OIDC subject")
+        void shouldReturnEmptyForNonExistentOidcSubject() {
+            Optional<User> foundUser = userRepository.findByOidcSubject("nonexistent-oidc");
             
             assertThat(foundUser).isEmpty();
         }
@@ -434,7 +434,7 @@ class UserRepositoryTest {
             assertThat(savedUser.getId()).isNotNull();
             assertThat(savedUser.getGoogleSubject()).isNull();
             assertThat(savedUser.getAzureSubject()).isNull();
-            assertThat(savedUser.getKeycloakSubject()).isNull();
+            assertThat(savedUser.getOidcSubject()).isNull();
             assertThat(savedUser.getMetaMaskSubject()).isNull();
         }
 
@@ -548,24 +548,24 @@ class UserRepositoryTest {
             // Verify the OAuth user has multiple providers
             assertThat(oauthUser.getGoogleSubject()).isNotNull();
             assertThat(oauthUser.getAzureSubject()).isNotNull();
-            assertThat(oauthUser.getKeycloakSubject()).isNotNull();
+            assertThat(oauthUser.getOidcSubject()).isNotNull();
             assertThat(oauthUser.getMetaMaskSubject()).isNotNull();
 
             // Should find the same user through different providers
             Optional<User> viaGoogle = userRepository.findByGoogleSubject("google-123456789");
             Optional<User> viaAzure = userRepository.findByAzureSubject("azure-987654321");
-            Optional<User> viaKeycloak = userRepository.findByKeycloakSubject("keycloak-abcdef123");
+            Optional<User> viaOidc = userRepository.findByOidcSubject("oidc-abcdef123");
             Optional<User> viaMetaMask = userRepository.findByMetaMaskSubject("metamask-0x123abc");
 
             assertThat(viaGoogle).isPresent();
             assertThat(viaAzure).isPresent();
-            assertThat(viaKeycloak).isPresent();
+            assertThat(viaOidc).isPresent();
             assertThat(viaMetaMask).isPresent();
 
             // All should return the same user
             assertThat(viaGoogle.get().getId()).isEqualTo(oauthUser.getId());
             assertThat(viaAzure.get().getId()).isEqualTo(oauthUser.getId());
-            assertThat(viaKeycloak.get().getId()).isEqualTo(oauthUser.getId());
+            assertThat(viaOidc.get().getId()).isEqualTo(oauthUser.getId());
             assertThat(viaMetaMask.get().getId()).isEqualTo(oauthUser.getId());
         }
 

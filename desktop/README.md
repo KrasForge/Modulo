@@ -36,7 +36,7 @@ npm run deploy:desktop
 ```
 
 builds the frontend, starts the backend stack with Docker Compose (backend +
-db, keycloak), waits for the backend health endpoint, and launches the
+db, dex), waits for the backend health endpoint, and launches the
 app. The stack keeps running after the window closes (relaunches are instant);
 `npm run deploy:desktop -- --stop` shuts it down. Other flags: `--no-build`
 (skip frontend/image rebuilds), `--stack-only`, `--app-only`. See
@@ -107,21 +107,21 @@ All settings are environment variables read by the main process:
 |----------|---------|---------|
 | `MODULO_APP_URL` | — | Deployed app origin to load directly instead of the local server |
 | `MODULO_BACKEND_URL` | `http://localhost:8080` | Backend origin the embedded server proxies to |
-| `MODULO_KEYCLOAK_URL` | `http://localhost:8180` | Keycloak origin allowed for in-window OIDC navigation |
+| `MODULO_OIDC_ORIGIN` | `http://localhost:8180` | Sign-in provider allowed for in-window navigation |
 | `MODULO_DESKTOP_PORT` | `3000` | Fixed port of the embedded server (the app's origin) |
 | `ELECTRON_START_URL` | — | Dev-server URL to load instead (implies dev mode) |
 | `MODULO_SMOKE_TEST` | — | Path to write a screenshot to, then exit (automation hook) |
 
-### Keycloak
+### Sign-in
 
 The app's origin is `http://localhost:3000` — deliberately the same origin
 as the Vite dev server, which the `modulo-frontend` client's redirect URIs
-(and `webOrigins: ["+"]`) and the backend's CORS allowlist already trust.
-OIDC login therefore works with **no Keycloak or backend changes**.
+in [`dev/dex/config.yaml`](../dev/dex/config.yaml) and the backend's CORS allowlist already trust.
+OIDC login therefore works with **no provider or backend changes**.
 
 If you override `MODULO_DESKTOP_PORT`, the origin changes and you must add
-`http://localhost:<port>/*` to the client's *Valid redirect URIs* in
-Keycloak and allow the origin in the backend CORS config. The embedded
+`http://localhost:<port>/auth/callback` and `/auth/silent-callback` to the
+client's redirect URIs at the provider and allow the origin in the backend CORS config. The embedded
 server refuses to start if the port is taken (e.g. by a running Vite dev
 server) — stop Vite or pick another port.
 
@@ -131,7 +131,7 @@ server) — stop Vite or pick another port.
 - The preload (`preload.cjs`) exposes a minimal capability-scoped
   `window.moduloDesktop` object; extend it via `contextBridge` +
   `ipcRenderer.invoke`, never by enabling node integration
-- Window navigation is restricted to the app origin and Keycloak; all other
+- Window navigation is restricted to the app origin and the sign-in provider; all other
   links open in the system browser
 - The embedded server binds to `127.0.0.1` only
 - The proxy strips the `Origin` header from forwarded requests: the backend's

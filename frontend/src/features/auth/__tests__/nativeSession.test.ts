@@ -12,7 +12,7 @@ const memorySecure = (): SecureStore & { values: Map<string, string> } => {
   return { values, get: async key => values.get(key) ?? null, set: async (key, value) => { values.set(key, value); },
     remove: async key => { values.delete(key); }, clear: async () => { values.clear(); } };
 };
-const record = { server: 'https://a.example', issuer: 'https://a.example/auth/realms/modulo', subject: 'alice', refreshToken: 'r1' };
+const record = { server: 'https://a.example', issuer: 'https://a.example/sso', subject: 'alice', refreshToken: 'r1' };
 
 describe('native session records', () => {
   it('round-trips one record per server', async () => {

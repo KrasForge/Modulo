@@ -33,11 +33,11 @@ class UserEntityTest {
         u.setPrimaryAuthProvider(AuthProvider.GOOGLE);
         u.setGoogleSubject("g-sub");
         u.setAzureSubject("a-sub");
-        u.setKeycloakSubject("k-sub");
+        u.setOidcSubject("k-sub");
         u.setLegacyOAuthEmail("legacy@example.com");
         u.setMigrationStatus(MigrationStatus.MIGRATED);
         u.setMigrationDate(now);
-        u.setLastOAuthProvider(AuthProvider.KEYCLOAK);
+        u.setLastOAuthProvider(AuthProvider.OIDC);
 
         assertThat(u.getId()).isEqualTo(1L);
         assertThat(u.getUsername()).isEqualTo("user");
@@ -51,11 +51,11 @@ class UserEntityTest {
         assertThat(u.getPrimaryAuthProvider()).isEqualTo(AuthProvider.GOOGLE);
         assertThat(u.getGoogleSubject()).isEqualTo("g-sub");
         assertThat(u.getAzureSubject()).isEqualTo("a-sub");
-        assertThat(u.getKeycloakSubject()).isEqualTo("k-sub");
+        assertThat(u.getOidcSubject()).isEqualTo("k-sub");
         assertThat(u.getLegacyOAuthEmail()).isEqualTo("legacy@example.com");
         assertThat(u.getMigrationStatus()).isEqualTo(MigrationStatus.MIGRATED);
         assertThat(u.getMigrationDate()).isEqualTo(now);
-        assertThat(u.getLastOAuthProvider()).isEqualTo(AuthProvider.KEYCLOAK);
+        assertThat(u.getLastOAuthProvider()).isEqualTo(AuthProvider.OIDC);
     }
 
     @Test
@@ -80,10 +80,10 @@ class UserEntityTest {
         assertThat(u.hasAuthProvider(AuthProvider.GOOGLE)).isFalse();
 
         u.addAuthProvider(AuthProvider.GOOGLE);
-        u.addAuthProvider(AuthProvider.KEYCLOAK);
+        u.addAuthProvider(AuthProvider.OIDC);
 
         assertThat(u.hasAuthProvider(AuthProvider.GOOGLE)).isTrue();
-        assertThat(u.hasAuthProvider(AuthProvider.KEYCLOAK)).isTrue();
+        assertThat(u.hasAuthProvider(AuthProvider.OIDC)).isTrue();
         assertThat(u.hasAuthProvider(AuthProvider.AZURE)).isFalse();
 
         u.setAuthProviders(Set.of(AuthProvider.AZURE));
@@ -97,22 +97,22 @@ class UserEntityTest {
 
         u.setSubjectForProvider(AuthProvider.GOOGLE, "g");
         u.setSubjectForProvider(AuthProvider.AZURE, "a");
-        u.setSubjectForProvider(AuthProvider.KEYCLOAK, "k");
+        u.setSubjectForProvider(AuthProvider.OIDC, "k");
 
         assertThat(u.getGoogleSubject()).isEqualTo("g");
         assertThat(u.getAzureSubject()).isEqualTo("a");
-        assertThat(u.getKeycloakSubject()).isEqualTo("k");
+        assertThat(u.getOidcSubject()).isEqualTo("k");
 
         assertThat(u.getSubjectForProvider(AuthProvider.GOOGLE)).isEqualTo("g");
         assertThat(u.getSubjectForProvider(AuthProvider.AZURE)).isEqualTo("a");
-        assertThat(u.getSubjectForProvider(AuthProvider.KEYCLOAK)).isEqualTo("k");
+        assertThat(u.getSubjectForProvider(AuthProvider.OIDC)).isEqualTo("k");
         assertThat(u.getSubjectForProvider(AuthProvider.METAMASK)).isNull();
     }
 
     @Test
     @DisplayName("auth provider and migration-status enums expose values")
     void enums() {
-        assertThat(AuthProvider.values()).contains(AuthProvider.GOOGLE, AuthProvider.KEYCLOAK);
+        assertThat(AuthProvider.values()).contains(AuthProvider.GOOGLE, AuthProvider.OIDC);
         assertThat(MigrationStatus.valueOf("MIGRATED")).isEqualTo(MigrationStatus.MIGRATED);
     }
 }

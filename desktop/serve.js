@@ -245,7 +245,7 @@ function createAppServer({ distDir, backendUrl = 'http://localhost:8080', port =
           new Error(
             `Port ${port} is already in use (a running Vite dev server?). Close it or set ` +
               'MODULO_DESKTOP_PORT — note that a non-default port must also be allowed in ' +
-              "Keycloak's redirect URIs and the backend CORS allowlist."
+              "the sign-in provider's redirect URIs and the backend CORS allowlist."
           )
         );
       } else {

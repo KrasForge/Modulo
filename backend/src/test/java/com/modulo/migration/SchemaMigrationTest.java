@@ -26,7 +26,7 @@ class SchemaMigrationTest {
     }
     @Test void freshDatabaseMatchesAllCurrentEntitiesAndJdbcTables() throws Exception {
         String name = database();
-        assertEquals(36, flyway(name).migrate().migrationsExecuted);
+        assertEquals(37, flyway(name).migrate().migrationsExecuted);
         SchemaMigrationTool.validateSchema(url(name), DB.getUsername(), DB.getPassword());
         execute(name, "INSERT INTO application.notes(note_id,title,content,version) VALUES (nextval('hibernate_sequence'),'fresh','body',0)");
         assertEquals(0, flyway(name).migrate().migrationsExecuted);
@@ -43,7 +43,7 @@ class SchemaMigrationTest {
         assertEquals(0, restore.getExitCode(), restore.getStderr());
         assertThrows(Exception.class, () -> flyway(destination).migrate());
         SchemaMigrationTool.adopt(url(destination), DB.getUsername(), DB.getPassword());
-        assertEquals(35, flyway(destination).migrate().migrationsExecuted);
+        assertEquals(36, flyway(destination).migrate().migrationsExecuted);
         SchemaMigrationTool.validateSchema(url(destination), DB.getUsername(), DB.getPassword());
         try (var c = DriverManager.getConnection(url(destination), DB.getUsername(), DB.getPassword()); var s = c.createStatement(); var r = s.executeQuery("SELECT title,content FROM application.notes")) {
             assertTrue(r.next()); assertEquals("keep me", r.getString(1)); assertEquals("saved content", r.getString(2)); assertFalse(r.next());
@@ -84,6 +84,18 @@ class SchemaMigrationTest {
             }
             try (var r = q.executeQuery("SELECT count(DISTINCT tag_id) FROM application.note_tags")) { assertTrue(r.next()); assertEquals(3, r.getInt(1)); }
             try (var r = q.executeQuery("SELECT owner_verified FROM application.share_tokens")) { assertTrue(r.next()); assertFalse(r.getBoolean(1)); }
+        }
+    }
+    @Test void signInAccountsKeepTheirSubjectUnderTheNeutralNames() throws Exception {
+        String name = database();
+        Flyway.configure().configuration(flyway(name).getConfiguration()).target("36").load().migrate();
+        execute(name, "INSERT INTO public.users(id,username,keycloak_sub,primary_auth_provider,last_oauth_provider) VALUES (1,'owner','5f0c1c0e','KEYCLOAK','KEYCLOAK'),(2,'legacy',NULL,'GOOGLE','GOOGLE')");
+        execute(name, "INSERT INTO public.user_auth_providers(user_id,auth_provider) VALUES (1,'KEYCLOAK'),(1,'GOOGLE'),(2,'GOOGLE')");
+        flyway(name).migrate();
+        try (var c = DriverManager.getConnection(url(name), DB.getUsername(), DB.getPassword()); var s = c.createStatement();
+             var r = s.executeQuery("SELECT u.username,u.oidc_sub,u.primary_auth_provider,u.last_oauth_provider,string_agg(p.auth_provider,',' ORDER BY p.auth_provider) FROM public.users u JOIN public.user_auth_providers p ON p.user_id=u.id GROUP BY u.id ORDER BY u.id")) {
+            assertTrue(r.next()); assertEquals("5f0c1c0e", r.getString(2)); assertEquals("OIDC", r.getString(3)); assertEquals("OIDC", r.getString(4)); assertEquals("GOOGLE,OIDC", r.getString(5));
+            assertTrue(r.next()); assertNull(r.getString(2)); assertEquals("GOOGLE", r.getString(3)); assertEquals("GOOGLE", r.getString(5)); assertFalse(r.next());
         }
     }
     @Test void explicitBackfillIsAtomicAndPreservesContentAndTagNames() throws Exception {

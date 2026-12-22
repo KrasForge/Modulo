@@ -18,7 +18,7 @@ public class MeController {
         Map<String, Object> claims = new HashMap<>();
         claims.put("sub", principal.getSubject());
         claims.put("email", principal.getClaim("email"));
-        claims.put("roles", principal.getClaim("realm_access"));
+        claims.put("roles", principal.getClaim("groups"));
         return claims;
     }
 }

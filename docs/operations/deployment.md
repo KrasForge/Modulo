@@ -27,7 +27,7 @@ as committed. They were removed in #540 and are preserved at the Git tag
 commit [`86644da`](#archived-cloud-deployments).
 
 Every target runs the same two application images (frontend nginx and Spring
-Boot backend) plus PostgreSQL and Keycloak. The backend is always started
+Boot backend) plus PostgreSQL and a sign-in provider (Authelia). The backend is always started
 with `SERVER_SERVLET_CONTEXT_PATH=/` in Compose-based targets because the
 controllers carry their own `/api` prefix.
 
@@ -40,17 +40,17 @@ through an SSH tunnel.
 | Service | Image | Memory cap | Notes |
 |---------|-------|-----------|-------|
 | caddy | `caddy:2.10.2-alpine` | 128 MB | TLS, routing ([`Caddyfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/Caddyfile)) |
-| frontend | built or digest-pinned | 160 MB | `MODULO_OIDC_ISSUER=${MODULO_URL}/auth/realms/modulo` |
+| frontend | built or digest-pinned | 160 MB | `MODULO_OIDC_ISSUER=${MODULO_URL}/sso` |
 | backend | built or digest-pinned | 1.5 GB | `docker` profile, Flyway, OTel disabled, IPFS off |
-| keycloak | [`keycloak.Containerfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/keycloak.Containerfile) | 1.25 GB | Production mode (`start --optimized`), served at `/auth`, PostgreSQL-backed |
-| db | `pgvector/pgvector:pg16` | 768 MB | Also hosts the `keycloak` database ([`postgres-init/10-keycloak.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/postgres-init/10-keycloak.sh)) |
+| authelia | `authelia/authelia` | 512 MB | Sign-in, served at `/sso`; settings and account in files, state in SQLite ([`authelia/`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/authelia)) |
+| db | `pgvector/pgvector:pg16` | 768 MB | Application database |
 | noesis | built from `NOESIS_CONTEXT` | 5 GB | Bound to localhost only |
 
 Networks: `edge` (Caddy, frontend), `internal` (everything), `egress` (backend
 and services that must reach the Internet).
 
 Caddy routes: `/api/*` and `/ws*` to the backend, `/auth/callback` and
-`/auth/silent-callback` to the frontend, other `/auth/*` to Keycloak, everything
+`/auth/silent-callback` to the frontend, `/sso/*` to Authelia, everything
 else to the frontend. It answers CORS preflight for the Android app's
 `https://localhost` origin on `/api/*`, and serves cached cover images from
 `/media-cache/*`.
@@ -61,7 +61,7 @@ From `/srv/oikos/clusters/netcup-compose`:
 
 ```sh
 ./init-env.sh https://modulo.example.com     # writes .env with generated secrets; refuses to overwrite
-./render-realm.sh                            # renders generated/realm-modulo.json for this URL
+./init-sign-in.sh                            # Authelia: keys, your account and its password
 docker compose -f compose.yml config --quiet
 docker compose -f compose.yml up -d --build
 MODULO_URL=https://modulo.example.com ./status.sh
@@ -69,8 +69,8 @@ MODULO_URL=https://modulo.example.com ./status.sh
 
 - Before DNS exists you can use `http://SERVER_IP` as the URL. Do not type
   credentials into that plaintext endpoint.
-- The realm is imported once. Changing the URL later means updating the existing
-  realm and client in Keycloak as well; startup imports do not overwrite them.
+- Authelia reads its settings at every start. After changing the URL, restart it;
+  passkeys belong to one host name and must be registered again.
 - The frontend reads its issuer from `MODULO_OIDC_ISSUER` at container start, so
   the same tested image can move between hosts.
 - `status.sh` fails if any of `/health`, `/api/health` or Noesis `/health` fails.
@@ -92,7 +92,6 @@ curl http://127.0.0.1:8012/health
 | `MODULO_SITE`, `MODULO_URL` | Caddy site address and public URL |
 | `NOESIS_CONTEXT` | Absolute path of the Noesis checkout on the server |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Application database |
-| `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak |
 | `MODULO_SECURITY_JWT_SECRET`, `MODULO_SECURITY_API_KEY`, `MODULO_SECURITY_ENCRYPTION_KEY` | Required backend secrets |
 | `NOESIS_JWT_SECRET`, `NOESIS_API_KEY_SALT` | Noesis |
 | `MODULO_REMOTE_CREDENTIAL_KEY` | Optional. Base64 32-byte key; empty disables stored service credentials. |
@@ -112,7 +111,7 @@ Fresh databases migrate automatically.
    Keep them with the deployment record. Never substitute `latest`.
 2. Export `MODULO_URL` and `MODULO_SMOKE_TOKEN_FILE`. The token file (mode
    0600) holds a short-lived bearer token for a dedicated test user that may
-   create, read and delete notes. Get it through a normal Keycloak login; no
+   create, read and delete notes. Get it through a normal login; no
    password grant or permanent admin credential is needed.
 3. Load the backup credentials (`/etc/modulo/backup.env`) into the environment.
 4. Deploy:
@@ -163,7 +162,7 @@ Backups and restore drills for this host are in
 
 ## Raspberry Pi
 
-The minimal stack (Caddy, frontend, backend, Keycloak, PostgreSQL) tuned
+The minimal stack (Caddy, frontend, backend, Authelia, PostgreSQL) tuned
 for an 8 GB Pi 5. No observability sidecars and no IPFS node.
 
 Hardware: Raspberry Pi 5 with 8 GB. Boot from NVMe or a USB SSD, not an SD card:
@@ -195,14 +194,14 @@ Choose how the Pi is reached; this sets `MODULO_URL` and `MODULO_DOMAIN`:
 | caddy | 128 MB |
 | frontend | 128 MB |
 | backend | 1.5 GB |
-| keycloak | 768 MB |
+| authelia | 512 MB |
 | db | 512 MB |
 
 About 3 GB is committed, leaving more than half of an 8 GB Pi for page cache and builds.
-Only Caddy publishes ports; Keycloak is served through Caddy at `/auth`.
+Only Caddy publishes ports; Authelia is served through Caddy at `/sso`.
 
-First login: open `MODULO_URL`. The `modulo` realm is imported on first start;
-create your user in the admin console at `MODULO_URL/auth/admin/`.
+First login: open `MODULO_URL`. Your account and its password come from
+`init-sign-in.sh`. Authelia needs HTTPS, also on a LAN.
 
 Updating:
 
@@ -215,9 +214,6 @@ cd Oikos/clusters/pi-compose && docker compose -f docker-compose.pi.yml up -d --
 
 Known limits:
 
-- Keycloak runs in `start-dev` mode. That is acceptable on a LAN or tailnet;
-  before exposing the Pi to the Internet, move Keycloak to production mode with a
-  database and hostname configuration (as the OCI stack does).
 - Blueprint webhooks (`/api/public/blueprints/webhook/...`) are reachable only
   where Caddy is reachable.
 - For on-chain anchoring, deploy `NoteRegistry.sol` to an L2 and set

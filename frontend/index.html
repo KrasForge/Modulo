@@ -55,7 +55,7 @@
          stricter header from frontend/nginx.conf applies as well. Scripts come
          only from the app itself (vite.config.ts allows the dev server's inline
          React refresh preamble during `npm run dev` only). connect-src keeps
-         http: for a Keycloak or Android server on another origin/port, and
+         http: for a sign-in provider or Android server on another origin/port, and
          https: because notes, attachments and feeds fetch arbitrary URLs. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' http: https: ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
 

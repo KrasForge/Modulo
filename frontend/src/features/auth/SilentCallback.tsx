@@ -4,7 +4,7 @@ import { authService } from './authService';
 const SilentCallback = () => {
   useEffect(() => {
     // Handle silent renewal
-    authService.handleCallback().catch(error => {
+    authService.handleSilentCallback().catch(error => {
       console.error('Silent renewal failed:', error);
     });
   }, []);

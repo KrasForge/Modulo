@@ -13,7 +13,7 @@ the [features](../features/) pages; every configuration key is in
 | --- | --- |
 | Runtime | Java 17, Spring Boot 3.5 (Jakarta EE 10 `jakarta.*` namespace; `spring-boot-starter-parent` 3.5.16 in `backend/pom.xml` and the root reactor POM) |
 | Persistence | Spring Data JPA/Hibernate 6 and `JdbcTemplate` on PostgreSQL; Flyway migrations (`flyway-database-postgresql`) |
-| Auth | Spring Security 6 OAuth2 resource server (Keycloak JWT), one stateless chain in `config/SecurityConfig` (`authorizeHttpRequests`, `@EnableMethodSecurity`) |
+| Auth | Spring Security 6 OAuth2 resource server (JWT of the configured provider), one stateless chain in `config/SecurityConfig` (`authorizeHttpRequests`, `@EnableMethodSecurity`) |
 | Realtime | STOMP over WebSocket (`/ws`, SockJS fallback) |
 | Plugin RPC | gRPC server (`net.devh` starter 3.1, grpc-java 1.84, port 9090) |
 | Plugin eventing | In-JVM `PluginEventBus`; optional NATS bridge (`jnats`) |
@@ -255,7 +255,7 @@ Operating migrations: [database.md](../operations/database.md).
 | --- | --- | --- |
 | (none) | Quick local runs | H2 in memory, Flyway off, debug logging |
 | `docker` | Compose, OCI, Pi, the backend image | PostgreSQL from `SPRING_DATASOURCE_*`, Flyway on, Hibernate validate |
-| `dev` | `mvn spring-boot:run` against local backing services | PostgreSQL on `localhost:5432`, Keycloak on `localhost:8180`, context path `/` |
+| `dev` | `mvn spring-boot:run` against local backing services | PostgreSQL on `localhost:5432`, Dex on `localhost:8180`, context path `/` |
 | `test` | Tests | H2, disables delivery workers and Azure initializer |
 
 Security does not depend on the profile; see

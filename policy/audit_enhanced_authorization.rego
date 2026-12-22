@@ -73,7 +73,7 @@ extract_user_context(req_input) := context if {
 		"username": decoded_payload.preferred_username,
 		"email": hash_pii(decoded_payload.email), # Hash email for privacy
 		"tenant": decoded_payload.tenant,
-		"roles": decoded_payload.realm_access.roles,
+		"roles": decoded_payload.groups,
 		"workspaces": decoded_payload.workspaces,
 		"session_id": decoded_payload.sid,
 		"issued_at": decoded_payload.iat,

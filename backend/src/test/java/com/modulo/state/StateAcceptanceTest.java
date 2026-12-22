@@ -84,7 +84,7 @@ class StateAcceptanceTest {
       for (long id : List.of(1L, 2L)) {
         var user = new User();
         user.setId(id);
-        when(repository.findByKeycloakSubject("owner-" + id)).thenReturn(Optional.of(user));
+        when(repository.findByOidcSubject("owner-" + id)).thenReturn(Optional.of(user));
       }
       return new AuthenticatedUserService(
           repository, mock(com.modulo.user.AuthMigrationService.class), ISSUER, "");

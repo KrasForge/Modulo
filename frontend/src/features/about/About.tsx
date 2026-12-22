@@ -127,7 +127,7 @@ const About: React.FC = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                  Security: Keycloak OpenID Connect sign-in, owner-scoped data and optional on-chain content anchoring
+                  Security: OpenID Connect sign-in, owner-scoped data and optional on-chain content anchoring
                 </li>
               </ul>
             </CardContent>

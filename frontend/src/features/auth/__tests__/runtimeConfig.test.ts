@@ -1,20 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => { delete window.__MODULO_CONFIG__; vi.unstubAllEnvs(); vi.resetModules(); });
-it('uses the container issuer consistently for discovery and every OIDC endpoint', async () => {
-  window.__MODULO_CONFIG__ = { oidcIssuer: 'https://staging.example/auth/realms/modulo', oidcClientId: 'staging-client' };
-  const { oidcConfig } = await import('../oidcConfig');
-  expect(oidcConfig.authority).toBe(window.__MODULO_CONFIG__.oidcIssuer);
+it('uses the container settings and leaves every endpoint to discovery', async () => {
+  window.__MODULO_CONFIG__ = { oidcIssuer: 'https://staging.example/sso', oidcClientId: 'staging-client',
+    oidcAudience: 'staging-api', oidcLogoutUrl: 'https://staging.example/sso/logout' };
+  const { oidcConfig, oidcLogoutUrl } = await import('../oidcConfig');
+  expect(oidcConfig.authority).toBe('https://staging.example/sso');
   expect(oidcConfig.client_id).toBe('staging-client');
-  expect(oidcConfig.metadata?.issuer).toBe(oidcConfig.authority);
-  for (const [key, value] of Object.entries(oidcConfig.metadata ?? {})) {
-    if (key.endsWith('_endpoint') || key === 'jwks_uri' || key === 'check_session_iframe') {
-      expect(value).toMatch(/^https:\/\/staging.example\/auth\/realms\/modulo\//);
-    }
-  }
+  expect(oidcConfig.extraQueryParams).toEqual({ audience: 'staging-api' });
+  expect(oidcConfig.metadata).toBeUndefined();
+  expect(oidcConfig.scope).toBe('openid profile email groups');
+  expect(oidcLogoutUrl).toBe('https://staging.example/sso/logout');
 });
-it('retains Vite issuer configuration for local development', async () => {
-  vi.stubEnv('VITE_KEYCLOAK_URL', 'http://localhost:8180/realms/development');
+it('retains Vite settings for local development', async () => {
+  vi.stubEnv('VITE_OIDC_ISSUER', 'http://localhost:8180/development');
   const { oidcConfig } = await import('../oidcConfig');
-  expect(oidcConfig.authority).toBe('http://localhost:8180/realms/development');
+  expect(oidcConfig.authority).toBe('http://localhost:8180/development');
 });

@@ -109,11 +109,10 @@ point-in-time recovery; nightly dumps mean roughly one day of recovery point.
 
 ### OCI host (production)
 
-What is backed up: PostgreSQL with `pg_dumpall` (this includes Keycloak's
-database) and the Noesis data directory. Noesis is stopped briefly while its
-data is archived. Not included, so back
-them up separately: deployment secrets, realm configuration, external attachment
-stores and device-local workspace exports.
+What is backed up: PostgreSQL with `pg_dumpall`, the sign-in provider's settings
+and state, and the Noesis data directory. Noesis is stopped briefly while its
+data is archived. Not included, so back them up separately: deployment secrets,
+external attachment stores and device-local workspace exports.
 
 Setup, once:
 

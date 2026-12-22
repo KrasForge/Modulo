@@ -40,7 +40,7 @@ test from a previous signed release.
 | Android | 8.0 (API 26) or newer; built for API 36 |
 | Android System WebView / Chrome | 120 or newer. Older WebViews get an update prompt at start instead of a partly working app; offline data is kept |
 | Screen | Phones and tablets, portrait and landscape; system font scaling up to 200% |
-| Modulo server | HTTPS origin with the plugin-state API, `/api/remote` for server-side services, and the Keycloak client registered with redirect URIs `com.modulo:/oauth2redirect` and `com.modulo:/logout` (`Oikos/clusters/netcup-compose/render-realm.sh` does this) |
+| Modulo server | HTTPS origin with the plugin-state API, `/api/remote` for server-side services, and `/runtime-config.json`, and a sign-in provider whose client allows the redirect URI `com.modulo:/oauth2redirect` and the origin `https://localhost` (Oikos configures both) |
 
 ### Server onboarding and sign-in
 
@@ -373,7 +373,7 @@ by `VITE_GOOGLE_CLIENT_ID`, `VITE_MICROSOFT_CLIENT_ID` and
 `VITE_MICROSOFT_TENANT_ID` (default `common`), with redirect URIs
 `<origin>/mobile/auth/google/callback` and
 `<origin>/mobile/auth/microsoft/callback`. They are separate from the
-Keycloak OIDC login the web, desktop and Android apps use (see
+OIDC login the web, desktop and Android apps use (see
 [Security model](../architecture/security-model.md)).
 
 ## Desktop app (Electron)
@@ -396,7 +396,7 @@ flowchart LR
 
 | Command | What it does |
 | --- | --- |
-| `npm run deploy:desktop` (repo root) | Builds the frontend, starts the backend stack with Docker Compose (backend, db, keycloak), waits for health, launches the app. Flags: `--stop`, `--no-build`, `--stack-only`, `--app-only` ([`deploy-desktop.js`](../../scripts/deploy-desktop.js)) |
+| `npm run deploy:desktop` (repo root) | Builds the frontend, starts the backend stack with Docker Compose (backend, db, dex), waits for health, launches the app. Flags: `--stop`, `--no-build`, `--stack-only`, `--app-only` ([`deploy-desktop.js`](../../scripts/deploy-desktop.js)) |
 | `npm run dev` in `desktop/` (with `npm run dev` in `frontend/`) | Loads the Vite dev server with hot reload |
 | `npm start` in `desktop/` | Uses a production `frontend/dist` build |
 | `npm run serve` in `desktop/` | Only the embedded server, no Electron |
@@ -412,14 +412,14 @@ Node 18 or newer is required.
 | --- | --- | --- |
 | `MODULO_APP_URL` | unset | Load a deployed app origin directly instead of the local server |
 | `MODULO_BACKEND_URL` | `http://localhost:8080` | Backend the embedded server proxies to |
-| `MODULO_KEYCLOAK_URL` | `http://localhost:8180` | Keycloak origin allowed for in-window OIDC navigation |
+| `MODULO_OIDC_ORIGIN` | `http://localhost:8180` | Sign-in provider allowed for in-window navigation |
 | `MODULO_DESKTOP_PORT` | `3000` | Port of the embedded server, which is the app's origin |
 | `MODULO_DIST_DIR` | `frontend/dist` | Frontend build served by `npm run serve` (standalone mode only; the app itself uses the packaged `app-dist` or the repo build) |
 | `ELECTRON_START_URL` | unset | Dev-server URL to load (implies dev mode) |
 | `MODULO_SMOKE_TEST` | unset | Write a screenshot to this path, then exit |
 
 The origin `http://localhost:3000` is deliberately the same as the Vite dev
-server's, which the `modulo-frontend` Keycloak client and the backend CORS
+server's, which the `modulo-frontend` client and the backend CORS
 allowlist already trust, so login works without changes. If you change
 `MODULO_DESKTOP_PORT`, add `http://localhost:<port>/*` to the client's valid
 redirect URIs and allow the origin in the backend CORS configuration. The
@@ -434,7 +434,7 @@ running Vite server).
   capability-scoped `window.moduloDesktop` object. Extend it through
   `contextBridge` and `ipcRenderer.invoke`, never by enabling Node
   integration.
-- Navigation is restricted to the app origin and Keycloak; other links open in
+- Navigation is restricted to the app origin and the sign-in provider; other links open in
   the system browser.
 - The embedded server binds to `127.0.0.1` only.
 - The proxy strips the `Origin` header from forwarded requests. The backend's

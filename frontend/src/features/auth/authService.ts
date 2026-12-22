@@ -6,7 +6,7 @@ import { secureStore } from '../../services/secureStore';
 import { nativeReminders } from '../../services/nativeReminders';
 import { DeviceOidcStateStore } from './deviceOidcStateStore';
 import { isNetworkFailure, loadNativeSession, nativeSessionKey, saveNativeSession, type NativeSessionRecord } from './nativeSession';
-import { oidcConfig, ROLE_MAPPINGS, UserRole } from './oidcConfig';
+import { oidcConfig, oidcLogoutUrl, ROLE_MAPPINGS, UserRole } from './oidcConfig';
 import type { StateSession } from '../../services/pluginStateTransport';
 
 export interface AuthUser {
@@ -236,6 +236,11 @@ class AuthService {
     }
   }
 
+  /** Runs in the hidden frame of a silent renewal and hands the answer to the page that opened it. */
+  async handleSilentCallback(): Promise<void> {
+    await this.userManager.signinSilentCallback();
+  }
+
   async handleNativeLogout(url: string): Promise<void> {
     await this.userManager.signoutRedirectCallback(url);
   }
@@ -263,13 +268,22 @@ class AuthService {
     await nativeReminders()?.cancelAll().catch(() => undefined);
     try {
       this.clearRefreshTimer();
-      await this.userManager.signoutRedirect();
+      if (await this.userManager.metadataService.getEndSessionEndpoint()) await this.userManager.signoutRedirect();
+      else await this.signOutWithoutEndSession();
     } catch (error) {
       console.error('Logout failed:', error);
       // Clear local state even if remote logout fails
       this.user = null;
       this.clearRefreshTimer();
     }
+  }
+
+  /** For a provider without an end_session_endpoint: revoke the tokens, forget them, then open its sign-out page. */
+  private async signOutWithoutEndSession(): Promise<void> {
+    await this.userManager.revokeTokens().catch(() => { /* The provider may not offer revocation. */ });
+    await this.userManager.removeUser();
+    if (ANDROID) { if (oidcLogoutUrl) await Browser.open({ url: oidcLogoutUrl }); }
+    else window.location.assign(oidcLogoutUrl || '/');
   }
 
   async getUser(): Promise<AuthUser | null> {
@@ -323,24 +337,9 @@ class AuthService {
   }
 
   private extractRoles(user: User): UserRole[] {
-    const roles: UserRole[] = [];
-    
-    // Extract roles from realm_access
-    const realmRoles = (user.profile.realm_access as any)?.roles || [];
-    
-    // Extract roles from resource_access for our client
-    const clientId = oidcConfig.client_id as string;
-    const clientRoles = (user.profile.resource_access as any)?.[clientId]?.roles || [];
-    
-    // Map Keycloak roles to internal roles
-    [...realmRoles, ...clientRoles].forEach(role => {
-      const mappedRole = ROLE_MAPPINGS[role as keyof typeof ROLE_MAPPINGS];
-      if (mappedRole && !roles.includes(mappedRole)) {
-        roles.push(mappedRole);
-      }
-    });
-    
-    return roles;
+    const groups = Array.isArray(user.profile.groups) ? user.profile.groups : [];
+    const roles = groups.map(group => ROLE_MAPPINGS[group as keyof typeof ROLE_MAPPINGS]).filter(Boolean);
+    return [...new Set(roles)];
   }
 }
 

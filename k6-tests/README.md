@@ -205,7 +205,7 @@ export CHAOS_MODE=true
 # Configure backend chaos settings
 modulo.chaos.enabled=true
 modulo.chaos.opa-failure-rate=0.1
-modulo.chaos.keycloak-failure-rate=0.05
+modulo.chaos.oidc-failure-rate=0.05
 ```
 
 See `docs/reference/generated/authz-benchmark.md` for detailed results and analysis.

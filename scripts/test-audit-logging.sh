@@ -111,9 +111,7 @@ generate_test_token() {
   "preferred_username": "$user_id",
   "email": "$(echo -n "$user_id@example.com" | sha256sum | cut -d' ' -f1)",
   "tenant": "$tenant",
-  "realm_access": {
-    "roles": $roles
-  },
+  "groups": $roles,
   "workspaces": $workspaces,
   "sid": "session_$(date +%s)",
   "iat": $current_time,

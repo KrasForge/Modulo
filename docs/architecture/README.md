@@ -14,7 +14,7 @@ component boundaries. For what Modulo does and its vocabulary, see
 | [backend.md](backend.md) | Spring Boot packages, HTTP/STOMP/gRPC surfaces, events, workers, persistence conventions |
 | [frontend.md](frontend.md) | React app, `@modulo/core`, feature packs, workspace plugin runtime, boundary lint, platform layer |
 | [data-and-state.md](data-and-state.md) | PostgreSQL and Flyway, note link graph, plugin state API, offline queues and sync, ownership |
-| [security-model.md](security-model.md) | Keycloak/OIDC and PKCE, backend auth chains, ownership and roles, OPA, secrets, sharing and encryption |
+| [security-model.md](security-model.md) | OIDC and PKCE, backend auth chains, ownership and roles, OPA, secrets, sharing and encryption |
 | [decisions.md](decisions.md) | Every architecture decision record, condensed, with stable anchors |
 
 ## Components
@@ -27,7 +27,7 @@ flowchart LR
     droid[Android app<br/>Capacitor, mobile/app]
   end
   nginx[nginx<br/>static + /api, /ws proxy]
-  kc[Keycloak<br/>realm modulo]
+  kc[Sign-in provider<br/>OpenID Connect]
   api[Backend<br/>Spring Boot]
   pg[(PostgreSQL<br/>source of truth)]
   ipfs[(IPFS)]
@@ -52,7 +52,7 @@ flowchart LR
 | --- | --- | --- |
 | Frontend | One React/TypeScript build served to browsers, loaded by Electron, and packaged into the Android APK | [`frontend/`](../../frontend/), [`desktop/`](../../desktop/), [`mobile/app/`](../../mobile/app/) |
 | Backend | Spring Boot 3.5 on Java 17: REST under `/api`, STOMP at `/ws`, gRPC for plugins, Blueprint interpreter and workflow engine | [`backend/`](../../backend/) |
-| Keycloak | OIDC identity provider; realm `modulo`, public client `modulo-frontend` | [`keycloak/`](../../keycloak/) |
+| Sign-in provider | Any OpenID Connect provider with the public client `modulo-frontend`: Dex locally, Authelia in the Oikos deployments | [`dev/dex/`](../../dev/dex/) |
 | PostgreSQL | All authoritative data; schema owned by Flyway | [`backend/src/main/resources/db/postgresql/`](../../backend/src/main/resources/db/postgresql/) |
 | IPFS (Kubo) | Content-addressed storage for published or encrypted note payloads | `ipfs` service in [`docker-compose.yml`](../../docker-compose.yml) |
 | Ethereum contracts | Note registry, anchoring, encrypted-sharing access grants; Hardhat node for local development | [`smart-contracts/`](../../smart-contracts/) |
@@ -61,19 +61,19 @@ flowchart LR
 | Envoy + OPA | Edge authorization for the cluster deployment | [`policy/`](../../policy/), [`Oikos/policies/opa/modulo-edge/`](https://github.com/KrasForge/Oikos/blob/main/policies/opa/modulo-edge) |
 | Observability stack | OpenTelemetry collector, Jaeger, Prometheus, Grafana, Loki, Elasticsearch, audit collector | [observability.md](../operations/observability.md) |
 
-The minimal deployment is the backend, PostgreSQL and Keycloak with the web
+The minimal deployment is the backend, PostgreSQL and a sign-in provider with the web
 frontend. IPFS, the blockchain, NATS and EXTERNAL plugins each degrade
 cleanly when absent: the backend logs, skips, and keeps serving notes.
 Deployment topologies are in [deployment.md](../operations/deployment.md).
 
 ## How a request flows
 
-1. The client signs in with Keycloak (authorization code + PKCE) and keeps the
+1. The client signs in with the provider (authorization code + PKCE) and keeps the
    access token in memory.
 2. It calls `/api/...` with `Authorization: Bearer <token>`. In the browser nginx
    forwards `/api` and `/ws` to the backend; Electron's embedded server does the
    same; Android calls the configured server origin directly.
-3. The backend validates the JWT against Keycloak's JWK set and resolves the
+3. The backend validates the JWT against the provider's JWK set and resolves the
    token's issuer and subject to a provisioned `users` row. That row's ID is the
    owner for every query.
 4. The controller's service or store reads and writes PostgreSQL with the owner

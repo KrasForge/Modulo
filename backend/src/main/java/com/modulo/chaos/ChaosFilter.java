@@ -49,8 +49,8 @@ public class ChaosFilter implements Filter {
                     simulateOpaFailure(httpResponse);
                     return;
                     
-                case "keycloak_down":
-                    simulateKeycloakFailure(httpResponse);
+                case "oidc_down":
+                    simulateOidcFailure(httpResponse);
                     return;
                     
                 case "network_delay":
@@ -76,8 +76,8 @@ public class ChaosFilter implements Filter {
                 return;
             }
             
-            if (chaosConfig.shouldSimulateKeycloakFailure()) {
-                simulateKeycloakFailure(httpResponse);
+            if (chaosConfig.shouldSimulateOidcFailure()) {
+                simulateOidcFailure(httpResponse);
                 return;
             }
             
@@ -103,13 +103,13 @@ public class ChaosFilter implements Filter {
         response.getWriter().flush();
     }
 
-    private void simulateKeycloakFailure(HttpServletResponse response) throws IOException {
-        logger.info("CHAOS: Simulating Keycloak authentication service failure");
+    private void simulateOidcFailure(HttpServletResponse response) throws IOException {
+        logger.info("CHAOS: Simulating sign-in service failure");
         
         response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
         response.setContentType("application/json");
         response.getWriter().write(
-            "{\"error\":\"Authentication service unavailable\",\"code\":\"KEYCLOAK_UNAVAILABLE\"," +
+            "{\"error\":\"Authentication service unavailable\",\"code\":\"OIDC_UNAVAILABLE\"," +
             "\"message\":\"The authentication service is currently unavailable. Please try again later.\",\"timestamp\":\"" +
             java.time.Instant.now().toString() + "\"}"
         );

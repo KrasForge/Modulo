@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const get = vi.hoisted(() => vi.fn());
+const documents = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('../deviceDocuments', () => ({ deviceDocuments: () => ({
+  get: async (key: string) => documents.get(key), set: async (key: string, value: unknown) => { documents.set(key, value); },
+}) }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => 'android' },
   CapacitorHttp: { get },
@@ -8,7 +12,7 @@ vi.mock('@capacitor/core', () => ({
 
 describe('Android server selection and API boundary', () => {
   const originalFetch = window.fetch;
-  beforeEach(() => { get.mockReset(); vi.resetModules(); });
+  beforeEach(() => { get.mockReset(); documents.clear(); vi.resetModules(); });
   afterEach(() => { window.fetch = originalFetch; delete window.__MODULO_CONFIG__; });
 
   it('accepts only a canonical HTTPS origin without credentials or paths', async () => {
@@ -21,18 +25,47 @@ describe('Android server selection and API boundary', () => {
     }
   });
 
-  it('verifies the Modulo endpoint and exact OIDC issuer before saving', async () => {
+  const up = { status: 200, data: { application: 'modulo', status: 'UP' } };
+  const signIn = { oidcIssuer: 'https://modulo.example.com/sso', oidcClientId: 'modulo-frontend', oidcAudience: 'modulo-api',
+    oidcLogoutUrl: 'https://modulo.example.com/sso/logout' };
+
+  it('takes the sign-in service from the server and checks its issuer before saving', async () => {
     const { probeAndroidServer } = await import('../androidServer');
-    get.mockResolvedValueOnce({ status: 200, data: { application: 'modulo', status: 'UP' } })
-      .mockResolvedValueOnce({ status: 200, data: { issuer: 'https://modulo.example.com/auth/realms/modulo' } });
-    await expect(probeAndroidServer('https://modulo.example.com')).resolves.toBeUndefined();
+    get.mockResolvedValueOnce(up).mockResolvedValueOnce({ status: 200, data: signIn })
+      .mockResolvedValueOnce({ status: 200, data: { issuer: signIn.oidcIssuer } });
+    await expect(probeAndroidServer('https://modulo.example.com')).resolves.toEqual(signIn);
     expect(get.mock.calls.map(([options]) => options.url)).toEqual([
       'https://modulo.example.com/api/simple-health',
-      'https://modulo.example.com/auth/realms/modulo/.well-known/openid-configuration',
+      'https://modulo.example.com/runtime-config.json',
+      'https://modulo.example.com/sso/.well-known/openid-configuration',
     ]);
-    get.mockReset().mockResolvedValueOnce({ status: 200, data: { application: 'modulo', status: 'UP' } })
-      .mockResolvedValueOnce({ status: 200, data: { issuer: 'https://other.example/auth/realms/modulo' } });
-    await expect(probeAndroidServer('https://modulo.example.com')).rejects.toThrow('identity endpoint');
+    get.mockReset().mockResolvedValueOnce(up).mockResolvedValueOnce({ status: 200, data: signIn })
+      .mockResolvedValueOnce({ status: 200, data: { issuer: 'https://other.example/sso' } });
+    await expect(probeAndroidServer('https://modulo.example.com')).rejects.toThrow('sign-in service');
+    for (const data of ['<html>', {}, { ...signIn, oidcIssuer: 'http://modulo.example.com/sso' },
+      { ...signIn, oidcLogoutUrl: 'javascript:alert(1)' }]) {
+      get.mockReset().mockResolvedValueOnce(up).mockResolvedValueOnce({ status: 200, data });
+      await expect(probeAndroidServer('https://modulo.example.com')).rejects.toThrow('did not say where');
+    }
+  });
+
+  it('starts from the kept sign-in settings offline and renews them when it can', async () => {
+    const { configureAndroidServer, serverSignIn } = await import('../androidServer');
+    get.mockRejectedValue(new Error('offline'));
+    await expect(serverSignIn('https://modulo.example.com')).rejects.toThrow('offline');
+    get.mockReset().mockResolvedValueOnce(up).mockResolvedValueOnce({ status: 200, data: signIn })
+      .mockResolvedValueOnce({ status: 200, data: { issuer: signIn.oidcIssuer } });
+    await expect(serverSignIn('https://modulo.example.com')).resolves.toEqual(signIn);
+    get.mockReset().mockRejectedValue(new Error('offline'));
+    const kept = await serverSignIn('https://modulo.example.com');
+    expect(kept).toEqual(signIn);
+    const moved = { ...signIn, oidcIssuer: 'https://login.example.com' };
+    get.mockReset().mockResolvedValueOnce(up).mockResolvedValueOnce({ status: 200, data: moved })
+      .mockResolvedValueOnce({ status: 200, data: { issuer: moved.oidcIssuer } });
+    await expect(serverSignIn('https://modulo.example.com')).resolves.toEqual(signIn);
+    await vi.waitFor(() => expect([...documents.values()]).toEqual([moved]));
+    configureAndroidServer('https://modulo.example.com', kept);
+    expect(window.__MODULO_CONFIG__).toMatchObject({ ...signIn, serverOrigin: 'https://modulo.example.com' });
   });
 
   it('routes only packaged Modulo API requests to the chosen origin', async () => {

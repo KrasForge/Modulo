@@ -1,31 +1,40 @@
 import { InMemoryWebStorage, WebStorageStateStore, type UserManagerSettings } from 'oidc-client-ts';
 import { Capacitor } from '@capacitor/core';
 
-const issuer = window.__MODULO_CONFIG__?.oidcIssuer || import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8180/realms/modulo';
-const clientId = window.__MODULO_CONFIG__?.oidcClientId || import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'modulo-frontend';
+const runtime = window.__MODULO_CONFIG__;
+const issuer = runtime?.oidcIssuer || import.meta.env.VITE_OIDC_ISSUER || 'http://localhost:8180';
+const clientId = runtime?.oidcClientId || import.meta.env.VITE_OIDC_CLIENT_ID || 'modulo-frontend';
+// The API accepts only tokens issued for it. Authelia adds the audience on request; a provider
+// that does not know the parameter ignores it.
+const audience = runtime?.oidcAudience || import.meta.env.VITE_OIDC_AUDIENCE || 'modulo-api';
+/**
+ * The provider's own sign-out page, for providers without an end_session_endpoint (Authelia).
+ * Without it only this app's session ends.
+ */
+export const oidcLogoutUrl = runtime?.oidcLogoutUrl || import.meta.env.VITE_OIDC_LOGOUT_URL || '';
 const android = Capacitor.getPlatform() === 'android';
-if (android && !window.__MODULO_CONFIG__?.serverOrigin) throw new Error('Select a Modulo server before signing in.');
+if (android && !runtime?.serverOrigin) throw new Error('Select a Modulo server before signing in.');
 // Android returns from the system browser through the app's private-use scheme
 // (RFC 8252 §7.1); PKCE binds the code to this app instance. A per-server HTTPS
 // app link would require every self-hosted server to publish this APK's key.
 const redirectUri = android ? 'com.modulo:/oauth2redirect' : `${window.location.origin}/auth/callback`;
 
-// OIDC configuration for Keycloak with PKCE
+// Authorization code with PKCE against any OpenID Connect provider. The endpoints come from its
+// discovery document (`${authority}/.well-known/openid-configuration`).
 export const oidcConfig: UserManagerSettings = {
   authority: issuer,
   client_id: clientId,
   redirect_uri: redirectUri,
   post_logout_redirect_uri: android ? 'com.modulo:/logout' : `${window.location.origin}/`,
   response_type: 'code',
-  scope: 'openid profile email roles',
+  // A browser tab renews through the provider's session. Android keeps its own session across
+  // restarts, which takes a refresh token.
+  scope: android ? 'openid profile email groups offline_access' : 'openid profile email groups',
+  extraQueryParams: { audience },
   automaticSilentRenew: !android,
   silent_redirect_uri: android ? undefined : `${window.location.origin}/auth/silent-callback`,
   includeIdTokenInSilentRenew: true,
-  // Don't call the UserInfo endpoint. Keycloak already puts everything we read
-  // (sub, email, name, preferred_username, realm_access/resource_access roles)
-  // in the ID token, so UserInfo is redundant -- and oidc-client-ts asserts
-  // userInfo.sub === idToken.sub, which was throwing "subject from UserInfo
-  // response does not match subject in ID Token" and failing the callback.
+  // Everything we read (sub, email, name, preferred_username, groups) is in the ID token.
   loadUserInfo: false,
   
   // PKCE configuration
@@ -34,20 +43,9 @@ export const oidcConfig: UserManagerSettings = {
   // Security settings
   filterProtocolClaims: true,
   userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
-  
-  // Metadata configuration
-  metadata: {
-    issuer: issuer,
-    authorization_endpoint: `${issuer}/protocol/openid-connect/auth`,
-    token_endpoint: `${issuer}/protocol/openid-connect/token`,
-    userinfo_endpoint: `${issuer}/protocol/openid-connect/userinfo`,
-    end_session_endpoint: `${issuer}/protocol/openid-connect/logout`,
-    jwks_uri: `${issuer}/protocol/openid-connect/certs`,
-    check_session_iframe: `${issuer}/protocol/openid-connect/login-status-iframe.html`,
-  }
 };
 
-// Role mapping from Keycloak to internal roles
+// The provider's groups that carry a Modulo role
 export const ROLE_MAPPINGS = {
   'admin': 'ADMIN',
   'editor': 'EDITOR', 

@@ -94,7 +94,7 @@ const Home: React.FC = () => {
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link to="/login">Sign in with Keycloak</Link>
+              <Link to="/login">Sign in</Link>
             </Button>
           </div>
         </div>

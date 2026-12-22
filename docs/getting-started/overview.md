@@ -31,7 +31,7 @@ across devices through the server.
 | Web frontend | React 18, TypeScript, Vite, Redux Toolkit, React Flow | [`frontend/`](../../frontend/) |
 | Backend | Spring Boot 3.5, Java 17, Maven | [`backend/`](../../backend/) |
 | Primary database | PostgreSQL, schema owned by Flyway migrations | [`backend/src/main/resources/db/postgresql/`](../../backend/src/main/resources/db/postgresql/) |
-| Identity | Keycloak (OIDC) | [`keycloak/`](../../keycloak/) |
+| Identity | Any OpenID Connect provider | [Security model](../architecture/security-model.md#identity-provider) |
 | Desktop shell | Electron | [`desktop/`](../../desktop/) |
 | Android app | Capacitor wrapper around the shared frontend | [`mobile/`](../../mobile/) |
 | Shared pack manifests | JSON, consumed by backend and frontend | [`shared/packs/`](../../shared/packs/) |

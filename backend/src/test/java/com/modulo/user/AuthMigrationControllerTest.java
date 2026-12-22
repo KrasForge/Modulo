@@ -48,7 +48,7 @@ class AuthMigrationControllerTest {
     @Test
     void getMigrationStatistics() throws Exception {
         when(authMigrationService.isDualAuthEnabled()).thenReturn(true);
-        when(authMigrationService.getDefaultAuthProvider()).thenReturn(User.AuthProvider.KEYCLOAK);
+        when(authMigrationService.getDefaultAuthProvider()).thenReturn(User.AuthProvider.OIDC);
 
         mockMvc.perform(get("/auth/migration/statistics"))
                 .andExpect(status().isOk());

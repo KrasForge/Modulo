@@ -7,4 +7,4 @@ Mounted by [`docker-compose.yml`](../docker-compose.yml); development only.
 - `opa/`: OPA with decision logging
 
 Alert rules, dashboards and every deployment live in [KrasForge/Oikos](https://github.com/KrasForge/Oikos).
-Keycloak's local realm and test users are in [`keycloak/`](../keycloak).
+The local sign-in provider and its demo account are in [`dex/config.yaml`](dex/config.yaml).

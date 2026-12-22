@@ -11,7 +11,7 @@ deployment. Security testing and incident handling are covered in
 
 | Zone | Trusted for | Not trusted for |
 | --- | --- | --- |
-| Keycloak (realm `modulo`) | Issuing identities and realm roles | Anything about Modulo data |
+| Sign-in provider | Issuing identities and groups | Anything about Modulo data |
 | Backend + PostgreSQL | Authorization, ownership, audit, durable state | Confidentiality of end-to-end encrypted shared notes |
 | Browser / Electron / Android client | Holding the user's session and decrypted content while open | Authorization decisions (the server re-checks everything) |
 | Browser workspace plugins | Running first-party code in the page origin | Isolation from each other: they share the page's authority |
@@ -22,70 +22,78 @@ deployment. Security testing and incident handling are covered in
 
 ### Identity provider
 
-Keycloak hosts the `modulo` realm, imported from
-[`keycloak/realm-modulo.json`](../../keycloak/realm-modulo.json) with the
-`modulo` login theme. The realm defines:
+Modulo works with any OpenID Connect provider that has a discovery document and
+issues JWT access tokens. It needs from it:
 
 | Item | Value |
 | --- | --- |
-| Client | `modulo-frontend`: public client, standard (authorization code) flow only, implicit flow and direct access grants disabled, PKCE method `S256` |
-| Redirect URIs | Local web origins (`localhost`, ports 80, 3000, 3001, 5173) plus `com.modulo:/oauth2redirect` and `com.modulo:/logout` for Android |
-| Access token lifespan | 900 s |
-| Realm roles | `admin`, `editor`, `viewer`, `plugin-developer`, `plugin-reviewer` |
-| Seed user | `demo`, with realm role `admin` (development only) |
+| Client | `modulo-frontend`: public client, authorization code flow only, PKCE method `S256` |
+| Redirect URIs | `<origin>/auth/callback`, `<origin>/auth/silent-callback`, `<origin>/mcp-callback` ([MCP sign-in](../../tools/modulo_mcp/login.py)) and `com.modulo:/oauth2redirect` for Android |
+| CORS | The app's origins, and `https://localhost` for Android |
+| Access token | A JWT (`JWT` or RFC 9068 `at+jwt`) whose `aud` contains `modulo.security.oidc.audience` |
+| Claims | `sub`, `email`, `email_verified`, `name`, `preferred_username` and `groups` in both the ID token and the access token |
+| Groups | `admin`, `editor`, `viewer`, `plugin-developer`, `plugin-reviewer`; other groups mean nothing to Modulo |
 
-Production deployments render their own realm file with exact redirect URIs;
-see [deployment.md](../operations/deployment.md).
+The local stack runs Dex ([`dev/dex/config.yaml`](../../dev/dex/config.yaml)) with
+one demo account, because it works over plain HTTP on `localhost`. Deployments run
+Authelia, configured in Oikos; see [deployment.md](../operations/deployment.md).
 
 ### Browser login (OIDC authorization code + PKCE)
 
 The web client uses `oidc-client-ts`, configured in
 [`oidcConfig.ts`](../../frontend/src/features/auth/oidcConfig.ts):
 
-- `response_type: 'code'` with PKCE, scopes `openid profile email roles`,
-  redirect to `/auth/callback`, silent renewal via `/auth/silent-callback`.
+- `response_type: 'code'` with PKCE, scopes `openid profile email groups`,
+  redirect to `/auth/callback`. All endpoints come from the provider's discovery
+  document. A browser tab gets no refresh token: it renews in a hidden frame
+  (`/auth/silent-callback`) while the provider's session lasts.
 - The user store is **in memory** (`InMemoryWebStorage`). Access tokens are
   never written to `localStorage`; ESLint bans browser Storage everywhere except
   `src/features/auth/**` (protocol state) and the legacy migration module.
-- `loadUserInfo: false`. Keycloak already puts `sub`, email, name and roles in
-  the ID token, and the UserInfo call caused subject-mismatch failures.
-- The issuer and client ID come from `window.__MODULO_CONFIG__`, which the
-  frontend container writes to `/runtime-config.js` at start from
-  `MODULO_OIDC_ISSUER` and `MODULO_OIDC_CLIENT_ID`
-  ([`40-runtime-config.sh`](../../frontend/docker/40-runtime-config.sh)). The
-  script rejects values with characters outside a URL/client-ID allowlist, because
-  they are embedded in JavaScript. Without runtime config, the build falls back to
-  `VITE_KEYCLOAK_URL` / `VITE_KEYCLOAK_CLIENT_ID`, then to
-  `http://localhost:8180/realms/modulo` and `modulo-frontend`.
+- `loadUserInfo: false`: `sub`, email, name and groups are in the ID token.
+- Sign-out uses the provider's `end_session_endpoint`. Without one (Authelia) the
+  app revokes its tokens, forgets them and opens `MODULO_OIDC_LOGOUT_URL`.
+- Issuer, client ID, audience and sign-out page come from
+  `window.__MODULO_CONFIG__`, which the frontend container writes to
+  `/runtime-config.js` at start
+  ([`40-runtime-config.sh`](../../frontend/docker/40-runtime-config.sh)); the
+  same values are in `/runtime-config.json` for Android and the MCP client. The
+  script rejects values with characters outside an allowlist, because they are
+  embedded in JavaScript. Without runtime config the build uses the `VITE_OIDC_*`
+  values ([configuration](../reference/configuration.md#build-time-vite)).
 - API calls attach `Authorization: Bearer <access token>`
   ([`authenticatedRequest.ts`](../../frontend/src/services/authenticatedRequest.ts)).
 
 ### Android login
 
-Android uses the same public client with PKCE, but opens Keycloak in the system
+Android uses the same public client with PKCE, but opens the provider in the system
 browser (Custom Tabs), never in an embedded WebView, and returns through the
 private-use scheme `com.modulo:/oauth2redirect`. Access tokens stay in memory;
 the refresh token is AES-GCM encrypted with an Android Keystore key by
 `ModuloSecureStorePlugin` and excluded from backup. Silent renewal is off on
-Android. The rationale is recorded in [ADR 0009a](decisions.md#adr-0009a).
+Android. The app reads the issuer from the chosen server's
+`/runtime-config.json`, checks it against the discovery document, and keeps it for
+starts without a connection. The rationale is recorded in [ADR 0009a](decisions.md#adr-0009a).
 
 ### How the backend authenticates a request
 
 One class configures Spring Security 6:
 [`config/SecurityConfig`](../../backend/src/main/java/com/modulo/config/SecurityConfig.java).
 It defines a single, stateless filter chain that behaves the same in every
-profile. Every client signs in with Keycloak in the browser or app (above) and
+profile. Every client signs in with the provider in the browser or app (above) and
 calls the API with `Authorization: Bearer <access token>`, so the backend is a
 pure OAuth2 resource server: there is no HTTP session, no login page and no
 server-side OAuth login.
 
 - **Token validation.** The JWT signature is checked against the JWK set at
-  `modulo.security.keycloak.jwk-set-uri` (fetched lazily, so boot does not need
-  Keycloak), and `iss` against `modulo.security.keycloak.issuer-uri` (falling back
+  `modulo.security.oidc.jwk-set-uri` (fetched lazily, so boot does not need
+  the provider), and `iss` against `modulo.security.oidc.issuer-uri` (falling back
   to `spring.security.oauth2.resourceserver.jwt.issuer-uri`). With only an issuer
   set, the JWK set is discovered from it on first use. With neither set, every
-  bearer token is rejected.
-- **Roles.** Keycloak realm roles become `ROLE_<NAME>` authorities (see
+  bearer token is rejected. `aud` must contain `modulo.security.oidc.audience`
+  (`modulo-api`): one provider signs in several applications, and a token issued
+  for another one must not open Modulo.
+- **Roles.** The provider's groups become `ROLE_<NAME>` authorities (see
   [Roles](#roles)); method security (`@PreAuthorize`) is enabled here with
   `@EnableMethodSecurity`.
 - **Route rules.** `authorizeHttpRequests` with path-pattern matchers
@@ -105,9 +113,9 @@ server-side OAuth login.
   [`WebConfig`](../../backend/src/main/java/com/modulo/config/WebConfig.java).
 
 Environment differences are properties, not extra configuration classes. Compose
-and OCI deployments set `MODULO_SECURITY_KEYCLOAK_JWK_SET_URI` (internal Keycloak
-URL) and `MODULO_SECURITY_KEYCLOAK_ISSUER_URI` (browser-facing issuer); the `dev`
-profile points both at `localhost:8180`.
+and OCI deployments set `MODULO_SECURITY_OIDC_JWK_SET_URI` (internal
+address) and `MODULO_SECURITY_OIDC_ISSUER_URI` (browser-facing issuer); the `dev`
+profile uses Dex on `localhost:8180`.
 
 Paths that answer without a token:
 
@@ -144,21 +152,27 @@ Every data access resolves the caller to a row in `users` through
 Display names and emails are never identities.
 
 - **Bearer JWT**: the token's `iss` must equal the trusted issuer, which is
-  `modulo.security.keycloak.issuer-uri` (the property the bearer chain validates
+  `modulo.security.oidc.issuer-uri` (the property the bearer chain validates
   against) or, when that is empty, `spring.security.oauth2.resourceserver.jwt.issuer-uri`.
-  `sub` is looked up in `users.keycloak_subject`. With no issuer configured, no
+  `sub` is looked up in `users.oidc_sub`. With no issuer configured, no
   bearer token resolves to an account.
 - **Local `UserDetails`**: looked up by username.
 
 **Just-in-time provisioning.** The first request with a valid token from the
 trusted issuer and an unknown `sub` creates the account through
 `AuthMigrationService.provisionFromBearerToken`, the same rules the OAuth login
-path uses: username from `preferred_username` (or `keycloak:<sub>` when taken),
+path uses: username from `preferred_username` (or `oidc:<sub>` when taken),
 email and names from the token. An existing account is linked by email only when
 the token carries `email_verified: true`, and then only through the migration
 rules below; an unverified email is never used to adopt an account (the new
 account is created without it). Provisioning runs in its own transaction and is
 serialized per JVM so concurrent first requests create one row.
+
+**Changing the provider.** Accounts are found by `sub` alone, so the new provider
+must issue the `sub` the old one did; otherwise a person is matched by verified
+email, or gets a new, empty account. Authelia can be told a `sub` (a version 4
+UUID) for a user before the first sign-in; see [Changing the sign-in
+provider](../operations/runbooks.md#changing-the-sign-in-provider).
 
 An anonymous request gets 401. A token from any other issuer, or any other
 authenticated identity with no matching user, gets 403 `Authenticated account is
@@ -166,12 +180,12 @@ not provisioned`.
 
 ### Provider migration (dual auth)
 
-Accounts that predate Keycloak can hold Google or Azure subjects.
+Accounts from the older server-side login can hold Google or Azure subjects.
 `AuthMigrationService` links a new provider to an existing user on login
 (matched by provider subject, then by email; for bearer tokens only a verified
 email) and tracks a migration status.
 Settings: `modulo.auth.dual-auth-enabled` (default `true`),
-`modulo.auth.default-provider` (`KEYCLOAK`),
+`modulo.auth.default-provider` (`OIDC`),
 `modulo.auth.migration-grace-period-days` (30). Admin endpoints live under
 `/auth/migration` (`status`, `statistics`, `manual-review`, `dual-auth`,
 `resolve-conflict`, `force-migrate`, `users-by-provider`, `settings`).
@@ -214,7 +228,7 @@ query filters on the authenticated owner.
 
 ### Roles
 
-Keycloak realm roles arrive as upper-cased `ROLE_<NAME>` authorities (realm role
+The provider's groups arrive as upper-cased `ROLE_<NAME>` authorities (group
 `admin` becomes `ROLE_ADMIN`). The backend checks `ADMIN` with
 `@PreAuthorize("hasRole('ADMIN')")` on plugin administration
 ([`PluginController`](../../backend/src/main/java/com/modulo/plugin/PluginController.java)),
@@ -224,11 +238,11 @@ require `isAuthenticated()` and rely on ownership.
 
 Method security is enabled in every profile by
 [`SecurityConfig`](../../backend/src/main/java/com/modulo/config/SecurityConfig.java),
-so a signed-in user without the `admin` realm role gets 403 on those endpoints.
+so a signed-in user without the `admin` group gets 403 on those endpoints.
 `MethodSecurityDefaultProfileTest` and `MethodSecurityDockerProfileTest` check
 this under the default and `docker` profiles.
 
-The frontend reads realm and client roles from the ID token for UI gating
+The frontend reads the groups from the ID token for UI gating
 (`hasRole` / `hasAnyRole` in `useAuth`). That is presentation only; the server is
 the authority.
 
@@ -404,7 +418,7 @@ tokens. For every profile it checks that:
   and a token with a broken signature;
 - a bearer user is provisioned on first use, reaches their own note, and gets
   404 for another user's note;
-- a user without the `admin` realm role gets 403 on an `ADMIN` endpoint, and an
+- a user without the `admin` group gets 403 on an `ADMIN` endpoint, and an
   admin gets 2xx;
 - `/actuator/health` and `/api/health` answer without a token.
 

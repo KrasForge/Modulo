@@ -32,7 +32,7 @@ only to an agent you trust to change data without review, for example
 
 Configure your MCP client to launch `python3 tools/modulo_mcp/server.py` with these variables in its environment. Alternatively, set `MODULO_API_TOKEN_FILE` to a file containing only the token. Tokens expire; replace the token when authentication fails. For a remote backend, use an HTTPS URL.
 
-For a browser login that returns a refresh token, set `MODULO_API_TOKEN_FILE` and `MODULO_OIDC_REFRESH_TOKEN_FILE` to separate mode-0600 files containing the access and refresh tokens. On an API 401 the server refreshes the session through Modulo's Keycloak realm, rotates both files, and retries once. When the Keycloak session itself expires, sign in again and replace both files. Password grant is disabled for the frontend client; the MCP does not store account passwords.
+For a browser login that returns a refresh token, set `MODULO_API_TOKEN_FILE` and `MODULO_OIDC_REFRESH_TOKEN_FILE` to separate mode-0600 files containing the access and refresh tokens. On an API 401 the server refreshes the session with the sign-in provider that Modulo names in `/runtime-config.json` (or `MODULO_OIDC_ISSUER`, when `MODULO_BASE_URL` is a bare backend), rotates both files, and retries once. `python3 login.py start` and `python3 login.py finish '<address>'` create both files; run them again when the refresh token has expired. Password grant is disabled for the frontend client; the MCP does not store account passwords.
 
 Tools (each needs its scope, see above):
 

@@ -3,8 +3,9 @@ version: '3.8'
 services:
   frontend:
     environment:
-      MODULO_OIDC_ISSUER: ${VITE_KEYCLOAK_URL:-http://localhost:8180/realms/modulo}
+      MODULO_OIDC_ISSUER: ${MODULO_OIDC_ISSUER:-http://localhost:8180}
       MODULO_OIDC_CLIENT_ID: modulo-frontend
+      MODULO_OIDC_AUDIENCE: ${MODULO_OIDC_AUDIENCE:-modulo-frontend}
     build:
       context: .
       dockerfile: frontend/Dockerfile
@@ -50,10 +51,11 @@ services:
       - MODULO_SECURITY_JWT_SECRET=${MODULO_SECURITY_JWT_SECRET:-ZGV2LW9ubHktSldULXNlY3JldC1jaGFuZ2UtbWUtaW4tcHJvZHVjdGlvbg==}
       - MODULO_SECURITY_API_KEY=${MODULO_SECURITY_API_KEY:-mod_devLocalApiKeyChangeMe123456}
       - MODULO_SECURITY_ENCRYPTION_KEY=${MODULO_SECURITY_ENCRYPTION_KEY:-default-encryption-key-32-chars-long}
-      # Trust Keycloak-issued bearer tokens on the API. JWKS is fetched over the
-      # internal docker network; the issuer is validated against the browser-facing URL.
-      - MODULO_SECURITY_KEYCLOAK_JWK_SET_URI=${MODULO_SECURITY_KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/modulo/protocol/openid-connect/certs}
-      - MODULO_SECURITY_KEYCLOAK_ISSUER_URI=${MODULO_SECURITY_KEYCLOAK_ISSUER_URI:-http://localhost:8180/realms/modulo}
+      # Trust the provider's bearer tokens on the API. The keys come over the internal
+      # network; the issuer is the address the browser sees. Dex names the client as audience.
+      - MODULO_SECURITY_OIDC_JWK_SET_URI=${MODULO_SECURITY_OIDC_JWK_SET_URI:-http://dex:8180/keys}
+      - MODULO_SECURITY_OIDC_ISSUER_URI=${MODULO_OIDC_ISSUER:-http://localhost:8180}
+      - MODULO_SECURITY_OIDC_AUDIENCE=${MODULO_OIDC_AUDIENCE:-modulo-frontend}
       # Export traces to the in-stack OTel collector. Without this the OTel SDK
       # defaults to localhost:4317, which isn't reachable from inside the
       # container, and floods the log with "Failed to export spans" warnings.
@@ -65,7 +67,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      keycloak:
+      dex:
         condition: service_started
       ipfs:
         condition: service_healthy
@@ -80,20 +82,15 @@ services:
       retries: 3
       start_period: 120s # migrations run before the first request is answered
 
-  keycloak:
-    image: quay.io/keycloak/keycloak:24.0
-    command: ["start-dev", "--import-realm"]
-    environment:
-      - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN:-admin}
-      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:-admin}
-      - KC_HEALTH_ENABLED=true
+  # Sign-in for the local stack: http://localhost needs a provider that works without HTTPS.
+  # Deployments use Authelia (github.com/KrasForge/Oikos); Modulo speaks plain OpenID Connect.
+  dex:
+    image: ghcr.io/dexidp/dex:v2.46.1
+    command: ["dex", "serve", "/etc/dex/config.yaml"]
     ports:
-      # Host 8180 -> container 8080 (8080/8081 are taken by backend/audit-collector)
-      - "8180:8080"
+      - "8180:8180"
     volumes:
-      - ./keycloak/realm-modulo.json:/opt/keycloak/data/import/realm-modulo.json:ro,z
-      # Custom login theme matching the app's design system (realm sets loginTheme=modulo)
-      - ./keycloak/themes:/opt/keycloak/themes:ro,z
+      - ./dev/dex/config.yaml:/etc/dex/config.yaml:ro,z
     networks:
       - modulo-network
     restart: unless-stopped

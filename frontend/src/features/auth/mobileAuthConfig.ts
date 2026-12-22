@@ -51,4 +51,4 @@ export const oauthProviders: OAuthProvider[] = [
   }
 ];
 
-export type AuthProvider = 'google' | 'microsoft' | 'metamask' | 'keycloak';
+export type AuthProvider = 'google' | 'microsoft' | 'metamask' | 'oidc';

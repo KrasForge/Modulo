@@ -53,7 +53,7 @@ docker compose up --build          # or: npm start
 |---------|-----------|-------|
 | frontend (nginx) | 80 | Serves the Vite build; proxies `/api` and `/ws` to the backend |
 | backend (Spring Boot) | 8080 | `SPRING_PROFILES_ACTIVE=docker`, context path `/` |
-| keycloak | 8180 | `start-dev --import-realm` with [`keycloak/realm-modulo.json`](../../keycloak/realm-modulo.json); admin `admin`/`admin` |
+| dex | 8180 | Sign-in provider with one demo account ([`dev/dex/config.yaml`](../../dev/dex/config.yaml)) |
 | db (PostgreSQL 16) | 5432 | `modulodb`, user/password `postgres`/`postgres` |
 | ipfs (kubo) | 4001, 5001, 8082 | Encrypted note sharing |
 | otel-collector | 4317, 4318, 8889, 13133 | Receives backend traces |
@@ -65,8 +65,8 @@ docker compose up --build          # or: npm start
 | audit-collector | 8081 | OPA decision-log sink ([`services/audit-collector`](../../services/audit-collector)) |
 | opa | 8181, 9191 | Policy engine with decision logging |
 
-Open <http://localhost> and sign in as **demo / demo**. That user is part of the
-imported realm and holds the `admin` realm role.
+Open <http://localhost> and sign in as **demo@modulo.local / demo**. That
+account is in the `admin` group.
 
 Things to know about the compose stack:
 
@@ -80,10 +80,9 @@ Things to know about the compose stack:
 - Dev-only values for `MODULO_SECURITY_JWT_SECRET`, `MODULO_SECURITY_API_KEY` and
   `MODULO_SECURITY_ENCRYPTION_KEY` are filled in by the compose file. Never reuse
   them outside a laptop.
-- The backend trusts Keycloak bearer tokens because
-  `MODULO_SECURITY_KEYCLOAK_JWK_SET_URI` (fetched over the Docker network) and
-  `MODULO_SECURITY_KEYCLOAK_ISSUER_URI` (the browser-facing issuer,
-  `http://localhost:8180/realms/modulo`) are set.
+- The backend trusts Dex's bearer tokens because `MODULO_SECURITY_OIDC_JWK_SET_URI`
+  (fetched over the Docker network), `MODULO_SECURITY_OIDC_ISSUER_URI` (the
+  address the browser sees) and `MODULO_SECURITY_OIDC_AUDIENCE` are set.
 - Service volumes use the `:z` suffix so the stack also works on SELinux hosts.
 
 ### Optional compose overlays
@@ -114,7 +113,7 @@ docker compose -f docker-compose.dev.yml down                            # stop 
 | Service | Host port | Notes |
 |---------|-----------|-------|
 | db (PostgreSQL 16) | 5432 | `modulodb`, user/password `postgres`/`postgres`; volume `postgres_dev_data` |
-| keycloak | 8180 | Same realm import and theme as the full stack; admin `admin`/`admin`, app login `demo`/`demo` |
+| dex | 8180 | Same sign-in as the full stack, `demo@modulo.local`/`demo` |
 | jaeger (profile `observability`) | 16686, 4317, 4318 | Receives OTLP traces directly from a native backend (its default exporter endpoint is `localhost:4317`) |
 
 Metrics, logs and dashboards (Prometheus, Loki, Grafana) are only in the full
@@ -130,9 +129,9 @@ With the `dev` profile
 ([`application-dev.properties`](../../backend/src/main/resources/application-dev.properties))
 the backend serves on port 8080 with context path `/`, uses PostgreSQL on
 `localhost:5432/modulodb` (`postgres`/`postgres`, Flyway on), and trusts bearer
-tokens from the Keycloak realm on `localhost:8180`, which is what the compose `db`
-and `keycloak` services provide. Override any of these with the usual
-environment variables (`SPRING_DATASOURCE_*`, `MODULO_SECURITY_KEYCLOAK_*`).
+tokens from Dex on `localhost:8180`, which is what the compose `db`
+and `dex` services provide. Override any of these with the usual
+environment variables (`SPRING_DATASOURCE_*`, `MODULO_SECURITY_OIDC_*`).
 Actuator is on the management port 8081.
 
 ```sh
@@ -161,23 +160,21 @@ to change build-time variables. The useful ones:
 
 | Variable | Default | Effect |
 |----------|---------|--------|
-| `VITE_KEYCLOAK_URL` | `http://localhost:8180/realms/modulo` | OIDC issuer |
-| `VITE_KEYCLOAK_CLIENT_ID` | `modulo-frontend` | OIDC client |
+| `VITE_OIDC_ISSUER` | `http://localhost:8180` | OIDC issuer |
+| `VITE_OIDC_CLIENT_ID` | `modulo-frontend` | OIDC client |
+| `VITE_OIDC_AUDIENCE` | `modulo-api` | Audience asked for; Dex ignores it |
 | `VITE_DEV_BYPASS_AUTH` | `false` | `true` skips OIDC and enters as a mock user. Honoured only in Vite dev builds. |
 | `VITE_NOTE_WORKBENCH_ENABLED` | enabled | `false` boots Core and the Blueprint engine without the note-workbench pack |
 
-`VITE_DEV_BYPASS_AUTH=true` lets you work on UI without running Keycloak; API
+`VITE_DEV_BYPASS_AUTH=true` lets you work on UI without a sign-in provider; API
 calls that need a real token will still fail against a secured backend.
 
-### Keycloak only
+### Sign-in only
 
-`docker compose -f docker-compose.dev.yml up -d keycloak` is enough for login. The realm's
+`docker compose -f docker-compose.dev.yml up -d dex` is enough for login. The
 `modulo-frontend` client allows redirects to `localhost:3000`, `:3001`, `:5173`
-and `:80`. [`scripts/bootstrap-dev.sh`](../../scripts/bootstrap-dev.sh) can add
-extra demo users, roles, a confidential backend client and optional Google/GitHub
-identity providers through the admin API. It defaults to
-`KEYCLOAK_URL=http://localhost:8080`, so pass `KEYCLOAK_URL=http://localhost:8180`
-for the compose Keycloak, plus `KEYCLOAK_ADMIN_PASSWORD=admin`.
+and `:80`. Add accounts or groups in
+[`dev/dex/config.yaml`](../../dev/dex/config.yaml) and restart the service.
 
 ### Smart contracts (optional)
 
@@ -343,8 +340,8 @@ Key Vault); see [Deployment](../operations/deployment.md#secrets).
 | Backend fails at startup with `JWT secret must be a valid base64 string` or `API key must start with 'mod_'` | `ModuloProperties` validation. Set `MODULO_SECURITY_JWT_SECRET` (base64, 32+ chars) and `MODULO_SECURITY_API_KEY` (`mod_` + 16+ alphanumerics). |
 | Backend fails with `Context path is required` | `SERVER_SERVLET_CONTEXT_PATH` was set to an empty string. Use `/`. |
 | Log floods with `Failed to export spans` | No collector at `OTEL_EXPORTER_OTLP_ENDPOINT` (default `localhost:4317`). Start Jaeger with `docker compose -f docker-compose.dev.yml --profile observability up -d`, start the full stack's `otel-collector`, or point the variable at a reachable collector. |
-| Login redirects fail or tokens are rejected | Issuer mismatch. The frontend and `MODULO_SECURITY_KEYCLOAK_ISSUER_URI` must both use the browser-facing URL (`http://localhost:8180/realms/modulo`). |
-| Keycloak will not start on 8080 | It is mapped to host 8180 on purpose; 8080 and 8081 belong to the backend and audit-collector. |
+| Login redirects fail or tokens are rejected | Issuer mismatch. The frontend and `MODULO_SECURITY_OIDC_ISSUER_URI` must both use the browser-facing URL (`http://localhost:8180`). |
+| Every API call answers 401 after a login that worked | The backend expects another audience. Dex issues tokens for `modulo-frontend`, so set `MODULO_SECURITY_OIDC_AUDIENCE=modulo-frontend` (the Compose file and the `dev` profile do). |
 | Backend refuses to start against an existing PostgreSQL | Flyway validation against a schema that Hibernate created earlier. Follow the adoption procedure in [Database operations](../operations/database.md#adopting-an-existing-database). |
 | `docker compose -f docker-compose.dev.yml up` fails with "port is already allocated" | The full stack (or another local service) holds 5432 or 8180. `docker compose down` the other stack first. |
 | Upload of a large file fails with 413 or multipart errors | Multipart limit is 25 MB per file and 100 MB per request (`spring.servlet.multipart.*`); attachments are further limited to 10 MB by the app. |

@@ -7,7 +7,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -27,10 +26,11 @@ class MeControllerTest {
         mvc.perform(get("/api/me").with(jwt().jwt(builder -> builder
                     .subject("subject-1")
                     .claim("email", "test@example.com")
-                    .claim("realm_access", Map.of("roles", List.of("user"))))))
+                    .claim("groups", List.of("user")))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sub").value("subject-1"))
-                .andExpect(jsonPath("$.email").value("test@example.com"));
+                .andExpect(jsonPath("$.email").value("test@example.com"))
+                .andExpect(jsonPath("$.roles[0]").value("user"));
     }
 
     @Test

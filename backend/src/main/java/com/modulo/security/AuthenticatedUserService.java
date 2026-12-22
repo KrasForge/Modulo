@@ -20,7 +20,7 @@ import java.util.Optional;
  * Resolves a verified login to a persisted owner; display names and emails are not identities.
  *
  * <p>Bearer tokens are trusted only from the issuer the resource server validates:
- * {@code modulo.security.keycloak.issuer-uri}, falling back to
+ * {@code modulo.security.oidc.issuer-uri}, falling back to
  * {@code spring.security.oauth2.resourceserver.jwt.issuer-uri}. The first request with a
  * valid token from that issuer provisions the account (see
  * {@link AuthMigrationService#provisionFromBearerToken}).</p>
@@ -35,12 +35,12 @@ public class AuthenticatedUserService {
 
     public AuthenticatedUserService(UserRepository users,
             AuthMigrationService provisioning,
-            @Value("${modulo.security.keycloak.issuer-uri:}") String keycloakIssuer,
+            @Value("${modulo.security.oidc.issuer-uri:}") String oidcIssuer,
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String springIssuer) {
         this.users = users;
         this.provisioning = provisioning;
-        this.issuer = keycloakIssuer != null && !keycloakIssuer.isBlank()
-                ? keycloakIssuer.trim()
+        this.issuer = oidcIssuer != null && !oidcIssuer.isBlank()
+                ? oidcIssuer.trim()
                 : (springIssuer == null ? "" : springIssuer.trim());
     }
 
@@ -64,10 +64,10 @@ public class AuthenticatedUserService {
             String tokenIssuer = jwt.getClaimAsString("iss");
             String subject = jwt.getSubject();
             if (!issuer.isBlank() && issuer.equals(tokenIssuer) && subject != null && !subject.isBlank()) {
-                resolved = users.findByKeycloakSubject(subject);
+                resolved = users.findByOidcSubject(subject);
                 if (resolved.isEmpty()) {
                     synchronized (provisioningLock) {
-                        resolved = users.findByKeycloakSubject(subject);
+                        resolved = users.findByOidcSubject(subject);
                         if (resolved.isEmpty()) {
                             resolved = Optional.of(provisioning.provisionFromBearerToken(jwt));
                         }
@@ -81,7 +81,7 @@ public class AuthenticatedUserService {
                 switch (oauth.getAuthorizedClientRegistrationId()) {
                     case "google": resolved = users.findByGoogleSubject(subject); break;
                     case "azure": resolved = users.findByAzureSubject(subject); break;
-                    case "keycloak": resolved = users.findByKeycloakSubject(subject); break;
+                    case "oidc": resolved = users.findByOidcSubject(subject); break;
                     default: break;
                 }
             }

@@ -36,7 +36,7 @@ Select with `SPRING_PROFILES_ACTIVE` (comma-separated).
 |---------|------|---------|
 | (none) | `application.properties` | In-memory H2, Hibernate `ddl-auto=update`, Flyway off, context path `/api`. Quick local runs only. |
 | `docker` | `application-docker.properties` | PostgreSQL from `SPRING_DATASOURCE_*` (required), Flyway on, `ddl-auto=validate`, actuator exposure `health,info,metrics`. Used by every Compose deployment (root `docker-compose.yml`, OCI, Pi) and is the backend image's default. |
-| `dev` | `application-dev.properties` | Native development against the local backing services: context path `/`, PostgreSQL on `localhost:5432/modulodb` (`postgres`/`postgres`, overridable with `SPRING_DATASOURCE_*`), Flyway on, Keycloak bearer tokens from `localhost:8180/realms/modulo`. |
+| `dev` | `application-dev.properties` | Native development against the local backing services: context path `/`, PostgreSQL on `localhost:5432/modulodb` (`postgres`/`postgres`, overridable with `SPRING_DATASOURCE_*`), Flyway on, bearer tokens from Dex on `localhost:8180`. |
 | `test` | [`src/test/resources`](../../backend/src/test/resources) | Activated by the test `config/application.properties`. H2 with `create-drop`, Flyway off, actuator on the application port; disables schedulers such as workflow retention and the plugin-state outbox. |
 
 The `staging`, `production`, `kubernetes`, `azure`, `security` and `performance`
@@ -107,9 +107,10 @@ See [Database operations](../operations/database.md).
 | `modulo.security.enable-csrf` / `enable-cors` | | `true` | Validated but not read. CSRF is off on the stateless bearer chain by design; CORS comes from `WebConfig`. |
 | `modulo.security.max-login-attempts` | | `3` | 1–10. |
 | `modulo.security.account-lockout-duration-seconds` | | `900` | At least 60. |
-| `modulo.security.keycloak.jwk-set-uri` | `MODULO_SECURITY_KEYCLOAK_JWK_SET_URI` | unset | Where `SecurityConfig` fetches the keys that verify bearer tokens (lazily). Use an address reachable from the backend. Without it, the keys are discovered from the issuer; with neither, every bearer token is rejected. |
-| `modulo.security.keycloak.issuer-uri` | `MODULO_SECURITY_KEYCLOAK_ISSUER_URI` | unset | Expected `iss`, and the issuer whose tokens `AuthenticatedUserService` resolves to accounts (provisioning them on first use). Must be the browser-facing issuer URL. |
-| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | | unset | Fallback trusted issuer for `AuthenticatedUserService` when `modulo.security.keycloak.issuer-uri` is empty. |
+| `modulo.security.oidc.jwk-set-uri` | `MODULO_SECURITY_OIDC_JWK_SET_URI` | unset | Where `SecurityConfig` fetches the keys that verify bearer tokens (lazily). Use an address reachable from the backend. Without it, the keys are discovered from the issuer; with neither, every bearer token is rejected. |
+| `modulo.security.oidc.issuer-uri` | `MODULO_SECURITY_OIDC_ISSUER_URI` | unset | Expected `iss`, and the issuer whose tokens `AuthenticatedUserService` resolves to accounts (provisioning them on first use). Must be the browser-facing issuer URL. |
+| `modulo.security.oidc.audience` | `MODULO_SECURITY_OIDC_AUDIENCE` | `modulo-api` | Value a token's `aud` must contain. An empty value turns the check off; do that only when the provider signs in nothing else. |
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | | unset | Fallback trusted issuer for `AuthenticatedUserService` when `modulo.security.oidc.issuer-uri` is empty. |
 | `modulo.security.allowed-origins` | `MODULO_SECURITY_ALLOWED_ORIGINS` | empty | Allowed origins for `/ws`. |
 | `modulo.security.rate-limit.enabled` | | `true` | `RateLimitingFilter`, per client IP. Returns 429. |
 | `modulo.security.rate-limit.requests-per-minute` | | `100` | |
@@ -117,7 +118,7 @@ See [Database operations](../operations/database.md).
 | `modulo.security.testing.enabled` | | `false` | Enables `/api/security/testing/*` probes. Never in production. |
 | `modulo.security.testing.api-key` | | empty | Key those probes require. |
 | `modulo.auth.dual-auth-enabled` | | `true` in `application.properties` (code default `false`, kept in tests) | Link a new provider to an existing account alongside the old one (instead of replacing it) during migration. |
-| `modulo.auth.default-provider` | | `KEYCLOAK` | |
+| `modulo.auth.default-provider` | | `OIDC` | |
 | `modulo.auth.migration-grace-period-days` | | `30` | |
 
 ## Application features and limits (`ModuloProperties`)
@@ -254,7 +255,7 @@ Testing only. All off by default.
 |-----|---------|
 | `modulo.chaos.enabled` | `false` |
 | `modulo.chaos.opa-failure-rate` | `0.0` |
-| `modulo.chaos.keycloak-failure-rate` | `0.0` |
+| `modulo.chaos.oidc-failure-rate` | `0.0` |
 | `modulo.chaos.database-failure-rate` | `0.0` |
 | `modulo.chaos.network-delay-ms` | `0` |
 
@@ -267,8 +268,10 @@ See [`frontend/.env.example`](../../frontend/.env.example).
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `VITE_KEYCLOAK_URL` | `http://localhost:8180/realms/modulo` | OIDC issuer; the runtime value below overrides it. |
-| `VITE_KEYCLOAK_CLIENT_ID` | `modulo-frontend` | |
+| `VITE_OIDC_ISSUER` | `http://localhost:8180` | OIDC issuer; the runtime values below override all four. |
+| `VITE_OIDC_CLIENT_ID` | `modulo-frontend` | |
+| `VITE_OIDC_AUDIENCE` | `modulo-api` | |
+| `VITE_OIDC_LOGOUT_URL` | empty | |
 | `VITE_DEV_BYPASS_AUTH` | `false` | `true` enters as a mock user. Only honoured in Vite dev builds. |
 | `VITE_NOTE_WORKBENCH_ENABLED` | enabled | `false` boots without the note-workbench feature pack. |
 | `VITE_GOOGLE_CLIENT_ID` | empty | Android native OAuth. |
@@ -278,15 +281,17 @@ See [`frontend/.env.example`](../../frontend/.env.example).
 
 ### Container runtime
 
-The frontend image writes `/runtime-config.js` at start
+The frontend image writes `/runtime-config.js` and `/runtime-config.json` at start
 ([`frontend/docker/40-runtime-config.sh`](../../frontend/docker/40-runtime-config.sh)),
 so one image can be promoted between hosts. nginx and the service worker do not
-cache that file.
+cache them.
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `MODULO_OIDC_ISSUER` | `http://localhost:8180/realms/modulo` | Must be `http(s)://` and URL-safe characters, or the container refuses to start. |
+| `MODULO_OIDC_ISSUER` | `http://localhost:8180` | Must be `http(s)://` and URL-safe characters, or the container refuses to start. |
 | `MODULO_OIDC_CLIENT_ID` | `modulo-frontend` | Letters, digits, `.`, `_`, `-`. |
+| `MODULO_OIDC_AUDIENCE` | `modulo-api` | Audience the client asks the provider for; must match `modulo.security.oidc.audience`. |
+| `MODULO_OIDC_LOGOUT_URL` | empty | Sign-out page of a provider without `end_session_endpoint`, for example `https://modulo.example.com/sso/logout?rd=https://modulo.example.com/`. |
 
 The Android build sets `window.__MODULO_CONFIG__.serverOrigin` at runtime to the
 server the user picks; see [Mobile and desktop](../features/mobile-and-desktop.md).
