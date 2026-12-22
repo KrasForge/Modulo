@@ -330,10 +330,9 @@ Modulo/
 ├── plugin-contract/   # external-plugin contract
 ├── services/          # supporting services, e.g. the out-of-process script sandbox plugin
 ├── examples/          # example WASM Blueprint nodes (AssemblyScript, Rust)
-├── tools/             # MCP servers for Modulo and Docker
+├── tools/             # MCP server for Modulo
 ├── k6-tests/          # load, stress and authz performance suites
 ├── smart-contracts/   # Solidity contracts (Hardhat) for optional anchoring
-├── deploy/ helm/ argocd/ k8s/ infra/   # deployment definitions and infrastructure
 └── docs/              # architecture, features, operations, reference — start at docs/README.md
 ```
 

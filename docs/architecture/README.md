@@ -58,7 +58,7 @@ flowchart LR
 | Ethereum contracts | Note registry, anchoring, encrypted-sharing access grants; Hardhat node for local development | [`smart-contracts/`](../../smart-contracts/) |
 | Script sandbox plugin | First EXTERNAL workload: runs `action.code.execute` out of process; the core falls back in-process when it is absent | [`services/script-sandbox-plugin/`](../../services/script-sandbox-plugin/) |
 | NATS | Optional event bridge to EXTERNAL plugins (`modulo.plugins.broker.enabled`) | [ADR 0004](decisions.md#adr-0004) |
-| Envoy + OPA | Optional edge authorization overlay; Rego policies tested in CI | [`policy/`](../../policy/), [`infra/opa/`](../../infra/opa/) |
+| Envoy + OPA | Edge authorization for the cluster deployment | [`policy/`](../../policy/), [`Oikos/policies/opa/modulo-edge/`](https://github.com/KrasForge/Oikos/blob/main/policies/opa/modulo-edge) |
 | Observability stack | OpenTelemetry collector, Jaeger, Prometheus, Grafana, Loki, Elasticsearch, audit collector | [observability.md](../operations/observability.md) |
 
 The minimal deployment is the backend, PostgreSQL and Keycloak with the web

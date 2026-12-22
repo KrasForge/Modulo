@@ -10,12 +10,6 @@
       ],
       "env": {}
     },
-    "docker": {
-      "type": "stdio",
-      "command": "python3",
-      "args": ["tools/docker_mcp/server.py"],
-      "env": {}
-    },
     "modulo": {
       "type": "stdio",
       "command": "python3",

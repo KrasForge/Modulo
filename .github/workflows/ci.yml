@@ -247,14 +247,12 @@ jobs:
   operations:
     name: Operations checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest discover -s deploy/oci/tests -v
-      - run: deploy/oci/tests/restore-drill-integration.sh
-      - run: for script in deploy/oci/*.sh; do bash -n "$script"; done
-      - run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - run: shellcheck deploy/oci/{backup,restore-drill,offsite-drill,release,status,schema}.sh
+      # Deployment, backup and restore-drill checks run in KrasForge/Oikos.
+      - run: python3 frontend/docker/test_runtime_config.py
+      - run: docker compose config --quiet
 
   # #525 — Modulo's Praxis client against a real Praxis host (fake executor, mutual
   # TLS from a generated internal CA, hashed bearer token, delegated user identity).

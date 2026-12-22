@@ -1,9 +1,0 @@
-[Unit]
-Description=Daily Modulo finance alerts
-
-[Timer]
-OnCalendar=*-*-* 08:00 Europe/Berlin
-Persistent=true
-
-[Install]
-WantedBy=timers.target

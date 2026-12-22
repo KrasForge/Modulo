@@ -235,7 +235,7 @@ docker build -f services/script-sandbox-plugin/Dockerfile -t modulo-script-sandb
 ### 2. Deploy with the plugin chart and Argo CD
 
 Every plugin workload is an instance of the reusable chart
-[`helm/plugin`](../../helm/plugin/). The chart enforces this posture by default:
+[`Oikos/apps/modulo/plugin-chart`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart). The chart enforces this posture by default:
 
 - a dedicated ServiceAccount with no token automount;
 - a non-root user and a read-only root filesystem;
@@ -244,14 +244,14 @@ Every plugin workload is an instance of the reusable chart
 - a deny-by-default NetworkPolicy: ingress only from the core, and egress only to
   core gRPC, NATS, and DNS.
 
-Add one Application file under `argocd/apps/plugins/`. The app-of-apps picks the
-directory up automatically:
+Add one Application file under `Oikos/apps/modulo/plugin-chart-apps/` and list it in that
+folder's `kustomization.yaml`:
 
 ```yaml
-# argocd/apps/plugins/my-plugin.yaml
+# Oikos/apps/modulo/plugin-chart-apps/my-plugin.yaml
 spec:
   source:
-    path: helm/plugin
+    path: apps/modulo/plugin-chart
     helm:
       values: |
         pluginName: my-plugin
@@ -260,12 +260,12 @@ spec:
           tag: "1.0.0"
 ```
 
-[`argocd/apps/plugins/script-sandbox.yaml`](../../argocd/apps/plugins/script-sandbox.yaml)
+[`Oikos/apps/modulo/plugin-chart-apps/script-sandbox.yaml`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart-apps/script-sandbox.yaml)
 is the complete reference file. To check the rendering locally, run
-`helm template x helm/plugin --set pluginName=my-plugin --set image.repository=acme/my-plugin`.
+`helm template x Oikos/apps/modulo/plugin-chart --set pluginName=my-plugin --set image.repository=acme/my-plugin`.
 
 For marketplace releases, deploy by digest with
-`scripts/deploy-marketplace-release.mjs`; see [Trust Center](#trust-center).
+`Oikos/apps/modulo/marketplace/deploy-marketplace-release.mjs`; see [Trust Center](#trust-center).
 
 ### 3. Attach the endpoint to the core
 
@@ -458,7 +458,7 @@ All paths are relative to `/api/marketplace/trust`.
 previews by default and changes nothing:
 
 ```sh
-MODULO_API_TOKEN=<operator token> node scripts/deploy-marketplace-release.mjs \
+MODULO_API_TOKEN=<operator token> node Oikos/apps/modulo/marketplace/deploy-marketplace-release.mjs \
   --api https://modulo.example \
   --release RELEASE_UUID --helm-release example-plugin --namespace modulo
 ```
@@ -477,7 +477,7 @@ To roll back, pass a previously approved release UUID with
 checks its plugin and digest, and runs `helm rollback`. Plugin records and volumes
 are never deleted. A failed rollback is reported as failed and needs operator
 inspection. The command needs a configured cluster and Helm context. Local fixtures
-(`node scripts/test-marketplace-deployment.mjs`) test how commands are built and
+(`node Oikos/apps/modulo/marketplace/test-marketplace-deployment.mjs`) test how commands are built and
 how recovery is decided; they do not verify a live registry or cluster.
 
 In the UI, the Trust Center on an installed plugin shows its digest, publisher,

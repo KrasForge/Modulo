@@ -1,24 +1,4 @@
 
-keycloak-up:
-	helm upgrade --install modulo-keycloak infra/keycloak/chart -f infra/keycloak/chart/values.dev.yaml
-
-keycloak-down:
-	helm uninstall modulo-keycloak
-
-# Envoy + OPA Authorization Setup
-envoy-opa-up:
-	docker-compose -f docker-compose.envoy-opa.yml up -d
-
-envoy-opa-down:
-	docker-compose -f docker-compose.envoy-opa.yml down
-
-envoy-opa-logs:
-	docker-compose -f docker-compose.envoy-opa.yml logs -f
-
-# Test OPA policies
-opa-test:
-	docker run --rm -v $(PWD)/infra/opa:/workspace openpolicyagent/opa:0.59.0 test --ignore '*.yaml' /workspace
-
 # Test Authorization Policies for Notes RBAC/ABAC
 policy-test:
 	docker run --rm -v $(PWD)/policy:/workspace openpolicyagent/opa:0.59.0 test /workspace

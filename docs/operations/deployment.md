@@ -8,13 +8,16 @@ backend, and the known gaps in each path. How images are built, signed and promo
 [Database operations](database.md); every backend key is in the
 [configuration reference](../reference/configuration.md).
 
+The deployment files live in [KrasForge/Oikos](https://github.com/KrasForge/Oikos); this repository
+keeps the Dockerfiles and the local stack. `Oikos/…` below is a path in that repository.
+
 ## Choosing a target
 
 | Target | Files | Status | Use it for |
 |--------|-------|--------|-----------|
-| OCI host (Oracle A1, ARM64) | [`deploy/oci/`](../../deploy/oci) | Production path. Digest-pinned releases, verified backups, automated rollback. | The running personal deployment. |
-| Raspberry Pi 5 | [`deploy/pi/`](../../deploy/pi) | Minimal self-hosted stack, builds on the device. | A home server on a LAN or tailnet. |
-| External plugins on Kubernetes | [`helm/plugin/`](../../helm/plugin), [`argocd/`](../../argocd), [`k8s/nats/`](../../k8s/nats) | Plugin workloads and their broker only; the core is not deployed to Kubernetes. | Running external plugins ([ADR 0004](../architecture/decisions.md#adr-0004)). |
+| Single server (Docker Compose) | [`Oikos/clusters/netcup-compose/`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose) | Production path. Digest-pinned releases, verified backups, automated rollback. | The running personal deployment. |
+| Raspberry Pi 5 | [`Oikos/clusters/pi-compose/`](https://github.com/KrasForge/Oikos/blob/main/clusters/pi-compose) | Minimal self-hosted stack, builds on the device. | A home server on a LAN or tailnet. |
+| External plugins on Kubernetes | [`Oikos/apps/modulo/plugin-chart/`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart), [`Oikos/clusters/prod/argocd-root/`](https://github.com/KrasForge/Oikos/blob/main/clusters/prod/argocd-root), [`Oikos/infrastructure/40-messaging-scaling/nats/`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/40-messaging-scaling/nats) | Plugin workloads and their broker only; the core is not deployed to Kubernetes. | Running external plugins ([ADR 0004](../architecture/decisions.md#adr-0004)). |
 | Local stack | [`docker-compose.yml`](../../docker-compose.yml) | Development. | See [Local development](../getting-started/local-development.md). |
 
 The cluster and cloud stacks that used to sit alongside these (plain `k8s/`
@@ -36,11 +39,11 @@ through an SSH tunnel.
 
 | Service | Image | Memory cap | Notes |
 |---------|-------|-----------|-------|
-| caddy | `caddy:2.10.2-alpine` | 128 MB | TLS, routing ([`Caddyfile`](../../deploy/oci/Caddyfile)) |
+| caddy | `caddy:2.10.2-alpine` | 128 MB | TLS, routing ([`Caddyfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/Caddyfile)) |
 | frontend | built or digest-pinned | 160 MB | `MODULO_OIDC_ISSUER=${MODULO_URL}/auth/realms/modulo` |
 | backend | built or digest-pinned | 1.5 GB | `docker` profile, Flyway, OTel disabled, IPFS off |
-| keycloak | [`keycloak.Containerfile`](../../deploy/oci/keycloak.Containerfile) | 1.25 GB | Production mode (`start --optimized`), served at `/auth`, PostgreSQL-backed |
-| db | `pgvector/pgvector:pg16` | 768 MB | Also hosts the `keycloak` database ([`postgres-init/10-keycloak.sh`](../../deploy/oci/postgres-init/10-keycloak.sh)) |
+| keycloak | [`keycloak.Containerfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/keycloak.Containerfile) | 1.25 GB | Production mode (`start --optimized`), served at `/auth`, PostgreSQL-backed |
+| db | `pgvector/pgvector:pg16` | 768 MB | Also hosts the `keycloak` database ([`postgres-init/10-keycloak.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/postgres-init/10-keycloak.sh)) |
 | noesis | built from `NOESIS_CONTEXT` | 5 GB | Bound to localhost only |
 
 Networks: `edge` (Caddy, frontend), `internal` (everything), `egress` (backend
@@ -54,7 +57,7 @@ else to the frontend. It answers CORS preflight for the Android app's
 
 ### First deployment
 
-From `/srv/modulo/deploy/oci`:
+From `/srv/oikos/clusters/netcup-compose`:
 
 ```sh
 ./init-env.sh https://modulo.example.com     # writes .env with generated secrets; refuses to overwrite
@@ -81,8 +84,8 @@ curl http://127.0.0.1:8012/health
 
 ### `.env` on the host
 
-[`init-env.sh`](../../deploy/oci/init-env.sh) generates this from
-[`.env.example`](../../deploy/oci/.env.example):
+[`init-env.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/init-env.sh) generates this from
+[`.env.example`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/.env.example):
 
 | Variable | Purpose |
 |----------|---------|
@@ -129,7 +132,7 @@ What `release.sh deploy` does, in order:
    restored copy.
 5. Replaces only the frontend and backend containers (`--no-deps --wait`, 240 s
    timeout). Backing services must already be running.
-6. Runs [`verify-deployment.py`](../../deploy/oci/verify-deployment.py): frontend
+6. Runs [`verify-deployment.py`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/verify-deployment.py): frontend
    and backend health, `runtime-config.js` issuer matches the deployment,
    OIDC discovery, anonymous `/api/notes` rejected, then an authenticated note is
    created, read back exactly, deleted, and confirmed gone (cleanup runs even if
@@ -169,7 +172,7 @@ PostgreSQL writes constantly and SD cards are slow and wear out. Use
 
 ```sh
 git clone https://github.com/Ikey168/Modulo.git
-cd Modulo/deploy/pi
+cd Oikos/clusters/pi-compose
 cp .env.example .env          # fill in every value; generation commands are in the file
 docker compose -f docker-compose.pi.yml up -d --build
 ```
@@ -205,7 +208,7 @@ Updating:
 
 ```sh
 cd ~/Modulo && git pull
-cd deploy/pi && docker compose -f docker-compose.pi.yml up -d --build
+cd Oikos/clusters/pi-compose && docker compose -f docker-compose.pi.yml up -d --build
 ```
 
 `MODULO_URL` is baked into the Pi frontend build, so rebuild after changing it.
@@ -229,10 +232,10 @@ need are kept:
 
 | Path | Purpose |
 |------|---------|
-| [`helm/plugin`](../../helm/plugin) | One external plugin workload (ServiceAccount, Deployment, Service, deny-by-default NetworkPolicy). Also what [`scripts/deploy-marketplace-release.mjs`](../../scripts/deploy-marketplace-release.mjs) installs with `helm upgrade --install`. |
-| [`argocd/app-of-apps.yaml`](../../argocd/app-of-apps.yaml) | Syncs everything under `argocd/apps/` (recursively) from `main` |
-| [`argocd/apps/plugins/`](../../argocd/apps/plugins) | One Argo CD Application per plugin; [`script-sandbox.yaml`](../../argocd/apps/plugins/script-sandbox.yaml) is the reference |
-| [`argocd/apps/nats.yaml`](../../argocd/apps/nats.yaml), [`k8s/nats/`](../../k8s/nats) | NATS broker for the plugin event bridge |
+| [`Oikos/apps/modulo/plugin-chart`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart) | One external plugin workload (ServiceAccount, Deployment, Service, deny-by-default NetworkPolicy). Also what [`Oikos/apps/modulo/marketplace/deploy-marketplace-release.mjs`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/marketplace/deploy-marketplace-release.mjs) installs with `helm upgrade --install`. |
+| [`Oikos/clusters/prod/argocd-root/platform.yaml`](https://github.com/KrasForge/Oikos/blob/main/clusters/prod/argocd-root/platform.yaml) | Root of the cluster definition; includes `apps/modulo` and with it the plugins |
+| [`Oikos/apps/modulo/plugin-chart-apps/`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart-apps) | One Argo CD Application per plugin; [`script-sandbox.yaml`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart-apps/script-sandbox.yaml) is the reference |
+| [`Oikos/infrastructure/40-messaging-scaling/applications.yaml`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/40-messaging-scaling/applications.yaml), [`Oikos/infrastructure/40-messaging-scaling/nats/`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/40-messaging-scaling/nats) | NATS broker for the plugin event bridge |
 
 All Applications deploy to the `modulo` namespace with automated sync, prune and
 self-heal. How to build, deploy and attach a plugin is in
@@ -272,8 +275,8 @@ The backend's `kubernetes` and `azure` Spring profiles were removed as well; see
 
 | Target | Where secrets live | How they reach the backend |
 |--------|-------------------|---------------------------|
-| OCI | `deploy/oci/.env` (mode 0600, generated), `/etc/modulo/backup.env`, restic password file | Compose environment |
-| Pi | `deploy/pi/.env` | Compose environment |
+| OCI | `Oikos/clusters/netcup-compose/.env` (mode 0600, generated), `/etc/modulo/backup.env`, restic password file | Compose environment |
+| Pi | `Oikos/clusters/pi-compose/.env` | Compose environment |
 | Kubernetes (plugin workloads) | Plain Secrets you create | The plugin's `env` values in its Application or Helm release |
 | Local | Compose defaults; optional SOPS files | See [Local development](../getting-started/local-development.md#local-secrets) |
 

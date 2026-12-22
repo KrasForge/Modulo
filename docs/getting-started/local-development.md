@@ -91,7 +91,6 @@ Things to know about the compose stack:
 | File | Purpose | Start with |
 |------|---------|------------|
 | [`docker-compose.backup.yml`](../../docker-compose.backup.yml) | `db-backup` cron container and a `restore-drill` container (profile `backup`) | `docker compose -f docker-compose.yml -f docker-compose.backup.yml --profile backup up -d` |
-| [`docker-compose.envoy-opa.yml`](../../docker-compose.envoy-opa.yml) | Envoy in front of the backend with OPA ext-authz ([`infra/opa`](../../infra/opa)) | `make envoy-opa-up` |
 
 ## Run the backend and frontend natively
 
@@ -229,7 +228,6 @@ for `mvn verify`.
 | `check-frontend` | typecheck, boundary lint, unit tests, strict production build into a temp dir |
 | `check-backend` | `mvn -B verify -Dmaven.test.failure.ignore=false` |
 | `check-wasm` | rebuilds the AssemblyScript and Rust WASM node examples and byte-compares them with the fixtures in `backend/src/test/resources/wasm/` |
-| `check-infrastructure` | `python3 scripts/verify-personal-infra.py` |
 
 `mise run check-frontend-strict-lint` reports the full ESLint debt and is not part
 of `check`.

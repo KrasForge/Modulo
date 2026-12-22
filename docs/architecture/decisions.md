@@ -312,7 +312,7 @@ or RabbitMQ, and sidecar-per-plugin (couples plugin lifecycle to core rollouts).
 **Consequences.** The backend has its first outbound gRPC client and an
 optional broker dependency. Plugin authors depend on `plugin-contract` without
 the core. JAR submission is a policy violation for third-party code; submissions
-are image references. `argocd/apps/plugins/` and the `helm/plugin` chart are the
+are image references. `Oikos/apps/modulo/plugin-chart-apps/` and the `Oikos/apps/modulo/plugin-chart` chart are the
 standing pattern for plugin workloads.
 
 **Code.** [`plugin-contract/`](../../plugin-contract/) (generates from
@@ -322,7 +322,7 @@ standing pattern for plugin workloads.
 [`ExternalPluginHealthMonitor.java`](../../backend/src/main/java/com/modulo/plugin/manager/ExternalPluginHealthMonitor.java),
 [`RemoteScriptSandbox.java`](../../backend/src/main/java/com/modulo/blueprint/sandbox/RemoteScriptSandbox.java),
 [`services/script-sandbox-plugin/`](../../services/script-sandbox-plugin/),
-[`helm/plugin/`](../../helm/plugin/). Operating guide: [plugins.md](../features/plugins.md).
+[`Oikos/apps/modulo/plugin-chart/`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart). Operating guide: [plugins.md](../features/plugins.md).
 
 ---
 

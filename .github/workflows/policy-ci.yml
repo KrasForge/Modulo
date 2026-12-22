@@ -2,7 +2,7 @@ name: Policy CI Gate
 
 # Formats, checks, tests and bundles the Rego policies:
 #   policy/     authorization policies (package modulo.authorization, envoy.authz audit variant)
-#   infra/opa/  the Envoy ext_authz policy loaded by the opa service in docker-compose.yml
+# The Envoy edge policy and its tests live in KrasForge/Oikos (policies/opa).
 #
 # OPA is pinned to the version the opa service runs (openpolicyagent/opa:0.59.0-envoy),
 # the first release that understands `import rego.v1`.
@@ -19,13 +19,11 @@ on:
     branches: [main, develop]
     paths:
       - 'policy/**'
-      - 'infra/opa/**'
       - '.github/workflows/policy-ci.yml'
   push:
     branches: [main]
     paths:
       - 'policy/**'
-      - 'infra/opa/**'
       - '.github/workflows/policy-ci.yml'
 
 permissions:
@@ -60,23 +58,16 @@ jobs:
 
       - name: Check formatting
         run: |
-          if ! opa fmt --list --fail policy/ infra/opa/; then
-            echo "Policy files are not formatted. Run 'opa fmt --write policy/ infra/opa/'."
+          if ! opa fmt --list --fail policy/; then
+            echo "Policy files are not formatted. Run 'opa fmt --write policy/'."
             exit 1
           fi
 
-      # infra/opa/ also holds the OPA server config files (config*.yaml), which are not
-      # policy data, so they are ignored when loading that directory.
       - name: Check policies
-        run: |
-          opa check policy/
-          opa check --ignore '*.yaml' infra/opa/
+        run: opa check policy/
 
       - name: Run authorization policy tests
         run: opa test policy/ --verbose
-
-      - name: Run infrastructure OPA tests
-        run: opa test --ignore '*.yaml' infra/opa/ --verbose
 
       - name: Report policy test coverage
         run: |
@@ -87,7 +78,6 @@ jobs:
         run: |
           mkdir -p dist/bundles
           opa build policy/ -o dist/bundles/authorization-bundle.tar.gz
-          opa build --ignore '*.yaml' infra/opa/ -o dist/bundles/infra-opa-bundle.tar.gz
           ls -l dist/bundles/
 
       - name: Upload policy bundles

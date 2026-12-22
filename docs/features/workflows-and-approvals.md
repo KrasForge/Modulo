@@ -241,8 +241,8 @@ owner, Blueprint, run, or error labels:
 
 The rates are rolling gauges, so do not wrap them in `rate()`. All replicas see the
 same database-wide values: aggregate them with `max`, not `sum`. The Grafana
-dashboard is `monitoring/grafana/dashboards-available/workflow-executions.json`.
-The alert rules are in `monitoring/prometheus/rules/workflow-alerts.yml`. The rule
+dashboard is `Oikos/infrastructure/60-observability-dr/monitoring/grafana/dashboards-available/workflow-executions.json`.
+The alert rules are in `Oikos/infrastructure/60-observability-dr/monitoring/prometheus/rules/workflow-alerts.yml`. The rule
 tests and the `scripts/workflow-load-test.sh` load gate are described in
 [Runbooks](../operations/runbooks.md).
 

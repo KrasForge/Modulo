@@ -20,7 +20,6 @@ root. It provides the pinned Java 17, Node 22 and Python toolchains from
 | `check-frontend` | Typecheck, strict boundary lint, Vitest, strict production build |
 | `check-backend` | `mvn -B verify`, including the coverage gate |
 | `check-wasm` | Rebuilds the example WASM nodes and compares them to the checked-in fixtures |
-| `check-infrastructure` | Structural gate for `infra/personal/` |
 
 While iterating, run the smallest relevant test first:
 

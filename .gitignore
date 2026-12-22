@@ -119,8 +119,6 @@ smart-contracts/deployments/*test*
 backend/logs/
 
 # Local deployment state and credentials
-deploy/oci/.releases/
-deploy/oci/backup.env
 /.verification/
 /media-cache/
 /.browse-agentic-*/
@@ -131,10 +129,6 @@ deploy/oci/backup.env
 /.agents/
 /.codex/
 /.claude/settings.local.json
-/deploy/oci/.deploy-backups/
-/deploy/oci/backups/
-/deploy/oci/*.bak*
-/deploy/oci/*.pre-*
 **/__pycache__/
 /tools/modulo_mcp/backups/
 /frontend/*.bak-*

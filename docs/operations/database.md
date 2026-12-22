@@ -76,15 +76,15 @@ which starts without HTTP endpoints or schedulers. It reads
 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and
 `SPRING_DATASOURCE_PASSWORD` from the container environment (never from CLI
 arguments) and needs DDL rights. On the OCI host,
-[`deploy/oci/schema.sh`](../../deploy/oci/schema.sh) wraps it:
+[`Oikos/clusters/netcup-compose/schema.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/schema.sh) wraps it:
 `./schema.sh adopt|migrate|validate`.
 
 1. Take an off-host backup and restore it into an isolated drill database.
 2. Rehearse: set `MODULO_MIGRATION_IMAGE` to the candidate backend image digest
-   and run `deploy/oci/restore-drill.sh SNAPSHOT_DIRECTORY`. The drill adopts the
+   and run `Oikos/clusters/netcup-compose/restore-drill.sh SNAPSHOT_DIRECTORY`. The drill adopts the
    restored copy when it has no history, then migrates and validates it.
 3. In a maintenance window, stop writers: `docker compose -f compose.yml stop backend`
-   (from `deploy/oci`).
+   (from `Oikos/clusters/netcup-compose`).
 4. Export the candidate `MODULO_BACKEND_IMAGE` and `MODULO_FRONTEND_IMAGE` digests,
    then run `./schema.sh adopt`, `./schema.sh migrate`, `./schema.sh validate`.
 5. Start the release and run authenticated verification
@@ -103,8 +103,8 @@ point-in-time recovery; nightly dumps mean roughly one day of recovery point.
 
 | Target | Tooling | Schedule | Off-host | Drill |
 |--------|---------|----------|----------|-------|
-| OCI production host | [`deploy/oci/backup.sh`](../../deploy/oci/backup.sh), restic | systemd timer, daily 03:30 UTC | Required by default | Monthly, 1st at 05:00 UTC, automated |
-| Raspberry Pi | [`deploy/pi/backup.sh`](../../deploy/pi/backup.sh) | cron you add | Manual copy | Manual |
+| OCI production host | [`Oikos/clusters/netcup-compose/backup.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/backup.sh), restic | systemd timer, daily 03:30 UTC | Required by default | Monthly, 1st at 05:00 UTC, automated |
+| Raspberry Pi | [`Oikos/clusters/pi-compose/backup.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/pi-compose/backup.sh) | cron you add | Manual copy | Manual |
 | Compose (generic) | [`docker-compose.backup.yml`](../../docker-compose.backup.yml), [`database/backups`](../../database/backups), [`scripts/backup-manager.sh`](../../scripts/backup-manager.sh) | container cron, daily 02:00 UTC | Optional S3 | Monthly container drill |
 
 ### OCI host (production)
@@ -120,7 +120,7 @@ Setup, once:
 1. Install restic on the host. Create an off-host repository and run
    `restic init` once. Keep the repository password somewhere other than the
    server.
-2. Copy [`backup.env.example`](../../deploy/oci/backup.env.example) to
+2. Copy [`backup.env.example`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/backup.env.example) to
    `/etc/modulo/backup.env` (root-owned, mode 0600) and fill in
    `RESTIC_REPOSITORY`, `RESTIC_PASSWORD_FILE` and the object-store credentials.
    The password file must be readable by the service user, for example
@@ -163,7 +163,7 @@ Behaviour you can rely on:
 ```sh
 sudo mkdir -p /mnt/backup/modulo       # ideally an external disk
 ./backup.sh                            # or: ./backup.sh /path/to/target
-# crontab: 15 3 * * * /home/pi/Modulo/deploy/pi/backup.sh >> /var/log/modulo-backup.log 2>&1
+# crontab: 15 3 * * * /home/pi/Oikos/clusters/pi-compose/backup.sh >> /var/log/modulo-backup.log 2>&1
 ```
 
 It takes a live `pg_dump`, then deletes files older than `KEEP_DAYS` (default 30). Copy the target directory off the device
