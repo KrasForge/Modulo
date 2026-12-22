@@ -32,21 +32,7 @@ public class TracingAspect {
         attributes.put("class", className);
         attributes.put("method", methodName);
 
-        // Add parameter information if available
-        Object[] args = joinPoint.getArgs();
-        if (args != null && args.length > 0) {
-            attributes.put("args.count", String.valueOf(args.length));
-            for (int i = 0; i < Math.min(args.length, 3); i++) { // Limit to first 3 args
-                if (args[i] != null) {
-                    String argValue = args[i].toString();
-                    if (argValue.length() > 100) {
-                        argValue = argValue.substring(0, 97) + "...";
-                    }
-                    attributes.put("args." + i, argValue);
-                }
-            }
-        }
-
+        // No argument values: they are note content, search terms and tokens.
         return tracingService.traceFunction(operationName, SpanKind.INTERNAL, attributes, () -> {
             try {
                 return joinPoint.proceed();

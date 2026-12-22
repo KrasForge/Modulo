@@ -91,10 +91,6 @@ public class WebSocketTracingConfig {
             private Map<String, String> createSessionAttributes(WebSocketSession session) {
                 Map<String, String> attributes = new HashMap<>();
                 attributes.put("websocket.session.id", session.getId());
-                attributes.put("websocket.remote.address", 
-                    session.getRemoteAddress() != null ? session.getRemoteAddress().toString() : "unknown");
-                attributes.put("websocket.uri", 
-                    session.getUri() != null ? session.getUri().toString() : "unknown");
                 return attributes;
             }
         };

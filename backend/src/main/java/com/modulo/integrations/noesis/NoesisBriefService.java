@@ -2,6 +2,7 @@ package com.modulo.integrations.noesis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.observability.HttpTracing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -70,7 +71,7 @@ public class NoesisBriefService {
                 .header("Accept", "application/json")
                 .GET();
             if (!apiKey.isEmpty()) request.header("Authorization", "Bearer " + apiKey);
-            HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = HttpTracing.send(http, request.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 logger.warn("Noesis brief returned HTTP {}", response.statusCode());
                 return new Brief("unavailable", title, "", 0);

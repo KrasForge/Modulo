@@ -2,6 +2,7 @@ package com.modulo.research;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.observability.HttpTracing;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
@@ -38,7 +39,7 @@ public class NoesisGateway {
           .header("User-Agent", "Modulo Research Integration/1.0");
       if (!apiKey.isEmpty()) builder.header("Authorization", "Bearer " + apiKey);
       var request = body == null ? builder.GET().build() : builder.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
-      var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      var response = HttpTracing.send(http, request, HttpResponse.BodyHandlers.ofInputStream());
       try (var stream = response.body()) {
         if (response.statusCode() != 200) throw new IllegalStateException("upstream status");
         byte[] bytes = stream.readNBytes(512_001);

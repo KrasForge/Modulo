@@ -5,8 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.observability.HttpTracing;
+import com.modulo.observability.RecordedSpans;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpServer;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.context.Scope;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -73,6 +78,21 @@ class PraxisClientTest {
     assertThat(request.headers().getFirst("X-Praxis-On-Behalf-Of")).isEqualTo("user-7");
     assertThat(request.headers().getFirst("Idempotency-Key")).isEqualTo("ticket-42");
     assertThat(request.body()).contains("\"objective\":\"o\"");
+  }
+
+  @Test
+  void aSubmissionCarriesTheTraceOfTheRequestThatCausedIt() {
+    RecordedSpans recorded = new RecordedSpans();
+    HttpTracing.use(recorded.telemetry);
+    route("/v1/processes", 202, "{\"process_id\":\"p-1\",\"state\":\"pending\",\"duplicate\":false}");
+    Span parent = recorded.telemetry.getTracer("test").spanBuilder("request").startSpan();
+    try (Scope ignored = parent.makeCurrent()) {
+      client.submit(json.createObjectNode().put("objective", "o"), "ticket-42", "user-7");
+    } finally {
+      HttpTracing.use(OpenTelemetry.noop());
+    }
+    assertThat(requests.get(0).headers().getFirst("traceparent"))
+        .isEqualTo("00-" + parent.getSpanContext().getTraceId() + "-" + recorded.spans.get(0).getSpanId() + "-01");
   }
 
   @Test

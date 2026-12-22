@@ -2,6 +2,7 @@ package com.modulo.integrations.noesis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.observability.HttpTracing;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Proxy;
@@ -186,7 +187,7 @@ public class NoesisIntakeBridge {
         .header("Accept", "application/json, text/event-stream")
         .header("MCP-Protocol-Version", PROTOCOL);
     if (sessionId != null && !sessionId.isBlank()) request.header("Mcp-Session-Id", sessionId);
-    HttpResponse<InputStream> response = http.send(
+    HttpResponse<InputStream> response = HttpTracing.send(http,
         request.POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(),
         HttpResponse.BodyHandlers.ofInputStream());
     try (InputStream input = response.body()) {
