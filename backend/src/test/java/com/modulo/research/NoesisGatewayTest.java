@@ -17,9 +17,11 @@ class NoesisGatewayTest {
     server.createContext("/api/v1/kb/domains", exchange -> { exchange.getResponseHeaders().set("Location", "/private"); exchange.sendResponseHeaders(302, -1); exchange.close(); });
     server.start();
     try {
-      var gateway = new NoesisGateway("http://127.0.0.1:" + server.getAddress().getPort(), new ObjectMapper());
+      var gateway = new NoesisGateway("http://127.0.0.1:" + server.getAddress().getPort(), "", new ObjectMapper());
       gateway.answer("technology", "Public question?");
       assertEquals("POST", method.get()); assertNull(auth.get()); assertTrue(body.get().contains("\"domains\":[\"technology\"]")); assertTrue(body.get().contains("\"all_authorized\":false"));
+      new NoesisGateway("http://127.0.0.1:" + server.getAddress().getPort(), " nn_key\n", new ObjectMapper()).answer("technology", "Question?");
+      assertEquals("Bearer nn_key", auth.get());
       assertThrows(ResponseStatusException.class, () -> gateway.answer("local", "private"));
       assertThrows(ResponseStatusException.class, () -> gateway.answer("../private", "private"));
       assertThrows(ResponseStatusException.class, gateway::domains);

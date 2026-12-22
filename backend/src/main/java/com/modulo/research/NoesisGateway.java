@@ -14,10 +14,12 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class NoesisGateway {
   private final String base;
+  private final String apiKey;
   private final ObjectMapper json;
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-  public NoesisGateway(@Value("${noesis.research.url:http://noesis:8000}") String base, ObjectMapper json) {
-    this.base = base.replaceAll("/+$", ""); this.json = json;
+  public NoesisGateway(@Value("${noesis.research.url:http://noesis:8000}") String base,
+      @Value("${noesis.api-key:}") String apiKey, ObjectMapper json) {
+    this.base = base.replaceAll("/+$", ""); this.apiKey = apiKey.trim(); this.json = json;
   }
   public JsonNode domains() { return request("/domains", null).path("data"); }
   public JsonNode answer(String domain, String question) {
@@ -34,6 +36,7 @@ public class NoesisGateway {
       var builder = HttpRequest.newBuilder(URI.create(base + "/api/v1/kb" + path))
           .timeout(Duration.ofSeconds(40)).header("Accept", "application/json")
           .header("User-Agent", "Modulo Research Integration/1.0");
+      if (!apiKey.isEmpty()) builder.header("Authorization", "Bearer " + apiKey);
       var request = body == null ? builder.GET().build() : builder.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
       try (var stream = response.body()) {
