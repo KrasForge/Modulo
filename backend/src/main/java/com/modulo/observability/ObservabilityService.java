@@ -84,7 +84,7 @@ public class ObservabilityService {
             tracingService.addEvent("note_save_failed", Map.of(
                 "note.id", noteId,
                 "result", "error",
-                "error.message", e.getMessage()
+                "error.type", e.getClass().getSimpleName()
             ));
             throw e;
         }
@@ -96,18 +96,15 @@ public class ObservabilityService {
         try {
             T result = searchOperation.get();
             sample.stop(noteSearchTimer);
-            tracingService.addAttribute("search.query", query);
             tracingService.addEvent("note_search_completed", Map.of(
-                "search.query", query,
                 "result", "success"
             ));
             return result;
         } catch (Exception e) {
             sample.stop(noteSearchTimer);
             tracingService.addEvent("note_search_failed", Map.of(
-                "search.query", query,
                 "result", "error",
-                "error.message", e.getMessage()
+                "error.type", e.getClass().getSimpleName()
             ));
             throw e;
         }
@@ -156,7 +153,7 @@ public class ObservabilityService {
             tracingService.addEvent("blockchain_transaction_failed", Map.of(
                 "blockchain.operation", operation,
                 "result", "error",
-                "error.message", e.getMessage()
+                "error.type", e.getClass().getSimpleName()
             ));
             throw e;
         }
@@ -194,7 +191,6 @@ public class ObservabilityService {
         tracingService.addEvent("api_error", Map.of(
             "api.endpoint", endpoint,
             "error.type", errorType,
-            "error.message", errorMessage,
             "action", "error"
         ));
         log.error("API error on endpoint: {} - {}: {}", endpoint, errorType, errorMessage);
@@ -218,7 +214,7 @@ public class ObservabilityService {
             tracingService.addEvent("database_query_failed", Map.of(
                 "db.operation", operation,
                 "result", "error",
-                "error.message", e.getMessage()
+                "error.type", e.getClass().getSimpleName()
             ));
             throw e;
         }

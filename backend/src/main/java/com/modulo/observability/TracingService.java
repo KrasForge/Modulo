@@ -53,8 +53,8 @@ public class TracingService {
             span.setStatus(StatusCode.OK);
             return result;
         } catch (Exception e) {
-            span.setStatus(StatusCode.ERROR, e.getMessage());
-            span.recordException(e);
+            // The type only: messages quote what the user sent.
+            span.setStatus(StatusCode.ERROR, e.getClass().getSimpleName());
             throw e;
         } finally {
             span.end();
@@ -91,8 +91,8 @@ public class TracingService {
             runnable.run();
             span.setStatus(StatusCode.OK);
         } catch (Exception e) {
-            span.setStatus(StatusCode.ERROR, e.getMessage());
-            span.recordException(e);
+            // The type only: messages quote what the user sent.
+            span.setStatus(StatusCode.ERROR, e.getClass().getSimpleName());
             throw e;
         } finally {
             span.end();

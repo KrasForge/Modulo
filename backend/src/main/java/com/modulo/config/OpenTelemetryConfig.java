@@ -1,13 +1,17 @@
 package com.modulo.config;
 
+import com.modulo.observability.HttpTracing;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
+import io.opentelemetry.context.propagation.ContextPropagators;
 import io.opentelemetry.exporter.otlp.trace.OtlpGrpcSpanExporter;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.resources.Resource;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.SdkTracerProviderBuilder;
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 import org.slf4j.Logger;
@@ -32,7 +36,8 @@ public class OpenTelemetryConfig {
     @Value("${otel.service.version:1.0.0}")
     private String serviceVersion;
 
-    @Value("${otel.exporter.otlp.endpoint:http://localhost:4317}")
+    /** Empty: spans are created and forwarded to other services, but exported nowhere. */
+    @Value("${otel.exporter.otlp.endpoint:}")
     private String otlpEndpoint;
 
     @Value("${otel.traces.exporter:otlp}")
@@ -47,17 +52,21 @@ public class OpenTelemetryConfig {
                         DEPLOYMENT_ENVIRONMENT, "development"
                 )));
 
-        SdkTracerProvider tracerProvider = SdkTracerProvider.builder()
-                .addSpanProcessor(BatchSpanProcessor.builder(spanExporter())
-                        .setMaxExportBatchSize(512)
-                        .build())
-                .setResource(resource)
-                .build();
+        SdkTracerProviderBuilder tracerProvider = SdkTracerProvider.builder().setResource(resource);
+        if (!otlpEndpoint.isBlank()) {
+            // Exports on a thread of its own from a bounded queue: a missing collector only loses spans.
+            tracerProvider.addSpanProcessor(BatchSpanProcessor.builder(spanExporter())
+                    .setMaxExportBatchSize(512)
+                    .build());
+        }
 
         // For tests, don't register globally to avoid conflicts
-        return OpenTelemetrySdk.builder()
-                .setTracerProvider(tracerProvider)
+        OpenTelemetry telemetry = OpenTelemetrySdk.builder()
+                .setTracerProvider(tracerProvider.build())
+                .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
                 .build();
+        HttpTracing.use(telemetry);
+        return telemetry;
     }
 
     @Bean
