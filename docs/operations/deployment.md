@@ -42,7 +42,7 @@ through an SSH tunnel.
 | caddy | `caddy:2.10.2-alpine` | 128 MB | TLS, routing ([`Caddyfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/Caddyfile)) |
 | frontend | built or digest-pinned | 160 MB | `MODULO_OIDC_ISSUER=${MODULO_URL}/sso` |
 | backend | built or digest-pinned | 1.5 GB | `docker` profile, Flyway, OTel disabled, IPFS off |
-| authelia | `authelia/authelia` | 512 MB | Sign-in, served at `/sso`; settings and account in files, state in SQLite ([`authelia/`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/authelia)) |
+| authelia | `authelia/authelia` | 512 MB | Sign-in, served at `/sso`; settings and account in files, state in PostgreSQL ([`authelia/`](https://github.com/KrasForge/Oikos/tree/main/infrastructure/30-identity-gateway/authelia)) |
 | db | `pgvector/pgvector:pg16` | 768 MB | Application database |
 | noesis | built from `NOESIS_CONTEXT` | 5 GB | Bound to localhost only |
 
@@ -61,7 +61,7 @@ From `/srv/oikos/clusters/netcup-compose`:
 
 ```sh
 ./init-env.sh https://modulo.example.com     # writes .env with generated secrets; refuses to overwrite
-./init-sign-in.sh                            # Authelia: keys, your account and its password
+../../infrastructure/30-identity-gateway/authelia/init.sh generated/sign-in USER EMAIL "FULL NAME"  # your account, its password and Authelia's keys
 docker compose -f compose.yml config --quiet
 docker compose -f compose.yml up -d --build
 MODULO_URL=https://modulo.example.com ./status.sh
@@ -201,7 +201,7 @@ About 3 GB is committed, leaving more than half of an 8 GB Pi for page cache and
 Only Caddy publishes ports; Authelia is served through Caddy at `/sso`.
 
 First login: open `MODULO_URL`. Your account and its password come from
-`init-sign-in.sh`. Authelia needs HTTPS, also on a LAN.
+`authelia/init.sh`. Authelia needs HTTPS, also on a LAN.
 
 Updating:
 
