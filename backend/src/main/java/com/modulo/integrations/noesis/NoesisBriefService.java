@@ -2,6 +2,7 @@ package com.modulo.integrations.noesis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.observability.HttpTracing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,13 +34,16 @@ public class NoesisBriefService {
     private static final Logger logger = LoggerFactory.getLogger(NoesisBriefService.class);
 
     private final String baseUrl;
+    private final String apiKey;
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
         .build();
 
-    public NoesisBriefService(@Value("${noesis.brief.url:http://localhost:8012}") String baseUrl) {
+    public NoesisBriefService(@Value("${noesis.brief.url:http://localhost:8012}") String baseUrl,
+                              @Value("${noesis.api-key:}") String apiKey) {
         this.baseUrl = baseUrl.replaceAll("/+$", "");
+        this.apiKey = apiKey.trim();
     }
 
     /**
@@ -62,12 +66,12 @@ public class NoesisBriefService {
         }
 
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString()))
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url.toString()))
                 .timeout(Duration.ofSeconds(20))
                 .header("Accept", "application/json")
-                .GET()
-                .build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                .GET();
+            if (!apiKey.isEmpty()) request.header("Authorization", "Bearer " + apiKey);
+            HttpResponse<String> response = HttpTracing.send(http, request.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 logger.warn("Noesis brief returned HTTP {}", response.statusCode());
                 return new Brief("unavailable", title, "", 0);

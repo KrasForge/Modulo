@@ -131,7 +131,8 @@ What to do when a workflow alert fires is in [Runbooks](runbooks.md#workflow-ope
 The backend builds its OpenTelemetry SDK by hand in
 [`OpenTelemetryConfig`](../../backend/src/main/java/com/modulo/config/OpenTelemetryConfig.java)
 (no Java agent). Spans go through a batch processor to OTLP gRPC at
-`otel.exporter.otlp.endpoint`. To send traces straight to Jaeger, point that
+`otel.exporter.otlp.endpoint` (`OTEL_EXPORTER_OTLP_ENDPOINT`). It is empty by default, and
+then nothing is exported; the `dev` profile sets `http://localhost:4317`. To send traces straight to Jaeger, point that
 endpoint at Jaeger's OTLP port (4317); the separate Jaeger exporter no longer exists.
 Every span is exported (no sampler is configured).
 
@@ -139,7 +140,8 @@ Instrumentation that exists:
 
 | Piece | What it does |
 |-------|--------------|
-| [`TracingFilter`](../../backend/src/main/java/com/modulo/filter/TracingFilter.java) | A span per HTTP request; puts `traceId`, `spanId`, `requestId` in the logging MDC and returns `X-Trace-ID` |
+| [`TracingFilter`](../../backend/src/main/java/com/modulo/filter/TracingFilter.java) | A server span per HTTP request, a child of the caller's W3C `traceparent` when it is valid; puts `traceId`, `spanId`, `requestId` in the logging MDC and returns `X-Trace-ID` |
+| [`HttpTracing`](../../backend/src/main/java/com/modulo/observability/HttpTracing.java) | A client span and the `traceparent` header for each request to Praxis and Noesis; third parties get neither |
 | [`TracingAspect`](../../backend/src/main/java/com/modulo/aspect/TracingAspect.java) | Spans around `@Traced` methods and around `@Service` and `@Repository` beans; `@NoTrace` opts out |
 | [`WebSocketTracingConfig`](../../backend/src/main/java/com/modulo/config/WebSocketTracingConfig.java) | STOMP message spans |
 | [`ExecutionTraceContext`](../../backend/src/main/java/com/modulo/observability/ExecutionTraceContext.java) | Puts server-generated `workflowRunId` and `workflowStepId` into the MDC for the duration of a workflow step, restoring the previous values afterwards so pooled threads do not leak correlation |
@@ -151,8 +153,12 @@ metrics on 8889. OPA also exports its decision spans to the collector as service
 `opa-authz`, so a request's authorization decision appears in the same trace.
 
 The OCI deployment sets `OTEL_SDK_DISABLED=true`, but the hand-built SDK does not
-read it. Without a collector the backend logs export failures; point
-`OTEL_EXPORTER_OTLP_ENDPOINT` at a collector if you want traces there.
+read it; it has no endpoint, so it exports nothing. Point `OTEL_EXPORTER_OTLP_ENDPOINT`
+at a collector if you want traces there.
+
+Spans never hold tokens, note content, search terms, argument values, exception messages,
+URLs as they were sent, or client addresses. Keep it that way: route patterns, status codes
+and types are enough.
 
 Troubleshooting:
 

@@ -3,6 +3,7 @@ package com.modulo.integrations.praxis;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.observability.HttpTracing;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
@@ -185,7 +186,7 @@ public class PraxisClient {
         .timeout(properties.getStreamTimeout()).build();
     HttpResponse<InputStream> response;
     try {
-      response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      response = HttpTracing.send(http, request, HttpResponse.BodyHandlers.ofInputStream());
     } catch (IOException error) {
       throw new PraxisException("praxis_unavailable", error);
     } catch (InterruptedException error) {
@@ -209,7 +210,7 @@ public class PraxisClient {
   private Reply send(String method, String path, JsonNode body, String onBehalfOf, Map<String, String> headers) {
     HttpRequest request = request(method, path, body, onBehalfOf, headers).timeout(properties.getRequestTimeout()).build();
     try {
-      HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      HttpResponse<InputStream> response = HttpTracing.send(http, request, HttpResponse.BodyHandlers.ofInputStream());
       byte[] raw;
       try (InputStream stream = response.body()) {
         raw = readBounded(stream);
