@@ -67,8 +67,9 @@ docker compose -f compose.yml up -d --build
 MODULO_URL=https://modulo.example.com ./status.sh
 ```
 
-- Before DNS exists you can use `http://SERVER_IP` as the URL. Do not type
-  credentials into that plaintext endpoint.
+- The address must be `https://`, because Authelia refuses plain HTTP. Before DNS
+  exists, use a private name with a certificate from Caddy's own authority; see
+  Oikos' `clusters/netcup-compose/README.md`, "Certificate for a private name".
 - Authelia reads its settings at every start. After changing the URL, restart it;
   passkeys belong to one host name and must be registered again.
 - The frontend reads its issuer from `MODULO_OIDC_ISSUER` at container start, so
