@@ -85,9 +85,9 @@ settings; the workflow does not replace them.
 
 ## Policy CI
 
-The OPA policies in [`policy/`](../../policy) (note RBAC/ABAC) and
-[`infra/opa/`](../../infra/opa) (Envoy ext-authz) are code and are tested like
-code. The rules themselves are described in
+The OPA policies in [`policy/`](../../policy) (note RBAC/ABAC) are code and are tested like
+code. The Envoy edge policy and its tests live in
+[Oikos](https://github.com/KrasForge/Oikos/blob/main/policies/opa/modulo-edge). The rules themselves are described in
 [Security model](../architecture/security-model.md).
 
 | Command | Does |
@@ -96,19 +96,17 @@ code. The rules themselves are described in
 | `make policy-lint` | Fails if any file needs formatting |
 | `make policy-validate` | `opa parse` |
 | `make policy-test` | `opa test` on `policy/` |
-| `make opa-test` | `opa test` on `infra/opa/` |
 | `make policy-coverage` | Test coverage |
 | `make policy-build` | Bundle to `dist/policy-bundle.tar.gz` |
 | `make policy-security-scan` | Greps for `password`, `secret`, `token`, `key` literals |
 | `make policy-ci` | fmt, lint, test, build |
 | `make install-policy-ci` | Installs OPA 0.59.0 |
 
-The CI workflow (triggered by changes under `policy/` or `infra/opa/`) pins OPA
+The CI workflow (triggered by changes under `policy/`) pins OPA
 0.59.0, the version the `opa` Compose service runs, and runs `opa fmt --list
---fail`, `opa check`, `opa test` on both directories, reports `policy/` test
+--fail`, `opa check`, `opa test`, reports test
 coverage (currently about 60 %; there is no threshold) and uploads the built
-bundles as an artifact. `infra/opa/` is loaded with `--ignore '*.yaml'` because
-it also holds the OPA server configuration files.
+bundle as an artifact.
 
 Before merging a policy change: tests pass, coverage has not dropped, and every
 new rule has a deny test as well as an allow test.
@@ -227,7 +225,7 @@ the probes (`API_BASE_URL`, `SECURITY_API_KEY`).
 |---------|-------|
 | Per-IP rate limiting (100 requests/min, burst 20, HTTP 429) | [`RateLimitingFilter`](../../backend/src/main/java/com/modulo/security/RateLimitingFilter.java), `modulo.security.rate-limit.*` |
 | Stateless bearer-token chain, 401 for anonymous API calls, `ADMIN` method security, `Referrer-Policy` | [`SecurityConfig`](../../backend/src/main/java/com/modulo/config/SecurityConfig.java) |
-| Security headers at the edge | [`frontend/nginx.conf`](../../frontend/nginx.conf) (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, CSP, HSTS); [`deploy/oci/Caddyfile`](../../deploy/oci/Caddyfile) (`X-Content-Type-Options`, `Referrer-Policy`, `Server` removed) |
+| Security headers at the edge | [`frontend/nginx.conf`](../../frontend/nginx.conf) (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, CSP, HSTS); [`Oikos/clusters/netcup-compose/Caddyfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/Caddyfile) (`X-Content-Type-Options`, `Referrer-Policy`, `Server` removed) |
 | Security audit log | [`SecurityAuditLogger`](../../backend/src/main/java/com/modulo/security/SecurityAuditLogger.java) |
 | Error responses without stack traces | Spring Boot defaults (`server.error.include-stacktrace` and `include-message` are `never`) |
 | TLS 1.2/1.3 only | Terminated at the edge (Caddy on OCI, nginx or your proxy elsewhere); the backend serves plain HTTP inside the network |

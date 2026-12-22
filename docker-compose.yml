@@ -149,7 +149,7 @@ services:
     image: otel/opentelemetry-collector-contrib:0.90.1
     command: ["--config=/etc/otel-collector-config.yaml"]
     volumes:
-      - ./infra/otel/otel-config.yaml:/etc/otel-collector-config.yaml:z
+      - ./dev/otel/otel-config.yaml:/etc/otel-collector-config.yaml:z
     ports:
       - "4317:4317"   # OTLP gRPC receiver
       - "4318:4318"   # OTLP HTTP receiver
@@ -181,8 +181,7 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:z
-      - ./monitoring/alerts:/etc/prometheus/rules:z
+      - ./dev/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:z
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -207,8 +206,8 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=false
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:z
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:z
+      - ./dev/monitoring/grafana/provisioning:/etc/grafana/provisioning:z
+      - ./dev/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:z
     depends_on:
       - prometheus
       - loki
@@ -223,7 +222,7 @@ services:
     ports:
       - "3100:3100"
     volumes:
-      - ./monitoring/loki/loki-config.yaml:/etc/loki/local-config.yaml:z
+      - ./dev/monitoring/loki/loki-config.yaml:/etc/loki/local-config.yaml:z
       - loki_data:/loki
     command: -config.file=/etc/loki/local-config.yaml
     networks:
@@ -278,7 +277,7 @@ services:
       - "8181:8181" # OPA HTTP API
     volumes:
       - ./policy:/policies:z
-      - ./infra/opa/config-audit.yaml:/config.yaml:z
+      - ./dev/opa/config-audit.yaml:/config.yaml:z
     command: 
       - "run"
       - "--server"

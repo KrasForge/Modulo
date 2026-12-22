@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Multilingual sentence embeddings from the local embedding sidecar (deploy/oci/embeddings/server.py),
+ * Multilingual sentence embeddings from the local embedding sidecar (Oikos clusters/netcup-compose/embeddings/server.py),
  * used by the Daily Briefing to recognise the same story across languages. The sidecar URL is fixed
  * configuration (loopback), never user input. Vectors are cached per text (LRU), so a briefing only
  * embeds what is new.

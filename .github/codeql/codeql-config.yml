@@ -26,7 +26,6 @@ paths-ignore:
   - "frontend/dist/**"
   - "frontend/build/**"
   - ".github/**"
-  - "k8s/**"
   - "scripts/**"
   - "docs/**"
   - "**/*.md"

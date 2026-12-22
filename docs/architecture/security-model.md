@@ -271,12 +271,13 @@ called by the backend.
 | --- | --- |
 | [`policy/authorization.rego`](../../policy/authorization.rego) | Resource/action rules (`note`, `tag`, `plugin`; owner, `shared_with`, `admin`/`editor` roles), default deny |
 | [`policy/audit_enhanced_authorization.rego`](../../policy/audit_enhanced_authorization.rego) | Same decisions with audit metadata |
-| [`infra/opa/policy.rego`](../../infra/opa/policy.rego) | Envoy `ext_authz` policy (package `envoy.authz`): health paths open, JWT extraction, path/role rules, RFC 7807 deny bodies |
+| [`Oikos/policies/opa/modulo-edge/policy.rego`](https://github.com/KrasForge/Oikos/blob/main/policies/opa/modulo-edge/policy.rego) | Envoy `ext_authz` policy (package `envoy.authz`): health paths open, path/role rules on the token payload Envoy verified, RFC 7807 deny bodies |
 
-[`docker-compose.envoy-opa.yml`](../../docker-compose.envoy-opa.yml) puts Envoy
+[`Oikos/infrastructure/30-identity-gateway/envoy/docker-compose.envoy-opa.yml`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/30-identity-gateway/envoy/docker-compose.envoy-opa.yml) puts Envoy
 (port 8080) in front of the backend with OPA as the `ext_authz` service; the main
 Compose file also runs OPA with decision logging. Policy tests run in the
-`policy-ci` workflow (`opa fmt`, `opa test policy/`, `opa test infra/opa/`).
+`policy-ci` workflow (`opa fmt`, `opa test policy/`); the edge policy is tested in Oikos,
+including against forged tokens.
 The authoritative checks remain the backend's ownership rules; the edge policy is
 defense in depth.
 

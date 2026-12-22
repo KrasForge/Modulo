@@ -34,10 +34,6 @@ run = [
   "cmp examples/wasm-nodes/rust/target/wasm32-unknown-unknown/release/modulo_wasm_node_wordstats.wasm backend/src/test/resources/wasm/wordstats.wasm",
 ]
 
-[tasks.check-infrastructure]
-description = "Run the versioned personal-infrastructure structural gate"
-run = "python3 scripts/verify-personal-infra.py"
-
 [tasks.check]
 description = "Run the common local acceptance gate"
-depends = ["check-repository", "check-frontend", "check-backend", "check-wasm", "check-infrastructure"]
+depends = ["check-repository", "check-frontend", "check-backend", "check-wasm"]

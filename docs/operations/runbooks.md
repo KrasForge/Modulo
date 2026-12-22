@@ -16,7 +16,7 @@ Use after every release, restore, or identity change.
 ### Automated gate (OCI)
 
 ```sh
-cd /srv/modulo/deploy/oci
+cd /srv/oikos/clusters/netcup-compose
 MODULO_URL=https://modulo.example.com ./status.sh
 python3 verify-deployment.py --url https://modulo.example.com --token-file /secure/token
 ```
@@ -225,7 +225,7 @@ wrap them in `rate()`.
 
 That is 23 series per instance, with no owner, Blueprint, run, step, node or
 error labels. Keep it that way: high-cardinality labels here would be a
-regression. Import `monitoring/grafana/dashboards-available/workflow-executions.json`
+regression. Import `Oikos/infrastructure/60-observability-dr/monitoring/grafana/dashboards-available/workflow-executions.json`
 for a dashboard.
 
 ### Responding to alerts

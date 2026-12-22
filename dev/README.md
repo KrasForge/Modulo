@@ -1,41 +1,10 @@
-# Keycloak Dev Setup
+# Configuration of the local stack
 
-## Realm & Clients
+Mounted by [`docker-compose.yml`](../docker-compose.yml); development only.
 
-- Realm: `modulo`
-- Clients:
-	- `modulo-web` (public)
-		- Redirect URI: `http://localhost:5173/*`
-	- `modulo-api` (confidential)
-		- Redirect URI: `http://localhost:8080/*`
-- Roles: `user`, `editor`, `admin`
+- `otel/`: OpenTelemetry collector
+- `monitoring/`: Prometheus, Loki and Grafana data sources
+- `opa/`: OPA with decision logging
 
-## Admin Console
-
-- URL: `http://localhost:8080/auth/admin/`
-- Username: `admin`, Password: `admin`
-
-## Test Users & Credentials
-
-- **testuser** / `testpass` (role: user)
-- **editor** / `editorpass` (role: editor)
-- **admin** / `adminpass` (role: admin)
-
-## Realm Import
-
-The realm is bootstrapped from `infra/keycloak/realm/modulo-realm.json` via Helm ConfigMap.
-
-## Makefile Targets
-
-- `make keycloak-up` — deploy Keycloak with realm import
-- `make keycloak-down` — remove Keycloak from cluster
-
-## Health Check
-
-- Liveness/readiness: `/auth/realms/master` on port 8080
-- Smoke test: `curl http://localhost:8080/auth/`
-
-## Notes
-
-- No real secrets are stored; admin password is for dev only.
-- Use SOPS for secret management in production.
+Alert rules, dashboards and every deployment live in [KrasForge/Oikos](https://github.com/KrasForge/Oikos).
+Keycloak's local realm and test users are in [`keycloak/`](../keycloak).

@@ -93,7 +93,7 @@ Workflow metrics, refreshed every `modulo.workflow.operations.poll-ms` (30 s) by
 | `modulo_workflow_schedule_lag_seconds` | How late schedules fire |
 | `modulo_workflow_queue_depth` | Delivery backlog |
 
-Prometheus in compose ([`monitoring/prometheus/prometheus.yml`](../../monitoring/prometheus/prometheus.yml))
+Prometheus in compose ([`dev/monitoring/prometheus/prometheus.yml`](../../dev/monitoring/prometheus/prometheus.yml))
 scrapes itself, `audit-collector:8080/metrics`, `opa:8181/metrics`,
 `otel-collector:8889`, `backend:8081/actuator/prometheus`, and PostgreSQL.
 
@@ -101,11 +101,11 @@ scrapes itself, `audit-collector:8080/metrics`, `opa:8181/metrics`,
 
 | File | Loaded by | Alerts |
 |------|-----------|--------|
-| [`monitoring/prometheus/rules/workflow-alerts.yml`](../../monitoring/prometheus/rules/workflow-alerts.yml) Your own Prometheus; unit-tested by [`workflow-observability.yml`](../../.github/workflows/workflow-observability.yml) with `promtool test rules` | `WorkflowFailureBurst`, `WorkflowDeadLetters`, `WorkflowScheduleLag` (> 60 s for 2 min), `WorkflowQueueBacklog` (> 100 for 5 min) |
-| [`monitoring/alerts/authorization-audit-alerts.yaml`](../../monitoring/alerts/authorization-audit-alerts.yaml) | Compose Prometheus (mounted as `/etc/prometheus/rules`) | Denial rate, audit service down, slow decisions, suspicious patterns, forwarding failures, token validation failures, no audit logs received, policy errors, authorization SLO |
+| [`Oikos/infrastructure/60-observability-dr/monitoring/prometheus/rules/workflow-alerts.yml`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/60-observability-dr/monitoring/prometheus/rules/workflow-alerts.yml) Your own Prometheus; unit-tested by Oikos CI with `promtool test rules` | `WorkflowFailureBurst`, `WorkflowDeadLetters`, `WorkflowScheduleLag` (> 60 s for 2 min), `WorkflowQueueBacklog` (> 100 for 5 min) |
+| [`Oikos/infrastructure/60-observability-dr/monitoring/alerts/authorization-audit-alerts.yaml`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/60-observability-dr/monitoring/alerts/authorization-audit-alerts.yaml) | Your own Prometheus | Denial rate, audit service down, slow decisions, suspicious patterns, forwarding failures, token validation failures, no audit logs received, policy errors, authorization SLO |
 
-The compose stack mounts `monitoring/alerts`, not `monitoring/prometheus/rules`,
-so the workflow alerts are not loaded locally. Compose also points at an
+The local compose stack loads no alert rules. To try some, mount them as
+`/etc/prometheus/rules`. Compose also points at an
 `alertmanager:9093` that it does not run.
 
 What to do when a workflow alert fires is in [Runbooks](runbooks.md#workflow-operations).
@@ -114,8 +114,8 @@ What to do when a workflow alert fires is in [Runbooks](runbooks.md#workflow-ope
 
 - Compose Grafana (`admin`/`admin123`) provisions the Prometheus, Loki, Jaeger and
   Elasticsearch data sources. The auto-provisioned dashboard folder
-  (`monitoring/grafana/dashboards`) is empty.
-- [`monitoring/grafana/dashboards-available`](../../monitoring/grafana/dashboards-available)
+  (`dev/monitoring/grafana/dashboards`) is empty.
+- [`Oikos/infrastructure/60-observability-dr/monitoring/grafana/dashboards-available`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/60-observability-dr/monitoring/grafana/dashboards-available)
   holds `authorization-audit.json` and `workflow-executions.json` for manual import
   (Dashboards → New → Import). They are kept out of the provisioned path because
   Grafana 10.2.3's file provisioner fails on the authorization dashboard every
@@ -145,7 +145,7 @@ Instrumentation that exists:
 | [`ExecutionTraceContext`](../../backend/src/main/java/com/modulo/observability/ExecutionTraceContext.java) | Puts server-generated `workflowRunId` and `workflowStepId` into the MDC for the duration of a workflow step, restoring the previous values afterwards so pooled threads do not leak correlation |
 | `/api/v1/observability/demo/*` | Demo endpoints that generate traces, errors, metrics and load |
 
-In compose the collector ([`infra/otel/otel-config.yaml`](../../infra/otel/otel-config.yaml))
+In compose the collector ([`dev/otel/otel-config.yaml`](../../dev/otel/otel-config.yaml))
 forwards to Jaeger (UI on <http://localhost:16686>) and exposes Prometheus
 metrics on 8889. OPA also exports its decision spans to the collector as service
 `opa-authz`, so a request's authorization decision appears in the same trace.
@@ -207,7 +207,7 @@ flowchart LR
   AC -->|/metrics| Prom[Prometheus]
 ```
 
-- OPA config: [`infra/opa/config-audit.yaml`](../../infra/opa/config-audit.yaml)
+- OPA config: [`dev/opa/config-audit.yaml`](../../dev/opa/config-audit.yaml)
   (decision logs to `http://audit-collector:8080/v1/decisions` with a bearer
   `AUDIT_SERVICE_TOKEN`, 1–30 s reporting delay, Prometheus status, tracing).
 - Policy with audit context: [`policy/audit_enhanced_authorization.rego`](../../policy/audit_enhanced_authorization.rego).
@@ -252,7 +252,7 @@ defined only for the retired Kubernetes Prometheus
 (`k8s/observability/prometheus-slo-rules.yaml`, preserved at the
 commit [`86644da`](deployment.md#archived-cloud-deployments)). No
 running Prometheus loads them. Before porting them to
-`monitoring/prometheus/rules/`, fix the alert annotations: they call a `div`
+`Oikos/infrastructure/60-observability-dr/monitoring/prometheus/rules/`, fix the alert annotations: they call a `div`
 template function that Prometheus does not have, so `promtool check rules`
 rejects the alerting file (the recording rules pass). The intended alerting is
 multi-window burn rate:

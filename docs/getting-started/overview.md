@@ -36,8 +36,8 @@ across devices through the server.
 | Android app | Capacitor wrapper around the shared frontend | [`mobile/`](../../mobile/) |
 | Shared pack manifests | JSON, consumed by backend and frontend | [`shared/packs/`](../../shared/packs/) |
 | Smart contracts | Solidity, Hardhat | [`smart-contracts/`](../../smart-contracts/) |
-| Deployment | Compose on an Oracle A1 host or a Raspberry Pi; Helm and Argo CD for external plugins | [`deploy/`](../../deploy/), [`helm/plugin/`](../../helm/plugin/), [`argocd/`](../../argocd/) |
-| Personal infrastructure | Ansible | [`infra/personal/`](../../infra/personal/) |
+| Deployment | Compose on an Oracle A1 host or a Raspberry Pi; Helm and Argo CD for external plugins | [`Oikos/clusters/`](https://github.com/KrasForge/Oikos/blob/main/clusters), [`Oikos/apps/modulo/plugin-chart/`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart), [`Oikos/clusters/prod/argocd-root/`](https://github.com/KrasForge/Oikos/blob/main/clusters/prod/argocd-root) |
+| Personal infrastructure | Ansible | [`Oikos/hosts/personal/`](https://github.com/KrasForge/Oikos/blob/main/hosts/personal) |
 
 For how requests and data flow between these parts, see the
 [system overview](../architecture/README.md).
