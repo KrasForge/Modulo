@@ -10,7 +10,7 @@ permissions: {}
 jobs:
   backend:
     permissions: {contents: read, packages: write, id-token: write}
-    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@roadmap/supply
+    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
     with:
       image: modulo-backend
       context: backend
@@ -18,7 +18,7 @@ jobs:
       test: docker run --rm --entrypoint sh "$IMAGE" -ec 'test "$(id -u)" = 1001; java -version; pdftotext -v; tesseract --version; test -s app/app.jar'
   frontend:
     permissions: {contents: read, packages: write, id-token: write}
-    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@roadmap/supply
+    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
     with:
       image: modulo-frontend
       file: frontend/Dockerfile
@@ -29,7 +29,7 @@ jobs:
         curl -fsS http://localhost:8080/ | grep -i '<!doctype html>' >/dev/null
   script-sandbox:
     permissions: {contents: read, packages: write, id-token: write}
-    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@roadmap/supply
+    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
     with:
       image: modulo-script-sandbox
       file: services/script-sandbox-plugin/Dockerfile
