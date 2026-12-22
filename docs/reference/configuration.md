@@ -217,6 +217,7 @@ See [Plugins](../features/plugins.md).
 | `modulo.praxis.token-file` | `MODULO_PRAXIS_TOKEN_FILE` | empty | Otherwise the token is read from the env var named by `modulo.praxis.token-env` (default `PRAXIS_MODULO_TOKEN`). |
 | `modulo.praxis.connect-timeout` / `request-timeout` / `stream-timeout` | | `5s` / `35s` / `10m` | |
 | `noesis.brief.url` | `NOESIS_BRIEF_URL` | `http://localhost:8012` | Noesis API for the `action.noesis.brief` node. |
+| `noesis.api-key` | `NOESIS_API_KEY` | empty | Noesis API key with `kb:read` permissions, sent with the brief and the research calls. Noesis refuses calls without credentials. |
 | `noesis.intake.mcp-url` | `NOESIS_INTAKE_MCP_URL` | empty | Noesis MCP endpoint for record intake. |
 | `noesis.intake.credentials-file` | `NOESIS_INTAKE_CREDENTIALS_FILE` | empty | |
 | `modulo.gmail.client-id` / `client-secret` | `MODULO_GMAIL_CLIENT_ID` / `MODULO_GMAIL_CLIENT_SECRET` | empty | Gmail mailbox connector; off when empty. |
