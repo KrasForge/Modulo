@@ -23,7 +23,8 @@ jobs:
       image: modulo-frontend
       file: frontend/Dockerfile
       test: |
-        docker run -d --name frontend --cap-drop ALL --security-opt no-new-privileges -p 8080:80 "$IMAGE"
+        # nginx resolves its upstream at start.
+        docker run -d --name frontend --add-host backend:127.0.0.1 --cap-drop ALL --security-opt no-new-privileges -p 8080:80 "$IMAGE"
         curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/health || { docker logs frontend; exit 1; }
         curl -fsS http://localhost:8080/ | grep -i '<!doctype html>' >/dev/null
   script-sandbox:
