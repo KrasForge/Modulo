@@ -121,6 +121,8 @@ that takes tens of minutes it is not a per-PR gate.
   UTC; manual with `scan_type` (`baseline`, `active`, `full`) and an optional
   `target_url`.
 - A matrix runs `baseline` and `active` in parallel.
+- The rate limit is off in this environment only
+  ([`.github/zap/docker-compose.yml`](../../.github/zap/docker-compose.yml)); the job stops if it is on.
 
 | Scan | Script | Target |
 |------|--------|--------|
