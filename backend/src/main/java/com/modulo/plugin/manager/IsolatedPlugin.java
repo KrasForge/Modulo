@@ -223,13 +223,14 @@ public class IsolatedPlugin extends ExternalPluginProxy implements PluginEventHa
     int heap = limits.memoryMb() / 2;
     // Where other processes are killed for a lack of memory, this one goes first; and it gets the processor last.
     List<String> command = new ArrayList<>(List.of("nice", "-n", "10", "choom", "-n", "1000", "--",
-        "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv", "--hostname", "plugin"));
+        "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv", "--hostname", "plugin",
+        "--proc", "/proc", "--dev", "/dev", "--size", "33554432", "--tmpfs", "/tmp")); // first, because a JAR may be below /tmp
     for (String system : List.of("/usr", "/lib", "/lib64", "/bin", "/etc/ld.so.cache", java)) command.addAll(List.of("--ro-bind-try", system, system));
     List<String> classpath = Stream.of(System.getProperty("java.class.path").split(File.pathSeparator))
         .filter(entry -> !entry.isBlank()).map(entry -> Path.of(entry).toAbsolutePath().normalize().toString()).filter(entry -> Files.exists(Path.of(entry))).toList();
     for (String entry : classpath) command.addAll(List.of("--ro-bind", entry, entry));
     String jar = plugin.toString();
-    command.addAll(List.of("--ro-bind", jar, jar, "--proc", "/proc", "--dev", "/dev", "--size", "33554432", "--tmpfs", "/tmp",
+    command.addAll(List.of("--ro-bind", jar, jar,
         "--bind", directory.toString(), "/run/plugin", "--remount-ro", "/dev", "--remount-ro", "/", "--chdir", "/",
         "prlimit", "--data=" + ((long) limits.memoryMb() << 20), "--fsize=16777216", "--nofile=1024", "--nproc=256", "--core=0",
         java + "/bin/java", "-Xmx" + heap + "m", "-Xss512k", "-XX:MaxMetaspaceSize=" + heap / 2 + "m", "-XX:MaxDirectMemorySize=16m",

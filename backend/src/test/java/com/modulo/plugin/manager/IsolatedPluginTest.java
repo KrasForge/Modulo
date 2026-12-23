@@ -179,6 +179,18 @@ class IsolatedPluginTest {
     assertEquals(PluginStatus.UNKNOWN, manager.getPluginStatus("rogue"));
   }
 
+  /** Uploads are kept in /tmp/plugins, and the sandbox has a /tmp of its own. */
+  @Test void aJarBelowTmpIsFound() throws Exception {
+    Path directory = Files.createTempDirectory(Path.of("/tmp"), "modulo-plugin-test-");
+    Path upload = Files.copy(jar, directory.resolve("rogue.jar"));
+    try (var plugin = (IsolatedPlugin) new PluginLoader(300, 2, 60).loadPlugin(upload.toString())) {
+      assertEquals("rogue", plugin.getInfo().getName());
+    } finally {
+      Files.delete(upload);
+      Files.delete(directory);
+    }
+  }
+
   @Test void aFileThatIsNoPluginIsRefused() throws Exception {
     Path text = Files.writeString(files.resolve("text.jar"), "no jar");
     assertThrows(PluginException.class, () -> new PluginLoader(300, 2, 60).loadPlugin(text.toString()));
