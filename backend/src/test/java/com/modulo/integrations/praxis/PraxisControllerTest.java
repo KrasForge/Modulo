@@ -73,7 +73,7 @@ class PraxisControllerTest {
     mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON)
             .header("Idempotency-Key", "form-1").header("X-Praxis-On-Behalf-Of", "admin")
             .content("{\"objective\":\"Summarize\",\"executor\":\"fake\",\"onBehalfOf\":\"admin\","
-                + "\"capabilities\":[{\"resource\":\"*\"}],\"environment\":{\"X\":\"1\"},\"publish\":true}"))
+                + "\"capabilities\":[{\"resource\":\"*\"}],\"environment\":{\"X\":\"1\"},\"publish\":true,\"requiredOutputs\":[\"docs/report.md\",\"docs/report.md\"]}"))
         .andExpect(status().isOk()).andExpect(jsonPath("$.process_id").value("p-1"));
 
     ArgumentCaptor<ObjectNode> spec = ArgumentCaptor.forClass(ObjectNode.class);
@@ -81,6 +81,7 @@ class PraxisControllerTest {
     assertThat(spec.getValue().has("capabilities")).isFalse();
     assertThat(spec.getValue().has("environment")).isFalse();
     assertThat(spec.getValue().path("metadata").path("praxis_host").path("publish").asBoolean()).isTrue();
+    assertThat(spec.getValue().path("contract").toString()).isEqualTo("{\"required_outputs\":[\"docs/report.md\"]}");
     verify(submissions).record(42, "p-1", "form-1", "Summarize", "fake", true);
     verify(streams).subscribe(42, "p-1", "user-42");
   }
@@ -93,6 +94,20 @@ class PraxisControllerTest {
     mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "k")
             .content("{\"objective\":\"x\",\"executor\":\"rogue\"}"))
         .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("unknown_executor"));
+    verify(client, never()).submit(any(), anyString(), anyString());
+  }
+
+  @Test
+  void aTaskSaysWhatItMustDeliverBeforeItsResultCanBePublished() throws Exception {
+    mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "k")
+            .content("{\"objective\":\"x\",\"executor\":\"fake\",\"publish\":true}"))
+        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("contract_required"));
+    for (String outputs : List.of("\"a\"", "[\"\"]", "[1]", "[\"/etc/passwd\"]", "[\"../a\"]", "[\"a/../b\"]", "[\"a/..\"]",
+        "[\".\"]", "[\".praxis/effects/1.json\"]", "[\"a\\\\b\"]", "[\"a\\nb\"]")) {
+      mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "k")
+              .content("{\"objective\":\"x\",\"executor\":\"fake\",\"requiredOutputs\":" + outputs + "}"))
+          .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("invalid_required_outputs"));
+    }
     verify(client, never()).submit(any(), anyString(), anyString());
   }
 

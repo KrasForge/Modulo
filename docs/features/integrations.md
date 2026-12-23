@@ -239,6 +239,13 @@ rotation (list both digests, `SIGHUP`, switch Modulo's file, drop the old
 digest, `SIGHUP`) needs no Modulo restart. A new client certificate or CA
 does need a restart.
 
+**Contracts.** A task names the files its result must contain (`requiredOutputs` in
+`POST /api/praxis/processes`, "Files the result must contain" in the form). Modulo
+sends them as the task's `contract.required_outputs`, and Praxis verifies them.
+From version 2 on Praxis refuses effects and publication for a task without a contract that can
+fail, so Modulo refuses `publish` without files (`contract_required`). A capture
+that is triaged through Praxis must deliver `triage.md`.
+
 **Executors.** Modulo's client has no `health` role, so it cannot ask Praxis
 which features an executor supports. Defaults mirror each adapter's
 `ExecutorFeatures`

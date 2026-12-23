@@ -194,6 +194,8 @@ class PersonalHarnessJourneyTest {
     var spec = org.mockito.ArgumentCaptor.forClass(ObjectNode.class);
     verify(client).submit(spec.capture(), eq("harness-1-3"), eq("user-1"));
     assertThat(spec.getValue().path("executor").asText()).isEqualTo("local");
+    assertThat(spec.getValue().path("contract").toString()).isEqualTo("{\"required_outputs\":[\"triage.md\"]}");
+    assertThat(spec.getValue().path("objective").asText()).contains("triage.md");
     assertThat(spec.getValue().path("inputs").path("capture").path("title").asText()).isEqualTo("Heat pumps in old buildings");
     verify(submissions).record(eq(1L), eq("p-9"), eq("harness-1-3"), anyString(), eq("local"), eq(false));
     verify(streams).subscribe(1L, "p-9", "user-1");
