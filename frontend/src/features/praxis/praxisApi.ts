@@ -34,6 +34,7 @@ export interface ProcessView {
   children: string[];
   spec: { objective: string; executor: string };
   blocking_reason: string | null;
+  result?: { outcome?: { stdout?: string } | null } | null;
   summary: ProcessSummary;
   controls: Record<ControlOperation, ControlAvailability>;
 }

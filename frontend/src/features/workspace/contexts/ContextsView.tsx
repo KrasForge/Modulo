@@ -3,6 +3,7 @@ import { Button, EmptyState, Input, cn } from '@/ui';
 import { Bookmark } from 'lucide-react';
 import { isWorkspaceShortcut } from '../workspaceKeyboard';
 import { isFull, SLOTS, type FocusContext } from './focusContexts';
+import { capsules } from './capsule';
 import type { ContextActions } from './useFocusContexts';
 
 const Key = ({ children }: { children: string }) => <kbd className="rounded border border-border-strong bg-surface-3 px-1.5 py-0.5 font-mono text-xs">{children}</kbd>;
@@ -21,6 +22,8 @@ function Field({ value, label, placeholder, onSave }: { value: string; label: st
 /** The contexts of the account. Rows and buttons are large on purpose: they need no exact aim. */
 export function ContextsView({ contexts: { state, ready, update, resume, parkContext, startHere } }: { contexts: ContextActions }) {
   const [finishing, setFinishing] = useState<number | null>(null);
+  const [worktrees, setWorktrees] = useState(false);
+  useEffect(() => { let shown = true; void capsules.available().then((found) => { if (shown) setWorktrees(found); }); return () => { shown = false; }; }, []);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (ready) first.current?.focus(); }, [ready]);
   useEffect(() => {
@@ -77,7 +80,14 @@ export function ContextsView({ contexts: { state, ready, update, resume, parkCon
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Field value={one.name} label={`Name of context ${one.slot}`} onSave={(name) => change(one.slot, { name })} />
                   <Field value={one.nextStep} label={`Next step of context ${one.slot}`} placeholder="Next step" onSave={(nextStep) => change(one.slot, { nextStep })} />
+                  {(worktrees || one.repository) && <>
+                    <Field value={one.repository ?? ''} label={`Working copy of context ${one.slot}`} placeholder="Working copy, by its name at Techne" onSave={(repository) => change(one.slot, { repository: repository.trim() || undefined })} />
+                    <Field value={one.nextVerification ?? ''} label={`Next check of context ${one.slot}`} placeholder="Next check, such as pytest -q" onSave={(nextVerification) => change(one.slot, { nextVerification: nextVerification.trim() || undefined })} />
+                  </>}
                 </div>
+                {one.parked && one.repository && <p className="break-all text-xs text-muted-foreground">{one.worktree
+                  ? `${one.worktree.repository} at ${one.worktree.commit?.slice(0, 10) ?? 'no commit'}, ${one.worktree.changes.length} uncommitted, digest ${one.worktree.changes_sha256.slice(0, 16)}`
+                  : `The state of ${one.repository} was not recorded.`}</p>}
               </li>
             ))}
           </ul>}

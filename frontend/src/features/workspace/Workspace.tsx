@@ -57,6 +57,10 @@ import { PackStudio } from '../packs/PackStudio';
 import { WorkspacePacks } from '../packs/WorkspacePacks';
 import { ApprovalInbox } from '../approvals/ApprovalInbox';
 import { ContextsView } from './contexts/ContextsView';
+import { CapsuleNotice } from './contexts/CapsuleNotice';
+import { ParkFirst } from './contexts/ParkFirst';
+import { WorkspacesView } from './kits/WorkspacesView';
+import { MissionsView } from './missions/MissionsView';
 import { CONTEXTS_VIEW, useFocusContexts } from './contexts/useFocusContexts';
 import { ExecutionCenter } from '../executions/ExecutionCenter';
 import { PropertyQueries } from '../knowledge/PropertyQueryView';
@@ -97,6 +101,7 @@ import { useInboxCount } from './shell/inboxCount';
 import { commandsOf } from './shell/omnibar';
 import { RAIL_TARGET } from './shell/railTarget';
 import { IdentityPill, LensSwitch, WorkPill } from './shell/RailStatus';
+import { useSlashCommands } from './shell/slashCommands';
 import { useSyncState } from './shell/syncState';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { withTabGroups } from './plugins/tabGroups';
@@ -426,13 +431,14 @@ function WorkspaceShell() {
     where: place,
     open: openPlace,
     openOverview: () => navigate(`/app/${CONTEXTS_VIEW}`),
-    notify: (title, description) => toast({ title, description }),
+    notify: (title, description, failed) => toast({ title, description, ...(failed ? { variant: 'destructive' as const } : {}) }),
   });
 
   const host = useHostStatus();
   const sync = useSyncState(plugins.waiting);
   const inboxCount = useInboxCount(lens);
   const commands = useMemo(() => commandsOf(shownViews), [shownViews]);
+  const slash = useSlashCommands({ open: commandOpen, contexts, lens, navigate: goTo, notify: (title, description) => toast({ title, description }) });
 
   const phoneNav = phoneDestinations(navItems, activeNavId);
   const phoneNavHasActive = phoneNav.some((item) => item.id === activeNavId);
@@ -470,6 +476,8 @@ function WorkspaceShell() {
         {builtinId === 'executions' && <ExecutionCenter />}
         {builtinId === 'approvals' && <ApprovalInbox />}
         {builtinId === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
+        {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} />}
+        {builtinId === 'missions' && <MissionsView contexts={contexts} navigate={goTo} query={params} />}
         {builtinId === 'audit-pack' && <AuditPack />}
         {builtinId === 'property-queries' && <PropertyQueries />}
         {builtinId === 'packs' && <WorkspacePacks />}
@@ -534,8 +542,9 @@ function WorkspaceShell() {
       {nativeShareBridge() && <ShareIntake data={data} onOpenNote={openNote} />}
       {nativeReminders() && plugins.isEnabled(REMINDERS_PLUGIN_ID) && <AndroidReminderSync />}
       {nativeShareBridge() && <AndroidDownloadNotices />}
-      <WorkspaceCommandPalette open={commandOpen} onOpenChange={setCommandOpen} data={data} views={[...navItems, ...shownViews.filter((item) => !navItems.some((nav) => nav.id === item.id))]} entities={entities} commands={commands} navigate={goTo}
+      <WorkspaceCommandPalette open={commandOpen} onOpenChange={setCommandOpen} data={data} views={[...navItems, ...shownViews.filter((item) => !navItems.some((nav) => nav.id === item.id))]} entities={entities} commands={commands} slash={slash} navigate={goTo}
         notify={(title, description) => toast({ title, description })} />
+      {contexts.waiting && <ParkFirst what={contexts.waiting.what} state={contexts.state} onPark={(slot) => contexts.parkContext(slot)} onCancel={contexts.waiting.cancel} />}
       {recordUid && <WorkspaceRecordView uid={recordUid} entities={entities} onClose={() => goTo(view)} navigate={goTo} /> }
       {/* `pb-app-bottom` is the bottom navigation plus the action button, each
           0 unless it is mounted (and both 0 above `md` or while the keyboard is
@@ -547,6 +556,7 @@ function WorkspaceShell() {
             instead of above the shell, where they pushed the app bar off the
             top of a phone screen. */}
         <BannerSlot />
+        {contexts.resumed && <CapsuleNotice resumed={contexts.resumed} onRetry={contexts.compareAgain} onClose={contexts.closeResumed} />}
         <PullIndicator {...pull} />
         <SessionOfflineNotice />
         <OfflineNotesNotice refresh={data.refresh} />

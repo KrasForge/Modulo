@@ -214,6 +214,9 @@ See [Plugins](../features/plugins.md).
 | `modulo.inbox.reviewer-subject` | `MODULO_INBOX_REVIEWER_SUBJECT` | empty | Account that gets the cards of Noesis and Metron. See [Workflows and approvals](../features/workflows-and-approvals.md#cards-of-other-systems-in-the-inbox) |
 | `modulo.inbox.noesis.url`, `modulo.inbox.metron.url` | `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | empty (off) | MCP address. The settings `token-file`, `ca-file`, `client-cert-file` and `client-key-file` go with each |
 | `modulo.ledger.owner-subject`, `modulo.ledger.url` | `MODULO_LEDGER_OWNER_SUBJECT`, `MODULO_LEDGER_URL` | empty (off) | The one account that sees the bank ledger, and the MCP address of its Metron. `token-file`, `ca-file`, `client-cert-file` and `client-key-file` follow the same pattern. See [Integrations](../features/integrations.md#bank-ledger-from-metron). |
+| `modulo.techne.url` | `MODULO_TECHNE_URL` | empty (off) | Techne worker that lists the missions (`GET /v1/playbooks`). `token-file` holds its catalogue token; `ca-file`, `client-cert-file` and `client-key-file` as above. Missions also need `modulo.praxis`. |
+| `modulo.worktree.owner-subject`, `modulo.worktree.url` | `MODULO_WORKTREE_OWNER_SUBJECT`, `MODULO_WORKTREE_URL` | empty (off) | The one account whose working copies `techne worktree serve` reads, and its MCP address. The other four settings as above. |
+| `modulo.kits.directory` | `MODULO_KITS_DIRECTORY` | empty | Directory with further kits. A wrong file stops the start. |
 | `modulo.praxis.connect-timeout` / `request-timeout` / `stream-timeout` | | `5s` / `35s` / `10m` | |
 | `noesis.brief.url` | `NOESIS_BRIEF_URL` | `http://localhost:8012` | Noesis API for the `action.noesis.brief` node. |
 | `noesis.api-key` | `NOESIS_API_KEY` | empty | Noesis API key with `kb:read` permissions, sent with the brief and the research calls. Noesis refuses calls without credentials. |

@@ -42,6 +42,22 @@ export function matchingCommands(text: string, commands: readonly ViewCommand[])
   return typed ? commands.filter((command) => command.verb.includes(typed) || command.shortcut === typed) : [];
 }
 
+/** `/park pytest -q`: a command of the shell itself. It acts at once and is never a search. */
+export interface SlashCommand {
+  verb: string;
+  hint: string;
+  run: (rest: string) => void;
+}
+
+/** While the verb is typed, all that begin like it; after it, only the one that was meant. */
+export function matchingSlash(text: string, commands: readonly SlashCommand[]): { command: SlashCommand; rest: string }[] {
+  const [, verb, rest] = /^\s*(\/[^\s]*)(?:\s+([\s\S]*))?$/.exec(text) ?? [];
+  if (!verb) return [];
+  const exact = commands.find((command) => command.verb === verb.toLowerCase());
+  if (exact) return [{ command: exact, rest: rest?.trim() ?? '' }];
+  return rest === undefined ? commands.filter((command) => command.verb.startsWith(verb.toLowerCase())).map((command) => ({ command, rest: '' })) : [];
+}
+
 /** Where an address of another system is shown, or null. */
 export function addressPath(text: string): string | null {
   const address = text.trim();

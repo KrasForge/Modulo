@@ -63,6 +63,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
   ],
   work: [
     { id: 'workspaces', label: 'Workspaces', sections: [
+      { id: 'workspaces', label: 'Your workspaces' },
       { id: 'creative', label: 'Creative', kind: 'creative' },
       { id: 'hobbies', label: 'Hobby Studio', kind: 'creative' },
       { id: 'hobby-tech', label: 'Tech & Making', kind: 'engineering' },
@@ -154,7 +155,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Inbox
   'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
-  'audit-pack': 'audit', 'praxis-tasks': 'automation', executions: 'automation', blueprints: 'automation', contexts: 'parked',
+  workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', 'praxis-tasks': 'automation', executions: 'automation', blueprints: 'automation', contexts: 'parked',
   'hobby-production': 'creative', 'music-track-lab': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',

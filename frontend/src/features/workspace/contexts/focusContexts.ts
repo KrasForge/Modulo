@@ -3,6 +3,9 @@
  * is plain data and DOM access; useFocusContexts.ts keeps the list and moves between them.
  */
 
+import type { Kit } from '../kits/kitsApi';
+import type { WorktreeState } from './capsule';
+
 /** Where somebody was in the workspace. */
 export interface Place {
   /** Route below the app's base, with its query. */
@@ -27,7 +30,16 @@ export interface FocusContext {
   leftAt: string;
   /** When it was parked. Parked work keeps its key and place, but takes no slot of the limit. */
   parked?: string;
+  /** The kit it began with. `id` is what its notes carry in the property `workspace`. */
+  workspace?: { id: string; kit: Kit };
+  /** The name of its git working copy at Techne, and the check that comes next. */
+  repository?: string;
+  nextVerification?: string;
+  /** The working copy as it was when this was parked last. */
+  worktree?: WorktreeState;
 }
+
+export type ContextExtras = Pick<FocusContext, 'workspace'>;
 
 export interface FocusContexts {
   active: number | null;
@@ -48,7 +60,8 @@ export function validateContexts(value: unknown): FocusContexts {
     || (raw.active !== null && !isSlot(raw.active)) || (raw.limit !== null && !isSlot(raw.limit))
     || new Set(raw.contexts.map((one) => one?.slot)).size !== raw.contexts.length
     || raw.contexts.some((one) => !isSlot(one?.slot) || typeof one.name !== 'string' || typeof one.nextStep !== 'string'
-      || typeof one.leftAt !== 'string' || (one.parked !== undefined && typeof one.parked !== 'string') || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
+      || typeof one.leftAt !== 'string' || (one.parked !== undefined && typeof one.parked !== 'string')
+      || (one.workspace !== undefined && (typeof one.workspace?.id !== 'string' || typeof one.workspace.kit?.name !== 'string')) || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
       || !Array.isArray(one.place.scroll) || !Array.isArray(one.place.drafts));
   if (wrong) throw new Error('Invalid contexts');
   return raw;
@@ -65,14 +78,14 @@ export const isFull = (state: FocusContexts): boolean => inProgress(state).lengt
 /** Puts one aside. With `place`, that is where it was left. */
 export function park(state: FocusContexts, slot: number, place: Place | null, now: string): FocusContexts {
   return { ...state, active: state.active === slot ? null : state.active,
-    contexts: state.contexts.map((one) => (one.slot === slot ? { ...one, ...(place ? { place, leftAt: now } : {}), parked: now } : one)) };
+    contexts: state.contexts.map((one) => (one.slot === slot ? { ...one, ...(place ? { place, leftAt: now } : {}), parked: now, worktree: undefined } : one)) };
 }
 
 /** A new context in the first free slot, or null if there is no room. */
-export function start(state: FocusContexts, name: string, place: Place, now: string): FocusContexts | null {
+export function start(state: FocusContexts, name: string, place: Place, now: string, extras: ContextExtras = {}): FocusContexts | null {
   const slot = Array.from({ length: SLOTS }, (_, n) => n + 1).find((n) => !state.contexts.some((one) => one.slot === n));
   if (!slot || isFull(state)) return null;
-  return { ...state, active: slot, contexts: [...state.contexts, { slot, name, nextStep: '', place, leftAt: now }].sort((a, b) => a.slot - b.slot) };
+  return { ...state, active: slot, contexts: [...state.contexts, { slot, name, nextStep: '', place, leftAt: now, ...extras }].sort((a, b) => a.slot - b.slot) };
 }
 
 export type Chord = { kind: 'switch'; slot: number } | { kind: 'start' } | { kind: 'overview' };

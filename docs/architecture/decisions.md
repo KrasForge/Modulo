@@ -740,3 +740,18 @@ idea. Position and key of an entry changed when something was installed.
 
 **Consequences.** A new view needs a sub-tab, not a new entry. A test fails when a view of
 the catalog has no place or two.
+
+## 0013 — Kits stand next to packs
+
+**Status:** Accepted (#70).
+
+**Context.** A pack can contain Blueprints, nodes and WebAssembly, is installed with a review
+of its permissions and can be rolled back. A kit describes what a new workspace starts with.
+
+**Decision.** Both stay. A kit names plugins, missions and areas that exist elsewhere and
+carries plain text, so it needs no review and no rollback. Its reader knows every field and
+refuses all others. Whatever runs belongs into a plugin, a playbook of Techne or a workflow of
+Praxis. A workspace has no table: it is a context, and its notes carry its id as a property.
+
+**Consequences.** Kits can be shared as text without trusting their author. Deleting a
+context leaves its notes; they can still be found by their property.

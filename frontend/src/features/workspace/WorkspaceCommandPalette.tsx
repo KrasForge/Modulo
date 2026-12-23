@@ -24,7 +24,7 @@ import { entityPath } from './entityNavigation';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { useParaStore } from './useParaStore';
 import { newParaId } from './para';
-import { addressPath, matchingCommands, readCommand, type ViewCommand } from './shell/omnibar';
+import { addressPath, matchingCommands, matchingSlash, readCommand, type SlashCommand, type ViewCommand } from './shell/omnibar';
 
 interface QuickCaptureDraft { title: string; content: string; }
 const QUICK_CAPTURE_LEGACY_KEY = 'modulo-quick-capture-v1';
@@ -46,6 +46,7 @@ export function WorkspaceCommandPalette({
   views,
   entities,
   commands = [],
+  slash = [],
   navigate,
   notify = () => undefined,
 }: {
@@ -56,6 +57,8 @@ export function WorkspaceCommandPalette({
   entities: LifeOsEntity[];
   /** Commands of the installed views. */
   commands?: ViewCommand[];
+  /** Commands of the shell and of missions, such as `/park`. */
+  slash?: SlashCommand[];
   navigate: (path: string) => void;
   notify?: (title: string, description?: string) => void;
 }) {
@@ -109,6 +112,7 @@ export function WorkspaceCommandPalette({
   };
   const typed = readCommand(query, commands);
   const address = addressPath(query);
+  const slashed = matchingSlash(query, slash);
   const run = (command: ViewCommand, rest: string) => {
     if (command.does === 'open') return go(command.view);
     // Without text there is nothing to look for or to keep yet: leave the verb for it.
@@ -210,6 +214,12 @@ export function WorkspaceCommandPalette({
             <CommandList>
               <CommandEmpty>No matches.</CommandEmpty>
               {address && <CommandGroup heading="Address"><CommandItem value="address" onSelect={() => go(address)}>Open {query.trim()}</CommandItem></CommandGroup>}
+              {slashed.length > 0 && <CommandGroup heading="Commands">
+                {slashed.map(({ command, rest }) => <CommandItem key={command.verb} value={`slash:${command.verb}`} onSelect={() => { onOpenChange(false); setQuery(''); command.run(rest); }}>
+                  <span className="min-w-0 flex-1 truncate font-mono">{command.verb}{rest ? ` ${rest}` : ''}</span>
+                  <span className="text-xs text-muted-foreground">{command.hint}</span>
+                </CommandItem>)}
+              </CommandGroup>}
               {offered.length > 0 && <CommandGroup heading="Commands">
                 {offered.map((command) => <CommandItem key={`${command.view}:${command.verb}`} value={`command:${command.view}:${command.verb}`} onSelect={() => run(command, typed?.rest ?? '')}>
                   <span className="min-w-0 flex-1 truncate">{command.verb}{typed?.rest ? ` “${typed.rest}”` : ' …'}</span>

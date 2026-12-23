@@ -380,6 +380,14 @@ Praxis ties process ownership to it and accounts can be renamed.
   user out. With publication disabled on the host, the publication route
   answers `404 route_not_found`.
 
+### Missions of Techne
+
+`GET /api/missions` lists the playbooks that the Techne worker offers and
+`POST /api/missions` (`mission`, `depth`, `inputs`, header `Idempotency-Key`) starts one as a
+Praxis process with the executor `harness`. Executor, permissions and playbook version are
+taken from the catalogue on the server. `scripts/techne-worktree-it.sh <techne-checkout>`
+tests parked work against a real Techne.
+
 ### Testing Praxis
 
 - `PraxisClientTest`, `PraxisCredentialsTest`, `PraxisControllerTest` cover the

@@ -1,0 +1,259 @@
+{
+ "playbooks": [
+  {
+   "capabilities": [
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:metron/get_contract_and_schema"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:metron/list_assets_and_lineage"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:metron/query_published_vintage"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:noesis/ask"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:noesis/claims"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:noesis/coverage"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:noesis/documents"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:noesis/inspect_source"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:noesis/search"
+    }
+   ],
+   "command": "/research",
+   "critic": true,
+   "depths": {
+    "campaign": {
+     "cost_usd": 15.0,
+     "input_tokens": 4000000,
+     "subagents": 12,
+     "wall_seconds": 3600
+    },
+    "deep": {
+     "cost_usd": 6.0,
+     "input_tokens": 2000000,
+     "subagents": 4,
+     "wall_seconds": 1800
+    },
+    "recon": {
+     "cost_usd": 1.0,
+     "input_tokens": 400000,
+     "subagents": 0,
+     "wall_seconds": 600
+    }
+   },
+   "description": "Answers questions from Noesis evidence and published Metron data, read-only.",
+   "digest": "sha256:baa1e2fd10686b21dd39991a6ce92d6c516d0656365eafe249f3d0fab0179141",
+   "inputs": [
+    {
+     "description": "What you want to know",
+     "max_length": 65536,
+     "name": "question",
+     "required": true,
+     "type": "string"
+    },
+    {
+     "default": "",
+     "description": "What to include and what to leave out",
+     "max_length": 65536,
+     "name": "scope",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "name": "epistemic-researcher",
+   "phases": [],
+   "result": {
+    "additionalProperties": false,
+    "properties": {
+     "answer": {
+      "maxLength": 20000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "statements": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "locators": {
+         "items": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+         },
+         "maxItems": 64,
+         "minItems": 0,
+         "type": "array"
+        },
+        "status": {
+         "enum": [
+          "supported",
+          "partial",
+          "unverifiable"
+         ]
+        },
+        "text": {
+         "maxLength": 4000,
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "required": [
+        "text",
+        "status",
+        "locators"
+       ],
+       "type": "object"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "type": "array"
+     },
+     "unsettled": {
+      "items": {
+       "maxLength": 4000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "minItems": 0,
+      "type": "array"
+     }
+    },
+    "required": [
+     "answer",
+     "statements",
+     "unsettled"
+    ],
+    "type": "object"
+   },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "epistemic-researcher",
+      "profile_sha256": "sha256:baa1e2fd10686b21dd39991a6ce92d6c516d0656365eafe249f3d0fab0179141",
+      "task_class": "epistemic-researcher"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [],
+   "command": null,
+   "critic": false,
+   "depths": {},
+   "description": "Summarises one note in a few sentences.",
+   "digest": "sha256:57f4218d8b871207b88c6c93c60b5249d54decd0fb7fc816642efeac9f23b108",
+   "inputs": [
+    {
+     "description": "The text of the note",
+     "max_length": 200000,
+     "name": "note",
+     "required": true,
+     "type": "string"
+    },
+    {
+     "choices": [
+      1,
+      2,
+      3,
+      5,
+      8
+     ],
+     "default": 3,
+     "description": "The most sentences the summary may have",
+     "name": "sentences",
+     "required": false,
+     "type": "integer"
+    }
+   ],
+   "name": "note-summary",
+   "phases": [],
+   "result": {
+    "additionalProperties": false,
+    "properties": {
+     "key_points": {
+      "items": {
+       "maxLength": 300,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 0,
+      "type": "array"
+     },
+     "summary": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "summary",
+     "key_points"
+    ],
+    "type": "object"
+   },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "note-summary",
+      "profile_sha256": "sha256:57f4218d8b871207b88c6c93c60b5249d54decd0fb7fc816642efeac9f23b108",
+      "task_class": "note-summary"
+     }
+    }
+   },
+   "version": "1"
+  }
+ ],
+ "schema": "techne.catalogue-v1"
+}

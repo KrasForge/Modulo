@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, CircleDashed, CircleSlash, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestion, Workflow } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Button, Checkbox, EmptyState, Label, Select, SelectContent, SelectItem, SelectTrigger,
   SelectValue, Textarea } from '@/ui';
+import { useSearchParams } from 'react-router-dom';
 import { randomId } from '../../lib/randomId';
 import {
   followEvents, praxisApi, PraxisError, type ControlOperation, type PraxisEvent, type PraxisStatus,
@@ -52,6 +53,22 @@ export function OutcomePanels({ view }: { view: ProcessView }) {
       </section>
     </div>
   );
+}
+
+/** What the task answered. Missions answer in JSON, whose first level is shown as headings. */
+export function ResultPanel({ text }: { text: string }) {
+  let parts: [string, unknown][] = [['', text]];
+  try {
+    const value: unknown = JSON.parse(text);
+    if (value && typeof value === 'object' && !Array.isArray(value)) parts = Object.entries(value);
+  } catch { /* plain text */ }
+  return <section aria-labelledby="praxis-result" className="space-y-2 rounded-lg border border-border p-3">
+    <h3 id="praxis-result" className="font-medium">Result</h3>
+    {parts.map(([name, value]) => <div key={name}>
+      {name && <h4 className="text-sm font-medium">{name.replace(/_/g, ' ')}</h4>}
+      <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words font-sans text-sm">{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</pre>
+    </div>)}
+  </section>;
 }
 
 function TaskDetail({ processId, publishRequested, onChanged }: { processId: string; publishRequested: boolean; onChanged: () => void }) {
@@ -124,6 +141,7 @@ function TaskDetail({ processId, publishRequested, onChanged }: { processId: str
       </div>
 
       <OutcomePanels view={view} />
+      {view.result?.outcome?.stdout && <ResultPanel text={view.result.outcome.stdout} />}
 
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {notice && <Alert><AlertDescription>{notice}</AlertDescription></Alert>}
@@ -180,7 +198,10 @@ function TaskDetail({ processId, publishRequested, onChanged }: { processId: str
 export function PraxisTasksView() {
   const [status, setStatus] = useState<PraxisStatus | null>(null);
   const [tasks, setTasks] = useState<Submission[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [query] = useSearchParams();
+  const wanted = query.get('task');
+  const [selected, setSelected] = useState<string | null>(wanted);
+  useEffect(() => { if (wanted) setSelected(wanted); }, [wanted]);
   const [objective, setObjective] = useState('');
   const [executor, setExecutor] = useState('');
   const [publish, setPublish] = useState(false);

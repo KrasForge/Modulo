@@ -100,6 +100,43 @@ you return. **At most in progress** limits how many can be
 open. A **parked** context keeps its key and its place but takes no slot; its key brings it back. Contexts belong to the account
 and are stored on the server, unsent text included, so they follow you to another device.
 
+### Parking work with its git state
+
+A context can name a working copy and the check that comes next. When it is parked, Techne
+records branch, commit and a digest of every uncommitted change on the machine where the
+working copy is. When it is resumed, the state then and now are compared:
+
+- Unchanged: the digest and the next check are shown.
+- Changed, or not readable: a warning stays at the top until it is closed.
+
+Modulo stores the digests, no file contents, and runs nothing. The state of at most about 700
+changed files fits; more are refused and the context is parked without them. `/park pytest -q`
+parks the active context with its next check, `/resume` brings back the one parked last and
+`/resume 3` a certain one. Settings: [`modulo.worktree.*`](../reference/configuration.md).
+
+## Workspaces and kits
+
+**Work & Missions → Workspaces** creates a workspace from a kit. A workspace is a
+[context](#contexts) that also has folders, note properties, pinned plugins, areas in Noesis
+and fitting missions. Its notes carry the properties `workspace` and `folder`.
+
+A kit is a TOML file (`kit_api = "v1"`) with names and plain text. A file with an unknown
+field, markup or anything that could run stops the start of the server. Four come with
+Modulo ([`kits/`](../../backend/src/main/resources/kits)); `modulo.kits.directory` adds more.
+If one of its properties already exists with another type, the workspace is not created and
+the property is named.
+
+## Missions
+
+**Work & Missions → Mission Launcher** starts playbooks of Techne through Praxis. The list,
+the inputs and the limits of each depth come from the Techne worker. So do the permissions of
+a mission: the browser cannot ask for others. `/research why … --depth deep` in the command
+palette fills in the form; nothing starts before **Start mission**.
+
+A `deep` mission or a `campaign` gets a context of its own. Above the limit of work in
+progress Modulo first asks to park one, and nothing starts without that. Results are shown in
+**Live Runs**.
+
 ## Notes
 
 Notes are server records (PostgreSQL). `[[Wiki links]]` in a note body become

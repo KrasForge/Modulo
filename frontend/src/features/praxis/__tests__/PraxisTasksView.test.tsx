@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 
 // Radix checkbox and select measure themselves with ResizeObserver, which jsdom lacks.
@@ -56,7 +57,7 @@ beforeEach(() => {
 describe('PraxisTasksView', () => {
   it('shows a finished executor run separately from a failed verification', async () => {
     api.inspect.mockResolvedValue(view({}));
-    render(<PraxisTasksView />);
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Summarize the release/ }));
 
     const execution = await screen.findByRole('region', { name: 'Execution' });
@@ -69,7 +70,7 @@ describe('PraxisTasksView', () => {
 
   it('greys out controls the executor does not support and says why', async () => {
     api.inspect.mockResolvedValue(view({ executor: 'claude', state: 'running', finished: false, execution: { status: null, reason: null } }));
-    render(<PraxisTasksView />);
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Summarize the release/ }));
 
     const cancel = await screen.findByRole('button', { name: 'Cancel' });
@@ -82,7 +83,7 @@ describe('PraxisTasksView', () => {
   it('keeps one idempotency key for a retried submission and a new one for the next task', async () => {
     api.inspect.mockResolvedValue(view({}));
     api.submit.mockRejectedValueOnce(new Error('network')).mockResolvedValue({ process_id: 'p-2', state: 'pending', duplicate: false });
-    render(<PraxisTasksView />);
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
     await userEvent.type(await screen.findByLabelText('Task'), 'Draft the changelog');
     await userEvent.click(screen.getByRole('button', { name: /Start task/ }));
     await userEvent.click(await screen.findByRole('button', { name: /Start task/ }));
@@ -95,7 +96,7 @@ describe('PraxisTasksView', () => {
   it('asks for the files of the result before it can be published', async () => {
     api.submit.mockResolvedValue({ process_id: 'p-2', state: 'pending', duplicate: false });
     api.inspect.mockResolvedValue(view({}));
-    render(<PraxisTasksView />);
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
     await userEvent.type(await screen.findByLabelText('Task'), 'Write the report');
     await userEvent.click(screen.getByRole('checkbox'));
     expect(screen.getByRole('button', { name: /Start task/ })).toBeDisabled();
@@ -110,7 +111,7 @@ describe('PraxisTasksView', () => {
     api.approvals.mockResolvedValue([
       { effect_id: 'e-1', process_id: 'p-1', attempt_id: 'a-1', kind: 'file_write', target: 'x', version: 1, reversible: true, payload: {} },
     ]);
-    render(<PraxisTasksView />);
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Summarize the release/ }));
 
     const panel = await screen.findByRole('region', { name: 'Approvals' });
@@ -122,7 +123,7 @@ describe('PraxisTasksView', () => {
 
   it('explains when the server has no Praxis connection', async () => {
     api.status.mockResolvedValue({ configured: false, executors: {} });
-    render(<PraxisTasksView />);
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
     expect(await screen.findByText('Praxis is not connected')).toBeInTheDocument();
     expect(api.list).not.toHaveBeenCalled();
   });

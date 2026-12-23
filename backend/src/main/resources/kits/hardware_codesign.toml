@@ -1,0 +1,29 @@
+kit_api = "v1"
+name = "hardware_codesign"
+version = "1"
+title = "Hardware co-design"
+description = "A board and its enclosure, from requirements to the order of the parts."
+workspace_kind = "engineering"
+default_view = "electronics-projects"
+plugins = ["electronics-projects", "electronics-parts", "electronics-lab", "hobby-hardware-design"]
+areas = ["electronics", "mechanical-design"]
+missions = ["hardware-engineer", "epistemic-researcher"]
+inbox_queue = "gates"
+folders = ["Requirements", "Schematics", "Mechanics", "Measurements", "Orders"]
+
+[[note_schemas]]
+name = "design-decision"
+title = "Design decision"
+fields = [
+  { key = "decision-status", title = "Decision status", type = "select", options = ["Proposed", "Accepted", "Replaced"] },
+  { key = "decided-on", title = "Decided on", type = "date" },
+]
+
+[[note_schemas]]
+name = "measurement"
+title = "Measurement"
+fields = [
+  { key = "board-revision", title = "Board revision", type = "text" },
+  { key = "measured-on", title = "Measured on", type = "date" },
+  { key = "within-limits", title = "Within limits", type = "boolean" },
+]

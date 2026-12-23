@@ -1,0 +1,119 @@
+package com.modulo.integrations.techne;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.integrations.praxis.PraxisIdentity;
+import com.modulo.integrations.praxis.PraxisRuns;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.file.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/** The catalogue in the resources was printed by {@code techne playbook list}. */
+class MissionControllerTest {
+  private static final PraxisIdentity.Principal USER = new PraxisIdentity.Principal(42, "user-42");
+  private final ObjectMapper json = new ObjectMapper();
+  private final PraxisRuns runs = mock(PraxisRuns.class);
+  private final AtomicInteger asked = new AtomicInteger();
+  private volatile int status = 200;
+  @TempDir Path files;
+  private HttpServer worker;
+  private MockMvc mvc;
+
+  @BeforeEach void start() throws Exception {
+    worker = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    byte[] catalogue = Files.readAllBytes(Path.of("src/test/resources/techne/catalogue-v1.json"));
+    worker.createContext("/v1/playbooks", exchange -> {
+      asked.incrementAndGet();
+      boolean known = "Bearer catalogue-token".equals(exchange.getRequestHeaders().getFirst("Authorization"));
+      exchange.sendResponseHeaders(known ? status : 401, catalogue.length);
+      exchange.getResponseBody().write(catalogue);
+      exchange.close();
+    });
+    worker.start();
+    Files.writeString(files.resolve("token"), "catalogue-token\n");
+    when(runs.configured()).thenReturn(true);
+    when(runs.start(any(), anyString(), any())).thenReturn(json.createObjectNode().put("process_id", "p-1"));
+    mvc = with(new MissionCatalogue(json, "http://127.0.0.1:" + worker.getAddress().getPort(), files.resolve("token").toString(), "", "", ""));
+  }
+
+  @AfterEach void stop() { worker.stop(0); }
+
+  private MockMvc with(MissionCatalogue catalogue) {
+    var identity = mock(PraxisIdentity.class);
+    when(identity.current()).thenReturn(USER);
+    return MockMvcBuilders.standaloneSetup(new MissionController(catalogue, runs, identity, json))
+        .setControllerAdvice(new MissionController.Errors()).build();
+  }
+
+  private MockHttpServletRequestBuilder mission(String body) {
+    return post("/api/missions").header("Idempotency-Key", "form-1").contentType("application/json").content(body);
+  }
+
+  @Test void listsWhatAPersonNeedsAndAsksTheWorkerOnce() throws Exception {
+    for (int i = 0; i < 2; i++) {
+      mvc.perform(get("/api/missions")).andExpect(status().isOk()).andExpect(jsonPath("$.configured").value(true))
+          .andExpect(jsonPath("$.missions[0].command").value("/research"))
+          .andExpect(jsonPath("$.missions[0].depths.deep.wall_seconds").value(1800))
+          .andExpect(jsonPath("$.missions[0].capabilities").doesNotExist()).andExpect(jsonPath("$.missions[0].submit").doesNotExist());
+    }
+    assertEquals(1, asked.get());
+  }
+
+  @Test void whatAMissionMayDoComesFromTheCatalogueAndNotFromTheBrowser() throws Exception {
+    mvc.perform(mission("{\"mission\":\"epistemic-researcher\",\"depth\":\"deep\",\"inputs\":{\"question\":\"Why  is\\nthe sky blue?\"},"
+        + "\"capabilities\":[{\"resource\":\"*\"}],\"metadata\":{\"harness\":{\"profile\":\"other\"}},\"executor\":\"local\"}")).andExpect(status().isOk());
+    var spec = ArgumentCaptor.forClass(ObjectNode.class);
+    verify(runs).start(spec.capture(), eq("form-1"), eq(USER));
+    var sent = spec.getValue();
+    assertEquals("/research Why is the sky blue?", sent.path("objective").asText());
+    assertEquals("harness", sent.path("executor").asText());
+    assertEquals("epistemic-researcher", sent.at("/metadata/harness/profile").asText());
+    assertTrue(sent.at("/metadata/harness/profile_sha256").asText().startsWith("sha256:"));
+    assertEquals("deep", sent.at("/metadata/harness/depth").asText());
+    assertTrue(sent.path("capabilities").size() > 1);
+    assertFalse(sent.path("capabilities").toString().contains("\"*\""));
+  }
+
+  @Test void aPlaybookWithoutDepthsRunsWithoutOne() throws Exception {
+    mvc.perform(mission("{\"mission\":\"note-summary\",\"inputs\":{\"note\":\"text\"}}")).andExpect(status().isOk());
+    var spec = ArgumentCaptor.forClass(ObjectNode.class);
+    verify(runs).start(spec.capture(), anyString(), any());
+    assertFalse(spec.getValue().path("metadata").path("harness").has("depth"));
+  }
+
+  @ParameterizedTest
+  @CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+      "{\"mission\":\"nothing\",\"inputs\":{}} | 404 | unknown_mission",
+      "{\"mission\":\"epistemic-researcher\",\"inputs\":{\"question\":\"x\"}} | 400 | unknown_depth",
+      "{\"mission\":\"epistemic-researcher\",\"depth\":\"endless\",\"inputs\":{\"question\":\"x\"}} | 400 | unknown_depth",
+      "{\"mission\":\"note-summary\",\"depth\":\"deep\",\"inputs\":{\"note\":\"x\"}} | 400 | unknown_depth",
+      "{\"mission\":\"epistemic-researcher\",\"depth\":\"deep\",\"inputs\":{\"question\":\" \"}} | 400 | missing_input",
+      "{\"mission\":\"epistemic-researcher\",\"depth\":\"deep\",\"inputs\":{\"question\":\"x\",\"praxis.context\":1}} | 400 | unknown_input",
+      "{\"mission\":\"epistemic-researcher\",\"depth\":\"deep\"} | 400 | invalid_inputs"})
+  void refusesBeforeAnythingStarts(String body, int status, String code) throws Exception {
+    mvc.perform(mission(body)).andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
+    verify(runs, never()).start(any(), any(), any());
+  }
+
+  @Test void withoutTechneThereAreNoMissionsAndWithoutAnAnswerAnError() throws Exception {
+    with(new MissionCatalogue(json, "", "", "", "", "")).perform(get("/api/missions"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.configured").value(false));
+    status = 500;
+    mvc.perform(get("/api/missions")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("techne_unavailable"));
+  }
+}
