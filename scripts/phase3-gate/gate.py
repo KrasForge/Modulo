@@ -8,10 +8,12 @@ every connect, hand each outbox id on once). It then:
 1. submits a Praxis task through Modulo that runs on the remote worker and stages a message_send;
 2. kills the Modulo backend with SIGKILL while the task's events are streaming, restarts it;
 3. checks that the client received exactly the events Praxis journaled: none lost, none twice;
-4. approves the staged effect through Modulo's inbox API: Modulo signs the decision, Praxis
-   verifies it and delivers the message once; a retried decision delivers nothing more.
+4. approves the staged effect: Modulo signs the decision, Praxis verifies it and delivers the
+   message once; a retried decision delivers nothing more. With --desktop the approval is a click in
+   the inbox of the Electron app (desktop.mjs), signed in with the authorization code flow; without
+   it, a call of the inbox API.
 
-Usage: scripts/phase3-gate/run.sh [praxis checkout]  (CI: .github/workflows/phase3-gate.yml)
+Usage: scripts/phase3-gate/run.sh [--desktop] [praxis checkout]  (CI: .github/workflows/phase3-gate.yml)
 
 Pass criteria: the task is still running at the kill; Praxis' journal, the outbox and the events the
 client handed on are the same cursors with none twice; events arrive live over STOMP (not only by
@@ -36,6 +38,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -44,7 +47,9 @@ import websockets
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-ISSUER_PATH = "/gate"
+CLIENT_ID = "modulo-frontend"
+DESKTOP_ISSUER_PORT = 8180      # where a frontend build without configuration expects its provider
+DESKTOP_PORT = 3000
 
 
 def free_port() -> int:
@@ -65,40 +70,81 @@ def b64url(data: bytes) -> str:
 
 
 class Tokens:
-    """An RS256 issuer serving its JWK set over loopback HTTP."""
+    """An OpenID Connect provider on loopback: RS256 tokens, their JWK set, and the authorization
+    code flow with PKCE for the desktop app. It asks nobody for a password: whoever comes is alice."""
 
-    def __init__(self):
+    def __init__(self, port=None):
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         numbers = self.key.public_key().public_numbers()
         self.jwk = {"kty": "RSA", "kid": "gate", "alg": "RS256", "use": "sig",
                     "n": b64url(numbers.n.to_bytes((numbers.n.bit_length() + 7) // 8, "big")),
                     "e": b64url(numbers.e.to_bytes(3, "big"))}
-        self.port = free_port()
-        jwks = json.dumps({"keys": [self.jwk]}).encode()
+        self.port = port or free_port()
+        self.codes: dict[str, dict[str, str]] = {}
+        self.signed_in = 0
+        provider = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args):
                 pass
 
-            def do_GET(self):
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(jwks)))
+            def reply(self, status, body, **headers):
+                raw = json.dumps(body).encode()
+                self.send_response(status)
+                for name, value in {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*",
+                                    "Access-Control-Allow-Headers": "*", "Content-Length": str(len(raw)), **headers}.items():
+                    self.send_header(name, value)
                 self.end_headers()
-                self.wfile.write(jwks)
+                self.wfile.write(raw)
+
+            def do_OPTIONS(self):
+                self.reply(200, {})
+
+            def do_GET(self):
+                url = urllib.parse.urlsplit(self.path)
+                if url.path == "/certs":
+                    self.reply(200, {"keys": [provider.jwk]})
+                elif url.path == "/.well-known/openid-configuration":
+                    self.reply(200, {"issuer": provider.issuer, "jwks_uri": provider.issuer + "/certs",
+                                     "authorization_endpoint": provider.issuer + "/authorize",
+                                     "token_endpoint": provider.issuer + "/token"})
+                elif url.path == "/authorize":
+                    asked = dict(urllib.parse.parse_qsl(url.query))
+                    back = asked.get("redirect_uri", "")
+                    if (asked.get("client_id") != CLIENT_ID or asked.get("code_challenge_method") != "S256"
+                            or not back.startswith(f"http://localhost:{DESKTOP_PORT}/auth/")):
+                        return self.reply(400, {"error": "invalid_request"})
+                    code = secrets.token_urlsafe(16)
+                    provider.codes[code] = asked
+                    answer = urllib.parse.urlencode({"code": code, "state": asked.get("state", "")})
+                    self.reply(302, {}, Location=f"{back}?{answer}")
+                else:
+                    self.reply(404, {})
+
+            def do_POST(self):
+                form = dict(urllib.parse.parse_qsl(self.rfile.read(int(self.headers["Content-Length"])).decode()))
+                asked = provider.codes.pop(form.get("code", ""), None)
+                challenge = b64url(hashlib.sha256(form.get("code_verifier", "").encode()).digest())
+                if self.path != "/token" or asked is None or asked["code_challenge"] != challenge:
+                    return self.reply(400, {"error": "invalid_grant"})
+                provider.signed_in += 1
+                token = provider.mint("alice", nonce=asked.get("nonce"))
+                self.reply(200, {"access_token": token, "id_token": token, "token_type": "Bearer", "expires_in": 3600,
+                                 "scope": asked.get("scope", "openid")})
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     @property
     def issuer(self) -> str:
-        return f"http://127.0.0.1:{self.port}{ISSUER_PATH}"
+        return f"http://localhost:{self.port}"
 
-    def mint(self, subject: str, groups=("user",)) -> str:
+    def mint(self, subject: str, groups=("user",), nonce: str | None = None) -> str:
         now = int(time.time())
         header = b64url(json.dumps({"alg": "RS256", "typ": "JWT", "kid": "gate"}).encode())
         claims = b64url(json.dumps({"iss": self.issuer, "sub": subject, "iat": now, "exp": now + 3600,
                                     "preferred_username": subject, "email": f"{subject}@gate.test",
-                                    "email_verified": True, "aud": "modulo-api", "groups": list(groups)}).encode())
+                                    "email_verified": True, "aud": ["modulo-api", CLIENT_ID], "groups": list(groups),
+                                    **({"nonce": nonce} if nonce else {})}).encode())
         signature = self.key.sign(f"{header}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
         return f"{header}.{claims}.{b64url(signature)}"
 
@@ -260,6 +306,16 @@ class Client:
         self.replay_cursor = best
 
 
+def click_approve(backend, issuer, reason, work):
+    """Approve the only pending item in the inbox of the Electron app."""
+    env = {**os.environ, "MODULO_BACKEND_URL": backend, "MODULO_OIDC_ORIGIN": issuer, "MODULO_DESKTOP_PORT": str(DESKTOP_PORT),
+           "GATE_REASON": reason, "GATE_WORK": str(work)}
+    done = subprocess.run(["node", str(Path(__file__).with_name("desktop.mjs"))], env=env, text=True, timeout=300,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if done.returncode != 0:
+        raise AssertionError("the approval in the desktop app failed:\n" + done.stdout[-4000:])
+
+
 def psql(container, sql):
     return run("docker", "exec", container, "psql", "-U", "modulo", "-d", "modulo", "-At", "-c", sql, capture=True).strip()
 
@@ -273,8 +329,8 @@ async def gate(args):
     container = f"phase3-gate-pg-{uuid.uuid4().hex[:8]}"
     try:
         pki(work)
-        tokens, hook = Tokens(), Hook()
-        host_port, worker_port, backend_port, pg_port = free_port(), free_port(), free_port(), free_port()
+        tokens, hook = Tokens(DESKTOP_ISSUER_PORT if args.desktop else None), Hook()
+        host_port, registry_port, worker_port, backend_port, pg_port = (free_port() for _ in range(5))
         out = subprocess.run(["uv", "run", "-q", "--with", "uvicorn", "python", "-m", "praxis.host", "token", "--client",
                               "modulo"], cwd=praxis, capture_output=True, text=True, check=True)
         token = next(w for w in out.stderr.split() if w.startswith("praxis_"))
@@ -288,6 +344,12 @@ executors = ["local"]
 [server]
 host = "127.0.0.1"
 port = {host_port}
+tls_certfile = "{work}/server.pem"
+tls_keyfile = "{work}/server.key"
+tls_client_ca = "{work}/ca.pem"
+[worker_server]
+host = "127.0.0.1"
+port = {registry_port}
 tls_certfile = "{work}/server.pem"
 tls_keyfile = "{work}/server.key"
 tls_client_ca = "{work}/ca.pem"
@@ -320,7 +382,7 @@ token_sha256 = "{hashlib.sha256(registration.encode()).hexdigest()}"
 ''')
         (work / "worker.toml").write_text(f'''worker_id = "worker-1"
 data_dir = "{work}/worker-data"
-registry_url = "https://127.0.0.1:{host_port}"
+registry_url = "https://127.0.0.1:{registry_port}"
 registration_token_env = "PRAXIS_WORKER_TOKEN"
 dispatch_token_sha256 = "{hashlib.sha256(dispatch.encode()).hexdigest()}"
 executors = {{ remote = "local" }}
@@ -454,11 +516,19 @@ port = {worker_port}
         assert item["signed"] is True and "Phase 3 gate" in item["payloadPreview"], item
         decision = {"effectId": item["effectId"], "version": item["version"], "attemptId": item["attemptId"],
                     "approved": True, "reason": "Gate: wording checked"}
-        status, accepted = api.call("POST", f"/api/praxis/processes/{process_id}/approvals", decision)
-        assert status == 200 and accepted["effect"]["status"] == "applied", (status, accepted)
-        key = accepted["effect"]["idempotency_key"]
+        if args.desktop:
+            assert hook.sent == {}, hook.sent
+            click_approve(f"http://127.0.0.1:{backend_port}", tokens.issuer, decision["reason"], work)
+            assert tokens.signed_in > 0, "the app did not sign in"
+            report["approved_in"] = "Electron"
+        else:
+            status, accepted = api.call("POST", f"/api/praxis/processes/{process_id}/approvals", decision)
+            assert status == 200 and accepted["effect"]["status"] == "applied", (status, accepted)
+            report["approved_in"] = "API"
+        assert list(hook.sent.values()) == [1], hook.sent
         status, again = api.call("POST", f"/api/praxis/processes/{process_id}/approvals", decision)
         assert status == 200 and again["effect"]["status"] == "applied", (status, again)
+        key = again["effect"]["idempotency_key"]
         assert hook.sent == {key: 1}, hook.sent
         status, evidence = api.call("GET", f"/api/praxis/processes/{process_id}/decisions")
         record = evidence["decisions"][0]
@@ -496,6 +566,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--praxis", required=True)
     parser.add_argument("--jar", required=True)
+    parser.add_argument("--desktop", action="store_true", help="approve in the Electron app")
     sys.exit(asyncio.run(gate(parser.parse_args())))
 
 
