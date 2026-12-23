@@ -776,10 +776,11 @@ class TaskRepositoryTest {
             taskRepository.save(task1);
             entityManager.flush();
 
-            Optional<Task> foundTask = taskRepository.findByGoogleCalendarEventId("calendar-event-123");
+            Optional<Task> foundTask = taskRepository.findByGoogleCalendarEventIdAndUserId("calendar-event-123", 1L);
             
             assertThat(foundTask).isPresent();
             assertThat(foundTask.get().getTitle()).isEqualTo("Important Task 1");
+            assertThat(taskRepository.findByGoogleCalendarEventIdAndUserId("calendar-event-123", 2L)).isEmpty();
         }
 
         @Test
@@ -837,10 +838,11 @@ class TaskRepositoryTest {
             entityManager.persist(subtask);
             entityManager.flush();
 
-            List<Task> subtasks = taskRepository.findByParentTaskIdOrderByCreatedAtAsc(task1.getId());
+            List<Task> subtasks = taskRepository.findByParentTaskIdAndUserIdOrderByCreatedAtAsc(task1.getId(), 1L);
             
             assertThat(subtasks).hasSize(1);
             assertThat(subtasks.get(0).getTitle()).isEqualTo("Subtask 1");
+            assertThat(taskRepository.findByParentTaskIdAndUserIdOrderByCreatedAtAsc(task1.getId(), 2L)).isEmpty();
         }
 
         @Test

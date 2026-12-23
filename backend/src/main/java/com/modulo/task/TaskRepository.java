@@ -57,20 +57,9 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findTasksDueThisWeekByUserId(@Param("userId") Long userId, @Param("startOfWeek") LocalDateTime startOfWeek, @Param("endOfWeek") LocalDateTime endOfWeek);
     
     /**
-     * Find tasks by Google Calendar event ID
-     */
-    Optional<Task> findByGoogleCalendarEventId(String eventId);
-    
-    /**
      * Find all tasks with Google Calendar integration for a user
      */
     List<Task> findByUserIdAndGoogleCalendarEventIdIsNotNull(Long userId);
-    
-    /**
-     * Find tasks linked to a specific note
-     */
-    @Query("SELECT t FROM Task t JOIN t.linkedNotes n WHERE n.id = :noteId")
-    List<Task> findByLinkedNoteId(@Param("noteId") Long noteId);
     
     /**
      * Find tasks containing specific text in title or description
@@ -82,11 +71,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
      * Find recurring tasks for a user
      */
     List<Task> findByUserIdAndIsRecurringTrue(Long userId);
-    
-    /**
-     * Find subtasks (tasks with parent)
-     */
-    List<Task> findByParentTaskIdOrderByCreatedAtAsc(Long parentTaskId);
     
     /**
      * Find root tasks (tasks without parent) for a user
