@@ -30,6 +30,7 @@ export function ApprovalInbox() {
   const [cardOutcomes, setCardOutcomes] = useState<Record<string, CardOutcome[]>>({});
   const [cardNotice, setCardNotice] = useState('');
   const [layouts, setLayouts] = useState<StoredReview[]>([]);
+  const [layoutNotice, setLayoutNotice] = useState('');
   // Survives the reload that follows a Praxis decision; the decided row itself is gone by then.
   const [outcome, setOutcome] = useState<{text: string; conflict: boolean}>();
   const [error, setError] = useState('');
@@ -38,7 +39,7 @@ export function ApprovalInbox() {
   // Praxis approvals are pending by definition, so they join the pending filter on its first page.
   const withPraxis = state === 'PENDING' && page === 0;
   useEffect(() => {
-    const controller = new AbortController(); setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]); setCards([]); setCardNotice(''); setLayouts([]);
+    const controller = new AbortController(); setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]); setCards([]); setCardNotice(''); setLayouts([]); setLayoutNotice('');
     const workflow = listApprovals(state, page, controller.signal).then(setItems).catch(e => {if (!controller.signal.aborted) setError(e.message);});
     // Praxis never blocks workflow approvals: not configured is an empty list, a failure is a notice.
     const tasks = !withPraxis ? Promise.resolve() : praxisApi.pendingApprovals().then(result => {
@@ -52,8 +53,10 @@ export function ApprovalInbox() {
     const typed = !withPraxis ? Promise.resolve() : inboxCards.open(controller.signal)
       .then(found => {if (!controller.signal.aborted) {setCards(found.cards); setCardOutcomes(found.outcomes);}})
       .catch(() => {if (!controller.signal.aborted) setCardNotice('Cards of other systems could not be loaded. Refresh to try again.');});
+    // A review that could not be loaded must not look like no review.
     const pairs = !withPraxis ? Promise.resolve() : layoutReviews.pending()
-      .then(found => {if (!controller.signal.aborted) setLayouts(found);}).catch(() => undefined);
+      .then(found => {if (!controller.signal.aborted) setLayouts(found);})
+      .catch(e => {if (!controller.signal.aborted) setLayoutNotice(`Layout reviews could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}. Refresh to try again.`);});
     void Promise.all([workflow, tasks, drafts, typed, pairs]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
     return () => controller.abort();
   }, [state, page, refresh, withPraxis]);
@@ -87,6 +90,7 @@ export function ApprovalInbox() {
       {outcome && <p role={outcome.conflict ? 'alert' : 'status'} className="my-2">{outcome.text}</p>}
       {praxisNotice && <p role="status" className="my-2 text-sm">{praxisNotice}</p>}
       {cardNotice && <p role="status" className="my-2 text-sm">{cardNotice}</p>}
+      {layoutNotice && <p role="status" className="my-2 text-sm">{layoutNotice}</p>}
       {loading ? <p role="status">Loading approvals…</p> : !merged.length ? <p role="status">No approvals match this filter.</p> : <ul className="divide-y divide-border border-y border-border">
         {merged.map(entry => entry.source === 'card'
           ? <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />

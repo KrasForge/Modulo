@@ -146,6 +146,8 @@ export const PRAXIS_MESSAGES: Record<string, string> = {
   stream_limited: 'Too many live views are open. Close one and try again.',
   submission_idempotency_conflict: 'A different task was already submitted from this form. Start a new task.',
   invalid_process_spec: 'Praxis rejected the task description.',
+  contract_required: 'Name at least one file the result must contain. Without it there is nothing to verify, so nothing is published.',
+  invalid_required_outputs: 'Name result files by their path in the task, such as docs/report.md, one on each line.',
   unknown_executor: 'That executor is not available.',
   action_denied: 'You do not have access to this task.',
   process_not_found: 'That task no longer exists.',
@@ -170,7 +172,7 @@ export const praxisApi = {
   status: () => call<PraxisStatus>('/status'),
   list: () => call<{ processes: Submission[] }>('/processes').then(result => result.processes),
   /** The key identifies one task form, so a retry after a lost response cannot create a second task. */
-  submit: (task: { objective: string; executor: string; publish: boolean }, idempotencyKey: string) =>
+  submit: (task: { objective: string; executor: string; publish: boolean; requiredOutputs: string[] }, idempotencyKey: string) =>
     call<{ process_id: string; state: ProcessState; duplicate: boolean }>('/processes', {
       method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(task),
     }),

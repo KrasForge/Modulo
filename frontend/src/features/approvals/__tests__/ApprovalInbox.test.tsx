@@ -210,7 +210,7 @@ test('an effect is listed once, and a card can offer less than its kind', async 
 const side = (approved: boolean, name: string) => ({approved,scene_sha256:name.repeat(64),receipt_sha256:name.repeat(64),renders:{plan:`renders/${name}.png`,heatmap:'https://elsewhere.example/x.png'}});
 const layout = {key:'review-1',version:1,schemaId:'chora.layout-review',schemaVersion:1,value:{title:'Lobby, cabinet moved',status:'pending' as const,createdAt:'2026-12-20T10:00:00Z',
   card:{schema:'chora.review-card-v1' as const,baseline:side(false,'a'),proposal:side(true,'b'),scope:'Not a certification.',
-    metrics:[{name:'min_clearance',unit:'0.1mm',limit:9144,before:7500,after:12000,status:['fail','pass'] as [string,string]}],
+    metrics:[{name:'min_clearance',unit:'0.1mm',limit:9144,before:9143,after:12000,status:['fail','pass'] as [string,string]}],
     citations:[{check:'min_clearance',value:'36',unit:'in',quote:'36 inches (915 mm) minimum',document_id:'ecfr:36-1191',doc_sha256:'c'.repeat(64),char_start:5,char_end:31,jurisdiction:'US',edition:'2026-12-01'}]},
   pictures:{'renders/a.png':'data:image/png;base64,AAAA','renders/b.png':'data:image/png;base64,BBBB','https://elsewhere.example/x.png':'https://elsewhere.example/x.png'}}};
 test('a layout pair is one card with both pictures, the measurements and the cited rule', async () => {
@@ -219,10 +219,14 @@ test('a layout pair is one card with both pictures, the measurements and the cit
   expect(within(item).getByAltText('Baseline, plan')).toHaveAttribute('src','data:image/png;base64,AAAA');
   expect(within(item).getByAltText('Proposal, plan')).toHaveAttribute('src','data:image/png;base64,BBBB');
   expect(within(item).getAllByRole('img')).toHaveLength(2);                     // never an address elsewhere
-  expect(within(item).getByRole('row',{name:/min clearance/})).toHaveTextContent('min clearance0.914 m0.750 m (fail)1.200 m (pass)');
+  expect(within(item).getByRole('row',{name:/min clearance/})).toHaveTextContent('min clearance0.9144 m0.9143 m (fail)1.2 m (pass)');
   expect(item).toHaveTextContent('36 inches (915 mm) minimum');expect(item).toHaveTextContent('characters 5 to 31');
   const accept = within(item).getByRole('button',{name:'Accept proposal'});expect(accept).toBeDisabled();
   fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Wide enough'}});fireEvent.click(accept);
   expect(await screen.findByRole('status')).toHaveTextContent('Accepted: Lobby, cabinet moved');
   expect(layouts.decide).toHaveBeenCalledWith(layout,true,'Wide enough');
+});
+test('layout reviews that cannot be loaded are announced, not left out silently', async () => {
+  layouts.pending.mockRejectedValue(new Error('Request failed (429)'));inbox();
+  expect(await screen.findByText('Layout reviews could not be loaded: Request failed (429). Refresh to try again.')).toBeInTheDocument();
 });

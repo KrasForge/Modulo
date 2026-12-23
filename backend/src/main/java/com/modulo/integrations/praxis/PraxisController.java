@@ -2,9 +2,11 @@ package com.modulo.integrations.praxis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +37,8 @@ public class PraxisController {
   private static final Pattern SIGNAL = Pattern.compile("[a-z][a-z0-9_.-]{0,63}");
   private static final int MAX_OBJECTIVE = 2000;
   private static final int MAX_INPUTS = 256 * 1024;
+  private static final int MAX_OUTPUTS = 20;
+  private static final Pattern OUTPUT = Pattern.compile("(?!\\.praxis(/|$))(?!(.*/)?\\.{1,2}(/|$))[^/\\\\\\p{Cntrl}][^\\\\\\p{Cntrl}]{0,199}");
   private static final int MAX_STREAMS = 64;
 
   private final ObjectProvider<PraxisClient> clients;
@@ -120,6 +124,13 @@ public class PraxisController {
       for (JsonNode item : context) if (!item.isObject()) throw new IllegalArgumentException("invalid_context");
       spec.set("context", context);
     }
+    // Praxis 2 publishes nothing and stages no effect for a task that does not say what it must deliver.
+    List<String> outputs = requiredOutputs(body.path("requiredOutputs"));
+    if (publish && outputs.isEmpty()) throw new IllegalArgumentException("contract_required");
+    if (!outputs.isEmpty()) {
+      ArrayNode required = spec.putObject("contract").putArray("required_outputs");
+      outputs.forEach(required::add);
+    }
     ObjectNode metadata = spec.putObject("metadata");
     metadata.putObject("modulo").put("source", "modulo");
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
@@ -131,6 +142,18 @@ public class PraxisController {
     submissions.record(user.ownerId(), processId, idempotencyKey, objective, executor, publish);
     streamStore.subscribe(user.ownerId(), processId, user.onBehalfOf());
     return receipt;
+  }
+
+  /** Paths in the task's workspace: relative, without {@code ..} and outside Praxis' own {@code .praxis/}. */
+  private static List<String> requiredOutputs(JsonNode paths) {
+    if (paths.isMissingNode() || paths.isNull()) return List.of();
+    if (!paths.isArray() || paths.size() > MAX_OUTPUTS) throw new IllegalArgumentException("invalid_required_outputs");
+    LinkedHashSet<String> outputs = new LinkedHashSet<>();
+    for (JsonNode path : paths) {
+      if (!path.isTextual() || !OUTPUT.matcher(path.asText()).matches()) throw new IllegalArgumentException("invalid_required_outputs");
+      outputs.add(path.asText());
+    }
+    return List.copyOf(outputs);
   }
 
   /**

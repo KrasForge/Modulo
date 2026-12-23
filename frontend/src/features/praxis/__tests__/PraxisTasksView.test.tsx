@@ -89,7 +89,20 @@ describe('PraxisTasksView', () => {
 
     const [first, second] = api.submit.mock.calls;
     expect(first[1]).toBe(second[1]);
-    expect(second[0]).toEqual({ objective: 'Draft the changelog', executor: 'fake', publish: false });
+    expect(second[0]).toEqual({ objective: 'Draft the changelog', executor: 'fake', publish: false, requiredOutputs: [] });
+  });
+
+  it('asks for the files of the result before it can be published', async () => {
+    api.submit.mockResolvedValue({ process_id: 'p-2', state: 'pending', duplicate: false });
+    api.inspect.mockResolvedValue(view({}));
+    render(<PraxisTasksView />);
+    await userEvent.type(await screen.findByLabelText('Task'), 'Write the report');
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: /Start task/ })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Files the result must contain'), ' report.md {enter}{enter}docs/notes.md');
+    await userEvent.click(screen.getByRole('button', { name: /Start task/ }));
+    expect(api.submit.mock.calls[0][0]).toEqual({
+      objective: 'Write the report', executor: 'fake', publish: true, requiredOutputs: ['report.md', 'docs/notes.md'] });
   });
 
   it('sends approvals to the Approvals inbox instead of listing them a second time', async () => {

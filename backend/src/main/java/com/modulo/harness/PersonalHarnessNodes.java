@@ -44,6 +44,7 @@ import org.springframework.stereotype.Component;
 public class PersonalHarnessNodes {
   static final String OWNER = "personal-harness";
   static final String TRIAGED = "triaged";
+  static final String TRIAGE_OUTPUT = "triage.md";
   static final int MAX_FOLLOW_UPS = 3;
   private final ObjectProvider<BlueprintNodeRegistry> registries;
   private final NoesisGateway noesis;
@@ -132,11 +133,14 @@ public class PersonalHarnessNodes {
       return new BlueprintNodeResult(outputs, "then");
     }
     String title = note.getTitle() == null || note.getTitle().isBlank() ? "Capture" : note.getTitle().trim();
-    String objective = truncate("Triage this capture and stage any follow-up as an effect for review: " + title
+    String objective = truncate("Triage this capture, write the result to " + TRIAGE_OUTPUT
+        + " and stage any follow-up as an effect for review: " + title
         + (note.getContent() == null || note.getContent().isBlank() ? "" : "\n\n" + note.getContent().trim()), 2000);
     ObjectNode spec = json.createObjectNode().put("objective", objective).put("executor", executor);
     spec.putObject("inputs").putObject("capture").put("noteId", note.getId()).put("title", title)
         .put("content", note.getContent() == null ? "" : note.getContent());
+    // Praxis stages the follow-ups only of a task whose contract can fail.
+    spec.putObject("contract").putArray("required_outputs").add(TRIAGE_OUTPUT);
     spec.putObject("metadata").putObject("modulo").put("source", OWNER);
     // One task per capture version: a retried run finds the same process instead of a second one.
     String key = "harness-" + note.getId() + "-" + (note.getVersion() == null ? 0 : note.getVersion());

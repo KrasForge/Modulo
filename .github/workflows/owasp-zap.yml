@@ -40,6 +40,9 @@ jobs:
     name: OWASP ZAP Security Scan
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # The second file turns off the rate limit, for this scan only.
+      COMPOSE_FILE: docker-compose.yml:.github/zap/docker-compose.yml
     
     strategy:
       matrix:
@@ -228,6 +231,10 @@ jobs:
           
           # Check database connectivity
           docker compose --env-file .env.staging exec -T db pg_isready -U postgres_staging || (echo "Database not accessible" && exit 1)
+          
+          # The limit is 100 requests a minute; a scan that runs into it tests nothing
+          for i in $(seq 1 150); do curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/api-docs; done | sort | uniq -c | tee codes.txt
+          if grep -qw 429 codes.txt; then echo "::error::The rate limit is on in the scan environment"; exit 1; fi
           
           echo "All endpoints verified successfully"
 

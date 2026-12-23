@@ -385,7 +385,7 @@ port = {worker_port}
                   "Path('.praxis/effects').mkdir(parents=True)\n"
                   f"Path('.praxis/effects/1.json').write_text({proposal!r})\nPath('output').write_text('done')\n")
         status, receipt = api.call("POST", "/api/praxis/processes", {
-            "objective": "Phase 3 gate run", "executor": "remote",
+            "objective": "Phase 3 gate run", "executor": "remote", "requiredOutputs": ["output"],
             "inputs": {"argv": [shutil.which("python3", path="/usr/bin:/bin") or "/usr/bin/python3", "-c", script]}}, headers={"Idempotency-Key": f"gate-{uuid.uuid4()}"})
         assert status == 200, (status, receipt)
         process_id = receipt["process_id"]

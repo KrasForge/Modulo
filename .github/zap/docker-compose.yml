@@ -1,0 +1,6 @@
+# Added to docker-compose.yml by the ZAP workflow only. With the rate limit on, most of the scan
+# meets 429 instead of the code under test, and the jump from 400 to 429 looks like an injection.
+services:
+  backend:
+    environment:
+      - MODULO_SECURITY_RATE_LIMIT_ENABLED=false
