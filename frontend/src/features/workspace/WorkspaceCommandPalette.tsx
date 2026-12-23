@@ -22,6 +22,9 @@ import type { WorkspaceData } from './useCoreWorkspace';
 import type { LifeOsEntity } from './lifeOs';
 import { entityPath } from './entityNavigation';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
+import { useParaStore } from './useParaStore';
+import { newParaId } from './para';
+import { addressPath, matchingCommands, readCommand, type ViewCommand } from './shell/omnibar';
 
 interface QuickCaptureDraft { title: string; content: string; }
 const QUICK_CAPTURE_LEGACY_KEY = 'modulo-quick-capture-v1';
@@ -42,15 +45,21 @@ export function WorkspaceCommandPalette({
   data,
   views,
   entities,
+  commands = [],
   navigate,
+  notify = () => undefined,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   data: WorkspaceData;
   views: Array<{ id: string; label: string }>;
   entities: LifeOsEntity[];
+  /** Commands of the installed views. */
+  commands?: ViewCommand[];
   navigate: (path: string) => void;
+  notify?: (title: string, description?: string) => void;
 }) {
+  const [, updatePara, paraReady = true] = useParaStore();
   const [capture, setCapture] = useState(false);
   const [captureDraft, setCaptureDraft] = useServerWorkspaceStore(
     'quick-capture',
@@ -98,7 +107,25 @@ export function WorkspaceCommandPalette({
       setBusy(false);
     }
   };
-  const results = searchEntities(entities, query);
+  const typed = readCommand(query, commands);
+  const address = addressPath(query);
+  const run = (command: ViewCommand, rest: string) => {
+    if (command.does === 'open') return go(command.view);
+    // Without text there is nothing to look for or to keep yet: leave the verb for it.
+    if (!rest || command.does === 'find') return setQuery(`${command.verb} ${rest}`);
+    const kept = paraReady && updatePara((current) => ({ ...current, inbox: [
+      { id: newParaId('capture'), title: `${command.as}: ${rest}`, kind: command.as === 'Task' ? 'Task' : 'Thought', capturedAt: new Date().toISOString() }, ...current.inbox] }));
+    if (!kept) return setError('The inbox is not available yet. Your text is still here; retry.');
+    onOpenChange(false);
+    setQuery('');
+    setError('');
+    notify(`${command.as} is in the inbox`, rest);
+  };
+  const finding = typed?.command.does === 'find' ? typed : null;
+  const results = finding
+    ? searchEntities(entities.filter((entity) => entity.route === finding.command.view || finding.command.kinds?.includes(entity.kind)), finding.rest)
+    : searchEntities(entities, query);
+  const offered = typed && !finding ? [typed.command] : finding ? [] : matchingCommands(query, commands);
   return (
     <Dialog
       open={open}
@@ -176,12 +203,19 @@ export function WorkspaceCommandPalette({
         ) : (
           <Command shouldFilter={false}>
             <CommandInput
-              placeholder="Search notes, records, or views…"
+              placeholder="Search, or type a command such as “add task”…"
               value={query}
               onValueChange={setQuery}
             />
             <CommandList>
               <CommandEmpty>No matches.</CommandEmpty>
+              {address && <CommandGroup heading="Address"><CommandItem value="address" onSelect={() => go(address)}>Open {query.trim()}</CommandItem></CommandGroup>}
+              {offered.length > 0 && <CommandGroup heading="Commands">
+                {offered.map((command) => <CommandItem key={`${command.view}:${command.verb}`} value={`command:${command.view}:${command.verb}`} onSelect={() => run(command, typed?.rest ?? '')}>
+                  <span className="min-w-0 flex-1 truncate">{command.verb}{typed?.rest ? ` “${typed.rest}”` : ' …'}</span>
+                  <span className="text-xs text-muted-foreground">{command.shortcut ? `${command.shortcut} · ` : ''}{command.viewLabel}</span>
+                </CommandItem>)}
+              </CommandGroup>}
               <CommandGroup heading="Actions">
                 <CommandItem value="capture" onSelect={() => setCapture(true)}>
                   Quick capture a note

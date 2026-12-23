@@ -207,6 +207,8 @@ export class PluginStateClient {
   }
 
   get status(): StateSyncStatus { return this._status; }
+  /** Records with a change that the server has not confirmed. */
+  get pendingCount(): number { return this.snapshot.entries.filter(entry => entry.pending).length; }
   get error(): string | undefined { return this._error; }
 
   get(key: string): StateView | undefined {

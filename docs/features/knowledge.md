@@ -137,7 +137,7 @@ are filtered out and never become system or tool instructions. Provider
 failures do not affect ordinary note access or lexical search.
 
 In the workspace, the **Semantic Search** view (`semantic-search` plugin,
-Tools → AI) searches with score components and provider/model details, asks
+Knowledge → Notes & Wiki) searches with score components and provider/model details, asks
 questions with quoted passages and clickable citations, and switches the
 privacy mode. **Cancel** aborts the browser request so a late response cannot
 replace visible results; a server batch already running finishes its bounded
@@ -221,7 +221,8 @@ The same service backs the Blueprint summarization node (see
 
 ## Knowledge navigation by information mode
 
-The Knowledge hub groups plugins by the ten information-intake modes. The
+The Knowledge hub groups plugins by the ten information-intake modes, in four
+sub-tabs: Notes & Wiki, Library & Reader, Dossiers & Packs, and Drills. The
 first section, **Notes & Tools**, holds Notes, Graph, Canvas, Tags and Saved
 Searches. Grouping comes from each view's `mode`
 ([`modes.ts`](../../frontend/src/features/workspace/plugins/modes.ts)):

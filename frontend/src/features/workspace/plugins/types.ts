@@ -63,6 +63,17 @@ export interface EditorActionRunCtx {
 
 // ── Contribution descriptors ─────────────────────────────────────────────────
 
+/** `capture` puts the text into the inbox, `find` lists records of the given kinds, `open` opens the view. */
+export interface OmnibarCommand {
+  verb: string;
+  shortcut?: string;
+  does: 'open' | 'find' | 'capture';
+  /** For `find`: kinds of records (LifeOsEntity.kind) besides those that open in this view. */
+  kinds?: readonly string[];
+  /** For `capture`: what the text is. */
+  as?: string;
+}
+
 export interface ViewContribution {
   /** Route/view id, e.g. `'notes'` — also the `/app/:view` segment. */
   id: string;
@@ -78,8 +89,12 @@ export interface ViewContribution {
   /** Fold this route into another view's secondary-sidebar entry. The route
    *  remains addressable and lets the parent choose the appropriate surface. */
   parentViewId?: string;
+  /** Stand in the navigation where this view stands (tab groups follow their first member). */
+  placeAs?: string;
   /** Hide this view from the hub sidebar while no other view folds into it via `parentViewId`. */
   hideWithoutChildren?: boolean;
+  /** Commands for the omnibar (Ctrl/Cmd+K), offered while the view is installed. */
+  commands?: readonly OmnibarCommand[];
   /** Optional group heading inside a mode's secondary sidebar. */
   section?: string;
   /** Optional second-level heading inside `section`, rendered indented under it.

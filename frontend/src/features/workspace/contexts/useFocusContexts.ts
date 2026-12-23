@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { useServerWorkspaceStore, type StoreUpdate } from '../useWorkspaceStore';
-import { capture, leave, NO_CONTEXTS, readChord, restore, start, validateContexts, type FocusContexts, type Place } from './focusContexts';
+import { capture, inProgress, isFull, leave, NO_CONTEXTS, park, readChord, restore, start, validateContexts, type FocusContexts, type Place } from './focusContexts';
 
 export const CONTEXTS_VIEW = 'contexts';
 
@@ -18,6 +18,8 @@ export interface ContextActions {
   ready: boolean;
   update: (next: StoreUpdate<FocusContexts>) => void;
   resume: (slot: number) => void;
+  /** Puts a context aside, the active one with the place on screen. */
+  parkContext: (slot: number) => void;
   /** A context for the place that was open before the overview. */
   startHere: () => void;
   /** To be called before the overview is opened. */
@@ -57,9 +59,15 @@ export function useFocusContexts(shell: Shell): ContextActions {
     if (!target) return now.notify(`There is no context ${slot}`, 'Alt+Shift+S starts one here.');
     const overview = now.where.path.startsWith(`/app/${CONTEXTS_VIEW}`);
     if (slot === list.active && !overview) return now.notify(`This is context ${slot}: ${target.name}`);
+    if (target.parked && isFull({ ...list, contexts: list.contexts.filter((one) => one.slot !== slot) })) {
+      return now.notify('No room to resume it', `Park or finish one of the ${inProgress(list).length} in progress first.`);
+    }
     const place = overview ? null : here();
     const at = new Date().toISOString();
-    update((current) => ({ ...(place ? leave(current, place, at) : current), active: slot }));
+    update((current) => {
+      const left = place ? leave(current, place, at) : current;
+      return { ...left, active: slot, contexts: left.contexts.map((one) => (one.slot === slot ? { ...one, parked: undefined } : one)) };
+    });
     stopRestoring.current();
     now.open(target.place);
     if (now.root.current) stopRestoring.current = restore(now.root.current, target.place);
@@ -72,9 +80,18 @@ export function useFocusContexts(shell: Shell): ContextActions {
     if (!loaded || !place) return;
     // The context before keeps the place it had: this one begins where somebody went from it.
     const next = start(list, place.label, place, new Date().toISOString());
-    if (!next) return now.notify('No room for another context', `Finish one of the ${list.contexts.length} first.`);
+    if (!next) return now.notify('No room for another context', isFull(list) ? `Park or finish one of the ${inProgress(list).length} in progress first.` : 'All nine keys are taken. Finish one first.');
     update(next);
     now.notify(`Context ${next.active} started`, place.label);
+  }, [here, update]);
+
+  const parkContext = useCallback((slot: number) => {
+    const { shell: now, state: list, ready: loaded } = latest.current;
+    const target = list.contexts.find((one) => one.slot === slot);
+    if (!loaded || !target || target.parked) return;
+    const place = slot === list.active ? here() : null;
+    update((current) => park(current, slot, place, new Date().toISOString()));
+    now.notify(`Parked: ${target.name}`, `Alt+Shift+${slot} brings it back.`);
   }, [here, update]);
 
   useEffect(() => {
@@ -102,5 +119,5 @@ export function useFocusContexts(shell: Shell): ContextActions {
   }, [remember, resume, startHere]);
   useEffect(() => () => stopRestoring.current(), []);
 
-  return { state, ready, update, resume, startHere, beforeOverview: remember };
+  return { state, ready, update, resume, parkContext, startHere, beforeOverview: remember };
 }

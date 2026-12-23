@@ -136,8 +136,8 @@ every bundled plugin with metadata, dependencies and a lazy `load()`.
   origin. Untrusted code belongs in the EXTERNAL tier
   ([ADR 0004](decisions.md#adr-0004)).
 - Views declare an optional `mode` (a domain such as `productivity`, `audit`,
-  `music`); views with a mode are grouped under that domain's hub instead of the
-  main sidebar. `parentViewId` folds a route into a parent's secondary sidebar.
+  `music`); views with a mode stand in a sub-tab of one of the six hubs
+  ([ADR 0012](decisions.md#adr-0012)). `parentViewId` folds a route into a parent's secondary sidebar.
   Inside a hub, `section` groups views under a heading and `subsection` nests
   an indented second-level heading inside that section (the Threat Intelligence
   section uses it for Adversaries, Observables, Investigation and so on). Views

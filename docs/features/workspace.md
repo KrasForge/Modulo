@@ -40,6 +40,38 @@ uninstalled view offers to install it.
 | Personal SOPs | `personal-sops` | `personal-sops` view |
 | Math, Mermaid | `latex`/`mermaid` plugins | `math`/`latex` and `mermaid` fences |
 
+## Hubs and keys
+
+The rail has six hubs, always in the same place ([ADR 0012](../architecture/decisions.md#adr-0012)):
+
+| Keys | Hub | Parts |
+| --- | --- | --- |
+| Alt+1 | Time & Tasks | Calendar & Timeblocks, Tasks & Projects, Routines & Habits, Focus Timer |
+| Alt+2 | Inbox | Personal Triage, System Gates |
+| Alt+3 | Work & Missions | Workspaces, Mission Launcher, Live Runs, Parked Capsules |
+| Alt+4 | Knowledge | Notes & Wiki, Library & Reader, Dossiers & Packs, Drills |
+| Alt+5 | Media | Music & Albums, Films & Series, Fiction & Comics, Games Backlog, Leisure Feeds |
+| Alt+6 | Life | Fitness & Food, Finance, Inventory, Journal |
+
+The keys do nothing while you type. In a browser on Linux, Alt with a digit may change
+the browser's tab instead; the desktop app is not affected. A hub you come back to shows the address, scroll
+position, text and selection it was left with, until the page is closed. Parts without
+an installed view are not listed.
+
+Below the hubs:
+
+- **WIP** shows the contexts in progress against the limit, and with a bar how busy the
+  server is (`GET /api/host`). **P** parks the active context.
+- **Off-Hours** hides engineering workspaces, missions, runs and system gates. Creative
+  work, Media, Life and your own captures stay. The setting belongs to the account.
+- The **account** button shows whether changes still wait to be sent, the profile of the
+  installation (`MODULO_PROFILE`), and leads to Settings.
+
+Ctrl/Cmd+K also takes commands: `add task`, `add expense`, `log set` and `adjust stock` put the
+text after them into the inbox, `find part`, `find item` and `find task` search only there. Each has a
+short form of two letters, shown next to it. Only commands of installed views are offered.
+An `audit://` address opens its decision in the inbox.
+
 ## Contexts
 
 A context is a piece of work with the exact place where you left it. One key
@@ -64,7 +96,8 @@ If you click, scroll or type while a page still loads, Modulo stops moving you.
 menu or a filter without an address. Unsent text needs a multi-line field with an id of its own.
 
 In the overview you can name a context and note its next step, which is shown when
-you return. **At most** limits how many can be open. Contexts belong to the account
+you return. **At most in progress** limits how many can be
+open. A **parked** context keeps its key and its place but takes no slot; its key brings it back. Contexts belong to the account
 and are stored on the server, unsent text included, so they follow you to another device.
 
 ## Notes

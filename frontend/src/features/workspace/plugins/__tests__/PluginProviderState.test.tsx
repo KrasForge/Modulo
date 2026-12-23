@@ -22,6 +22,7 @@ vi.mock('../../../../services/workspaceStateHost', () => ({
     open() { return Promise.resolve(control.client); }
     subscribe(listener: () => void) { control.notify = listener; return () => {}; }
     start() { return () => {}; }
+    waiting() { return { pending: 0, conflicts: 0 }; }
     refresh(namespace: string, key: string) { control.refresh(namespace, key); return Promise.resolve(); }
     close() {}
     revoke() {}

@@ -713,3 +713,30 @@ one person's rows to another, and nothing would notice.
 **Consequences.** Each checkout costs one more statement. Direct SQL and backups by
 a login that is not a superuser must set `app.current_owner`. New tables with an
 owner need a policy in their migration.
+
+<a id="adr-0012"></a>
+## 0012 — Six hubs and one place for each view
+
+**Status:** Accepted (#65).
+
+**Context.** The rail had nine hubs and seven entries of its own, and grew with every
+idea. Position and key of an entry changed when something was installed.
+
+**Decision.**
+
+- The rail always shows the same six hubs with the same keys: Time & Tasks, Inbox,
+  Work & Missions, Knowledge, Media, Life (`Alt+1` to `Alt+6`). Only the Inbox has a number.
+- Each hub has fixed sub-tabs. The tables in
+  [`modes.ts`](../../frontend/src/features/workspace/plugins/modes.ts) say where a view
+  stands. Plugins keep their ids, modes, addresses and data.
+- Consuming goes to Media, studying to Knowledge, producing to Work & Missions.
+- **Settings** holds Marketplace, packs, integrations, recovery and security. It is no hub:
+  it opens from the account menu and the command palette. The Overview (`/app/dashboard`)
+  belongs to Time & Tasks and opens from the logo as well.
+- A former hub address opens the part that took its place: `/app/money` is Finance in Life.
+- Sections carry `workspace_kind` (`engineering` or `creative`). The lens Off-Hours takes
+  engineering sections, missions, runs and gates out of the navigation. It hides; it is no
+  permission, and addresses still open.
+
+**Consequences.** A new view needs a sub-tab, not a new entry. A test fails when a view of
+the catalog has no place or two.

@@ -135,6 +135,7 @@ export function PluginProvider({ children }: { children: ReactNode }) {
       },
       preferences: activePreferences,
       stateSessionKey: stateHost?.sessionKey ?? '',
+      waiting: stateHost?.waiting(),
       ready,
       catalog: runtime.getCatalog(),
       contributions: runtime.contributions(),

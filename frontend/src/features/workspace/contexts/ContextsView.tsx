@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, Input, cn } from '@/ui';
 import { Bookmark } from 'lucide-react';
 import { isWorkspaceShortcut } from '../workspaceKeyboard';
-import { SLOTS, type FocusContext } from './focusContexts';
+import { isFull, SLOTS, type FocusContext } from './focusContexts';
 import type { ContextActions } from './useFocusContexts';
 
 const Key = ({ children }: { children: string }) => <kbd className="rounded border border-border-strong bg-surface-3 px-1.5 py-0.5 font-mono text-xs">{children}</kbd>;
@@ -19,7 +19,7 @@ function Field({ value, label, placeholder, onSave }: { value: string; label: st
 }
 
 /** The contexts of the account. Rows and buttons are large on purpose: they need no exact aim. */
-export function ContextsView({ contexts: { state, ready, update, resume, startHere } }: { contexts: ContextActions }) {
+export function ContextsView({ contexts: { state, ready, update, resume, parkContext, startHere } }: { contexts: ContextActions }) {
   const [finishing, setFinishing] = useState<number | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (ready) first.current?.focus(); }, [ready]);
@@ -41,7 +41,8 @@ export function ContextsView({ contexts: { state, ready, update, resume, startHe
     setFinishing(null);
     update((current) => ({ ...current, active: current.active === slot ? null : current.active, contexts: current.contexts.filter((one) => one.slot !== slot) }));
   };
-  const full = state.contexts.length >= (state.limit ?? SLOTS);
+  const noKey = state.contexts.length >= SLOTS;
+  const full = noKey || isFull(state);
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
       <div className="mx-auto max-w-3xl space-y-5">
@@ -50,7 +51,7 @@ export function ContextsView({ contexts: { state, ready, update, resume, startHe
             <h1 className="text-xl font-semibold">Contexts</h1>
             <p className="mt-1 text-sm text-muted-foreground max-md:hidden"><Key>Alt+Shift+1</Key> to <Key>9</Key> switch from anywhere, <Key>Alt+Shift+S</Key> starts one, <Key>Alt+Shift+0</Key> opens this page.</p>
           </div>
-          <label className="flex items-center gap-2 text-sm">At most
+          <label className="flex items-center gap-2 text-sm">At most in progress
             <select className="h-11 rounded border border-border bg-background px-3" value={state.limit ?? ''} disabled={!ready}
               onChange={(event) => { const limit = event.target.value ? Number(event.target.value) : null; update((current) => ({ ...current, limit })); }}>
               <option value="">9 (no limit)</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
@@ -67,8 +68,9 @@ export function ContextsView({ contexts: { state, ready, update, resume, startHe
                     className="min-h-14 min-w-40 flex-1 justify-start gap-3 text-left" variant={one.slot === state.active ? 'primary' : 'secondary'} onClick={() => resume(one.slot)}>
                     <span className="font-mono text-lg">{one.slot}</span>
                     <span className="min-w-0"><span className="block truncate">{one.name || 'Untitled'}</span>
-                      <span className="block truncate text-xs font-normal opacity-80">{one.place.label} · left {new Date(one.leftAt).toLocaleString()}</span></span>
+                      <span className="block truncate text-xs font-normal opacity-80">{one.place.label} · {one.parked ? 'parked' : 'left'} {new Date(one.leftAt).toLocaleString()}</span></span>
                   </Button>
+                  {!one.parked && <Button className="min-h-14" variant="ghost" aria-label={`Park ${one.name}`} onClick={() => parkContext(one.slot)}>Park</Button>}
                   <Button className="min-h-14" variant={finishing === one.slot ? 'destructive' : 'ghost'} onBlur={() => setFinishing(null)} onClick={() => finish(one.slot)}
                     aria-label={finishing === one.slot ? `Really finish ${one.name}` : `Finish ${one.name}`}>{finishing === one.slot ? 'Really finish?' : 'Finish'}</Button>
                 </div>
@@ -80,7 +82,7 @@ export function ContextsView({ contexts: { state, ready, update, resume, startHe
             ))}
           </ul>}
         <Button className="min-h-14 w-full" variant="outline" disabled={!ready || full} onClick={startHere}>
-          {full ? `${state.contexts.length} open. Finish one before you start another` : 'Start a context where I was'}
+          {noKey ? 'All nine keys are taken. Finish one before you start another' : full ? `${state.contexts.filter((one) => !one.parked).length} in progress. Park or finish one before you start another` : 'Start a context where I was'}
         </Button>
       </div>
     </main>

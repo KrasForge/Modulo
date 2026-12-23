@@ -179,7 +179,7 @@ the link is kept on the Modulo side only.
 ## Praxis
 
 Praxis is a process control plane that runs tasks on executors. The **Praxis
-Tasks** view (`praxis-tasks` plugin, Tools → Automation) submits and monitors
+Tasks** view (`praxis-tasks` plugin, Work & Missions → Live Runs) submits and monitors
 tasks. Contract: the Praxis repository's `docs/host.md` and `docs/api.md`.
 Code: [`integrations/praxis/`](../../backend/src/main/java/com/modulo/integrations/praxis/),
 [`features/praxis/`](../../frontend/src/features/praxis/).

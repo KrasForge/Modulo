@@ -13,7 +13,7 @@ into it. The pack is listed in the [pack catalog](../reference/pack-catalog.md).
 ## What it installs
 
 Install **Threat Intelligence Workbench** from **Marketplace → Packs**. Its views
-appear under **Work → Threat Intelligence**.
+appear under **Work & Missions → Workspaces → Threat Intelligence**.
 
 | Plugin | Kind | STIX 2.1 mapping |
 | --- | --- | --- |

@@ -2,7 +2,9 @@ import { PLUGINS } from '../../plugins';
 import { replaceRetiredInstallations } from '../installationState';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CATALOG } from '../catalog';
-import { activeModes, hubTabs, sidebarViews, viewSectionLabel, modeInfo, canonicalMode, placedMode, HUB_SECTIONS } from '../modes';
+import { HUB_MODES, HUBS, hubTabs, sidebarViews, subTabOf, SUB_TABS, viewSectionLabel, modeInfo, canonicalMode, placedMode, HUB_SECTIONS } from '../modes';
+import { BUILTIN_VIEWS } from '../../shell/builtinViews';
+import { withTabGroups } from '../tabGroups';
 import { PluginRuntime } from '../runtime';
 
 beforeEach(() => localStorage.clear());
@@ -32,17 +34,17 @@ describe('installed-plugin navigation grouping', () => {
 
     const views = runtime.contributions().views;
     expect(sidebarViews(views)).toEqual([]);
-    expect(activeModes(views).map((mode) => mode.id)).toEqual([
-      'knowledge',
-      'productivity',
-      'health',
-      'money',
-      'life',
-      'media',
-      'hobbies',
-      'work',
-      'tools',
-    ]);
+    expect(HUBS.map((hub) => hub.label)).toEqual(['Time & Tasks', 'Inbox', 'Work & Missions', 'Knowledge', 'Media', 'Life']);
+    // Every view has exactly one place: a sub-tab of a hub or of Settings, or a parent that has one.
+    const all = [...BUILTIN_VIEWS, ...withTabGroups(views)];
+    const listed = HUB_MODES.flatMap((hub) => hubTabs(all, hub.id).map((tab) => ({ hub: hub.id, tab })));
+    expect(new Set(listed.map(({ tab }) => tab.id)).size).toBe(listed.length);
+    for (const { hub, tab } of listed) expect(SUB_TABS[hub], tab.id).toContain(subTabOf(tab));
+    const ids = new Set(listed.map(({ tab }) => tab.id));
+    const lost = all.filter((view) => placedMode(view) !== null && !ids.has(view.id) && !ids.has(view.parentViewId ?? '') && !ids.has(all.find((one) => one.id === view.parentViewId)?.parentViewId ?? ''));
+    expect(lost.map((view) => view.id)).toEqual([]);
+    // Even the hidden ones (duplicates, empty lists) lead into a hub.
+    for (const view of all) expect(modeInfo(placedMode(view) ?? view.mode!), view.id).toBeDefined();
     expect(modeInfo('knowledge')?.label).toBe('Knowledge');
     const researchTabs = hubTabs(views, 'research');
     const separateIds = ['knowledge-flow', 'notes', 'tags', 'saved-searches'];
@@ -86,8 +88,8 @@ describe('installed-plugin navigation grouping', () => {
     for (const view of views.filter((view) => { const mode = placedMode(view); return mode && canonicalMode(mode) === 'knowledge'; })) {
       expect(workflowStages, `${view.id} must belong to a workflow stage`).toContain(viewSectionLabel(view));
     }
-    expect(workflowStages).toEqual(['Notes & Tools', 'Awareness', 'Exploration', 'Deep Research', 'Decision Support',
-      'Problem-Solving', 'Creation', 'Externalization', 'Internalization', 'Iteration', 'Maintenance']);
+    expect(workflowStages).toEqual(['Notes & Tools', 'Creation', 'Externalization', 'Awareness', 'Exploration', 'Theory Reading', 'Files',
+      'Deep Research', 'Decision Support', 'Problem-Solving', 'Iteration', 'Maintenance', 'Internalization', 'Practice']);
     expect(views.some(view => ['research-overview', 'research-signals', 'information-dashboard'].includes(view.id))).toBe(false);
     expect(PLUGINS.some(plugin => ['research-workflow-engine', 'information-dashboard'].includes(plugin.id))).toBe(false);
     expect(workflowStages).not.toContain('Notes');
@@ -97,80 +99,32 @@ describe('installed-plugin navigation grouping', () => {
     // Each stage is one contiguous group on desktop and in the phone menu.
     const headings = sections.filter((section, index) => section !== sections[index - 1]);
     expect(headings.length).toBe(new Set(headings).size);
-    const planningTabs = hubTabs(views, 'productivity');
-    expect(planningTabs.some((view) => view.id === 'calendar')).toBe(false);
-    expect(planningTabs.find((view) => view.id === 'planner')?.label).toBe('Planner & Calendar');
-
-    // Per-type media views fold into one tab per family; their routes stay addressable.
-    expect(hubTabs(views, 'media').map((view) => view.id)).toEqual([
-      'media-library',
-      'media-diary-reviews',
-      'lists-rankings',
-      'metadata-artwork-resolver',
-      'media-family-written',
-      'media-family-seen',
-      'media-family-watched',
-      'media-family-listened',
-      'media-family-spoken',
-      'media-family-played',
-      'media-family-live',
-    ]);
-    expect(views.find((view) => view.id === 'media-courses')?.parentViewId).toBe('media-family-watched');
-
-    const dailyLifeSections = hubTabs(views, 'life')
-      .filter((view) => view.mode === 'life')
-      .map(viewSectionLabel)
-      .filter((section, index, sections) => section && section !== sections[index - 1]);
-    expect(dailyLifeSections).toEqual(['Home']);
-    // Home holds household and wardrobe only; people, places and trips sit in Planning, security posture in Tools.
-    const sectionsOf = (hub: string) => hubTabs(views, hub).map(viewSectionLabel)
-      .filter((section, index, sections) => section && section !== sections[index - 1]);
-    expect(sectionsOf('life')).toEqual(['Home', 'Wardrobe & Style']);
-    expect(sectionsOf('productivity')).toEqual(['Planning', 'People & Places', 'Travel & Mobility']);
-    expect(hubTabs(views, 'health').map((view) => view.label)).toEqual(['Routines', 'Meals', 'Workouts', 'Measurements', 'Medications', 'Symptoms', 'Appointments', 'Health profile', 'Care items']);
-    expect(hubTabs(views, 'money').map((view) => view.label)).toEqual(['Review', 'Net worth', 'Transactions', 'Budget', 'Subscriptions & contracts', 'Bank ledger', 'Investments', 'Savings goals', 'Tax & business', 'Wishlist']);
-    expect(hubTabs(views, 'life').some((view) => view.id === 'hobby-studio')).toBe(false);
-    expect(hubTabs(views, 'productivity').some((view) => ['life-os-review', 'para-review'].includes(view.id))).toBe(false);
-    // Section dashboards leave the navigation; their routes stay addressable.
-    for (const mode of activeModes(views)) {
-      expect(hubTabs(views, mode.id).filter((view) => view.label === 'Dashboard').map((view) => view.id), mode.id).toEqual([]);
-    }
-    expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
-    expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label))
-      .toEqual(['CV', 'Portfolio', 'Profiles', 'Applications']);
-    // Planning and PARA are one list in one section, followed by People & Places and Travel & Mobility;
-    // Capture and Focus live in the Planner toolbar, archived records under each list.
-    expect(hubTabs(views, 'productivity').map((view) => [viewSectionLabel(view), view.id])).toEqual([
-      ...['planner', 'para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'journal-reflection']
-        .map((id) => ['Planning', id]),
-      ...['personal-crm', 'places-library'].map((id) => ['People & Places', id]),
-      ...['mobility-vehicles', 'mobility-operations', 'travel-planner'].map((id) => ['Travel & Mobility', id]),
-    ]);
-    expect(views.find((view) => view.id === 'focus')?.parentViewId).toBe('planner');
-    for (const id of ['para-capture', 'para-archive', 'focus']) expect(views.some((view) => view.id === id), id).toBe(true);
-    // Reminders fold into Planner & Calendar, like Calendar itself.
+    const placed = (hub: string) => {
+      const tabs: Record<string, string[]> = {};
+      for (const view of hubTabs(views, hub)) (tabs[subTabOf(view)!.id] ??= []).push(view.id);
+      return tabs;
+    };
+    // Calendar and Reminders open in the Planner; Capture is personal triage, duplicates are hidden.
+    expect(placed('time-tasks')).toEqual({
+      calendar: ['planner', 'personal-crm', 'places-library', 'travel-planner'],
+      tasks: ['para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources'],
+      routines: ['routines-habits'],
+      'focus-timer': ['focus'],
+    });
     expect(views.find((view) => view.id === 'reminders-notifications')?.parentViewId).toBe('planner');
-    expect(hubTabs(views, 'productivity').some((view) => view.id === 'reminders-notifications')).toBe(false);
-    // Duplicates leave the navigation: PARA Tasks and Capture hold the data.
-    expect(hubTabs(views, 'productivity').some((view) => ['todo', 'universal-inbox'].includes(view.id))).toBe(false);
-    expect(hubTabs(views, 'knowledge').some((view) => view.id === 'universal-inbox')).toBe(false);
-    // Integrations and workspace administration live in Tools.
-    const toolSections = hubTabs(views, 'tools').map(viewSectionLabel)
-      .filter((section, index, sections) => section !== sections[index - 1]);
-    expect(toolSections).toEqual(['Integrations', 'Workspace', 'Security & Identity', 'Files', 'Automation']);
-    for (const id of ['caldav-sync', 'remote-notification-gateway', 'local-folder-bridge', 'workspace-capsules', 'browser-extension', 'workspace-health']) {
-      expect(hubTabs(views, 'tools').some((view) => view.id === id), id).toBe(true);
-    }
-    expect(hubTabs(views, 'work').filter((view) => view.mode === 'audit').map(viewSectionLabel)
-      .every((section) => section === 'Smart Contract Auditing')).toBe(true);
-
-    expect(hubTabs(views, 'para').filter((view) => view.mode === 'para').map((view) => [view.id, view.label])).toEqual([
-      ['para-tasks', 'Tasks'],
-      ['para-projects', 'Projects'],
-      ['para-areas', 'Areas'],
-      ['para-goals', 'Arcs'],
-      ['para-resources', 'Resources'],
-    ]);
-    expect(hubTabs(views, 'tools').some((view) => view.id === 'para-migration')).toBe(true);
+    expect(placed('inbox')).toEqual({ triage: ['para-capture', 'universal-inbox'] });
+    // Per-type media views fold into one tab per family; their routes stay addressable.
+    expect(views.find((view) => view.id === 'media-courses')?.parentViewId).toBe('media-family-watched');
+    expect(placed('media').feeds).toEqual(['media-library', 'media-diary-reviews', 'lists-rankings', 'metadata-artwork-resolver', 'media-family-seen', 'media-family-spoken', 'media-family-live']);
+    expect(placed('media').fiction).toEqual(['media-family-written']);
+    expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'wishlist-purchases']);
+    expect(placed('life').inventory).toEqual(expect.arrayContaining(['home-inventory', 'electronics-parts', 'homelab-assets', 'wardrobe-closet', 'home-documents']));
+    expect(placed('life').journal).toEqual(['journal-reflection']);
+    expect(Object.keys(placed('settings'))).toEqual(['integrations', 'workspace-admin', 'security']);
+    // Section dashboards leave the navigation; their routes stay addressable.
+    expect(listed.filter(({ tab }) => tab.label === 'Dashboard')).toEqual([]);
+    expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
+    expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label)).toEqual(['CV', 'Portfolio', 'Profiles', 'Applications']);
+    expect(hubTabs(views, 'work').filter((view) => view.mode === 'audit').map(viewSectionLabel).every((section) => section === 'Smart Contract Auditing')).toBe(true);
   }, 30_000);
 });

@@ -9,7 +9,7 @@ test('command search opens an indexed project without visiting its view first', 
   await expect(page.getByText('Referenced by', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /September launch/ }).first()).toBeVisible();
   await page.keyboard.press('Control+k');
-  await page.getByPlaceholder('Search notes, records, or views…').fill('unique acceptance');
+  await page.getByPlaceholder('Search, or type a command such as “add task”…').fill('unique acceptance');
   await page.getByRole('option', { name: /September launch/ }).click();
   await expect(page).toHaveURL(/project-workspaces\?project=release/);
   await expect(page.getByRole('heading', { name: 'September launch' })).toBeVisible();

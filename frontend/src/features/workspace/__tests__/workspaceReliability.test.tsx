@@ -252,7 +252,7 @@ describe('workspace search and exact navigation', () => {
       />,
     );
     fireEvent.change(
-      screen.getByPlaceholderText('Search notes, records, or views…'),
+      screen.getByPlaceholderText('Search, or type a command such as “add task”…'),
       { target: { value: 'Find me' } },
     );
     fireEvent.click(screen.getByText('Find me'));

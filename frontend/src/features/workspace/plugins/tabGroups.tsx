@@ -97,7 +97,7 @@ export function withTabGroups(views: ViewContribution[]): ViewContribution[] {
       surfaces.set(group.id, surface);
     }
     const first = members[0];
-    groups.push({ id: group.id, label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
+    groups.push({ id: group.id, placeAs: first.id, label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
     for (const member of members) parents.set(member.id, group.id);
   }
   if (groups.length === 0) return views;

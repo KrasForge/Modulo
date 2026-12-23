@@ -25,11 +25,13 @@ export interface FocusContext {
   nextStep: string;
   place: Place;
   leftAt: string;
+  /** When it was parked. Parked work keeps its key and place, but takes no slot of the limit. */
+  parked?: string;
 }
 
 export interface FocusContexts {
   active: number | null;
-  /** At most so many at a time; null is no limit but the nine keys. */
+  /** At most so many in progress at a time; null is no limit but the nine keys. */
   limit: number | null;
   contexts: FocusContext[];
 }
@@ -46,7 +48,7 @@ export function validateContexts(value: unknown): FocusContexts {
     || (raw.active !== null && !isSlot(raw.active)) || (raw.limit !== null && !isSlot(raw.limit))
     || new Set(raw.contexts.map((one) => one?.slot)).size !== raw.contexts.length
     || raw.contexts.some((one) => !isSlot(one?.slot) || typeof one.name !== 'string' || typeof one.nextStep !== 'string'
-      || typeof one.leftAt !== 'string' || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
+      || typeof one.leftAt !== 'string' || (one.parked !== undefined && typeof one.parked !== 'string') || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
       || !Array.isArray(one.place.scroll) || !Array.isArray(one.place.drafts));
   if (wrong) throw new Error('Invalid contexts');
   return raw;
@@ -57,10 +59,19 @@ export function leave(state: FocusContexts, place: Place, now: string): FocusCon
   return { ...state, contexts: state.contexts.map((one) => (one.slot === state.active ? { ...one, place, leftAt: now } : one)) };
 }
 
+export const inProgress = (state: FocusContexts): FocusContext[] => state.contexts.filter((one) => !one.parked);
+export const isFull = (state: FocusContexts): boolean => inProgress(state).length >= (state.limit ?? SLOTS);
+
+/** Puts one aside. With `place`, that is where it was left. */
+export function park(state: FocusContexts, slot: number, place: Place | null, now: string): FocusContexts {
+  return { ...state, active: state.active === slot ? null : state.active,
+    contexts: state.contexts.map((one) => (one.slot === slot ? { ...one, ...(place ? { place, leftAt: now } : {}), parked: now } : one)) };
+}
+
 /** A new context in the first free slot, or null if there is no room. */
 export function start(state: FocusContexts, name: string, place: Place, now: string): FocusContexts | null {
   const slot = Array.from({ length: SLOTS }, (_, n) => n + 1).find((n) => !state.contexts.some((one) => one.slot === n));
-  if (!slot || state.contexts.length >= (state.limit ?? SLOTS)) return null;
+  if (!slot || isFull(state)) return null;
   return { ...state, active: slot, contexts: [...state.contexts, { slot, name, nextStep: '', place, leftAt: now }].sort((a, b) => a.slot - b.slot) };
 }
 
@@ -117,15 +128,15 @@ export function capture(root: Element, where: Pick<Place, 'path' | 'label' | 'no
       end: isText(focused) ? focused.selectionEnd : null,
     },
     // Only fields with a name of their own: a note saves itself, and a position could mean another card next time.
-    drafts: [...root.querySelectorAll<HTMLTextAreaElement>('textarea[id]')]
-      .filter((one) => isStable(one.id) && one.value.trim() !== '').slice(0, MOST_DRAFTS)
+    drafts: [...root.querySelectorAll('textarea[id], input[id]')]
+      .filter((one): one is HTMLTextAreaElement | HTMLInputElement => isText(one) && isStable(one.id) && one.value.trim() !== '').slice(0, MOST_DRAFTS)
       .map((one) => [one.id, one.value.slice(0, MOST_DRAFT_CHARS)]),
   };
 }
 
 /** Sets a field that React controls, as if it had been typed. */
-function type(field: HTMLTextAreaElement, value: string): void {
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+function type(field: HTMLTextAreaElement | HTMLInputElement, value: string): void {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(field, value);
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -143,8 +154,8 @@ export function restore(root: Element, place: Place, patience = 5000): () => voi
   };
   const step = () => {
     drafts = drafts.filter(([id, value]) => {
-      const field = root.querySelector<HTMLTextAreaElement>(`textarea[id="${CSS.escape(id)}"]`);
-      if (field && field.value === '') type(field, value);
+      const field = root.querySelector(`[id="${CSS.escape(id)}"]`);
+      if (isText(field) && field.value === '') type(field, value);
       return !field;
     });
     if (focus && !drafts.length) {
