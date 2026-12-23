@@ -21,6 +21,12 @@ test('shows what Metron added up', async () => {
   expect(money(-150, '???')).toBe('-1.50 ???');
 });
 
+test('an answer that is not a ledger counts as unavailable', async () => {
+  request.mockResolvedValue(answer(200, []));
+  render(<LedgerView />);
+  expect(await screen.findByText('The ledger cannot be read')).toBeTruthy();
+});
+
 test('no ledger is not a failure, and a failure can be tried again', async () => {
   request.mockResolvedValueOnce(answer(404));
   const { unmount } = render(<LedgerView />);

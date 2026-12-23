@@ -67,8 +67,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const inboxCards = {
-  open: (signal?: AbortSignal) =>
-    request<{ cards: InboxCard[]; outcomes: Record<string, CardOutcome[]> }>('?state=OPEN&limit=100', { signal }),
+  open: async (signal?: AbortSignal) => {
+    const found = await request<{ cards: InboxCard[]; outcomes: Record<string, CardOutcome[]> }>('?state=OPEN&limit=100', { signal });
+    if (!Array.isArray(found?.cards)) throw new InboxCardError(502, '');
+    return { cards: found.cards, outcomes: found.outcomes ?? {} };
+  },
   resolve: (card: InboxCard, outcome: CardOutcome, rationale: string) =>
     request<CardReceipt>(`/${encodeURIComponent(card.id)}/resolution`, {
       method: 'POST',

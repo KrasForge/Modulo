@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { CoreNote } from '@modulo/core';
+import * as requests from '../../../../services/authenticatedRequest';
 import { AffectedNotesPanel } from '../AffectedNotesPanel';
 import { EvidenceCard } from '../EvidenceCard';
 import { evidenceApi, parseEvidenceFence, type Evidence } from '../evidence';
@@ -61,6 +62,13 @@ test('other accounts see no button, and an empty block says what it needs', asyn
   rerender(<EvidenceCard source="claim: " />);
   expect(screen.getByText(/needs a line/)).toBeTruthy();
   expect(parseEvidenceFence('claim: a: b\r\n area:  x ')).toEqual({ claim: 'a: b', area: 'x' });
+});
+
+test('an answer that is not a list of notes shows nothing', async () => {
+  for (const answer of [[], {}, null]) {
+    vi.spyOn(requests, 'authenticatedRequest').mockResolvedValueOnce(new Response(JSON.stringify(answer)));
+    expect(await evidenceApi.affected()).toEqual([]);
+  }
 });
 
 test('affected notes are listed from any note', async () => {

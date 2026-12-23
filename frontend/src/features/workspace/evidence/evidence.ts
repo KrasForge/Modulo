@@ -87,7 +87,10 @@ export const evidenceApi = {
     (await request(`?${new URLSearchParams({ claim, area })}`)).json(),
   check: async (claim: string, area: string): Promise<Evidence> =>
     (await request('/checks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claim, area }) })).json(),
-  affected: async (): Promise<AffectedNote[]> => (await (await request('/affected-notes')).json()).notes,
+  affected: async (): Promise<AffectedNote[]> => {
+    const answer = await (await request('/affected-notes')).json();
+    return Array.isArray(answer?.notes) ? answer.notes : []; // the panel is in every note, and must not break it
+  },
   compare: async (sha256: string): Promise<Vintages> => (await request(`/bundles/${sha256}/diff`)).json(),
   bundle: async (sha256: string): Promise<Blob> => (await request(`/bundles/${sha256}`)).blob(),
 };

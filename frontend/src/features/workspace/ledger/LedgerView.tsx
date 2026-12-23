@@ -15,7 +15,12 @@ export function LedgerView() {
     const controller = new AbortController();
     setState(null);
     authenticatedRequest('/api/ledger', { signal: controller.signal, cache: 'no-store' })
-      .then(async (response) => setState(response.ok ? { ledger: await response.json() as Ledger } : { problem: response.status === 404 ? 'none' : 'down' }))
+      .then(async (response) => {
+        if (!response.ok) return setState({ problem: response.status === 404 ? 'none' : 'down' });
+        const ledger = await response.json() as Ledger;
+        const complete = [ledger?.months, ledger?.counterparties, ledger?.recent].every(Array.isArray);
+        setState(complete ? { ledger } : { problem: 'down' });
+      })
       .catch(() => { if (!controller.signal.aborted) setState({ problem: 'down' }); });
     return () => controller.abort();
   }, [round]);
