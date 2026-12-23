@@ -50,5 +50,10 @@ try {
   throw error;
 } finally {
   await app.evaluate(({ app: main }) => main.exit(0)).catch(() => {});
-  rmSync(profile, { recursive: true, force: true });
+  // Chromium's helpers may still write there for a moment. What is left behind must not decide the gate, nor hide why it failed.
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (error) {
+    console.warn(`could not remove ${profile}: ${error.code}`);
+  }
 }
