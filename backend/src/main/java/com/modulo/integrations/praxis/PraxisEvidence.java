@@ -20,6 +20,11 @@ import java.util.Locale;
 public final class PraxisEvidence {
   private PraxisEvidence() {}
 
+  /** SHA-256 of a JSON value, independent of the order of its keys. */
+  public static String digest(JsonNode value) {
+    return ApprovalService.hash(canonical(value));
+  }
+
   public static String effectDigest(JsonNode effect) {
     var content = new java.util.TreeMap<String, JsonNode>();
     var factory = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance;

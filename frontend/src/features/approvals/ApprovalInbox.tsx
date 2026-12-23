@@ -55,10 +55,15 @@ export function ApprovalInbox() {
   useEffect(() => webSocketService.subscribeState(update => {
     if (update.namespace === PROPOSAL_NAMESPACE) setRefresh(n => n + 1);
   }), []);
+  // Praxis staged an effect, or somebody decided about one.
+  useEffect(() => webSocketService.subscribePraxis(event => {
+    if (event.type.startsWith('effect.')) setRefresh(n => n + 1);
+  }), []);
   const merged: InboxItem[] = [
     ...items.map(approval => ({source: 'workflow' as const, at: approval.createdAt, approval})),
     ...praxis.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
-    ...cards.map(card => ({source: 'card' as const, at: card.updatedAt, card})),
+    // A staged effect is in both lists; the live entry also shows the checks of its task.
+    ...cards.filter(card => card.source !== 'praxis' || !praxis.some(approval => approval.effectId === card.externalId)).map(card => ({source: 'card' as const, at: card.updatedAt, card})),
     ...proposals.map(proposal => ({source: 'agent' as const, at: proposal.createdAt, proposal})),
   ].sort(newestFirst);
   const decided = (text: string, conflict?: boolean) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1);};

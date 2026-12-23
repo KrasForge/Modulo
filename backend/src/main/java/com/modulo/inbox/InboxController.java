@@ -1,7 +1,8 @@
 package com.modulo.inbox;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.modulo.audit.AuditEventService;
-import com.modulo.inbox.InboxService.NewCard;
+import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.inbox.InboxService.Receipt;
 import com.modulo.inbox.InboxService.Resolution;
 import com.modulo.security.AuthenticatedUserService;
@@ -15,42 +16,62 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/inbox/cards")
+@RequestMapping("/api/inbox")
 public class InboxController {
+  private static final Set<String> OFFERED = Set.of("audit-core", "morphe");
   private final InboxService inbox;
+  private final AuditCoreCards audits;
   private final AuthenticatedUserService users;
   private final AuditEventService audit;
 
-  public InboxController(InboxService inbox, AuthenticatedUserService users, AuditEventService audit) {
+  public InboxController(InboxService inbox, AuditCoreCards audits, AuthenticatedUserService users, AuditEventService audit) {
     this.inbox = inbox;
+    this.audits = audits;
     this.users = users;
     this.audit = audit;
   }
 
-  @GetMapping
+  @GetMapping("/cards")
   public Map<String, Object> list(@RequestParam(defaultValue = "OPEN") String state,
       @RequestParam(required = false) UUID before, @RequestParam(defaultValue = "50") int limit) {
     if (!Set.of("OPEN", "RESOLVED", "WITHDRAWN").contains(state)) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidState");
-    return Map.of("cards", inbox.list(users.requireUserId(), state, before, limit), "outcomes", InboxService.OUTCOMES);
+    return Map.of("cards", inbox.list(users.requireUserId(), state, before, limit), "outcomes", InboxCards.OUTCOMES);
   }
 
-  /** For tools that act for the user, such as modulo_mcp. */
-  @PutMapping
+  /**
+   * For tools that act for the user. Cards of Noesis, Metron and Praxis come only from their connectors:
+   * a decision about them is carried out with Modulo's own credentials.
+   */
+  @PutMapping("/cards")
   public InboxCard put(@RequestBody NewCard card) {
+    if (card.source() == null || !OFFERED.contains(card.source())) throw new InboxException(HttpStatus.FORBIDDEN, "CardSourceReserved");
     return inbox.put(users.requireUserId(), card);
   }
 
-  @GetMapping("/{id}")
+  /** The {@code reviewer-cards.json} of audit-core, all cards of one engagement. */
+  @PostMapping("/audit-core")
+  public Map<String, Object> importAudit(@RequestBody JsonNode file) {
+    return Map.of("cards", audits.take(users.requireUserId(), file));
+  }
+
+  /** Signed decisions for a system that fetches them; {@code after} is the last one it has. */
+  @GetMapping("/receipts")
+  public List<Map<String, Object>> receiptsOf(@RequestParam String source, @RequestParam(required = false) UUID after,
+      @RequestParam(defaultValue = "100") int limit) {
+    return inbox.receiptsOf(users.requireUserId(), source, after, limit);
+  }
+
+  @GetMapping("/cards/{id}")
   public InboxCard get(@PathVariable UUID id) {
     return inbox.get(users.requireUserId(), id);
   }
 
-  @GetMapping("/{id}/receipts")
+  @GetMapping("/cards/{id}/receipts")
   public List<Receipt> receipts(@PathVariable UUID id) {
     return inbox.receipts(users.requireUserId(), id);
   }
 
-  @PostMapping("/{id}/resolution")
+  @PostMapping("/cards/{id}/resolution")
   public Receipt resolve(@PathVariable UUID id, @RequestBody Resolution resolution) {
     User user = users.requireUser();
     Receipt receipt = inbox.resolve(user.getId(), actor(user), id, resolution);

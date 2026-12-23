@@ -48,6 +48,7 @@ class PraxisStreamBridgeTest {
   volatile int holdAfter = Integer.MAX_VALUE;     // the first connection stalls after this many events
   final CountDownLatch released = new CountDownLatch(1);
   volatile int status = 200;
+  final Map<Long, String> events = new java.util.concurrent.ConcurrentHashMap<>();
   final ObjectMapper json = new ObjectMapper();
 
   @BeforeAll
@@ -59,10 +60,10 @@ class PraxisStreamBridgeTest {
   @BeforeEach
   void setUp() throws IOException {
     jdbc = new JdbcTemplate(source);
-    jdbc.update("TRUNCATE praxis_stream_events, praxis_stream_cursors");
+    jdbc.update("TRUNCATE praxis_stream_events, praxis_stream_cursors, inbox_cards CASCADE");
     jdbc.update("INSERT INTO users(id, username) VALUES (7, 'seven') ON CONFLICT DO NOTHING");
     manager = new DataSourceTransactionManager(source);
-    store = new PraxisStreamStore(jdbc, manager);
+    store = new PraxisStreamStore(jdbc, manager, new com.modulo.inbox.InboxCards(jdbc), new ObjectMapper());
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
     server.createContext("/v1/processes/p-1/events", exchange -> {
@@ -85,7 +86,7 @@ class PraxisStreamBridgeTest {
             released.await(30, TimeUnit.SECONDS);      // a stalled live stream, until the backend dies
             return;
           }
-          String frame = "{\"cursor\":" + cursor + ",\"event\":{\"process_id\":\"p-1\",\"type\":\"step." + cursor + "\"}}";
+          String frame = "{\"cursor\":" + cursor + ",\"event\":" + events.getOrDefault(cursor, "{\"process_id\":\"p-1\",\"type\":\"step." + cursor + "\"}") + "}";
           out.write(("id: " + cursor + "\nevent: praxis\ndata: " + frame + "\n\n").getBytes(StandardCharsets.UTF_8));
           out.flush();
           sent++;
@@ -166,6 +167,60 @@ class PraxisStreamBridgeTest {
       for (Object message : captor.getAllValues()) delivered.add((Long) ((Map<?, ?>) message).get("cursor"));
     }
     assertThat(delivered).containsExactly(1L, 2L, 3L, 4L, 5L, 6L);
+  }
+
+  /** An effect as Praxis' effect_service writes it: the effect itself is JSON in a string. */
+  String effect(String type, String id, String target) throws Exception {
+    String effect = json.writeValueAsString(Map.of("effect_id", id, "process_id", "p-1", "attempt_id", "a-1", "kind", "file_write",
+        "target", target, "version", 1, "reversible", true, "payload", Map.of("text", "x")));
+    return json.writeValueAsString(Map.of("process_id", "p-1", "type", type, "payload", Map.of("effect_id", id, "effect", effect)));
+  }
+
+  /** MODULO-206: cards are written with the cursor, so a restart neither loses nor repeats one. */
+  @Test
+  void aRestartMidStreamLeavesEachInboxCardOnce() throws Exception {
+    events.put(2L, effect("effect.proposed", "e-1", "docs/a.md"));
+    events.put(3L, effect("effect.proposed", "e-2", "docs/b.md"));
+    events.put(4L, effect("effect.approved", "e-1", "docs/a.md"));
+    events.put(5L, effect("effect.proposed", "e-3", "docs/c.md"));
+    events.put(6L, "{\"process_id\":\"p-1\",\"type\":\"effect.proposed\",\"payload\":{\"effect\":\"not json\"}}");
+    holdAfter = 3;
+    PraxisStreamBridge first = bridge(mock(SimpMessagingTemplate.class));
+    first.supervise();
+    await(() -> lastCursor() == 3);
+    assertThat(cards()).containsExactly("e-1 OPEN", "e-2 OPEN");
+    jdbc.update("UPDATE inbox_cards SET state='RESOLVED' WHERE external_id='e-2'");
+    first.kill();
+    Thread.sleep(1100);
+
+    bridge(mock(SimpMessagingTemplate.class)).supervise();
+    await(() -> "finished".equals(state()));
+    assertThat(requestedAfter).containsExactly(0L, 3L);
+    assertThat(cards()).containsExactly("e-1 WITHDRAWN", "e-2 RESOLVED", "e-3 OPEN");
+    assertThat(lastCursor()).isEqualTo(EVENTS);              // the unreadable effect did not stop the stream
+  }
+
+  @Test
+  void aCardThatCannotBeStoredKeepsTheCursorBack() throws Exception {
+    jdbc.execute("CREATE FUNCTION no_cards() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$");
+    jdbc.execute("CREATE TRIGGER no_cards BEFORE INSERT ON inbox_cards FOR EACH ROW EXECUTE FUNCTION no_cards()");
+    events.put(2L, effect("effect.proposed", "e-1", "docs/a.md"));
+    try {
+      bridge(mock(SimpMessagingTemplate.class)).supervise();
+      await(() -> jdbc.queryForObject("SELECT attempts FROM praxis_stream_cursors", Integer.class) == 1);
+      assertThat(lastCursor()).isEqualTo(1);
+    } finally {
+      jdbc.execute("DROP FUNCTION no_cards CASCADE");
+    }
+    jdbc.update("UPDATE praxis_stream_cursors SET next_attempt_at=CURRENT_TIMESTAMP");
+    bridge(mock(SimpMessagingTemplate.class)).supervise();
+    await(() -> "finished".equals(state()));
+    assertThat(cards()).containsExactly("e-1 OPEN");
+    assertThat(storedCursors()).containsExactly(1L, 2L, 3L, 4L, 5L, 6L);
+  }
+
+  List<String> cards() {
+    return jdbc.queryForList("SELECT external_id || ' ' || state FROM inbox_cards WHERE owner_id=7 ORDER BY external_id", String.class);
   }
 
   @Test

@@ -178,7 +178,9 @@ if ! kill -0 "$WORKER_PID" 2>/dev/null; then cat worker.log; exit 1; fi
 export PRAXIS_IT_URL="https://127.0.0.1:$PORT"
 export PRAXIS_IT_CA="$WORK/ca.pem" PRAXIS_IT_CERT="$WORK/modulo.pem" PRAXIS_IT_KEY="$WORK/modulo.key"
 export PRAXIS_IT_TOKEN_FILE="$WORK/token"
-export PRAXIS_IT_PYTHON="$(command -v python3)"
+# The sandbox of the local executor reaches only system paths, so not a Python of mise or pyenv.
+if [ -x /usr/bin/python3 ]; then PRAXIS_IT_PYTHON=/usr/bin/python3; else PRAXIS_IT_PYTHON="$(command -v python3)"; fi
+export PRAXIS_IT_PYTHON
 export PRAXIS_IT_SIGN_KEY="$WORK/sign.key.der" PRAXIS_IT_SIGN_PUB="$WORK/sign.pub.der"
 export PRAXIS_IT_HOOK_URL="http://127.0.0.1:$HOOK_PORT"
 export PRAXIS_IT_REMOTE_EXECUTOR="remote"

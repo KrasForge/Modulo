@@ -20,6 +20,18 @@ export interface InboxCard {
   updatedAt: string;
 }
 
+/** What became of a decision in the system it was for; null when that system is not told. */
+export interface CardReceipt {
+  id: string;
+  delivery: { state: 'PENDING' | 'DELIVERED' | 'REFUSED'; error: string | null } | null;
+}
+
+/** A card can allow less than its kind does. */
+export function offeredOutcomes(card: InboxCard, ofKind: CardOutcome[]): CardOutcome[] {
+  const actions = card.payload.actions;
+  return Array.isArray(actions) ? ofKind.filter((outcome) => actions.includes(outcome)) : ofKind;
+}
+
 export const KIND_LABELS: Record<string, string> = {
   entity_match: 'Entity match',
   claim_conflict: 'Claim conflict',
@@ -28,6 +40,7 @@ export const KIND_LABELS: Record<string, string> = {
   protocol_promotion: 'Protocol promotion',
   fab_release: 'Fabrication release',
   security_finding_triage: 'Security finding',
+  effect_release: 'Effect release',
 };
 
 const MESSAGES: Record<string, string> = {
@@ -57,7 +70,7 @@ export const inboxCards = {
   open: (signal?: AbortSignal) =>
     request<{ cards: InboxCard[]; outcomes: Record<string, CardOutcome[]> }>('?state=OPEN&limit=100', { signal }),
   resolve: (card: InboxCard, outcome: CardOutcome, rationale: string) =>
-    request<{ id: string }>(`/${encodeURIComponent(card.id)}/resolution`, {
+    request<CardReceipt>(`/${encodeURIComponent(card.id)}/resolution`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ outcome, artifactSha256: card.artifactSha256, rationale }),

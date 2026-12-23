@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { inboxCards, InboxCardError, KIND_LABELS, type CardOutcome, type InboxCard } from './inboxCards';
+import { inboxCards, InboxCardError, KIND_LABELS, offeredOutcomes, type CardOutcome, type InboxCard } from './inboxCards';
 
 const field =
   'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
@@ -23,8 +23,11 @@ export function InboxCardItem({ card, outcomes, onDecided }: Props) {
     setBusy(true);
     setError('');
     try {
-      await inboxCards.resolve(card, outcome, rationale.trim());
-      onDecided(`${card.title}: decision signed (${outcome.toLowerCase()}).`);
+      const { delivery } = await inboxCards.resolve(card, outcome, rationale.trim());
+      const signed = `${card.title}: decision signed (${outcome.toLowerCase()}).`;
+      if (delivery?.state === 'REFUSED') onDecided(`${signed} ${card.source} refused it, so the card is open again: ${delivery.error}`, true);
+      else if (delivery?.state === 'PENDING') onDecided(`${signed} ${card.source} could not be reached yet; Modulo keeps trying.`);
+      else onDecided(signed);
     } catch (e) {
       if (e instanceof InboxCardError && e.status === 409) onDecided(`${card.title}: ${e.message}`, true);
       else setError(e instanceof Error ? e.message : 'Unable to record decision.');
@@ -64,7 +67,7 @@ export function InboxCardItem({ card, outcomes, onDecided }: Props) {
         onChange={(e) => setRationale(e.target.value)}
       />
       <div className="mt-2 flex flex-wrap gap-2">
-        {outcomes.map((outcome) => (
+        {offeredOutcomes(card, outcomes).map((outcome) => (
           <button key={outcome} className={field} disabled={busy || !rationale.trim()} onClick={() => void decide(outcome)}>
             {LABELS[outcome]}
           </button>

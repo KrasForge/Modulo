@@ -221,6 +221,16 @@ class OwnerIsolationTest {
     assertEquals("", String.join("\n", differences));
   }
 
+  /** Modulo's own token carries out decisions about these, so nobody may make up the question. */
+  @Test void nobodyCreatesACardOfAConnectedSystem() throws Exception {
+    for (var source : Map.of("metron", 403, "noesis", 403, "praxis", 403, "morphe", 200).entrySet()) {
+      String card = "{\"source\":\"%s\",\"externalId\":\"bf-1\",\"kind\":\"large_backfill\",\"title\":\"x\",\"artifactSha256\":\"%s\"}"
+          .formatted(source.getKey(), "a".repeat(64));
+      assertEquals(source.getValue(), http.perform(MockMvcRequestBuilders.put("/api/inbox/cards").contentType("application/json").content(card)
+          .header("Authorization", "Bearer sub-" + OwnerSeed.A)).andReturn().getResponse().getStatus(), source.getKey());
+    }
+  }
+
   /** The garden from the database to the zip: the marked note, and nothing of the others. */
   @Test void theGardenHoldsOnlyMarkedNotesOfTheCaller() throws Exception {
     superuser.update("insert into application.notes(note_id, user_id, title, markdown_content, version) values "

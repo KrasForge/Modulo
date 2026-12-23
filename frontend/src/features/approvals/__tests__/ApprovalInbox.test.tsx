@@ -171,7 +171,7 @@ test('a proposal whose target changed is reported as a conflict, never applied s
 const card: InboxCard = {id:'c-1',source:'metron',externalId:'plan-1',kind:'large_backfill',title:'Backfill prices',summary:'1,200 partitions',artifactRef:'plan',artifactSha256:'a'.repeat(64),payload:{partitions:1200},revision:2,state:'OPEN',createdAt:'2026-09-07T12:00:00Z',updatedAt:'2026-09-07T12:00:00Z'};
 const withCard = () => cards.open.mockResolvedValue({cards:[card],outcomes:{large_backfill:['APPROVED','REJECTED','WAIVED']}});
 test('a typed card offers only the outcomes of its kind and signs the digest it shows', async () => {
-  withCard();cards.resolve.mockResolvedValue({id:'r-1'});inbox();
+  withCard();cards.resolve.mockResolvedValue({id:'r-1',delivery:{state:'DELIVERED',error:null}});inbox();
   const item = (await screen.findByText('Backfill prices')).closest('li')!;
   expect(item).toHaveTextContent('Large backfill · metron');expect(item).toHaveTextContent('a'.repeat(64));
   expect(within(item).queryByRole('button',{name:'Merge'})).toBeNull();
@@ -191,4 +191,17 @@ test('cards that cannot be loaded leave the other approvals usable', async () =>
   cards.open.mockRejectedValue(new Error('down'));inbox();
   expect(await screen.findByText(/Cards of other systems could not be loaded/)).toBeTruthy();
   expect(screen.getByRole('link',{name:'Invoice review'})).toBeTruthy();
+});
+test('a decision that the other system refuses or misses is said to be so', async () => {
+  withCard();cards.resolve.mockResolvedValueOnce({id:'r-1',delivery:{state:'REFUSED',error:'needs the scope metron:approve'}}).mockResolvedValueOnce({id:'r-2',delivery:{state:'PENDING',error:'timeout'}});inbox();
+  const decide = async () => {const item = (await screen.findByText('Backfill prices')).closest('li')!;fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Checked'}});fireEvent.click(within(item).getByRole('button',{name:'Approve'}));};
+  await decide();expect(await screen.findByRole('alert')).toHaveTextContent('open again: needs the scope metron:approve');
+  await decide();expect(await screen.findByText(/could not be reached yet/)).toBeTruthy();
+});
+test('an effect is listed once, and a card can offer less than its kind', async () => {
+  praxis.pendingApprovals.mockResolvedValue({configured:true,complete:true,approvals:[effect]});
+  cards.open.mockResolvedValue({cards:[{...card,id:'c-2',source:'praxis',externalId:'e-1',kind:'effect_release',title:'the same effect'},{...card,payload:{actions:['REJECTED']}}],outcomes:{large_backfill:['APPROVED','REJECTED'],effect_release:['APPROVED']}});
+  inbox();const item = (await screen.findByText('Backfill prices')).closest('li')!;
+  expect(screen.queryByText('the same effect')).toBeNull();expect(screen.getByText('Praxis task approval')).toBeTruthy();
+  expect(within(item).queryByRole('button',{name:'Approve'})).toBeNull();expect(within(item).getByRole('button',{name:'Reject'})).toBeTruthy();
 });

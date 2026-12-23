@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.blueprint.approval.ApprovalService;
 import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.inbox.InboxCards.NewCard;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.Normalizer;
@@ -25,67 +26,39 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class InboxService {
   private static final Logger log = LoggerFactory.getLogger(InboxService.class);
-  private static final Set<String> SOURCES = Set.of("noesis", "metron", "praxis", "morphe", "audit-core");
-  private static final List<String> ANY = List.of("APPROVED", "REJECTED", "WAIVED");
-  private static final List<String> WITH_MERGE = List.of("APPROVED", "REJECTED", "MERGED", "WAIVED");
-  /** Every kind of card and the ways to resolve it. */
-  static final Map<String, List<String>> OUTCOMES = Map.of(
-      "entity_match", WITH_MERGE, "claim_conflict", WITH_MERGE, "circuit_tripped", ANY, "large_backfill", ANY,
-      "protocol_promotion", ANY, "fab_release", ANY, "security_finding_triage", ANY);
-
+  private static final String RECEIPTS = "select r.*, d.state as delivery_state, d.last_error as delivery_error "
+      + "from inbox_receipts r left join inbox_deliveries d on d.receipt_id = r.id where r.owner_id = ? and ";
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final TransactionTemplate transaction;
   private final ApprovalSigningService signing;
-  private final Map<String, ArtifactSource> upstreams;
+  private final InboxCards cards;
+  private final InboxDeliveries deliveries;
+  private final Map<String, InboxConnector> connectors;
 
   public InboxService(JdbcTemplate jdbc, ObjectMapper json, PlatformTransactionManager manager,
-      ApprovalSigningService signing, List<ArtifactSource> upstreams) {
+      ApprovalSigningService signing, InboxCards cards, InboxDeliveries deliveries, List<InboxConnector> connectors) {
     this.jdbc = jdbc;
     this.json = json;
     this.transaction = new TransactionTemplate(manager);
     this.signing = signing;
-    this.upstreams = upstreams.stream().collect(Collectors.toMap(ArtifactSource::source, Function.identity()));
+    this.cards = cards;
+    this.deliveries = deliveries;
+    this.connectors = connectors.stream().collect(Collectors.toMap(InboxConnector::source, Function.identity()));
   }
-
-  public record NewCard(String source, String externalId, String kind, String title, String summary,
-      String artifactRef, String artifactSha256, JsonNode payload) {}
 
   public record Resolution(String outcome, String artifactSha256, String rationale) {}
 
   public record Receipt(UUID id, UUID cardId, long cardRevision, String outcome, String rationale,
-      String artifactSha256, String artifactChecked, JsonNode envelope, Instant createdAt) {}
+      String artifactSha256, String artifactChecked, JsonNode envelope, Instant createdAt, Delivery delivery) {}
 
-  /**
-   * Creates the card or takes over its new state. The same content changes nothing; a new digest
-   * is a new revision and opens a resolved card again, because nobody has decided about that one.
-   */
+  /** What the other system did with the decision; null when it was not to be told. */
+  public record Delivery(String state, String error) {}
+
   public InboxCard put(long owner, NewCard card) {
-    validate(card);
-    String payload = card.payload() == null ? "{}" : card.payload().toString();
-    if (payload.length() > 65_536) throw new InboxException(HttpStatus.PAYLOAD_TOO_LARGE, "InboxCardTooLarge");
-    jdbc.update("""
-        insert into inbox_cards as c (id, owner_id, source, external_id, kind, title, summary, artifact_ref, artifact_sha256, payload)
-        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
-        on conflict (owner_id, source, external_id) do update set
-          kind = excluded.kind, title = excluded.title, summary = excluded.summary,
-          artifact_ref = excluded.artifact_ref, payload = excluded.payload, artifact_sha256 = excluded.artifact_sha256,
-          revision = c.revision + case when c.artifact_sha256 = excluded.artifact_sha256 and c.kind = excluded.kind then 0 else 1 end,
-          state = case when c.artifact_sha256 = excluded.artifact_sha256 and c.kind = excluded.kind and c.state = 'RESOLVED' then 'RESOLVED' else 'OPEN' end,
-          updated_at = clock_timestamp()
-        where (c.kind, c.title, c.summary, c.artifact_ref, c.payload, c.artifact_sha256)
-          is distinct from (excluded.kind, excluded.title, excluded.summary, excluded.artifact_ref, excluded.payload, excluded.artifact_sha256)
-          or c.state = 'WITHDRAWN'""",
-        UUID.randomUUID(), owner, card.source(), card.externalId(), card.kind(), card.title().strip(),
-        Objects.toString(card.summary(), ""), Objects.toString(card.artifactRef(), ""), card.artifactSha256(), payload);
+    cards.put(owner, card);
     return jdbc.queryForObject("select * from inbox_cards where owner_id = ? and source = ? and external_id = ?",
         this::card, owner, card.source(), card.externalId());
-  }
-
-  /** The other system no longer waits for this decision. Resolved cards keep their state. */
-  public void withdraw(long owner, String source, String externalId) {
-    jdbc.update("update inbox_cards set state = 'WITHDRAWN', updated_at = clock_timestamp() "
-        + "where owner_id = ? and source = ? and external_id = ? and state = 'OPEN'", owner, source, externalId);
   }
 
   /** Newest first; {@code before} is the last card of the previous page. */
@@ -103,8 +76,24 @@ public class InboxService {
 
   public List<Receipt> receipts(long owner, UUID id) {
     get(owner, id);
-    return jdbc.query("select * from inbox_receipts where owner_id = ? and card_id = ? order by card_revision desc",
+    return jdbc.query(RECEIPTS + "r.card_id = ? order by r.card_revision desc",
         this::receipt, owner, id);
+  }
+
+  Receipt receipt(long owner, UUID receipt) {
+    return jdbc.query(RECEIPTS + "r.id = ?", this::receipt, owner, receipt).getFirst();
+  }
+
+  /** Oldest first, for a system that fetches its decisions, such as audit-core. */
+  public List<Map<String, Object>> receiptsOf(long owner, String source, UUID after, int limit) {
+    return jdbc.query("""
+        select r.id, r.envelope, r.outcome, r.artifact_sha256, r.created_at, c.external_id, c.kind from inbox_receipts r
+        join inbox_cards c on c.id = r.card_id left join inbox_receipts a on a.id = ? and a.owner_id = r.owner_id
+        where r.owner_id = ? and c.source = ? and (a.id is null or (r.created_at, r.id) > (a.created_at, a.id))
+        order by r.created_at, r.id limit ?""", (row, index) -> Map.<String, Object>of("id", row.getObject("id", UUID.class),
+            "externalId", row.getString("external_id"), "kind", row.getString("kind"), "outcome", row.getString("outcome"),
+            "artifactSha256", row.getString("artifact_sha256"), "createdAt", row.getTimestamp("created_at").toInstant(),
+            "envelope", read(row.getString("envelope"))), after, owner, source, Math.clamp(limit, 1, 200));
   }
 
   /**
@@ -117,14 +106,14 @@ public class InboxService {
     if (rationale.isEmpty() || rationale.length() > 2000) throw new InboxException(HttpStatus.BAD_REQUEST, "RationaleRequired");
     if (wanted.artifactSha256() == null) throw new InboxException(HttpStatus.BAD_REQUEST, "ArtifactDigestRequired");
     InboxCard seen = get(owner, id);
-    if (!OUTCOMES.get(seen.kind()).contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
+    if (!outcomes(seen).contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
     var earlier = replay(owner, seen, wanted, rationale);
     if (earlier.isPresent()) return earlier.get();
     requireSame(seen, wanted.artifactSha256());
     if (!signing.configured()) throw new InboxException(HttpStatus.SERVICE_UNAVAILABLE, "SigningNotConfigured");
     // Outside the transaction: the other system may take seconds, and must not hold the row lock.
-    boolean asked = askUpstream(seen);
-    return transaction.execute(status -> {
+    boolean asked = askUpstream(owner, seen);
+    Receipt signed = transaction.execute(status -> {
       InboxCard card = find(owner, id, " for update");
       var concurrent = replay(owner, card, wanted, rationale);
       if (concurrent.isPresent()) return concurrent.get();
@@ -136,9 +125,26 @@ public class InboxService {
       jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
           + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, id, card.revision(), wanted.outcome(), rationale,
           card.artifactSha256(), checked, write(envelope));
+      if (asked && connectors.get(card.source()).takes(card.kind(), wanted.outcome())) {
+        jdbc.update("insert into inbox_deliveries (receipt_id, owner_id) values (?, ?)", receipt, owner);
+      }
       jdbc.update("update inbox_cards set state = 'RESOLVED', updated_at = clock_timestamp() where id = ? and owner_id = ?", id, owner);
       return receiptOf(owner, id, card.revision()).orElseThrow();
     });
+    if (signed.delivery() == null || !signed.delivery().state().equals("PENDING")) return signed;
+    // Tried at once so that the reviewer sees the result; InboxDeliveries repeats what fails.
+    deliveries.deliver(signed.id());
+    return receipt(owner, signed.id());
+  }
+
+  /** What may be decided about this card. */
+  private static List<String> outcomes(InboxCard card) {
+    var allowed = InboxCards.OUTCOMES.get(card.kind());
+    var offered = card.payload().path("actions");
+    if (!offered.isArray()) return allowed;
+    var names = new HashSet<String>();
+    offered.forEach(name -> names.add(name.asText()));
+    return allowed.stream().filter(names::contains).toList();
   }
 
   private Optional<Receipt> replay(long owner, InboxCard card, Resolution wanted, String rationale) {
@@ -154,18 +160,20 @@ public class InboxService {
     if (!card.artifactSha256().equals(sha256)) throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
   }
 
-  private boolean askUpstream(InboxCard card) {
-    ArtifactSource upstream = upstreams.get(card.source());
-    if (upstream == null) return false;
-    Optional<String> current;
+  private boolean askUpstream(long owner, InboxCard card) {
+    InboxConnector connector = connectors.get(card.source());
+    if (connector == null) return false;
+    Optional<NewCard> current;
     try {
-      current = upstream.currentSha256(card);
+      current = connector.current(card);
     } catch (RuntimeException unreachable) {
       log.warn("Card {} not resolved, {} could not confirm its artifact: {}", card.id(), card.source(), unreachable.toString());
       throw new InboxException(HttpStatus.SERVICE_UNAVAILABLE, "ArtifactUnverifiable");
     }
-    if (current.isEmpty() || !current.get().equals(card.artifactSha256())) throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
-    return true;
+    if (current.isPresent() && current.get().artifactSha256().equals(card.artifactSha256())) return true;
+    // The next look at the inbox shows what is there now.
+    current.ifPresentOrElse(now -> cards.put(owner, now), () -> cards.withdraw(owner, card.source(), card.externalId()));
+    throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
   }
 
   /** The statement format of all approval decisions, so the existing offline verifier reads it. */
@@ -191,26 +199,13 @@ public class InboxService {
     return fields;
   }
 
-  private static void validate(NewCard card) {
-    boolean valid = card != null && card.source() != null && SOURCES.contains(card.source())
-        && card.kind() != null && OUTCOMES.containsKey(card.kind())
-        && card.externalId() != null && !card.externalId().isBlank() && card.externalId().length() <= 256
-        && Normalizer.isNormalized(card.externalId(), Normalizer.Form.NFC)
-        && card.title() != null && !card.title().isBlank() && card.title().strip().length() <= 300
-        && (card.summary() == null || card.summary().length() <= 4000)
-        && (card.artifactRef() == null || card.artifactRef().length() <= 512)
-        && card.artifactSha256() != null && card.artifactSha256().matches("[0-9a-f]{64}")
-        && (card.payload() == null || card.payload().isObject());
-    if (!valid) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidInboxCard");
-  }
-
   private InboxCard find(long owner, UUID id, String lock) {
     return jdbc.query("select * from inbox_cards where owner_id = ? and id = ?" + lock, this::card, owner, id)
         .stream().findFirst().orElseThrow(() -> new InboxException(HttpStatus.NOT_FOUND, "CardNotFound"));
   }
 
   private Optional<Receipt> receiptOf(long owner, UUID card, long revision) {
-    return jdbc.query("select * from inbox_receipts where owner_id = ? and card_id = ? and card_revision = ?",
+    return jdbc.query(RECEIPTS + "r.card_id = ? and r.card_revision = ?",
         this::receipt, owner, card, revision).stream().findFirst();
   }
 
@@ -225,7 +220,8 @@ public class InboxService {
   private Receipt receipt(ResultSet row, int index) throws SQLException {
     return new Receipt(row.getObject("id", UUID.class), row.getObject("card_id", UUID.class), row.getLong("card_revision"),
         row.getString("outcome"), row.getString("rationale"), row.getString("artifact_sha256"),
-        row.getString("artifact_checked"), read(row.getString("envelope")), row.getTimestamp("created_at").toInstant());
+        row.getString("artifact_checked"), read(row.getString("envelope")), row.getTimestamp("created_at").toInstant(),
+        row.getString("delivery_state") == null ? null : new Delivery(row.getString("delivery_state"), row.getString("delivery_error")));
   }
 
   private JsonNode read(String text) {

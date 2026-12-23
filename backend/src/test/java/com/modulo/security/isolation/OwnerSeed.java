@@ -48,6 +48,7 @@ final class OwnerSeed {
     VALUES.put("public.inbox_cards.kind", "entity_match");
     VALUES.put("public.inbox_cards.source", "noesis");
     VALUES.put("public.inbox_cards.state", "OPEN");
+    VALUES.put("public.inbox_deliveries.state", "DELIVERED");
     VALUES.put("public.inbox_receipts.artifact_checked", "card");
     VALUES.put("public.inbox_receipts.artifact_sha256", "b".repeat(64));
     VALUES.put("public.inbox_receipts.outcome", "APPROVED");
