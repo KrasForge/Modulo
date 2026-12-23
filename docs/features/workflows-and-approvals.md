@@ -451,6 +451,27 @@ Modulo answers with its own token. So one account gets their cards:
 Users cannot create cards of Praxis, Noesis or Metron themselves (`403 CardSourceReserved`).
 `scripts/inbox-upstreams-it.sh` and `scripts/praxis-host-it.sh` test against the real servers.
 
+### Layout reviews in the inbox
+
+`tools/modulo_mcp/send_layout_review.py` sends a review card of
+[Chora](https://github.com/KrasForge/Chora) to the owner's inbox. The card compares two
+versions of a building layout. Run it with the same sign-in as the MCP server:
+
+```bash
+python tools/modulo_mcp/send_layout_review.py card/ --title "Lobby, crate moved"
+```
+
+It stores one record in the `layout-reviews` plugin-state namespace, with the pictures
+in it (at most 1,000,000 bytes). It refuses a picture that does not match its digest, and
+a card that was already sent.
+
+The inbox shows it as a **Layout review** row: the pictures of baseline and proposal
+side by side, each check with its limit and both values, and for a cited limit the quoted
+sentence with its document digest and character span. **Accept proposal** and **Reject
+proposal** need a reason. The decision is written with `expectedVersion`, so only one
+decision counts, and the pictures are removed from the record. Nothing else happens: no
+layout, note or task changes, and a decision is not a building approval.
+
 ### Rules enforced when a decision commits
 
 The decision transaction locks the request and re-checks all of the following
