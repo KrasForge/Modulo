@@ -15,13 +15,14 @@ import org.springframework.stereotype.Repository;
 /** Creates, updates and withdraws cards. Joins the transaction of whoever calls it. */
 @Repository
 public class InboxCards {
-  private static final Set<String> SOURCES = Set.of("noesis", "metron", "praxis", "morphe", "audit-core");
+  private static final Set<String> SOURCES = Set.of("noesis", "metron", "praxis", "morphe", "audit-core", "alertmanager");
   private static final List<String> ANY = List.of("APPROVED", "REJECTED", "WAIVED");
   private static final List<String> WITH_MERGE = List.of("APPROVED", "REJECTED", "MERGED", "WAIVED");
   /** Every kind of card and the ways to resolve it. A card can allow fewer, in {@code payload.actions}. */
   static final Map<String, List<String>> OUTCOMES = Map.of(
       "entity_match", WITH_MERGE, "claim_conflict", WITH_MERGE, "security_finding_triage", WITH_MERGE,
-      "circuit_tripped", ANY, "large_backfill", ANY, "protocol_promotion", ANY, "fab_release", ANY, "effect_release", ANY);
+      "circuit_tripped", ANY, "large_backfill", ANY, "protocol_promotion", ANY, "fab_release", ANY, "effect_release", ANY,
+      "operational_alert", List.of("WAIVED"));
 
   private final JdbcTemplate jdbc;
 

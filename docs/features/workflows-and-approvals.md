@@ -410,6 +410,7 @@ Other systems put typed cards in the inbox: one decision each that they wait for
 | Metron | `large_backfill`, `circuit_tripped` | Held backfills and open circuits, compared every 15 seconds | `decide_backfill`, `reset_circuit_breaker` |
 | audit-core | `security_finding_triage` | `POST /api/inbox/audit-core` with its `reviewer-cards.json` | Fetched from `GET /api/inbox/receipts?source=audit-core` |
 | Morphe | `fab_release`, `protocol_promotion` | `PUT /api/inbox/cards` | Fetched from `GET /api/inbox/receipts?source=morphe` |
+| Alertmanager | `operational_alert` | Firing alerts, compared every 15 seconds; not `severity` `info` or `none` | Nowhere. Waiving says that somebody has seen it, until it fires anew |
 
 A waived card changes nothing in Praxis or Metron. Neither does a rejected circuit card:
 the circuit stays open. audit-core has no interface that takes a decision, so its
@@ -438,13 +439,14 @@ A receipt cannot be changed. A new digest opens a resolved card again as a new r
 feed, so none is lost or repeated. A signed decision is stored with its delivery, which
 is repeated until the source answers. If the source refuses, the card opens again.
 
-**Who decides for Noesis and Metron.** Their queues belong to the whole installation, and
-Modulo answers with its own token. So one account gets their cards:
+**Who decides for Noesis and Metron, and sees alerts.** Their queues belong to the whole
+installation, and Modulo answers with its own token. So one account gets their cards:
 
 | Variable | Value |
 | --- | --- |
 | `MODULO_INBOX_REVIEWER_SUBJECT` | Subject (`sub`) of that account at the sign-in provider |
 | `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | For example `https://noesis:8101/mcp`, `https://metron:8150/orchestrator/mcp` |
+| `MODULO_INBOX_ALERTMANAGER_URL` | For example `http://alertmanager:9093`. Without a login, so only on an internal network |
 | `…_TOKEN_FILE` | Token with `knowledge:read`, `knowledge:reviews:write` and, for [evidence alerts](knowledge.md#evidence-for-claims), `knowledge:subscriptions:write`, or `metron:read`, `metron:approve` and `metron:circuit:reset` |
 | `…_CA_FILE`, `…_CLIENT_CERT_FILE`, `…_CLIENT_KEY_FILE` | For mutual TLS |
 
