@@ -291,9 +291,9 @@ developer's machine. It needs Docker, `uv`, `openssl`, Java 21 and bubblewrap.
 
 1. It starts PostgreSQL and the packaged backend with 1 GB of heap, and gives one
    account 100,000 notes of about 1.5 kB, 200,000 links and 10,000 open inbox cards.
-2. [`slo-gate.js`](../../k6-tests/slo-gate.js) sends 51 reads and 10 writes per second at a fixed
+2. [`slo-gate.js`](../../k6-tests/slo-gate.js) sends 64 reads and 10 writes per second at a fixed
    rate, 20 seconds as a warm-up and then 60 seconds that count. A slow answer does not slow
-   down the next requests, and a request that cannot be sent in time fails the gate.
+   down the next requests, and a request that cannot be sent in time fails the gate, except in the warm-up.
 3. The same load runs again while plugins that take all memory or crash with
    SIGSEGV are installed one after the other. The limits stay the same, and each plugin has to be
    stopped ([sandbox](../features/plugins.md#jar-plugins-and-their-sandbox)).

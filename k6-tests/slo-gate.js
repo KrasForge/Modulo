@@ -19,7 +19,7 @@ const LIMIT = { read: 180, write: 450 };
 // the last notes have enough of it.
 const OWN_LIMIT = { 'search-short': 1000 };
 
-const scenarios = {}, thresholds = { checks: ['rate>0.999'], dropped_iterations: ['count<1'] };
+const scenarios = {}, thresholds = { checks: ['rate>0.999'] };
 for (const [group, operations] of [['read', READS], ['write', WRITES]]) {
   for (const [name, rate] of Object.entries(operations)) {
     for (const phase of ['warmup', 'measured']) {
@@ -30,6 +30,8 @@ for (const [group, operations] of [['read', READS], ['write', WRITES]]) {
         gracefulStop: '5s', exec: 'run', tags: { kind: group, name, phase }, env: { NAME: name },
       };
     }
+    // Of the tags, k6 gives a request it could not send only the scenario. The warm-up of a cold server may miss some.
+    thresholds[`dropped_iterations{scenario:measured-${name}}`] = ['count<1'];
     // Each operation has the limit of its own, so that a fast one cannot hide a slow one.
     thresholds[`http_req_duration{phase:measured,name:${name}}`] = [`p(95)<${OWN_LIMIT[name] || LIMIT[group]}`];
   }
@@ -73,7 +75,7 @@ export const handleSummary = (data) => {
     return `${passed ? 'ok  ' : 'SLOW'} ${/name:([\w-]+)/.exec(name)[1].padEnd(13)} p95 ${v['p(95)'].toFixed(0).padStart(5)} ms  median ${v.med.toFixed(0).padStart(4)} ms  max ${v.max.toFixed(0).padStart(5)} ms  ${v.count} requests`;
   });
   const all = Object.values(data.metrics).every((metric) => Object.values(metric.thresholds || {}).every((one) => one.ok));
-  const checks = data.metrics.checks.values, dropped = data.metrics.dropped_iterations ? data.metrics.dropped_iterations.values.count : 0;
+  const checks = data.metrics.checks.values, dropped = Object.entries(data.metrics).filter(([name]) => name.startsWith('dropped_iterations{')).reduce((sum, [, metric]) => sum + metric.values.count, 0);
   return { stdout: `${lines.join('\n')}\n${checks.fails} of ${checks.passes + checks.fails} answers wrong, ${dropped} requests not sent in time: ${all ? 'passed' : 'FAILED'}\n`,
     [__ENV.REPORT]: JSON.stringify(data.metrics, null, 1) };
 };
