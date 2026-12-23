@@ -52,9 +52,17 @@ jobs:
         sudo iptables -I OUTPUT -o lo -j ACCEPT
         sudo iptables -I OUTPUT -o docker0 -j ACCEPT
         sudo iptables -I OUTPUT -o br-+ -j ACCEPT
-        printf '%s\n' '#!/usr/bin/env bash' 'exec sudo -E setpriv --reuid "$(id -u)" --regid offline --init-groups env "PATH=$PATH" "$@"' > "$RUNNER_TEMP/offline"
+        cat > "$RUNNER_TEMP/offline" <<'SH'
+        #!/usr/bin/env bash
+        # sudo may drop the environment, so it is handed over here.
+        mapfile -d '' -t vars < <(env -0)
+        exec sudo setpriv --reuid "$(id -u)" --regid offline --init-groups env -i "${vars[@]}" "$@"
+        SH
         chmod +x "$RUNNER_TEMP/offline"
+        seen=$("$RUNNER_TEMP/offline" bash -c 'echo "$(id -u) $(id -gn) $HOME $JAVA_HOME $MODULO_REQUIRE_SANDBOX"')
+        [ "$seen" = "$(id -u) offline $HOME $JAVA_HOME 1" ] || { echo "::error::the build would run with: $seen"; exit 1; }
         if "$RUNNER_TEMP/offline" curl -sm5 https://repo.maven.apache.org >/dev/null; then echo "::error::traffic is not blocked"; exit 1; fi
+        curl -sfm20 -o /dev/null https://github.com || { echo "::error::the runner is cut off too"; exit 1; }
 
     - name: Build and test offline
       run: '"$RUNNER_TEMP/offline" ./mvnw -o -B verify -Dmaven.test.failure.ignore=false'
