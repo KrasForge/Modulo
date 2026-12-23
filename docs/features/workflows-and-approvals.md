@@ -412,8 +412,9 @@ Other systems put typed cards in the inbox: one decision each that they wait for
 | Morphe | `fab_release`, `protocol_promotion` | `PUT /api/inbox/cards` | Fetched from `GET /api/inbox/receipts?source=morphe` |
 
 A waived card changes nothing in Praxis or Metron. Neither does a rejected circuit card:
-the circuit stays open. audit-core has no interface that takes a decision, so its
-sign-off is not changed until something there reads the receipts.
+the circuit stays open. audit-core has no server, so its decisions are fetched and applied there
+with `audit-core reviewer-decisions <repo> --receipts <file> --trusted-key <sha256>`. It verifies each
+signature and refuses a decision about a finding that changed since.
 
 | Endpoint | Purpose |
 | --- | --- |
