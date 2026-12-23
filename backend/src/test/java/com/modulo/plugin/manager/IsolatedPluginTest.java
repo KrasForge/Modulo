@@ -179,6 +179,23 @@ class IsolatedPluginTest {
     assertEquals(PluginStatus.UNKNOWN, manager.getPluginStatus("rogue"));
   }
 
+  @Test void aSocketThatIsBoundButDoesNotListenIsNotReady() throws Exception {
+    Path directory = Files.createTempDirectory("modulo-plugin-test-");
+    Path socket = directory.resolve("socket");
+    assertFalse(IsolatedPlugin.accepts(socket));
+    var address = java.net.UnixDomainSocketAddress.of(socket);
+    // A closed listener leaves its file, which refuses connections like one that does not listen yet.
+    java.nio.channels.ServerSocketChannel.open(java.net.StandardProtocolFamily.UNIX).bind(address).close();
+    assertTrue(Files.exists(socket));
+    assertFalse(IsolatedPlugin.accepts(socket));
+    Files.delete(socket);
+    try (var listening = java.nio.channels.ServerSocketChannel.open(java.net.StandardProtocolFamily.UNIX).bind(address)) {
+      assertTrue(IsolatedPlugin.accepts(socket));
+    }
+    Files.delete(socket);
+    Files.delete(directory);
+  }
+
   /** Uploads are kept in /tmp/plugins, and the sandbox has a /tmp of its own. */
   @Test void aJarBelowTmpIsFound() throws Exception {
     Path directory = Files.createTempDirectory(Path.of("/tmp"), "modulo-plugin-test-");

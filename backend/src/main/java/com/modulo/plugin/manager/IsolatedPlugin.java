@@ -144,7 +144,7 @@ public class IsolatedPlugin extends ExternalPluginProxy implements PluginEventHa
     daemon("plugin-output").newThread(() -> drain(now)).start();
     daemon("plugin-watch").newThread(() -> watch(now)).start();
     long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(limits.startSeconds());
-    while (!Files.exists(socket)) {
+    while (!accepts(socket)) {
       if (!now.process.isAlive()) throw new PluginException("The plugin did not start: " + now.lastOutput());
       if (System.nanoTime() > end) {
         now.kill("it did not start in " + limits.startSeconds() + " seconds");
@@ -153,6 +153,16 @@ public class IsolatedPlugin extends ExternalPluginProxy implements PluginEventHa
       pause();
     }
     attach();
+  }
+
+  /** The file is there a moment before the plugin listens, and a call in between would be refused. */
+  static boolean accepts(Path socket) {
+    if (!Files.exists(socket)) return false;
+    try (var probe = java.nio.channels.SocketChannel.open(UnixDomainSocketAddress.of(socket))) {
+      return probe.isConnected();
+    } catch (IOException notYet) {
+      return false;
+    }
   }
 
   private static void pause() {
