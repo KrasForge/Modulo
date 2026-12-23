@@ -26,6 +26,11 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
       - uses: astral-sh/setup-uv@v6
+      # Praxis runs every command in a bubblewrap sandbox, which needs user namespaces.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: mvn -B -q -pl backend -am package -DskipTests -Djacoco.skip=true
       - uses: actions/setup-node@v4
         with:
