@@ -112,6 +112,7 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
       {approval.signed && <> · Decision signed by Modulo</>}</p>
     {approval.capability && <p className="mt-1 text-sm">Grants: one <code>{approval.capability.kind}</code> to <code>{approval.capability.target}</code>{approval.capability.irreversible ? ' (cannot be undone)' : ''}</p>}
     {approval.verification && <p className="mt-1 text-sm">Result verification: {verificationLabel(approval.verification)}</p>}
+    {Boolean(approval.verification?.proofs?.length) && <ProofFreshness proofs={approval.verification!.proofs!} />}
     {approval.payloadPreview !== undefined && <details className="mt-2 max-w-xl">
       <summary className="cursor-pointer text-sm">Payload{approval.payloadTruncated ? ' (shortened)' : ''}</summary>
       <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border p-2 text-xs">{approval.payloadPreview}</pre>
@@ -124,6 +125,21 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
       <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Reject</button>
     </div>
   </li>;
+}
+type Proof = NonNullable<NonNullable<PendingPraxisApproval['verification']>['proofs']>[number];
+const FRESHNESS: Record<string, string> = {FRESH:'Fresh', STALE:'Stale: the code changed since this proof', UNCHECKED:'Not confirmed for this code'};
+const PROOF_STATUS: Record<string, string> = {PROVEN_UNBOUNDED:'proven', VERIFIED_BOUNDED:'verified within bounds', REFUTED:'refuted', UNKNOWN_OR_TIMEOUT:'no result (unknown or timed out)'};
+/** What Logos said about the formal proofs behind the task. Praxis approves nothing by itself without them. */
+function ProofFreshness({proofs}: {proofs: Proof[]}) {
+  const open = proofs.filter(proof => !proof.passed).length;
+  return <section aria-label="Formal proofs" className="mt-2 max-w-xl rounded border p-2 text-sm">
+    <p className="font-medium">{open ? 'Formal proofs need your judgement' : 'Formal proofs are fresh and hold'}</p>
+    <dl className="mt-1">{proofs.map(proof => <div key={proof.id} className="flex flex-wrap gap-x-2">
+      <dt><code>{proof.id}</code></dt>
+      <dd>{FRESHNESS[proof.freshness] ?? 'Not confirmed for this code'} · {PROOF_STATUS[proof.status] ?? 'no result (unknown or timed out)'}
+        {proof.receipt && <> · receipt <code title={proof.receipt}>{proof.receipt.slice(7, 19)}</code></>}</dd>
+    </div>)}</dl>
+  </section>;
 }
 function verificationLabel(verification: NonNullable<PendingPraxisApproval['verification']>): string {
   if (!verification.available) return 'not available yet';
