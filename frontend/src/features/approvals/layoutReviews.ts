@@ -74,9 +74,10 @@ export function picture(review: LayoutReview, which: 'baseline' | 'proposal', vi
   return typeof source === 'string' && PNG.test(source) ? source : undefined;
 }
 
-const UNITS: Record<string, [number, string, number]> = { '0.1mm': [10000, 'm', 3], ms: [1000, 's', 1], ppm: [10000, '%', 1], count: [1, '', 0] };
+const UNITS: Record<string, [number, string]> = { '0.1mm': [10000, 'm'], ms: [1000, 's'], ppm: [10000, '%'], count: [1, ''] };
+/** Not rounded: a value just below its limit must not look equal to it. */
 export function measure(value: number | null, unit: string): string {
   if (value === null) return 'none';
-  const [scale, name, places] = UNITS[unit] ?? [1, unit, 0];
-  return `${(value / scale).toFixed(places)} ${name}`.trim();
+  const [scale, name] = UNITS[unit] ?? [1, unit];
+  return `${value / scale} ${name}`.trim();
 }
