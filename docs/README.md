@@ -30,6 +30,7 @@ the page is the bug: fix it in the same change.
 |---|---|
 | [Workspace](features/workspace.md) | Notes, views, planner, canvas, embedded databases, properties and queries |
 | [Knowledge](features/knowledge.md) | Knowledge graph, semantic search, Ask Modulo, suggested links |
+| [Public garden](features/garden.md) | Static site from marked notes, leak checks |
 | [Blueprints](features/blueprints.md) | Visual workflow editor, interpreter, triggers, WASM sandbox |
 | [Workflows and approvals](features/workflows-and-approvals.md) | Workflow runs, Execution Center, human approvals, signing, evidence bundles |
 | [Plugins](features/plugins.md) | Plugin model, development, external plugins, marketplace, Trust Center |

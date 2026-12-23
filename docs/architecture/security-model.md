@@ -231,7 +231,8 @@ query filters on the authenticated owner.
 PostgreSQL repeats the ownership rule, so a query that forgets its filter returns
 nothing instead of another owner's rows. Migration
 [`V38`](../../backend/src/main/resources/db/postgresql/V38__Owner_row_level_security.sql)
-puts a forced policy on 51 tables. On every checkout from the pool,
+puts a forced policy on the tables whose rows belong to one account; later
+migrations do the same for theirs. On every checkout from the pool,
 [`OwnerBoundDataSource`](../../backend/src/main/java/com/modulo/security/OwnerBoundDataSource.java)
 writes who is asking into the session setting `app.current_owner`:
 
@@ -368,6 +369,12 @@ the audit log (`SHARE_CREATED`). A share link discloses the note body to anyone
 holding the URL; it is not encrypted.
 
 <a id="encrypted-note-sharing"></a>
+### Public garden
+
+Notes marked `visibility: public_garden` can be exported as a static site. Pages that
+would name a private note or hold a credential are withheld. See
+[Public garden](../features/garden.md).
+
 ### End-to-end encrypted note sharing
 
 Status: the cryptographic building blocks, IPFS relay and contract bindings
