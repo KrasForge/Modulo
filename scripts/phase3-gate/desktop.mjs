@@ -29,6 +29,8 @@ try {
   page = await app.firstWindow();
   page.setDefaultTimeout(60_000);
   page.on('console', message => { if (message.type() === 'error') console.log(`console: ${message.text()}`); });
+  // The app's own first page must be there before going elsewhere: the two loads would cancel each other.
+  await page.waitForURL(`${origin}/**`, { waitUntil: 'load' });
   // The inbox is behind the sign-in, which leads back to it.
   await page.goto(`${origin}/app/approvals`);
   await page.getByRole('button', { name: 'Sign in' }).click();
