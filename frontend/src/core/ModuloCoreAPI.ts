@@ -29,8 +29,11 @@ import type {
 export interface ModuloCoreAPI {
   // ── Note CRUD ─────────────────────────────────────────────────────────────
 
-  /** Return all notes visible to the current user. */
-  notes(): Promise<CoreNote[]>;
+  /**
+   * Return all notes visible to the current user, newest first. With many notes,
+   * `onFirst` gets the newest ones while the rest is loading.
+   */
+  notes(onFirst?: (notes: CoreNote[]) => void): Promise<CoreNote[]>;
 
   /** Return a single note by numeric id. */
   getNote(id: number): Promise<CoreNote>;

@@ -12,7 +12,7 @@ export interface NoteCachePersistence {
   save(key: string, snapshot: OfflineNoteSnapshot): Promise<void>;
 }
 export interface OfflineNoteTransport {
-  list(): Promise<WorkspaceNote[]>;
+  list(onFirst?: (page: WorkspaceNote[]) => void): Promise<WorkspaceNote[]>;
   get(id: number): Promise<WorkspaceNote>;
   put(id: number, body: NoteEdit): Promise<WorkspaceNote>;
 }
@@ -87,12 +87,15 @@ export class OfflineNotes {
   async refreshCache(): Promise<void> {
     await this.lock(async () => { await this.read(); this.changed(); });
   }
-  async list(): Promise<WorkspaceNote[]> {
+  /** @param onFirst gets the first page, with unsent edits, while the rest is loading */
+  async list(onFirst?: (page: WorkspaceNote[]) => void): Promise<WorkspaceNote[]> {
     return this.lock(async () => {
       const state = await this.read();
+      const pending = state.notes.filter(note => !!state.pending[note.id]);
+      const withPending = (notes: WorkspaceNote[]) => [...notes.filter(note => !state.pending[note.id]), ...pending];
       try {
-        const notes = await this.transport.list(); this.check();
-        state.notes = [...notes.filter(note => !state.pending[note.id]), ...state.notes.filter(note => !!state.pending[note.id])];
+        const notes = await this.transport.list(page => { this.check(); onFirst?.(copy(withPending(page))); }); this.check();
+        state.notes = withPending(notes);
         await this.cache(state);
       } catch (error) { if (!transient(error) || !this.hadCache) throw error; }
       return state.notes;
