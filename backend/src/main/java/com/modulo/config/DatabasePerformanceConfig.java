@@ -36,6 +36,12 @@ public class DatabasePerformanceConfig {
     @Value("${spring.datasource.driver-class-name:org.h2.Driver}")
     private String driverClassName;
 
+    @Value("${modulo.security.oidc.issuer-uri:}")
+    private String oidcIssuer = "";
+
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}")
+    private String springIssuer = "";
+
     /**
      * Configure high-performance connection pool
      */
@@ -95,6 +101,9 @@ public class DatabasePerformanceConfig {
 
     @Bean
     public DataSource dataSource() {
-        return new HikariDataSource(hikariConfig());
+        // H2 has no row policies; everything on PostgreSQL goes through the owner-bound pool.
+        if (!databaseUrl.startsWith("jdbc:postgresql")) return new HikariDataSource(hikariConfig());
+        String issuer = oidcIssuer.isBlank() ? springIssuer : oidcIssuer;
+        return new com.modulo.security.OwnerBoundDataSource(hikariConfig(), issuer.trim());
     }
 }

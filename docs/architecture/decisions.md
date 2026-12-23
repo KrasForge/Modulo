@@ -688,3 +688,26 @@ for attachment binaries, and every request held a platform thread while it waite
 **Consequences.** The number of requests at once is no longer bounded by a thread
 pool; the database connection pool is the limit. Attachments still in Azure Blob
 Storage answer `410 Gone`.
+
+<a id="adr-0011"></a>
+## 0011 — Row-level security behind the ownership checks
+
+**Status:** Accepted (#39).
+
+**Context.** Every query filters by owner in Java. One forgotten filter would show
+one person's rows to another, and nothing would notice.
+
+**Decision.**
+
+- PostgreSQL enforces ownership with forced policies (V38). The Java filters stay.
+- The caller is bound to the connection when it leaves the pool, not with
+  `SET LOCAL` per transaction: statements outside a transaction would otherwise run
+  without an identity.
+- The backend's own work runs as `*`. Tables that two accounts share have no
+  policy; `OwnerIsolationTest` lists them with reasons.
+- A login that bypasses policies runs requests as `modulo_request`, or the backend
+  does not start.
+
+**Consequences.** Each checkout costs one more statement. Direct SQL and backups by
+a login that is not a superuser must set `app.current_owner`. New tables with an
+owner need a policy in their migration.

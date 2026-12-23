@@ -46,7 +46,7 @@ public class OptimizedNoteService {
      * Find note by ID with caching
      * Cache key includes the note ID for precise caching
      */
-    @Cacheable(value = CacheConfig.NOTES_CACHE, key = "@authenticatedUserService.requireUserId() + '_' + (#id)")
+    @Cacheable(value = CacheConfig.NOTES_CACHE, key = "@authenticatedUserService.requireUserId() + '_' + (#id)", unless = "#result == null")
     @Transactional(readOnly = true)
     public Optional<Note> findById(Long id) {
         logger.debug("Fetching note with ID: {} (cache miss)", id);
