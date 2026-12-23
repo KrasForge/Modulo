@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Java bytecode is architecture independent; build once on the native builder.
-FROM --platform=$BUILDPLATFORM maven:3.9.9-eclipse-temurin-17@sha256:f58d59b6273e785ac0a4477f6e9b5ba1d7731c75b906c0f7b34076f1851318cc AS build
+FROM --platform=$BUILDPLATFORM maven:3.9.9-eclipse-temurin-21@sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e AS build
 WORKDIR /workspace/app
 
 # Copy pom.xml first for better layer caching
@@ -13,10 +13,10 @@ RUN mvn dependency:go-offline -T 2C --batch-mode --quiet
 COPY src src
 
 # Build application with optimizations (parallel build, skip tests, quiet mode)
-RUN mvn clean install -DskipTests -T 2C --batch-mode --quiet -Dmaven.compiler.source=17 -Dmaven.compiler.target=17
+RUN mvn clean install -DskipTests -T 2C --batch-mode --quiet
 
-# Runtime stage - Multi-arch with enhanced security (Java 17 for consistency)
-FROM eclipse-temurin:17-jre-jammy@sha256:e17d77fb030dd4b642dc078d048a5fb9efcb3676ee20305d905949105a6ccd5a
+# Runtime stage - Multi-arch with enhanced security (Java 21)
+FROM eclipse-temurin:21-jre-jammy@sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788db4b80128c2b09f71563aa1a7f
 
 # Temurin includes curl and CA certificates; fail if the base contract changes.
 RUN command -v curl
@@ -32,7 +32,7 @@ RUN groupadd -r -g 1001 springuser && \
 WORKDIR /home/springuser
 
 # Create necessary directories with proper permissions
-RUN mkdir -p /home/springuser/app /tmp/spring-boot && \
+RUN mkdir -p /home/springuser/app /home/springuser/uploads /tmp/spring-boot && \
     chown -R springuser:springuser /home/springuser /tmp/spring-boot
 
 # Copy application from build stage with proper ownership
@@ -51,7 +51,7 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f http://localhost:8080/api/health || exit 1
 
-# Set JVM options for better container performance and Java 11 compatibility
+# Set JVM options for better container performance
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
 
 ENV SPRING_PROFILES_ACTIVE=docker

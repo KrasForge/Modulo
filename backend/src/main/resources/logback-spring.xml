@@ -85,13 +85,6 @@
     <!-- OpenTelemetry logging -->
     <logger name="io.opentelemetry" level="INFO"/>
 
-    <!-- Quiet the Azure credential chain. With no Azure account configured
-         (local/dev), DefaultAzureCredential walks every credential source and
-         logs each "unavailable" attempt at INFO plus a full CredentialUnavailable
-         stack trace at ERROR. The blob initializer already catches and handles
-         this; suppress the third-party noise so the startup log stays clean. -->
-    <logger name="com.azure.identity" level="WARN"/>
-    <logger name="com.azure.core.implementation.AccessTokenCache" level="OFF"/>
     
     <!-- Reduce noise from some libraries -->
     <logger name="org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping" level="WARN"/>

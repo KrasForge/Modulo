@@ -585,7 +585,7 @@ the server control the app's origin.
 
 - Toolchain moves together: Capacitor 8.5.x (pinned exactly), `minSdk` 26 /
   `compileSdk` and `targetSdk` 36, Android Gradle Plugin 8.13.x, Gradle 8.14.3,
-  JDK 21 for the Android build (the backend stays on Java 17), WebView/Chrome 120+
+  JDK 21 for the Android build (the backend followed later, see 0010), WebView/Chrome 120+
   at runtime. Upgrade them in one dedicated change with the Android smoke run.
 - The server must allow the packaged origin in CORS, accept bearer tokens without
   cookies, keep the `X-Modulo-State-Generation` contract, and register
@@ -664,3 +664,27 @@ shown as omitted with their digest.
 [`V12__Human_approval_runtime.sql`](../../backend/src/main/resources/db/postgresql/V12__Human_approval_runtime.sql),
 [`V13__Approval_decision_signatures.sql`](../../backend/src/main/resources/db/postgresql/V13__Approval_decision_signatures.sql).
 Feature guide: [workflows-and-approvals.md](../features/workflows-and-approvals.md).
+
+<a id="adr-0010"></a>
+## 0010 — Java 21, virtual threads and filesystem attachments
+
+**Status:** Accepted (#37, #38).
+
+**Context.** Deployment moved to Oikos, but the backend still carried the Azure SDK
+for attachment binaries, and every request held a platform thread while it waited.
+
+**Decision.**
+
+- The backend, the plugin contract and the script sandbox build and run on Java 21.
+  Requests run on virtual threads (`spring.threads.virtual.enabled`).
+- `@Scheduled` work keeps a pool of platform threads. Spring's virtual-thread
+  scheduler runs all fixed-delay tasks on one thread, so one slow task would stop
+  the others.
+- Code that does I/O must not hold a monitor (`synchronized`) meanwhile: on Java 21
+  that pins the carrier thread. Use a `ReentrantLock`.
+- Attachment binaries are files under `modulo.upload.dir`. There is no
+  cloud-vendor SDK in this repository. Durability is the volume's job.
+
+**Consequences.** The number of requests at once is no longer bounded by a thread
+pool; the database connection pool is the limit. Attachments still in Azure Blob
+Storage answer `410 Gone`.

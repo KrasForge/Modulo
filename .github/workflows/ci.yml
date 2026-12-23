@@ -21,19 +21,40 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Set up JDK 17
+    - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
-        java-version: '17'
+        java-version: '21'
         distribution: 'temurin'
         cache: 'maven'
 
-    - name: Build and test
-      run: mvn -B verify -Dmaven.test.failure.ignore=false
+    # Everything the suite needs is fetched here; the build below has no way out.
+    # Running one unit test also resolves the test provider, which go-offline misses.
+    # The ryuk version belongs to the Testcontainers version in backend/pom.xml.
+    - name: Fetch dependencies and test images
+      run: |
+        ./mvnw -B -q verify -Dtest=AttachmentServiceTest -Dsurefire.failIfNoSpecifiedTests=false
+        for image in pgvector/pgvector:pg16 nats:2.10-alpine testcontainers/ryuk:0.12.0; do docker pull -q "$image"; done
+
+    # Only loopback and the Docker bridges stay reachable for this user.
+    - name: Block outgoing traffic
+      run: |
+        sudo iptables -I OUTPUT -m owner --uid-owner "$(id -u)" -j REJECT
+        sudo iptables -I OUTPUT -o lo -j ACCEPT
+        sudo iptables -I OUTPUT -o docker0 -j ACCEPT
+        sudo iptables -I OUTPUT -o br-+ -j ACCEPT
+        if curl -sm5 https://repo.maven.apache.org >/dev/null; then echo "::error::traffic is not blocked"; exit 1; fi
+
+    - name: Build and test offline
+      run: ./mvnw -o -B verify -Dmaven.test.failure.ignore=false
       # Full `verify` runs the ~830-test suite (incl. Testcontainers integration
       # tests and one full application context per deployed profile) plus the
       # JaCoCo coverage gate; the suite takes 20-25 min on a hosted runner.
       timeout-minutes: 40
+
+    - name: Allow outgoing traffic again
+      if: always()
+      run: sudo iptables -D OUTPUT -m owner --uid-owner "$(id -u)" -j REJECT || true
 
   smart-contracts:
     name: Smart contracts
@@ -129,8 +150,8 @@ jobs:
       - run: npm ci
       - run: npm run inventory:android:check --workspace=frontend
       - run: npm run lint:ci --workspace=frontend
-      - run: npm run test:run --workspace=frontend -- --maxWorkers=2
-      - run: npm run build:strict --workspace=frontend
+      - run: scripts/offline.sh npm run test:run --workspace=frontend -- --maxWorkers=2
+      - run: scripts/offline.sh npm run build:strict --workspace=frontend
       - run: npm ci --prefix mobile/app
       - run: npm run sync --prefix mobile/app
       - run: npm ci --ignore-scripts
@@ -264,7 +285,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
       - uses: astral-sh/setup-uv@v6

@@ -26,9 +26,8 @@ class LocalFileOwnershipTest {
     @BeforeEach void setup() throws Exception {
         notes = mock(NoteRepository.class); attachments = mock(AttachmentRepository.class);
         var users = mock(AuthenticatedUserService.class); when(users.requireUserId()).thenReturn(1L);
-        var controller = new LocalFileController(notes, attachments);
+        var controller = new LocalFileController(notes, attachments, new com.modulo.attachment.AttachmentStore(directory.toString()));
         ReflectionTestUtils.setField(controller, "users", users);
-        ReflectionTestUtils.setField(controller, "uploadDir", directory.toString());
         http = MockMvcBuilders.standaloneSetup(controller).build();
         note = new Note("private", "body"); note.setId(10L); note.setUserId(1L);
         Files.createDirectories(directory.resolve("10"));

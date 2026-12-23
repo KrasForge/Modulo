@@ -68,7 +68,7 @@ stack yourself, and the minimum install is four services, not one binary.
 
 - **Run it:** Docker with Compose.
 - **Develop without Docker:** [mise](https://mise.jdx.dev/), which installs the
-  pinned toolchain from [`.mise.toml`](.mise.toml): Temurin Java 17, Node 22,
+  pinned toolchain from [`.mise.toml`](.mise.toml): Temurin Java 21, Node 22,
   Python 3.14. Maven builds the backend.
 
 ### Install / Run
@@ -323,7 +323,7 @@ Modulo/
 │       ├── core/      #   @modulo/core — the only API feature code may use
 │       ├── features/  #   workspace shell, notes, blueprint, executions, approvals, packs, knowledge, …
 │       └── packs/     #   one folder per domain pack; packs may not import each other
-├── backend/           # Spring Boot 3.5 / Java 17: REST, STOMP, gRPC, Blueprint interpreter, workflow engine
+├── backend/           # Spring Boot 3.5 / Java 21: REST, STOMP, gRPC, Blueprint interpreter, workflow engine
 ├── shared/            # pack manifests and approval canonicalization shared by both sides
 ├── desktop/           # Electron shell (standalone package)
 ├── mobile/            # Android app (Capacitor) and device testing

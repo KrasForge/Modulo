@@ -11,7 +11,7 @@ the [features](../features/) pages; every configuration key is in
 
 | Concern | Choice |
 | --- | --- |
-| Runtime | Java 17, Spring Boot 3.5 (Jakarta EE 10 `jakarta.*` namespace; `spring-boot-starter-parent` 3.5.16 in `backend/pom.xml` and the root reactor POM) |
+| Runtime | Java 21, Spring Boot 3.5 (Jakarta EE 10 `jakarta.*` namespace; `spring-boot-starter-parent` 3.5.16 in `backend/pom.xml` and the root reactor POM) |
 | Persistence | Spring Data JPA/Hibernate 6 and `JdbcTemplate` on PostgreSQL; Flyway migrations (`flyway-database-postgresql`) |
 | Auth | Spring Security 6 OAuth2 resource server (JWT of the configured provider), one stateless chain in `config/SecurityConfig` (`authorizeHttpRequests`, `@EnableMethodSecurity`) |
 | Realtime | STOMP over WebSocket (`/ws`, SockJS fallback) |

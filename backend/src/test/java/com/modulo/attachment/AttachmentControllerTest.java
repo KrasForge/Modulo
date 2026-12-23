@@ -87,10 +87,4 @@ class AttachmentControllerTest {
         mockMvc.perform(delete("/api/attachments/1/hard").param("deletedBy", "user").with(csrf()))
                 .andExpect(status().isNoContent());
     }
-
-    @Test
-    void ensureContainer() throws Exception {
-        mockMvc.perform(post("/api/attachments/container/ensure").with(csrf()))
-                .andExpect(status().isOk());
-    }
 }

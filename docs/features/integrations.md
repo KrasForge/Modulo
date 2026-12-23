@@ -2,7 +2,7 @@
 
 This page covers Modulo's connections to external systems: the Noesis
 Information Intake bridge and record links, the Praxis control plane, the
-Gmail newsletter connector, blockchain anchoring and IPFS, Azure Blob Storage
+Gmail newsletter connector, blockchain anchoring and IPFS, attachment storage
 for attachments, and the gRPC plugin service. Each section says what the
 integration does, how an administrator configures it, and what it deliberately
 does not do.
@@ -593,59 +593,35 @@ configuration. `npm test` runs the contract tests. Deployment scripts exist
 for Sepolia, Mumbai and Polygon (`deploy:*`), reading `PRIVATE_KEY` and the
 network URL from the environment.
 
-## Azure Blob Storage for attachments
+## Attachment storage
 
-Note attachments are stored in Azure Blob Storage, with metadata in the
-`attachments` table and optional CDN URLs. Code:
+Note attachments are files under `modulo.upload.dir`, one directory per note,
+with metadata in the `attachments` table. Code:
+[`AttachmentStore`](../../backend/src/main/java/com/modulo/attachment/AttachmentStore.java),
 [`AttachmentService`](../../backend/src/main/java/com/modulo/attachment/AttachmentService.java),
-[`AzureBlobStorageConfig`](../../backend/src/main/java/com/modulo/config/AzureBlobStorageConfig.java),
 [`AttachmentController`](../../backend/src/main/java/com/modulo/attachment/AttachmentController.java).
 
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/attachments/upload` | Multipart `file` + `noteId` |
 | `GET /api/attachments/note/{noteId}` | A note's attachments |
-| `GET /api/attachments/{id}`, `GET /api/attachments/{id}/download-url` | Details, download URL (CDN URL when configured) |
+| `GET /api/attachments/{id}`, `GET /api/attachments/{id}/download-url` | Details, path of the owner-checked download |
+| `GET /api/files/{noteId}/{name}` | The bytes, only for the note's owner |
 | `DELETE /api/attachments/{id}` | Soft delete (marks inactive) |
-| `DELETE /api/attachments/{id}/hard` | Delete the blob and the record |
-| `POST /api/attachments/container/ensure` | Create the container if missing |
+| `DELETE /api/attachments/{id}/hard` | Delete the file and the record |
 
-| Env | Property | Default |
-| --- | --- | --- |
-| `AZURE_STORAGE_ACCOUNT_NAME` | `azure.storage.account-name` | `modulostorage` |
-| `AZURE_STORAGE_CONNECTION_STRING` | `azure.storage.connection-string` | empty |
-| `AZURE_STORAGE_ACCOUNT_KEY` | `azure.storage.account-key` | empty |
-| `AZURE_STORAGE_USE_MANAGED_IDENTITY` | `azure.storage.use-managed-identity` | `true` |
-| `AZURE_STORAGE_CONTAINER_NAME` | `azure.storage.container-name` | `attachments` |
-| `AZURE_CDN_ENDPOINT` | `azure.storage.cdn-endpoint` | empty |
-| `AZURE_STORAGE_MAX_FILE_SIZE` | `azure.storage.max-file-size` | `10485760` (10 MB) |
-| `AZURE_STORAGE_ALLOWED_CONTENT_TYPES` | `azure.storage.allowed-content-types` | JPEG, PNG, GIF, PDF, plain text, Word |
+`MODULO_UPLOAD_DIR` must be a persistent directory and belongs in the backup next
+to the database. `docker-compose.yml` mounts the `attachment_data` volume there.
+Size and type limits are in the
+[configuration reference](../reference/configuration.md#files-and-attachments).
+The default content-type list is narrower than the capture tools produce
+(Markdown, `.eml`, WebP and audio are not in it); set
+`MODULO_ATTACHMENTS_ALLOWED_CONTENT_TYPES` if users capture those formats.
 
-Authenticate with a connection string, an account key, or (recommended in
-production) a managed identity with the **Storage Blob Data Contributor**
-role on the account. The `application.properties` default content-type list
-is narrower than the capture tools produce (Markdown, `.eml`, WebP and audio
-are not in it); set `AZURE_STORAGE_ALLOWED_CONTENT_TYPES` if users capture
-those formats.
-
-Provisioning outline:
-
-```bash
-az storage account create --name modulostorage --resource-group modulo-rg --sku Standard_LRS
-az storage container create --name attachments --account-name modulostorage
-az identity create --name modulo-storage-identity --resource-group modulo-rg
-az role assignment create --assignee <principal-id> --role "Storage Blob Data Contributor" \
-  --scope /subscriptions/<sub>/resourceGroups/modulo-rg/providers/Microsoft.Storage/storageAccounts/modulostorage
-```
-
-For a CDN, create an Azure CDN endpoint with the blob host as origin and set
-`AZURE_CDN_ENDPOINT`; download URLs become `<cdn>/<container>/<blob>`.
-
-Troubleshooting: authentication failures point at the managed identity or
-connection string; "container not found" means the container is missing or
-not accessible (use `container/ensure`); "file too large" and "invalid file
-type" come from `max-file-size` and `allowed-content-types`. Enable soft delete
-on the storage account itself for recovery of deleted blobs.
+Versions before this one could keep attachments in Azure Blob Storage. That
+support is removed. A record that still points there answers its download with
+`410 Gone`. To keep such files, download them with the older version and upload
+them again before upgrading.
 
 Workspace files that are not note attachments (for example web-archive
 captures made through `/api/remote`) use the separate
