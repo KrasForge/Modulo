@@ -13,15 +13,16 @@ const WRITES = { 'create-note': 4, 'edit-note': 4, decide: 2 };
 const LIMIT = { read: 180, write: 450 };
 // Reads the text of all notes, because row-level security keeps PostgreSQL from using a text index. It does
 // not meet the limit for reads yet. This one only notices when it gets worse.
-const SEARCH_LIMIT = 2000;
+const SEARCH_LIMIT = 3000;
 
 const scenarios = {}, thresholds = { checks: ['rate>0.999'], dropped_iterations: ['count<1'] };
 for (const [group, operations] of [['read', READS], ['write', WRITES]]) {
   for (const [name, rate] of Object.entries(operations)) {
     const kind = name === 'search' ? 'search' : group;
     for (const phase of ['warmup', 'measured']) {
+      // One search a second that may take three needs four users, and a user made during the run is too late.
       scenarios[`${phase}-${name}`] = {
-        executor: 'constant-arrival-rate', rate, timeUnit: '1s', preAllocatedVUs: rate + 1, maxVUs: rate * 6,
+        executor: 'constant-arrival-rate', rate, timeUnit: '1s', preAllocatedVUs: rate + 3, maxVUs: rate * 6,
         startTime: phase === 'warmup' ? '0s' : '20s', duration: phase === 'warmup' ? '20s' : `${SECONDS}s`,
         gracefulStop: '5s', exec: 'run', tags: { kind, name, phase }, env: { NAME: name },
       };

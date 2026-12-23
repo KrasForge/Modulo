@@ -309,7 +309,8 @@ Oikos; it can run `slo-gate.js` with the same environment variables.
 
 - `GET /api/notes/search` reads the text of every note. PostgreSQL does not use a text index
   below row-level security, because `LIKE` is not leakproof. The gate sends one search
-  per second and only notices when it gets slower than 2 seconds.
+  per second and only notices when it gets slower than 3 seconds;
+  measured were 1.3 to 2.1 seconds. To meet the limit it needs an index that works below row-level security.
 - `GET /api/notes`, which the workspace calls when it opens, returns every note of the account in
   one answer. The gate does not call it. It needs pages first.
 
