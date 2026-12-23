@@ -396,7 +396,7 @@ another user gets `404`. A proposal cannot target the `agent-proposals` namespac
 ### Layout reviews in the inbox
 
 `tools/modulo_mcp/send_layout_review.py` sends a review card of
-[Chora](https://github.com/KrasForge/Charta) to the owner's inbox. The card compares two
+[Chora](https://github.com/KrasForge/Chora) to the owner's inbox. The card compares two
 versions of a building layout. Run it with the same sign-in as the MCP server:
 
 ```bash
