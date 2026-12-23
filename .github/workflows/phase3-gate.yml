@@ -9,12 +9,15 @@ on:
       - 'backend/src/main/java/com/modulo/blueprint/approval/ApprovalSigningService.java'
       - 'backend/src/main/resources/db/postgresql/**'
       - 'scripts/phase3-gate/**'
+      - 'desktop/*'
+      - 'frontend/src/features/approvals/**'
+      - 'frontend/src/features/auth/**'
       - '.github/workflows/phase3-gate.yml'
 jobs:
   gate:
     name: Kill/restart mid-stream and signed approval
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,4 +27,22 @@ jobs:
           cache: 'maven'
       - uses: astral-sh/setup-uv@v6
       - run: mvn -B -q -pl backend -am package -DskipTests -Djacoco.skip=true
-      - run: scripts/phase3-gate/run.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run build:strict --workspace=frontend
+      - run: npm ci
+        working-directory: desktop
+      # Electron's sandbox helper has to belong to root.
+      - run: sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+        working-directory: desktop/node_modules/electron/dist
+      - run: xvfb-run -a scripts/phase3-gate/run.sh --desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-gate-desktop
+          path: /tmp/phase3-gate-*/desktop-*.png
+          if-no-files-found: ignore
+          retention-days: 7
