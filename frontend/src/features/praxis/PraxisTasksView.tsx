@@ -184,6 +184,7 @@ export function PraxisTasksView() {
   const [objective, setObjective] = useState('');
   const [executor, setExecutor] = useState('');
   const [publish, setPublish] = useState(false);
+  const [outputs, setOutputs] = useState('');
   const [formKey, setFormKey] = useState(() => `modulo-${randomId(16)}`);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -202,13 +203,16 @@ export function PraxisTasksView() {
   const executors = useMemo(() => Object.keys(status?.executors ?? {}), [status]);
   useEffect(() => { if (!executor && executors.length) setExecutor(executors[0]); }, [executor, executors]);
 
+  const requiredOutputs = useMemo(() => outputs.split('\n').map(line => line.trim()).filter(Boolean), [outputs]);
+
   const submit = async () => {
     setSubmitting(true);
     setError(null);
     try {
-      const receipt = await praxisApi.submit({ objective: objective.trim(), executor, publish }, formKey);
+      const receipt = await praxisApi.submit({ objective: objective.trim(), executor, publish, requiredOutputs }, formKey);
       setObjective('');
       setPublish(false);
+      setOutputs('');
       setFormKey(`modulo-${randomId(16)}`); // the next task gets a new key; a retry of this one keeps it
       setSelected(receipt.process_id);
       await load();
@@ -253,6 +257,13 @@ export function PraxisTasksView() {
               <Textarea id="praxis-objective" value={objective} maxLength={2000} rows={3}
                 placeholder="Describe what the task should achieve" onChange={event => setObjective(event.target.value)} />
             </div>
+            <div>
+              <Label htmlFor="praxis-outputs">Files the result must contain</Label>
+              <Textarea id="praxis-outputs" value={outputs} rows={2} placeholder="report.md" aria-describedby="praxis-outputs-hint"
+                onChange={event => setOutputs(event.target.value)} />
+              <p id="praxis-outputs-hint" className="text-xs text-muted-foreground">
+                One path on each line. Praxis verifies them. Without any, the task cannot publish its result or propose actions.</p>
+            </div>
             <div className="flex flex-wrap items-end gap-4">
               <div>
                 <Label htmlFor="praxis-executor">Executor</Label>
@@ -265,7 +276,7 @@ export function PraxisTasksView() {
                 <Checkbox checked={publish} onCheckedChange={value => setPublish(value === true)} />
                 Publish the verified result to the knowledge base when it finishes
               </label>
-              <Button type="submit" disabled={submitting || !objective.trim() || !executor}>
+              <Button type="submit" disabled={submitting || !objective.trim() || !executor || (publish && !requiredOutputs.length)}>
                 <Workflow aria-hidden className="size-4" /> Start task
               </Button>
             </div>

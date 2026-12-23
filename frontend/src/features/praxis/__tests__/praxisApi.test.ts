@@ -58,11 +58,11 @@ describe('followEvents', () => {
 describe('praxisApi', () => {
   it('sends the form idempotency key and never an identity of its own', async () => {
     request.mockResolvedValueOnce(new Response(JSON.stringify({ process_id: 'p-1', state: 'pending', duplicate: false }), { status: 202 }));
-    await praxisApi.submit({ objective: 'Summarize', executor: 'fake', publish: true }, 'modulo-key-1');
+    await praxisApi.submit({ objective: 'Summarize', executor: 'fake', publish: true, requiredOutputs: ['report.md'] }, 'modulo-key-1');
     const [path, init] = request.mock.calls[0];
     expect(path).toBe('/api/praxis/processes');
     expect(init.headers['Idempotency-Key']).toBe('modulo-key-1');
-    expect(JSON.parse(init.body)).toEqual({ objective: 'Summarize', executor: 'fake', publish: true });
+    expect(JSON.parse(init.body)).toEqual({ objective: 'Summarize', executor: 'fake', publish: true, requiredOutputs: ['report.md'] });
     expect(JSON.stringify(init)).not.toContain('On-Behalf-Of');
   });
 
