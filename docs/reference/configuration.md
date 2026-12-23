@@ -211,6 +211,7 @@ See [Plugins](../features/plugins.md).
 | `modulo.praxis.token-file` | `MODULO_PRAXIS_TOKEN_FILE` | empty | Otherwise the token is read from the env var named by `modulo.praxis.token-env` (default `PRAXIS_MODULO_TOKEN`). |
 | `modulo.inbox.reviewer-subject` | `MODULO_INBOX_REVIEWER_SUBJECT` | empty | Account that gets the cards of Noesis and Metron. See [Workflows and approvals](../features/workflows-and-approvals.md#cards-of-other-systems-in-the-inbox) |
 | `modulo.inbox.noesis.url`, `modulo.inbox.metron.url` | `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | empty (off) | MCP address. The settings `token-file`, `ca-file`, `client-cert-file` and `client-key-file` go with each |
+| `modulo.ledger.owner-subject`, `modulo.ledger.url` | `MODULO_LEDGER_OWNER_SUBJECT`, `MODULO_LEDGER_URL` | empty (off) | The one account that sees the bank ledger, and the MCP address of its Metron. `token-file`, `ca-file`, `client-cert-file` and `client-key-file` follow the same pattern. See [Integrations](../features/integrations.md#bank-ledger-from-metron). |
 | `modulo.praxis.connect-timeout` / `request-timeout` / `stream-timeout` | | `5s` / `35s` / `10m` | |
 | `noesis.brief.url` | `NOESIS_BRIEF_URL` | `http://localhost:8012` | Noesis API for the `action.noesis.brief` node. |
 | `noesis.api-key` | `NOESIS_API_KEY` | empty | Noesis API key with `kb:read` permissions, sent with the brief and the research calls. Noesis refuses calls without credentials. |

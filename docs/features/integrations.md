@@ -2,7 +2,8 @@
 
 This page covers Modulo's connections to external systems: the Noesis
 Information Intake bridge and record links, the Praxis control plane, the
-Gmail newsletter connector, blockchain anchoring and IPFS, attachment storage
+Gmail newsletter connector, bank connections, the bank ledger from Metron,
+blockchain anchoring and IPFS, attachment storage
 for attachments, and the gRPC plugin service. Each section says what the
 integration does, how an administrator configures it, and what it deliberately
 does not do.
@@ -548,6 +549,35 @@ All routes require a signed-in user and only return that user's connections.
 
 Errors are stable codes such as `BANKING_NOT_CONFIGURED`,
 `BANK_AUTH_STATE_UNKNOWN_OR_EXPIRED` or `BANK_EXPIRED_SESSION`.
+
+## Bank ledger from Metron
+
+Metron can keep the bank statement of one person as the published dataset
+`personal_ledger` (its domain `personal_ledgers`). The **Bank ledger** tab of the
+Cash Flow plugin shows it: the last twelve months with bookings, the fifteen names that
+got the most money in them, and the latest fifty bookings.
+
+- **Read only.** Modulo has no route that writes to the ledger, and it stores
+  nothing of it. Every view is a query of one published snapshot; its time is
+  shown, and its number is the tooltip.
+- **One account.** Metron keeps one lakehouse for each owner and has no users.
+  So its address belongs to exactly one account of the installation,
+  `modulo.ledger.owner-subject`. Every other account gets `404`, the same as with no ledger.
+- **Sums are queries.** Metron publishes the bookings as one table. The sums per
+  month and per name are SQL that Modulo sends to it, not datasets of their own.
+- This is separate from [Bank connections](#bank-connections-enable-banking),
+  which fetch from the bank and write to Modulo's cash flow.
+
+| Variable | Value |
+| --- | --- |
+| `MODULO_LEDGER_OWNER_SUBJECT` | OIDC subject of the owner. Modulo does not start with an address but no owner. |
+| `MODULO_LEDGER_URL` | MCP address of that owner's Metron. HTTPS, unless it is this computer |
+| `MODULO_LEDGER_TOKEN_FILE` | Token with `metron:read` and nothing else |
+| `MODULO_LEDGER_CA_FILE`, `…_CLIENT_CERT_FILE`, `…_CLIENT_KEY_FILE` | Private CA and mutual TLS |
+
+`GET /api/ledger` answers with the ledger, `404 LedgerNotConfigured` or
+`503 LedgerUnavailable`. `scripts/inbox-upstreams-it.sh` tests it with invented
+bookings against a real Metron.
 
 ## Blockchain anchoring and IPFS
 
