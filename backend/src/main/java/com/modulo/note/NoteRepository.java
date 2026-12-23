@@ -16,6 +16,10 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     @Override
     @Query("SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.id IN :ids AND n.userId = :#{tenant.ownerId}")
     List<Note> findAllById(@Param("ids") Iterable<Long> ids);
+    /** One page of the whole list, newest note first. Later pages neither repeat nor skip a note that is edited meanwhile. */
+    @Query("SELECT n.id FROM Note n WHERE n.userId = :#{tenant.ownerId} AND n.id < :before ORDER BY n.id DESC")
+    List<Long> findIdsBefore(@Param("before") long before, org.springframework.data.domain.Limit limit);
+
     @Override
     @Query("SELECT COUNT(n) FROM Note n WHERE n.userId = :#{tenant.ownerId}")
     long count();

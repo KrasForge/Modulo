@@ -34,6 +34,25 @@ and
 [`UnlinkedMentionsService`](../../backend/src/main/java/com/modulo/graph/UnlinkedMentionsService.java).
 No shipped client screen calls them at the moment.
 
+## Search in notes
+
+`GET /api/notes/search?query=` finds notes whose title or text contains the words, in any case. It
+returns the 200 notes changed last. A text of one or two letters cannot use the index and is slower. The search in `/api/v2/notes` counts at most 1,000 matches.
+
+PostgreSQL uses no text index on `notes`, because row-level security may only be combined with
+leakproof operators and `LIKE` is none. A trigger therefore copies the text of each note to
+`application.note_search`, which has a trigram index and **no row policy**. The request role has no
+right to that table. It can only call `application.search_notes`, which compares the owner it is asked
+for with the owner the connection is bound to and returns note IDs. The notes themselves are then read
+below row-level security as always. `OwnerIsolationTest` checks both. The copy roughly doubles the
+space that note text takes. The migration needs the extension `pg_trgm`, which the owner of a
+database may create since PostgreSQL 13.
+
+The workspace loads notes in pages, `GET /api/notes?limit=300&before=<id>`, and links with
+`GET /api/note-links?limit=1000&after=<id>`. The newest 100 notes are on screen first. Views that need
+all notes, such as the planner and exports, wait until all are there. A live message then loads only the
+note it names.
+
 ## Semantic search and embeddings
 
 Semantic retrieval is owner-scoped and provider-neutral. The

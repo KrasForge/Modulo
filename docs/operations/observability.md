@@ -298,21 +298,18 @@ developer's machine. It needs Docker, `uv`, `openssl`, Java 21 and bubblewrap.
    SIGSEGV are installed one after the other. The limits stay the same, and each plugin has to be
    stopped ([sandbox](../features/plugins.md#jar-plugins-and-their-sandbox)).
 
-Each operation has the limit for itself: p95 below 180 ms to read (a note, a page of notes,
-links, the inbox, a card) and below 450 ms to write (create and edit a note, sign a
+Each operation has the limit for itself: p95 below 180 ms to read (a note, a page of notes, a
+search, links, the inbox, a card, and each page the workspace loads when it opens) and below 450 ms to write (create and edit a note, sign a
 decision). More than one wrong answer in a thousand fails as well.
 
 The backend image is only published if the gate passes. Canary promotion in the cluster belongs to
 Oikos; it can run `slo-gate.js` with the same environment variables.
 
-**Two reads do not meet the limit with 100,000 notes:**
-
-- `GET /api/notes/search` reads the text of every note. PostgreSQL does not use a text index
-  below row-level security, because `LIKE` is not leakproof. The gate sends one search
-  per second and only notices when it gets slower than 3 seconds;
-  measured were 1.3 to 2.1 seconds. To meet the limit it needs an index that works below row-level security.
-- `GET /api/notes`, which the workspace calls when it opens, returns every note of the account in
-  one answer. The gate does not call it. It needs pages first.
+Search does not read `notes`: PostgreSQL uses no text index below row-level security, because
+`LIKE` is not leakproof. See [Search in notes](../features/knowledge.md#search-in-notes). The limit
+holds for each page the workspace loads, not for all pages together. A search for one or two letters
+that few notes contain reads the text of all notes, because the index needs three letters. It takes
+about half a second and has a limit of one second.
 
 Rate limiting is off in the gate, because one account sends everything.
 

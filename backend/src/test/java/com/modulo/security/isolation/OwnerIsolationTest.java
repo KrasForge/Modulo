@@ -99,7 +99,8 @@ class OwnerIsolationTest {
       Map.entry("public.marketplace_trust_reports", "reports are counted across owners"),
       Map.entry("public.user_auth_providers", "part of the account, read during sign-in"),
       Map.entry("public.user_custom_attributes", "part of the account, read during sign-in"),
-      Map.entry("public.user_preferences", "part of the account, read during sign-in"));
+      Map.entry("public.user_preferences", "part of the account, read during sign-in"),
+      Map.entry("application.note_search", "requests may not read it; application.search_notes checks the owner"));
 
   @Autowired MockMvc http;
   @Autowired JdbcTemplate application;
@@ -141,6 +142,73 @@ class OwnerIsolationTest {
       assertEquals(1, RequestIdentity.as("sub-" + OwnerSeed.B, ISSUER, () -> count(table)), table + " as B");
       assertEquals(1, count(table), table + " as the backend itself");
     }
+  }
+
+  @Autowired com.modulo.note.NoteSearch search;
+  @Autowired org.springframework.transaction.support.TransactionTemplate transactions;
+
+  private List<Long> find(long owner, String text, com.modulo.note.NoteSearch.Filter filter, int most) {
+    return transactions.execute(status -> search.ids(owner, text, filter, most).orElseThrow());
+  }
+
+  /** The copy of the text has no row policy, so its function has to keep the owners apart. */
+  @Test void theTextSearchFindsOnlyNotesOfTheCaller() throws Exception {
+    var all = new com.modulo.note.NoteSearch.Filter(List.of(), null, null);
+    superuser.update("insert into application.notes(note_id,user_id,title,content,markdown_content,updated_at,version) values "
+        + "(7001,?,'Plan','A Secret Harbour','other harbour words','2026-01-01',0),(7002,?,'100% done_x','secret','secret','2026-01-02',0)",
+        OwnerSeed.B, OwnerSeed.B);
+    var b = "sub-" + OwnerSeed.B;
+    assertEquals(List.of(7002L, 7001L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "SECRET", all, 10)), "last changed first");
+    assertEquals(List.of(7002L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "secret", all, 1)));
+    assertEquals(List.of(7001L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "ret har", all, 10)), "a part of two words");
+    assertEquals(List.of(7001L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "harbour w", all, 10)), "only in the Markdown");
+    assertEquals(List.of(7002L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "0% d", all, 10)));
+    assertEquals(List.of(), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "s%t", all, 10)), "no wildcards");
+    var january1 = new com.modulo.note.NoteSearch.Filter(List.of(), null, java.time.LocalDateTime.parse("2026-01-01T12:00:00"));
+    assertEquals(List.of(7001L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "secret", january1, 10)));
+    var tagged = new com.modulo.note.NoteSearch.Filter(List.of("no such tag"), null, null);
+    assertEquals(List.of(), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "secret", tagged, 10)));
+
+    // A may neither name B as the owner nor read the copy itself.
+    assertEquals(List.of(), RequestIdentity.as("sub-" + OwnerSeed.A, ISSUER, () -> find(OwnerSeed.A, "secret", all, 10)));
+    assertEquals(List.of(), RequestIdentity.as("sub-" + OwnerSeed.A, ISSUER, () -> find(OwnerSeed.B, "secret", all, 10)));
+    assertEquals(List.of(), RequestIdentity.anonymous(() -> find(OwnerSeed.B, "secret", all, 10)));
+    RequestIdentity.as("sub-" + OwnerSeed.A, ISSUER, () -> assertThrows(org.springframework.dao.DataAccessException.class,
+        () -> count("application.note_search")));
+
+    // The copy follows the note, also when a request writes it.
+    assertEquals(1, RequestIdentity.as(b, ISSUER, () -> application.update("update application.notes set content='moved', markdown_content='moved' where note_id=7001")));
+    assertEquals(List.of(7001L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "moved", all, 10)));
+    assertEquals(List.of(7002L), RequestIdentity.as(b, ISSUER, () -> find(OwnerSeed.B, "secret", all, 10)));
+    superuser.update("delete from application.notes where note_id in (7001,7002)");
+    assertEquals(0, superuser.queryForObject("select count(*) from application.note_search where note_id in (7001,7002)", Integer.class));
+  }
+
+  @Test void pagesOfNotesAndLinksCoverEachOnceAndOnlyTheCallers() throws Exception {
+    superuser.update("insert into application.notes(note_id,user_id,title,content,version) select n,?,'N'||n,'text',0 from generate_series(8001,8005) n", OwnerSeed.B);
+    superuser.update("insert into application.note_links(link_id,link_type,source_note_id,target_note_id) "
+        + "select gen_random_uuid(),'RELATED',n,n+1 from generate_series(8001,8004) n");
+    var first = mapper.readTree(get(OwnerSeed.B, "/api/notes?limit=3&before=8006"));
+    assertEquals(List.of("N8005", "N8004", "N8003"), first.findValuesAsText("title"));
+    var second = mapper.readTree(get(OwnerSeed.B, "/api/notes?limit=2&before=8003"));
+    assertEquals(List.of("N8002", "N8001"), second.findValuesAsText("title"));
+    assertEquals(0, mapper.readTree(get(OwnerSeed.A, "/api/notes?limit=1000")).size());
+
+    var links = new java.util.HashSet<String>();
+    String after = "";
+    for (int page = 0; page < 5; page++) {
+      var got = mapper.readTree(get(OwnerSeed.B, "/api/note-links?limit=2" + after));
+      for (var link : got) {
+        assertTrue(links.add(link.get("id").asText()));
+        assertTrue(link.get("sourceNoteId").isNumber() && link.get("targetNoteId").isNumber() && link.size() == 4, link.toString());
+      }
+      if (got.size() < 2) break;
+      after = "&after=" + got.get(1).get("id").asText();
+    }
+    assertEquals(superuser.queryForObject("select count(*) from application.note_links", Integer.class), links.size());
+    assertEquals(0, mapper.readTree(get(OwnerSeed.A, "/api/note-links?limit=10")).size());
+    superuser.update("delete from application.note_links where source_note_id between 8001 and 8005");
+    superuser.update("delete from application.notes where note_id between 8001 and 8005");
   }
 
   @Test void anotherOwnerCannotWriteOrAdoptRows() throws Exception {
@@ -211,6 +279,7 @@ class OwnerIsolationTest {
       OwnerSeed.reset(superuser, tables);
       with = sweep(user);
       for (int i = 0; i < with.size(); i++) {
+        if (serviceFailed(with.get(i)) || serviceFailed(without.get(i))) continue;
         if (with.get(i).status() != without.get(i).status()) differences.add(user + " without policies: " + without.get(i) + "\n    with: " + with.get(i));
       }
       if (user == OwnerSeed.B) {
@@ -219,6 +288,11 @@ class OwnerIsolationTest {
       }
     }
     assertEquals("", String.join("\n", differences));
+  }
+
+  /** A service of others, such as OpenAlex, refused or limited the request. That says nothing about the policies. */
+  private static boolean serviceFailed(Call call) {
+    return call.name().contains(" /api/remote/") && List.of(429, 502, 503, 504).contains(call.status());
   }
 
   /** Modulo's own token carries out decisions about these, so nobody may make up the question. */
@@ -320,6 +394,14 @@ class OwnerIsolationTest {
 
   private static Set<String> rows(String list) {
     return Arrays.stream(list.substring(1, list.length() - 1).split(", ")).filter(s -> !s.isBlank()).collect(Collectors.toSet());
+  }
+
+  private static final com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+  private String get(long user, String path) throws Exception {
+    var response = http.perform(MockMvcRequestBuilders.get(path).header("Authorization", "Bearer sub-" + user)).andReturn().getResponse();
+    assertEquals(200, response.getStatus(), path + ": " + response.getContentAsString());
+    return response.getContentAsString();
   }
 
   private int count(String table) {

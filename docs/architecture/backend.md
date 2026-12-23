@@ -85,7 +85,7 @@ the generated OpenAPI document (springdoc: `/api-docs`, `/swagger-ui`).
 
 | Base path | Controller | Purpose |
 | --- | --- | --- |
-| `/api/notes` | `NoteController` | CRUD, tags, search, `/{id}/upload-to-ipfs` |
+| `/api/notes` | `NoteController` | CRUD, tags, [search](../features/knowledge.md#search-in-notes), pages with `?limit=&before=`, `/{id}/upload-to-ipfs` |
 | `/api/v2/notes` | `OptimizedNoteController` | Paged/optimized note reads |
 | `/api/note-links` | `NoteLinkController` | Explicit links between notes |
 | `/api/tags` | `TagController` | Owner-scoped tags |

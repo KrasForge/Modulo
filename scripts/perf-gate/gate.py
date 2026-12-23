@@ -109,7 +109,8 @@ def main():
         settings = {"modulo": {"security": {"oidc": {"issuer-uri": tokens.issuer, "jwk-set-uri": tokens.issuer + "/certs"},
                                             "rate-limit": {"enabled": False}},  # one account sends everything
                                "approvals": {"signing": {"private-key-file": str(work / "sign.key"), "public-key-file": str(work / "sign.pub")}}}}
-        environment = {**os.environ, "SPRING_PROFILES_ACTIVE": "docker", "SERVER_PORT": str(port), "SERVER_SERVLET_CONTEXT_PATH": "/",
+        environment = {**os.environ, "SPRING_PROFILES_ACTIVE": "docker", "SERVER_PORT": str(port), "MANAGEMENT_SERVER_PORT": str(free_port()),
+                       "SERVER_SERVLET_CONTEXT_PATH": "/",
                        "SPRING_DATASOURCE_URL": f"jdbc:postgresql://127.0.0.1:{pg_port}/modulo", "SPRING_DATASOURCE_USERNAME": "modulo",
                        "SPRING_DATASOURCE_PASSWORD": "modulo", "IPFS_ENABLED": "false", "SPRING_APPLICATION_JSON": json.dumps(settings)}
         backend = Proc("modulo", ["java", "-Xmx1g", "-jar", str(Path(args.jar).resolve())], work, environment, work / "backend.log")

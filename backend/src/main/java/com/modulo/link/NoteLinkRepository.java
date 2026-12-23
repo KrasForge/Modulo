@@ -16,6 +16,12 @@ import java.util.UUID;
  */
 @Repository
 public interface NoteLinkRepository extends JpaRepository<NoteLink, UUID> {
+    /** A link without the two notes. */
+    record Ends(UUID id, String linkType, Long sourceNoteId, Long targetNoteId) {}
+
+    @Query("SELECT new com.modulo.link.NoteLinkRepository$Ends(nl.id, nl.linkType, s.id, t.id) FROM NoteLink nl JOIN nl.sourceNote s JOIN nl.targetNote t WHERE nl.id > :after AND s.userId = :#{tenant.ownerId} AND t.userId = :#{tenant.ownerId} ORDER BY nl.id")
+    List<Ends> findEndsAfter(@Param("after") UUID after, org.springframework.data.domain.Limit limit);
+
     @Override
     @Query("SELECT nl FROM NoteLink nl JOIN FETCH nl.sourceNote s LEFT JOIN FETCH s.tags JOIN FETCH nl.targetNote t LEFT JOIN FETCH t.tags WHERE s.userId = :#{tenant.ownerId} AND t.userId = :#{tenant.ownerId}")
     List<NoteLink> findAll();

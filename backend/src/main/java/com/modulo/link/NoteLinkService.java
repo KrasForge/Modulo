@@ -118,6 +118,13 @@ public class NoteLinkService {
     }
 
     /**
+     * A page of links, in the order of their IDs, without the notes
+     */
+    public List<NoteLinkRepository.Ends> getLinksAfter(UUID after, int limit) {
+        return noteLinkRepository.findEndsAfter(after, org.springframework.data.domain.Limit.of(limit));
+    }
+
+    /**
      * Get all note links
      */
     public List<NoteLink> getAllLinks() {

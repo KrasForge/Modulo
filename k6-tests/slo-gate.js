@@ -8,27 +8,30 @@ import { SharedArray } from 'k6/data';
 const BASE = __ENV.BASE_URL, NOTES = Number(__ENV.NOTES), SECONDS = Number(__ENV.SECONDS || 60);
 // [id, digest] of open cards, each decided once. Shared: with a copy per virtual user, k6 took 4 GB.
 const cards = new SharedArray('cards', () => JSON.parse(open(__ENV.CARDS)));
-const READS = { note: 25, list: 5, search: 1, links: 5, inbox: 10, card: 5 }; // requests per second
+// The four searches: a text of 20 notes, one of every note, one of two letters that no note has (too short for
+// the index), one that no note has.
+const READS = { note: 25, list: 5, search: 3, 'search-common': 2, 'search-short': 2, 'search-none': 2, links: 5, inbox: 10, card: 5,
+  // What the workspace asks for when it opens: the newest notes at once, then all notes and links in pages.
+  'open-first': 3, 'open-notes': 1, 'open-links': 1 }; // requests per second
 const WRITES = { 'create-note': 4, 'edit-note': 4, decide: 2 };
 const LIMIT = { read: 180, write: 450 };
-// Reads the text of all notes, because row-level security keeps PostgreSQL from using a text index. It does
-// not meet the limit for reads yet. This one only notices when it gets worse.
-const SEARCH_LIMIT = 3000;
+// Only a text of three letters or more can use the index. A shorter one reads the text of all notes, unless
+// the last notes have enough of it.
+const OWN_LIMIT = { 'search-short': 1000 };
 
 const scenarios = {}, thresholds = { checks: ['rate>0.999'], dropped_iterations: ['count<1'] };
 for (const [group, operations] of [['read', READS], ['write', WRITES]]) {
   for (const [name, rate] of Object.entries(operations)) {
-    const kind = name === 'search' ? 'search' : group;
     for (const phase of ['warmup', 'measured']) {
-      // One search a second that may take three needs four users, and a user made during the run is too late.
+      // A user made during the run is too late, so there are some to spare.
       scenarios[`${phase}-${name}`] = {
         executor: 'constant-arrival-rate', rate, timeUnit: '1s', preAllocatedVUs: rate + 3, maxVUs: rate * 6,
         startTime: phase === 'warmup' ? '0s' : '20s', duration: phase === 'warmup' ? '20s' : `${SECONDS}s`,
-        gracefulStop: '5s', exec: 'run', tags: { kind, name, phase }, env: { NAME: name },
+        gracefulStop: '5s', exec: 'run', tags: { kind: group, name, phase }, env: { NAME: name },
       };
     }
     // Each operation has the limit of its own, so that a fast one cannot hide a slow one.
-    thresholds[`http_req_duration{phase:measured,name:${name}}`] = [`p(95)<${kind === 'search' ? SEARCH_LIMIT : LIMIT[kind]}`];
+    thresholds[`http_req_duration{phase:measured,name:${name}}`] = [`p(95)<${OWN_LIMIT[name] || LIMIT[group]}`];
   }
   thresholds[`http_req_duration{phase:measured,kind:${group}}`] = [`p(95)<${LIMIT[group]}`];
 }
@@ -43,6 +46,12 @@ const operations = {
   note: () => ok(http.get(`${BASE}/api/notes/${any(NOTES)}`, params)),
   list: () => ok(http.get(`${BASE}/api/v2/notes/user/${__ENV.ACCOUNT}?page=${any(10) - 1}`, params)),
   search: () => ok(http.get(`${BASE}/api/notes/search?query=subject${any(NOTES / 20)}x`, params)),
+  'search-common': () => ok(http.get(`${BASE}/api/notes/search?query=subject`, params)),
+  'search-short': () => ok(http.get(`${BASE}/api/notes/search?query=${'qvwz'[any(4) - 1]}q`, params)),
+  'search-none': () => ok(http.get(`${BASE}/api/notes/search?query=nowhere${any(1e6)}`, params)),
+  'open-first': () => ok(http.get(`${BASE}/api/notes?limit=100`, params)),
+  'open-notes': () => ok(http.get(`${BASE}/api/notes?limit=300&before=${300 + any(NOTES - 300)}`, params)),
+  'open-links': () => ok(http.get(`${BASE}/api/note-links?limit=1000&after=${any(9) - 1}0000000-0000-4000-8000-000000000000`, params)),
   links: () => ok(http.get(`${BASE}/api/note-links/note/${any(NOTES)}`, params)),
   inbox: () => ok(http.get(`${BASE}/api/inbox/cards`, params)),
   card: () => ok(http.get(`${BASE}/api/inbox/cards/${cards[cards.length - any(1000)][0]}`, params)),
@@ -61,7 +70,7 @@ export const run = () => operations[__ENV.NAME]();
 export const handleSummary = (data) => {
   const lines = Object.entries(data.metrics).filter(([name]) => name.includes('name:')).map(([name, metric]) => {
     const v = metric.values, passed = Object.values(metric.thresholds).every((one) => one.ok);
-    return `${passed ? 'ok  ' : 'SLOW'} ${/name:([\w-]+)/.exec(name)[1].padEnd(12)} p95 ${v['p(95)'].toFixed(0).padStart(5)} ms  median ${v.med.toFixed(0).padStart(4)} ms  max ${v.max.toFixed(0).padStart(5)} ms  ${v.count} requests`;
+    return `${passed ? 'ok  ' : 'SLOW'} ${/name:([\w-]+)/.exec(name)[1].padEnd(13)} p95 ${v['p(95)'].toFixed(0).padStart(5)} ms  median ${v.med.toFixed(0).padStart(4)} ms  max ${v.max.toFixed(0).padStart(5)} ms  ${v.count} requests`;
   });
   const all = Object.values(data.metrics).every((metric) => Object.values(metric.thresholds || {}).every((one) => one.ok));
   const checks = data.metrics.checks.values, dropped = data.metrics.dropped_iterations ? data.metrics.dropped_iterations.values.count : 0;

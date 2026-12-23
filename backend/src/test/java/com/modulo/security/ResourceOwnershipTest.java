@@ -75,6 +75,7 @@ class ResourceOwnershipTest {
         @Bean PluginEventBus events() { return mock(PluginEventBus.class); }
         @Bean TagService tagService(TagRepository repository) { return new TagService(repository); }
         @Bean org.springframework.cache.CacheManager cacheManager() { return new org.springframework.cache.concurrent.ConcurrentMapCacheManager(); }
+        @Bean com.modulo.note.NoteSearch noteSearch(jakarta.persistence.EntityManager entities) { return new com.modulo.note.NoteSearch(entities); }
         @Bean OptimizedNoteService optimizedService() { return new OptimizedNoteService(); }
         @Bean TaskService taskService() { return new TaskService(); }
         @Bean NoteLinkService linkService(NoteLinkRepository links, NoteRepository notes, PluginEventBus events) { return new NoteLinkService(links, notes, events); }
