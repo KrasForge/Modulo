@@ -399,6 +399,34 @@ changed, the proposal becomes `conflict` with the reason and nothing is written.
 **Reject** marks it `rejected`. Proposals are owner-scoped like all plugin state:
 another user gets `404`. A proposal cannot target the `agent-proposals` namespace.
 
+### Cards of other systems in the inbox
+
+Noesis, Metron, Praxis, Morphe and audit-core can put a typed card in the inbox: one
+decision they wait for. Kinds are `entity_match`, `claim_conflict`,
+`circuit_tripped`, `large_backfill`, `protocol_promotion`, `fab_release` and
+`security_finding_triage`. All can be approved, rejected or waived; the first two can
+also be merged.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/inbox/cards?state=OPEN` | The caller's cards |
+| `PUT /api/inbox/cards` | Create or update a card, identified by `source` and `externalId` |
+| `POST /api/inbox/cards/{id}/resolution` | Decide: `outcome`, `artifactSha256`, `rationale` |
+| `GET /api/inbox/cards/{id}/receipts` | Signed receipts, newest first |
+
+A card carries the SHA-256 of what is being decided. The decision must name the digest
+the reviewer saw. It is refused, and the card stays open, with
+
+- `409 ArtifactDrift` when the card has another digest or revision by now, or the
+  system it came from does;
+- `503 ArtifactUnverifiable` when that system cannot be asked;
+- `503 SigningNotConfigured` without a [signing key](#signed-decisions).
+
+A system is asked only if an `ArtifactSource` exists for it. The receipt says which
+check was made: `artifact-checked:upstream` or `artifact-checked:card`. A receipt uses
+the signed decision format, so `scripts/verify-approval.mjs` verifies it. It cannot be
+changed. A new digest opens a resolved card again as a new revision.
+
 ### Rules enforced when a decision commits
 
 The decision transaction locks the request and re-checks all of the following

@@ -221,6 +221,28 @@ class OwnerIsolationTest {
     assertEquals("", String.join("\n", differences));
   }
 
+  /** The garden from the database to the zip: the marked note, and nothing of the others. */
+  @Test void theGardenHoldsOnlyMarkedNotesOfTheCaller() throws Exception {
+    superuser.update("insert into application.notes(note_id, user_id, title, markdown_content, version) values "
+        + "(1, ?, 'Soil', 'See [[Merger plan]].', 0), (2, ?, 'Merger plan', 'hidden', 0)", OwnerSeed.B, OwnerSeed.B);
+    superuser.update("insert into note_property_definitions(owner_id, property_key, title, value_type) values (?, 'visibility', 'Visibility', 'text')", OwnerSeed.B);
+    superuser.update("insert into note_property_values(owner_id, note_id, property_key, value) values (?, 1, 'visibility', '\"public_garden\"')", OwnerSeed.B);
+    assertEquals(Set.of("SHA256SUMS", "index.html", "soil.html", "style.css"), site(OwnerSeed.B).keySet());
+    assertTrue(site(OwnerSeed.B).get("soil.html").contains("(private note)"));
+    assertFalse(site(OwnerSeed.B).toString().matches("(?s).*(Merger|merger|hidden|" + OwnerSeed.SECRET + ").*"));
+    assertEquals(Set.of("SHA256SUMS", "index.html", "style.css"), site(OwnerSeed.A).keySet());
+  }
+
+  private Map<String, String> site(long user) throws Exception {
+    var response = http.perform(MockMvcRequestBuilders.get("/api/garden/site.zip").header("Authorization", "Bearer sub-" + user)).andReturn().getResponse();
+    assertEquals(200, response.getStatus());
+    var files = new TreeMap<String, String>();
+    try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(response.getContentAsByteArray()))) {
+      for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) files.put(entry.getName(), new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+    }
+    return files;
+  }
+
   private record Call(String name, int status, String body) {
     @Override public String toString() { return name + " -> " + status + " " + body.substring(0, Math.min(200, body.length())); }
   }

@@ -44,6 +44,13 @@ final class OwnerSeed {
     VALUES.put("public.cti_objects.kind", "actor");
     VALUES.put("public.cti_relationships.target_id", UUID.fromString("b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1"));
     VALUES.put("public.cti_taxii_feeds.poll_minutes", 60);
+    VALUES.put("public.inbox_cards.artifact_sha256", "b".repeat(64));
+    VALUES.put("public.inbox_cards.kind", "entity_match");
+    VALUES.put("public.inbox_cards.source", "noesis");
+    VALUES.put("public.inbox_cards.state", "OPEN");
+    VALUES.put("public.inbox_receipts.artifact_checked", "card");
+    VALUES.put("public.inbox_receipts.artifact_sha256", "b".repeat(64));
+    VALUES.put("public.inbox_receipts.outcome", "APPROVED");
     VALUES.put("public.note_property_definitions.value_type", "text");
     VALUES.put("public.plugin_registry.runtime", "BLUEPRINT");
     VALUES.put("public.plugin_registry.status", "ACTIVE");

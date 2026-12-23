@@ -9,10 +9,13 @@ vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../
 import { PraxisError, type PendingPraxisApproval } from '../../praxis/praxisApi';
 const { drafts } = vi.hoisted(() => ({ drafts: { pending: vi.fn(), apply: vi.fn(), reject: vi.fn() } }));
 vi.mock('../agentProposals', async () => ({...await vi.importActual('../agentProposals'), agentProposals: drafts}));
+const { cards } = vi.hoisted(() => ({ cards: { open: vi.fn(), resolve: vi.fn() } }));
+vi.mock('../inboxCards', async () => ({...await vi.importActual('../inboxCards'), inboxCards: cards}));
+import { InboxCardError, type InboxCard } from '../inboxCards';
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();});
+beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
@@ -163,4 +166,29 @@ test('a proposal whose target changed is reported as a conflict, never applied s
   const alert = await screen.findByRole('alert');
   expect(alert).toHaveTextContent('record_changed_since_proposal');
   expect(alert).toHaveTextContent('Nothing was overwritten');
+});
+
+const card: InboxCard = {id:'c-1',source:'metron',externalId:'plan-1',kind:'large_backfill',title:'Backfill prices',summary:'1,200 partitions',artifactRef:'plan',artifactSha256:'a'.repeat(64),payload:{partitions:1200},revision:2,state:'OPEN',createdAt:'2026-09-07T12:00:00Z',updatedAt:'2026-09-07T12:00:00Z'};
+const withCard = () => cards.open.mockResolvedValue({cards:[card],outcomes:{large_backfill:['APPROVED','REJECTED','WAIVED']}});
+test('a typed card offers only the outcomes of its kind and signs the digest it shows', async () => {
+  withCard();cards.resolve.mockResolvedValue({id:'r-1'});inbox();
+  const item = (await screen.findByText('Backfill prices')).closest('li')!;
+  expect(item).toHaveTextContent('Large backfill · metron');expect(item).toHaveTextContent('a'.repeat(64));
+  expect(within(item).queryByRole('button',{name:'Merge'})).toBeNull();
+  expect(within(item).getByRole('button',{name:'Approve'})).toBeDisabled();
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:' Checked '}});fireEvent.click(within(item).getByRole('button',{name:'Approve'}));
+  expect(await screen.findByText(/decision signed \(approved\)/)).toBeTruthy();
+  expect(cards.resolve).toHaveBeenCalledWith(card,'APPROVED','Checked');
+});
+test('artifact drift is announced as undecided and the inbox reloads', async () => {
+  withCard();cards.resolve.mockRejectedValue(new InboxCardError(409,'ArtifactDrift'));inbox();
+  const item = (await screen.findByText('Backfill prices')).closest('li')!;
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Checked'}});fireEvent.click(within(item).getByRole('button',{name:'Approve'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('nothing was decided');
+  expect(cards.open).toHaveBeenCalledTimes(2);
+});
+test('cards that cannot be loaded leave the other approvals usable', async () => {
+  cards.open.mockRejectedValue(new Error('down'));inbox();
+  expect(await screen.findByText(/Cards of other systems could not be loaded/)).toBeTruthy();
+  expect(screen.getByRole('link',{name:'Invoice review'})).toBeTruthy();
 });

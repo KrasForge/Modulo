@@ -1,0 +1,65 @@
+import { authenticatedRequest } from '../../services/authenticatedRequest';
+
+export type CardOutcome = 'APPROVED' | 'REJECTED' | 'MERGED' | 'WAIVED';
+
+/** One decision another system waits for (backend: com.modulo.inbox). */
+export interface InboxCard {
+  id: string;
+  source: string;
+  externalId: string;
+  kind: string;
+  title: string;
+  summary: string;
+  artifactRef: string;
+  /** Digest of exactly what is shown here; the decision is bound to it. */
+  artifactSha256: string;
+  payload: Record<string, unknown>;
+  revision: number;
+  state: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const KIND_LABELS: Record<string, string> = {
+  entity_match: 'Entity match',
+  claim_conflict: 'Claim conflict',
+  circuit_tripped: 'Circuit tripped',
+  large_backfill: 'Large backfill',
+  protocol_promotion: 'Protocol promotion',
+  fab_release: 'Fabrication release',
+  security_finding_triage: 'Security finding',
+};
+
+const MESSAGES: Record<string, string> = {
+  ArtifactDrift: 'It changed after this page was loaded, so nothing was decided. Review the current version.',
+  ArtifactUnverifiable: 'The system it came from could not confirm that it is unchanged, so nothing was decided. Try again later.',
+  CardAlreadyResolved: 'It was already decided differently.',
+  CardWithdrawn: 'The system it came from no longer needs this decision.',
+  SigningNotConfigured: 'This server has no signing key for decisions. An operator has to set one up.',
+};
+
+export class InboxCardError extends Error {
+  constructor(public status: number, public code: string) {
+    super(MESSAGES[code] ?? 'The inbox is not available. Try again.');
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await authenticatedRequest(`/api/inbox/cards${path}`, init);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { code?: string };
+    throw new InboxCardError(response.status, body.code ?? '');
+  }
+  return response.json() as Promise<T>;
+}
+
+export const inboxCards = {
+  open: (signal?: AbortSignal) =>
+    request<{ cards: InboxCard[]; outcomes: Record<string, CardOutcome[]> }>('?state=OPEN&limit=100', { signal }),
+  resolve: (card: InboxCard, outcome: CardOutcome, rationale: string) =>
+    request<{ id: string }>(`/${encodeURIComponent(card.id)}/resolution`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ outcome, artifactSha256: card.artifactSha256, rationale }),
+    }),
+};
