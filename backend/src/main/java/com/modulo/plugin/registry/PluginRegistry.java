@@ -190,6 +190,12 @@ public class PluginRegistry {
         logger.debug("Updated plugin {} remote source info: {}", pluginId, remoteUrl);
     }
     
+    /** Where the JAR is, so that the plugin is there again after a restart. */
+    public void updatePluginPath(String pluginId, String path) {
+        jdbcTemplate.update("UPDATE plugin_registry SET path = ?, updated_at = ? WHERE name = ?",
+            java.nio.file.Path.of(path).toAbsolutePath().normalize().toString(), LocalDateTime.now(), pluginId);
+    }
+
     /**
      * Get plugin events
      * @param pluginId Plugin ID

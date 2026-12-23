@@ -36,6 +36,13 @@ jobs:
         ./mvnw -B -q verify -Dtest=AttachmentServiceTest -Dsurefire.failIfNoSpecifiedTests=false
         for image in pgvector/pgvector:pg16 nats:2.10-alpine testcontainers/ryuk:0.12.0; do docker pull -q "$image"; done
 
+    # JAR plugins run in bubblewrap, which needs user namespaces. Ubuntu keeps them from it by default.
+    - name: Allow the plugin sandbox
+      run: |
+        sudo apt-get update -q && sudo apt-get install -yq bubblewrap
+        sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+        echo MODULO_REQUIRE_SANDBOX=1 >> "$GITHUB_ENV"
+
     # Only loopback and the Docker bridges stay reachable for this user.
     - name: Block outgoing traffic
       run: |

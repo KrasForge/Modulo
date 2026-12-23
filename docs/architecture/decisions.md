@@ -312,7 +312,9 @@ or RabbitMQ, and sidecar-per-plugin (couples plugin lifecycle to core rollouts).
 **Consequences.** The backend has its first outbound gRPC client and an
 optional broker dependency. Plugin authors depend on `plugin-contract` without
 the core. JAR submission is a policy violation for third-party code; submissions
-are image references. `Oikos/apps/modulo/plugin-chart-apps/` and the `Oikos/apps/modulo/plugin-chart` chart are the
+are image references. Since #45 the first-party JARs that administrators upload do not run
+in the core JVM either, but in a [sandboxed process](../features/plugins.md#jar-plugins-and-their-sandbox)
+that speaks the same contract. Only plugins that are part of Modulo's own code are in-process. `Oikos/apps/modulo/plugin-chart-apps/` and the `Oikos/apps/modulo/plugin-chart` chart are the
 standing pattern for plugin workloads.
 
 **Code.** [`plugin-contract/`](../../plugin-contract/) (generates from

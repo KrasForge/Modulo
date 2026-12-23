@@ -167,7 +167,9 @@ See [Workflows and approvals](../features/workflows-and-approvals.md) and
 | `modulo.plugins.broker.enabled` | `MODULO_PLUGINS_BROKER_ENABLED` | `false` | NATS bridge for external plugin workloads. If on but NATS is down, bridging suspends; in-JVM events continue. |
 | `modulo.plugins.broker.url` | `MODULO_PLUGINS_BROKER_URL` | `nats://nats:4222` | |
 | `modulo.plugins.external.health-interval-ms` | | `30000` | Health polling of EXTERNAL plugins. |
-| `modulo.plugins.first-party-origins` | | `https://github.com/Ikey168/Modulo` | Comma-separated URL prefixes allowed to run in-JVM; everything else is EXTERNAL-only. |
+| `modulo.plugins.isolation.memory-mb` | `MODULO_PLUGINS_ISOLATION_MEMORY_MB` | `384` | Memory of the process of a JAR plugin, at least 256. See [Plugins](../features/plugins.md#jar-plugins-and-their-sandbox). |
+| `modulo.plugins.isolation.call-timeout-seconds` / `start-timeout-seconds` | `MODULO_PLUGINS_ISOLATION_CALL_TIMEOUT_SECONDS` / `MODULO_PLUGINS_ISOLATION_START_TIMEOUT_SECONDS` | `10` / `30` | A JAR plugin that takes longer is killed. |
+| `modulo.plugins.first-party-origins` | | `https://github.com/Ikey168/Modulo` | Comma-separated URL prefixes allowed for remote JARs, which run in a sandboxed process; everything else is EXTERNAL-only. |
 | `modulo.marketplace.trust.oidc-issuer` | | `https://token.actions.githubusercontent.com` | Expected Sigstore certificate issuer for marketplace artifacts. |
 | `modulo.marketplace.trust.identity-regexp` | | `.*` | Expected signer identity. Narrow it in production. |
 | `modulo.state.delivery.enabled` | | `true` | Plugin-state outbox delivery. |

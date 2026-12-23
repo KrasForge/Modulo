@@ -66,6 +66,9 @@ public class ExternalPluginHealthMonitor {
                 continue;
             }
             String pluginId = entry.getKey();
+            if (pluginManager.getPluginStatus(pluginId) == PluginStatus.INACTIVE) {
+                continue; // somebody stopped it
+            }
             ExternalPluginProxy proxy = (ExternalPluginProxy) entry.getValue();
             try {
                 HealthCheck health = proxy.healthCheck();

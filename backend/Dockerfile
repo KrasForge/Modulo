@@ -21,8 +21,8 @@ FROM eclipse-temurin:21-jre-jammy@sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788d
 # Temurin includes curl and CA certificates; fail if the base contract changes.
 RUN command -v curl
 
-# Local document extraction used by Document Inbox and attachment text review.
-RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr && rm -rf /var/lib/apt/lists/*
+# Local document extraction used by Document Inbox and attachment text review, and the sandbox of JAR plugins.
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr bubblewrap && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user with specific UID/GID for consistency across platforms
 RUN groupadd -r -g 1001 springuser && \

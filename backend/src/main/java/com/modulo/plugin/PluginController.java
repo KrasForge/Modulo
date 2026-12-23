@@ -136,8 +136,7 @@ public class PluginController {
                 Files.createDirectories(uploadDir);
             }
             // Save uploaded file
-            String filename = file.getOriginalFilename();
-            Path filePath = uploadDir.resolve(filename);
+            Path filePath = uploadDir.resolve(Paths.get(file.getOriginalFilename()).getFileName()).toAbsolutePath();
             file.transferTo(filePath.toFile());
             // Parse configuration
             Map<String, Object> config = parseConfig(configJson);
@@ -491,16 +490,18 @@ public class PluginController {
             
             // Test download and validation without installing
             Plugin plugin = remotePluginLoader.loadRemotePlugin(remoteUrl, expectedChecksum, new HashMap<>());
+            var info = plugin.getInfo();
+            if (plugin instanceof AutoCloseable process) process.close();
             
             response.put("success", true);
             response.put("valid", true);
             response.put("pluginInfo", Map.of(
-                "name", plugin.getInfo().getName(),
-                "version", plugin.getInfo().getVersion(),
-                "description", plugin.getInfo().getDescription(),
-                "author", plugin.getInfo().getAuthor(),
-                "type", plugin.getInfo().getType(),
-                "runtime", plugin.getInfo().getRuntime()
+                "name", info.getName(),
+                "version", info.getVersion(),
+                "description", info.getDescription(),
+                "author", info.getAuthor(),
+                "type", info.getType(),
+                "runtime", info.getRuntime()
             ));
             response.put("message", "Remote plugin validation successful");
             

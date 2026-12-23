@@ -1,7 +1,8 @@
 # Plugins
 
 How Modulo is extended: user-installable workspace plugins in the browser,
-first-party in-process backend plugins, and third-party EXTERNAL plugins that run
+first-party in-process backend plugins, JAR plugins in a sandboxed process, and
+third-party EXTERNAL plugins that run
 as their own workloads and speak a versioned gRPC contract. This page covers
 writing each kind, deploying external plugins, the image-based submission
 pipeline, and the Marketplace with its Trust Center. It is written for plugin
@@ -11,19 +12,21 @@ bundles of plugins, see [Packs](packs.md). For how plugins store their data, see
 
 ## Plugin tiers
 
-"Plugin" names three different things in Modulo. They share a marketplace and a
+"Plugin" names four different things in Modulo. They share a marketplace and a
 permission vocabulary, but they run in different places:
 
 | Tier | Runs in | Who writes it | Typical use |
 | --- | --- | --- | --- |
 | **Workspace plugin** | The browser, inside the workspace shell | First party, in this repository | Views, note panels, fenced-block renderers, editor actions, Blueprint palette nodes |
-| **INTERNAL backend plugin** | The core JVM | First party only | Note processors, event handlers, executable Blueprint nodes |
+| **INTERNAL backend plugin** | The core JVM, as part of Modulo's own code | First party only | Note processors, event handlers, executable Blueprint nodes |
+| **JAR plugin** | A sandboxed process of its own on the core's machine | First party only, uploaded by an administrator | Event handlers |
 | **EXTERNAL backend plugin** | Its own container and pod, reached over gRPC | Anyone, including marketplace publishers | Untrusted or heavy work, such as the script sandbox |
 
-Third-party code never runs in the core JVM. This is enforced in code, not just by
-review:
+Third-party code never runs in the core JVM, and neither does any uploaded JAR. This is
+enforced in code, not just by review:
 
-- `PluginManager` refuses an in-process remote install from any origin outside
+- `PluginLoader` never loads a JAR's classes. It starts a [sandboxed process](#jar-plugins-and-their-sandbox) for it.
+- `PluginManager` refuses a remote JAR install from any origin outside
   `modulo.plugins.first-party-origins` (default
   `https://github.com/Ikey168/Modulo`).
 - The submission pipeline accepts only container images pinned by digest.
@@ -158,12 +161,44 @@ role:
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/plugins/install-external` | Attach an EXTERNAL workload by endpoint (see below) |
-| `POST /api/plugins/install` | Upload a first-party JAR |
+| `POST /api/plugins/install` | Upload a first-party JAR. It runs in a [sandbox](#jar-plugins-and-their-sandbox) |
 | `POST /api/plugins/install-remote`, `POST /api/plugins/validate-remote` | Remote JAR install. Refused for origins outside `modulo.plugins.first-party-origins`. |
 | `GET /api/plugins/status`, `GET /api/plugins/{id}/status`, `GET /api/plugins/{id}/info` | Status and metadata |
 | `POST /api/plugins/{id}/start`, `POST /api/plugins/{id}/stop`, `DELETE /api/plugins/{id}` | Lifecycle |
 | `PUT /api/plugins/{id}/config` | Update configuration |
 | `/api/plugins/repository/*`, `/api/plugins/cache` | Remote repository sources and the download cache used by the first-party path |
+
+### JAR plugins and their sandbox
+
+A JAR with one implementation of `Plugin` (named in
+`META-INF/services/com.modulo.plugin.api.Plugin`) runs in a Java process of its own,
+[`PluginWorker`](../../backend/src/main/java/com/modulo/plugin/worker/PluginWorker.java).
+The core talks to it over a Unix socket with the [v1 contract](#the-v1-grpc-contract), so
+[`IsolatedPlugin`](../../backend/src/main/java/com/modulo/plugin/manager/IsolatedPlugin.java)
+is an `ExternalPluginProxy` that also owns the process.
+
+| What | How it is limited |
+| --- | --- |
+| Secrets, database, network | [bubblewrap](https://github.com/containers/bubblewrap) gives it an empty environment, no network, no other processes, and read-only copies of the Java runtime, Modulo's classes and its own JAR. Nothing else of the disk exists for it |
+| Memory | `modulo.plugins.isolation.memory-mb` (384) for the process: the kernel refuses more private memory, and Modulo adds up all its processes every 100 ms and kills them above the limit. If the machine runs out of memory, the plugin is killed first |
+| Time | `modulo.plugins.isolation.call-timeout-seconds` (10) for an event, then it is killed; 10 seconds for a lifecycle call, 5 for a health check, `modulo.plugins.isolation.start-timeout-seconds` (30) for the start |
+| Processor | Low priority. It is not limited to a number of cores |
+| Events | A queue of 256, delivered in the background. When it is full, new events are dropped. Whoever publishes an event never waits |
+
+A plugin that crashes, exceeds a limit or does not answer is killed with everything it started,
+and its status becomes `ERROR` with the reason in the log. It stays down until
+an administrator starts it again (`POST /api/plugins/{id}/start`).
+
+**Without a working sandbox no JAR plugin starts.** The core needs `bwrap`, `prlimit`, `choom`
+and `nice`, which its image has, and the right to create user namespaces. Docker's
+default seccomp profile and many clusters refuse that; then the installation answers with the
+error of `bwrap`. Do not weaken the container for this. Deploy the plugin as an
+[external plugin](#deploying-external-plugins) instead, where the pod is the boundary. A
+plugin that expects a hostile author belongs there in any case, for example with a
+micro-VM runtime class.
+
+A JAR plugin cannot add Blueprint nodes, call back into the core or publish events. Its events
+carry the same shallow payload as those of external plugins.
 
 ### The v1 gRPC contract
 
