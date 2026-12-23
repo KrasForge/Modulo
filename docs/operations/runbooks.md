@@ -1,7 +1,7 @@
 # Runbooks
 
 Step-by-step procedures for operating a running Modulo instance: checking a
-deployment, managing Keycloak users, migrating identity providers, handling
+deployment, managing accounts, migrating identity providers, handling
 workflow alerts and dead letters, restoring plugin state, and verifying the WASM
 script sandbox. Each section says when to use it. Deployment, backups and
 security findings have their own pages:
@@ -23,7 +23,7 @@ python3 verify-deployment.py --url https://modulo.example.com --token-file /secu
 
 `verify-deployment.py` fails closed unless all of these hold: frontend `/health`
 and backend `/api/health` return 200; `/runtime-config.js` names
-`<URL>/auth/realms/modulo` as issuer; OIDC discovery answers; anonymous
+`<URL>/sso` as issuer; OIDC discovery answers; anonymous
 `GET /api/notes` is rejected (401/403); with the token, a uniquely named note is
 created, read back byte-for-byte, deleted, and then returns 404. The token must
 come from a normal browser login of a dedicated test user: the `modulo-frontend`
@@ -31,15 +31,14 @@ client is public, uses PKCE (S256), and has direct password grants disabled.
 
 ### Manual checks
 
-Run these when the identity setup changed (new realm, new issuer URL, new client)
+Run these when the identity setup changed (new provider, new issuer URL, new client)
 or when the automated gate is not available.
 
 | Area | Check | Expected |
 |------|-------|----------|
-| Keycloak | `curl -s <issuer>/.well-known/openid-configuration` | JSON whose `issuer` equals the configured issuer exactly |
-| Keycloak | Admin console at `<URL>/auth/admin/` (OCI, Pi) or `:8180/admin` (local) | Loads; `modulo` realm present |
+| Provider | `curl -s <issuer>/.well-known/openid-configuration` | JSON whose `issuer` equals the configured issuer exactly |
 | Login | Browser login as a normal user | Returns to the app, no redirect loop |
-| Token | Decode the access token | `iss` is the browser-facing issuer, `aud`/`azp` is `modulo-frontend`, realm roles present, `exp` about 15 minutes out (`accessTokenLifespan` 900 s) |
+| Token | Decode the access token | `iss` is the browser-facing issuer, `aud` contains `modulo-api` (Dex: `modulo-frontend`), `groups` present, `exp` about 15 minutes out |
 | Backend | `GET /api/notes` without token | 401 or 403 |
 | Backend | `GET /api/notes` with token | 200 |
 | Isolation | Two accounts, same tag name, private notes | Neither sees the other's notes, tags, files or graph |
@@ -51,90 +50,91 @@ or when the automated gate is not available.
 Record the date, release digests, who ran it, and any failures with the change
 record.
 
-## Keycloak user and role operations
+## Accounts and roles
 
-Use for day-to-day account administration. The realm is `modulo`; its roles are
-`admin`, `editor`, `viewer`, `plugin-developer` and `plugin-reviewer`.
+Modulo has no user administration of its own: accounts and groups live in the
+sign-in provider. Groups with a meaning are `admin`, `editor`, `viewer`,
+`plugin-developer` and `plugin-reviewer`. Grant the least that works.
 
-[`scripts/admin-utils.sh`](../../scripts/admin-utils.sh) calls the Keycloak admin
-REST API. It needs `KEYCLOAK_ADMIN_PASSWORD` and defaults to
-`KEYCLOAK_URL=http://localhost:8080`; set `KEYCLOAK_URL` to the real base URL
-(`http://localhost:8180` locally, `https://<host>/auth` on OCI and the Pi).
-
-| Command | Purpose |
-|---------|---------|
-| `create-user <username> <email> <first> <last> [temporary=true] [password]` | Create a user, temporary password by default |
-| `bulk-create-users <csv> [default_role]` | CSV `username,email,first_name,last_name,password` |
-| `disable-user <username> [reason]` | Disable an account |
-| `reset-password <username> <new_password> [temporary] [notify]` | Reset a password |
-| `assign-role <username> <role> [justification]` | Grant a realm role |
-| `bulk-assign-roles <csv>` | CSV `username,role_name,justification` |
-| `audit-user-permissions <username> [detailed]` | Roles and effective permissions |
-| `export-audit-trail [period] [file]` | Admin events to CSV |
-| `test-auth-flow <username> [client_id]` | Exercise login for a user |
-| `validate-oidc-config [client_id]` | Check discovery and client settings |
-| `health-check`, `quick-status` | Keycloak and realm status |
-
-Example:
-
-```sh
-KEYCLOAK_URL=http://localhost:8180 KEYCLOAK_ADMIN_PASSWORD=admin \
-  ./scripts/admin-utils.sh create-user jane jane@example.com Jane Doe
-```
+With Authelia (the Oikos deployments) they are in the users file on the host;
+[Oikos](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/README.md)
+describes changing a password, adding a passkey and removing an account. A
+changed group applies at the next sign-in or renewal.
 
 Removing access immediately (departing user, suspected compromise):
 
-1. `admin-utils.sh disable-user <username> "<reason>"`.
-2. In the admin console, Users → the user → Sessions → **Sign out** all sessions.
-   Access tokens already issued stay valid until they expire (15 minutes).
+1. Set `disabled: true` for the account in the users file and restart Authelia.
+2. Access tokens already issued stay valid until they expire (15 minutes).
 3. If the account owned plugins or workflows that act on schedules, review them
    in the Execution Center.
-
-Rules:
-
-- Grant the least role that works. `admin` is for operators only.
-- Record the reason for every role grant (the `justification` argument).
-- Rotate the Keycloak admin password after anyone with access leaves, and keep it
-  out of shell history (export it from a secret file).
 
 Login problems:
 
 | Symptom | Check |
 |---------|-------|
-| Redirect loop or "invalid redirect_uri" | The app's origin must be in the client's redirect URIs. Locally allowed: `localhost:3000`, `:3001`, `:5173`, `:80`, and the Android `com.modulo:/oauth2redirect`. |
-| Login works, API returns 401 | Issuer mismatch between the token and `MODULO_SECURITY_KEYCLOAK_ISSUER_URI`, or the backend cannot reach `MODULO_SECURITY_KEYCLOAK_JWK_SET_URI`. |
-| API returns 403 for a known user | The account is not provisioned in Modulo (unknown subjects fail closed), or the role is missing. |
-| Changed the public URL, login broke | The imported realm still has the old URLs. Update the client's redirect URIs and web origins; imports do not overwrite an existing realm. |
-| Events needed | Enable login events on the realm, then read them under Events in the admin console. |
+| Redirect loop or a refused `redirect_uri` | The app's origin must be in the client's redirect URIs with `/auth/callback` and `/auth/silent-callback`. |
+| Login works, API returns 401 | The token's `iss` differs from `MODULO_SECURITY_OIDC_ISSUER_URI`, its `aud` lacks `MODULO_SECURITY_OIDC_AUDIENCE`, or the backend cannot reach `MODULO_SECURITY_OIDC_JWK_SET_URI`. |
+| API returns 403 for a known user | The role is missing from the account's groups. |
+| Signed out after a while in an open tab | The provider's session ended, so the tab could not renew. Lengthen the session there. |
+| Login works, but the workspace is empty | A new account was created: the `sub` changed. See [Changing the sign-in provider](#changing-the-sign-in-provider). |
 
-Realm backup: on OCI, Keycloak's data lives in the `keycloak` PostgreSQL database
-and is included in the nightly `pg_dumpall`. For a portable copy of realm
-settings, use Realm settings → Action → **Partial export** in the admin console
-and store it with the deployment secrets.
+## Changing the sign-in provider
 
-For local extra demo users, roles, a confidential backend client, or Google and
-GitHub identity providers, see
-[`scripts/bootstrap-dev.sh`](../../scripts/bootstrap-dev.sh) in
-[Local development](../getting-started/local-development.md#keycloak-only).
+Modulo finds an account by the token's `sub` (`users.oidc_sub`). Keep it and
+everything stays where it is.
 
-## Identity provider migration (legacy OAuth to Keycloak)
+1. Let every device synchronise its pending edits. The offline copy on a device
+   belongs to issuer and `sub`; after the change it starts from the server again.
+2. Back up the database ([Database operations](database.md)) and read the
+   current value:
+
+   ```sql
+   SELECT id, username, email, oidc_sub FROM users WHERE oidc_sub IS NOT NULL;
+   ```
+
+   (`keycloak_sub` before migration V37.)
+3. Give the account the same `sub` at the new provider before the first sign-in.
+   Authelia:
+
+   ```sh
+   authelia storage user identifiers add <username> --identifier <oidc_sub>
+   ```
+
+4. Point `MODULO_OIDC_ISSUER`, `MODULO_SECURITY_OIDC_ISSUER_URI` and
+   `MODULO_SECURITY_OIDC_JWK_SET_URI` at the new provider and restart.
+5. Sign in, check that the notes are there and that `SELECT count(*) FROM users`
+   did not grow. Only then switch the old provider off.
+6. Sign in again on Android (it needs an app version that reads
+   `/runtime-config.json`) and in the MCP client (`login.py start`).
+
+To run a Modulo release from before V37 again, undo that migration first:
+
+```sql
+ALTER TABLE users RENAME COLUMN oidc_sub TO keycloak_sub;
+UPDATE users SET primary_auth_provider = 'KEYCLOAK' WHERE primary_auth_provider = 'OIDC';
+UPDATE users SET last_oauth_provider = 'KEYCLOAK' WHERE last_oauth_provider = 'OIDC';
+UPDATE user_auth_providers SET auth_provider = 'KEYCLOAK' WHERE auth_provider = 'OIDC';
+DELETE FROM public.modulo_schema_history WHERE version = '37';
+```
+
+## Identity provider migration (legacy OAuth)
 
 Use when users who signed in with the older Google or Azure OAuth login move to
-Keycloak. [`AuthMigrationService`](../../backend/src/main/java/com/modulo/user/AuthMigrationService.java)
+the OpenID Connect provider. [`AuthMigrationService`](../../backend/src/main/java/com/modulo/user/AuthMigrationService.java)
 links provider subjects to existing users on login.
 
 Settings: `modulo.auth.dual-auth-enabled` (true in `application.properties`),
-`modulo.auth.default-provider` (`KEYCLOAK`), `modulo.auth.migration-grace-period-days` (30).
+`modulo.auth.default-provider` (`OIDC`), `modulo.auth.migration-grace-period-days` (30).
 
 What happens on a user's first authenticated request (the backend provisions
-accounts just in time from the Keycloak bearer token; a known user is found by
-Keycloak subject):
+accounts just in time from the bearer token; a known user is found by
+its subject):
 
 | Case | Result | Status |
 |------|--------|--------|
 | New user | Created with this provider as primary | `MIGRATED` |
 | Known user, same provider | Last-login updated | unchanged |
-| Known user matched by a verified email, new provider, dual-auth on | Provider added; if it is Keycloak it becomes primary | `DUAL_AUTH` |
+| Known user matched by a verified email, new provider, dual-auth on | Provider added; if it is the OIDC provider it becomes primary | `DUAL_AUTH` |
 | Known user matched by a verified email, new provider, dual-auth off | Providers replaced by the new one | `MIGRATED` |
 | Several users share the email | Canonical user chosen, data merged, duplicates removed | `CONFLICT_RESOLVED` or `MANUAL_REVIEW` |
 
@@ -157,14 +157,14 @@ where the edge proxy does not route it; call the backend directly).
 
 Procedure:
 
-1. Deploy with dual-auth on and Keycloak configured. Test every case above in
+1. Deploy with dual-auth on and the provider configured. Test every case above in
    staging.
 2. Tell users the timeline. Watch `statistics` and work through `manual-review`.
-3. After the grace period, keep Keycloak as default. The backend no longer
+3. After the grace period, keep `OIDC` as default. The backend no longer
    offers server-side Google or Azure login, so legacy subjects only matter for
-   accounts that have not yet signed in through Keycloak.
+   accounts that have not yet signed in through the provider.
 
-A token's email links to an existing account only when Keycloak marks it
+A token's email links to an existing account only when the provider marks it
 verified (`email_verified`); an unverified email creates a separate account.
 An email match links a login identity; it is not evidence of ownership of legacy
 notes. Assign legacy notes with the reviewed backfill in

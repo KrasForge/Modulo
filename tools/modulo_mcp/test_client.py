@@ -1,7 +1,9 @@
 """Contract checks against the HTTP shape used by Modulo plugin state."""
 from __future__ import annotations
 
+import base64
 import copy
+import hashlib
 import json
 import os
 import tempfile
@@ -12,6 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, unquote, urlsplit
 
+import login
 from client import ModuloClient, ModuloError
 
 
@@ -20,6 +23,8 @@ class StateHandler(BaseHTTPRequestHandler):
     writes = []
     notes = []
     cti = []
+    codes = []
+    issuer = token_endpoint = None
 
     def log_message(self, *_args):
         pass
@@ -34,8 +39,19 @@ class StateHandler(BaseHTTPRequestHandler):
 
     def route(self):
         parsed = urlsplit(self.path)
-        if parsed.path == "/auth/realms/modulo/protocol/openid-connect/token" and self.command == "POST":
+        origin = f"http://{self.headers['Host']}"
+        if parsed.path == "/runtime-config.json":
+            return self.respond(200, {"oidcIssuer": self.issuer or origin + "/sso", "oidcClientId": "modulo-frontend",
+                                      "oidcAudience": "modulo-api"})
+        if parsed.path == "/sso/.well-known/openid-configuration":
+            return self.respond(200, {"issuer": origin + "/sso", "authorization_endpoint": origin + "/sso/authorize",
+                                      "token_endpoint": self.token_endpoint or origin + "/sso/token"})
+        if parsed.path == "/sso/token" and self.command == "POST":
             body = parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+            if body.get("grant_type") == ["authorization_code"]:
+                self.codes.append(body)
+                return self.respond(200, {"access_token": "h." + base64.urlsafe_b64encode(b'{"sub":"owner"}').decode().rstrip("=") + ".s",
+                                          "refresh_token": "first-refresh", "scope": "openid offline_access"})
             if body.get("refresh_token") == ["old-refresh"] and body.get("grant_type") == ["refresh_token"]:
                 return self.respond(200, {"access_token": "new-token", "refresh_token": "new-refresh"})
             return self.respond(400, {"error": "invalid_grant"})
@@ -102,7 +118,36 @@ class ModuloClientTests(unittest.TestCase):
         StateHandler.writes = []
         StateHandler.notes = []
         StateHandler.cti = []
+        StateHandler.codes = []
+        StateHandler.issuer = StateHandler.token_endpoint = None
         self.client = ModuloClient(self.base_url, "test-token")
+
+    def test_login_follows_discovery_and_stores_both_tokens(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"MODULO_BASE_URL": self.base_url}), \
+                patch.object(login, "CONFIG_DIR", Path(directory)):
+            for name in ("MODULO_API_TOKEN_FILE", "MODULO_OIDC_REFRESH_TOKEN_FILE", "MODULO_OIDC_ISSUER"):
+                os.environ.pop(name, None)
+            address = urlsplit(login.authorization_url())
+            asked = parse_qs(address.query)
+            self.assertEqual(address.path, "/sso/authorize")
+            self.assertEqual((asked["audience"], asked["code_challenge_method"]), (["modulo-api"], ["S256"]))
+            self.assertIn("offline_access", asked["scope"][0])
+            with self.assertRaisesRegex(ModuloError, "state mismatch"):
+                login.finish(f"{self.base_url}/mcp-callback?code=c&state=other")
+            result = login.finish(f"{self.base_url}/mcp-callback?code=c&state={asked['state'][0]}")
+            self.assertEqual((result["subject"], result["offline"]), ("owner", True))
+            self.assertEqual(Path(result["refresh_file"]).read_text().strip(), "first-refresh")
+            self.assertEqual(Path(result["refresh_file"]).stat().st_mode & 0o777, 0o600)
+            verifier = StateHandler.codes[0]["code_verifier"][0]
+            self.assertEqual(base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("="),
+                             asked["code_challenge"][0])
+
+    def test_sign_in_settings_never_send_tokens_to_an_open_or_unexpected_address(self):
+        for issuer, endpoint in (("http://login.example/sso", None), ("javascript:x", None),
+                                 (self.base_url + "/other", None), (None, "http://login.example/token")):
+            StateHandler.issuer, StateHandler.token_endpoint = issuer, endpoint
+            with self.assertRaises(ModuloError):
+                self.client.sign_in()
 
     def test_cti_search_and_ingest_use_the_owner_scoped_cti_api(self):
         self.client.cti_search("evil[.]ink", kind="infrastructure", view="live-c2", limit=5)

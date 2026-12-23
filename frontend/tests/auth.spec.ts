@@ -20,14 +20,14 @@ test.describe('Authentication Flow', () => {
     
     // Check that the login page is displayed correctly
     await expect(page.locator('h2')).toContainText('Sign in to Modulo');
-    await expect(page.locator('button').filter({ hasText: 'Sign in with Keycloak' })).toBeVisible();
+    await expect(page.locator('button').filter({ hasText: 'Sign in' })).toBeVisible();
     await expect(page.locator('text=Using secure OpenID Connect with PKCE')).toBeVisible();
   });
 
-  test('should redirect to Keycloak when clicking login button', async ({ page }) => {
+  test('should redirect to the sign-in provider when clicking login button', async ({ page }) => {
     await page.goto('/login');
     
-    // Mock the OIDC redirect (since we can't actually login without a real Keycloak server)
+    // Mock the OIDC redirect (since we can't actually login without a real provider)
     await page.route('**/auth/callback', route => {
       route.fulfill({
         status: 200,
@@ -36,10 +36,10 @@ test.describe('Authentication Flow', () => {
     });
 
     // Click the login button
-    const loginButton = page.locator('button').filter({ hasText: 'Sign in with Keycloak' });
+    const loginButton = page.locator('button').filter({ hasText: 'Sign in' });
     await expect(loginButton).toBeEnabled();
     
-    // Note: In a real test environment, this would redirect to Keycloak
+    // Note: In a real test environment, this would redirect to the provider
     // For this test, we just verify the button is functional
   });
 

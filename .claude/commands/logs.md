@@ -4,14 +4,14 @@ Parse $ARGUMENTS for: [service] [--dev|--full] [--lines=N]
 
 **Dev stack services** (docker-compose.dev.yml; the backend and frontend run natively):
 - db
-- keycloak
+- dex
 - jaeger (only with `--profile observability`)
 
 **Full stack services** (docker-compose.yml):
 - frontend
 - backend
 - db
-- keycloak
+- dex
 - ipfs
 - audit-collector
 - otel-collector

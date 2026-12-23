@@ -58,7 +58,7 @@ stack yourself, and the minimum install is four services, not one binary.
 | **Local-first Markdown vaults** | Files on disk plus client-side plugins | Plain files, huge plugin ecosystem | Server-side, owner-scoped state that syncs to web, desktop and Android; plugins persist through a versioned state API, not the client |
 | **Hosted all-in-one workspaces** | Vendor-hosted blocks and databases | Zero ops, real-time collaboration | Runs on your infrastructure; local embeddings by default; untrusted code is sandboxed and third-party backend plugins run out of process |
 | **Automation platforms** | Trigger → action graphs with stored credentials | Many integrations | Durable runs with step history, capability grants a Blueprint cannot widen, and signed approval steps with exportable evidence bundles |
-| **Modulo** | Fixed knowledge core + plugins/packs + accountable Blueprints | One graph across every domain, self-hosted, auditable automation | You operate PostgreSQL, Keycloak and the backend yourself |
+| **Modulo** | Fixed knowledge core + plugins/packs + accountable Blueprints | One graph across every domain, self-hosted, auditable automation | You operate PostgreSQL, a sign-in provider and the backend yourself |
 
 ---
 
@@ -83,7 +83,7 @@ docker compose up          # or: npm run start
 | App (production build) | http://localhost |
 | Backend API | http://localhost:8080/api |
 | API docs (Swagger UI) | http://localhost:8080/swagger-ui (spec at `/api-docs`) |
-| Keycloak | http://localhost:8180 |
+| Sign-in (Dex) | http://localhost:8180 |
 
 Sign in and the workspace opens at `/app/dashboard`. Open **Marketplace →
 Packs** to install your first pack.
@@ -143,7 +143,7 @@ flowchart LR
     droid[Android<br/>Capacitor]
     mcp[MCP server<br/>tools/modulo_mcp]
   end
-  kc[Keycloak<br/>OIDC + PKCE]
+  kc[Sign-in provider<br/>OIDC + PKCE]
   api[Backend<br/>Spring Boot 3.5]
   pg[(PostgreSQL<br/>source of truth)]
   sbx[QuickJS-on-WASM<br/>sandbox]
@@ -264,7 +264,7 @@ and [`k6-tests/README.md`](k6-tests/README.md).
   own infrastructure, whose documentation is private. It supports multiple users
   with strict per-owner isolation, but there is no hosted offering, billing or
   shared-tenant administration.
-* **Minimum footprint:** backend, PostgreSQL, Keycloak and the web app. There is
+* **Minimum footprint:** backend, PostgreSQL, an OpenID Connect provider and the web app. There is
   no single-binary or embedded-database mode.
 * **Remote AI is opt-in and narrow:** semantic search and Ask Modulo use a local
   embedding provider. Note text reaches a remote model only through the AI

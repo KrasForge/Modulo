@@ -16,7 +16,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 /**
  * TAXII 2.1 server (OASIS TAXII 2.1, sections 4-5) over the owner's CTI collections. Requests are
  * authenticated by a collection token ({@code Basic <token id:secret>} or {@code Bearer
- * <token id>.<secret>}), not by the Keycloak session, so partners never hold a Modulo login. The
+ * <token id>.<secret>}), not by the OIDC session, so partners never hold a Modulo login. The
  * security chains exempt {@code /api/taxii2/**}; this controller authenticates every request
  * except discovery itself.
  */

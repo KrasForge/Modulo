@@ -43,11 +43,11 @@ public class ChaosController {
     }
 
     /**
-     * Test endpoint that always triggers Keycloak failure simulation
+     * Test endpoint that always triggers sign-in failure simulation
      */
-    @GetMapping("/test/keycloak-failure")
+    @GetMapping("/test/oidc-failure")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Map<String, String>> testKeycloakFailure() {
+    public ResponseEntity<Map<String, String>> testOidcFailure() {
         if (!chaosConfig.isChaosEnabled()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "Chaos engineering is not enabled"));

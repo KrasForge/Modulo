@@ -28,9 +28,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByAzureSubject(String azureSubject);
     
     /**
-     * Find user by Keycloak subject
+     * Find user by the subject of the OpenID Connect provider
      */
-    Optional<User> findByKeycloakSubject(String keycloakSubject);
+    Optional<User> findByOidcSubject(String oidcSubject);
 
     // NOTE: findByMetaMaskSubject was removed: the User entity has no
     // 'metaMaskSubject' property (MetaMask users are identified by

@@ -35,11 +35,42 @@ class ModuloClient:
             raise ModuloError("MODULO_BASE_URL must be an HTTP(S) origin without credentials or a path")
         # RFC 6761 reserves .localhost for loopback, so a name like modulo.localhost never
         # leaves the machine and plain HTTP to it is as safe as to localhost itself.
-        loopback = parsed.hostname in ("localhost", "127.0.0.1", "::1") or parsed.hostname.endswith(".localhost")
-        if parsed.scheme == "http" and not loopback:
+        if not self._private_channel(self.base_url):
             raise ModuloError("Use HTTPS when MODULO_BASE_URL is not localhost")
         self.token = token
         self.opener = build_opener(_NoRedirects())
+
+    @staticmethod
+    def _private_channel(url: Any) -> bool:
+        parsed = urlsplit(url) if isinstance(url, str) else urlsplit("")
+        host = parsed.hostname or ""
+        return bool(host) and (parsed.scheme == "https" or parsed.scheme == "http" and (
+            host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost")))
+
+    def _json(self, url: str) -> dict[str, Any]:
+        try:
+            with self.opener.open(url, timeout=TIMEOUT) as response:
+                value = json.load(response)
+        except (OSError, ValueError):  # HTTPError and URLError are OSErrors
+            raise ModuloError(f"No sign-in settings at {url}") from None
+        if not isinstance(value, dict):
+            raise ModuloError(f"No sign-in settings at {url}")
+        return value
+
+    def sign_in(self) -> dict[str, str]:
+        """Where this server's accounts sign in: published by Modulo, completed by the provider's discovery document."""
+        issuer, published = os.environ.get("MODULO_OIDC_ISSUER"), {}
+        if not issuer:
+            published = self._json(self.base_url + "/runtime-config.json")
+            issuer = published.get("oidcIssuer")
+        if not self._private_channel(issuer):
+            raise ModuloError("Modulo named no HTTPS sign-in service; set MODULO_OIDC_ISSUER")
+        provider = self._json(issuer + "/.well-known/openid-configuration")
+        endpoints = {name: provider.get(name) for name in ("authorization_endpoint", "token_endpoint")}
+        if provider.get("issuer") != issuer or not all(map(self._private_channel, endpoints.values())):
+            raise ModuloError("The sign-in service does not match the address Modulo named")
+        return {**endpoints, "client_id": published.get("oidcClientId") or "modulo-frontend",
+                "audience": published.get("oidcAudience") or "modulo-api"}
 
     def _token(self) -> str:
         token = self.token or os.environ.get("MODULO_API_TOKEN", "")
@@ -85,9 +116,10 @@ class ModuloClient:
             refresh = refresh_path.read_text(encoding="utf-8").strip()
             if not refresh:
                 return False
-            body = urlencode({"grant_type": "refresh_token", "client_id": "modulo-frontend",
+            sign_in = self.sign_in()
+            body = urlencode({"grant_type": "refresh_token", "client_id": sign_in["client_id"],
                               "refresh_token": refresh}).encode("ascii")
-            request = Request(self.base_url + "/auth/realms/modulo/protocol/openid-connect/token",
+            request = Request(sign_in["token_endpoint"],
                               data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
             try:
                 with self.opener.open(request, timeout=TIMEOUT) as response:

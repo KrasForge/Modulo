@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ModuloMark } from '../home/brand';
 import { nativeStateCache } from '../../services/nativeStateCacheBridge';
-import { normalizeAndroidServer, probeAndroidServer } from '../../services/androidServer';
+import { normalizeAndroidServer, rememberServerSignIn } from '../../services/androidServer';
 
 function AndroidServerOnboarding({ saved }: { saved: string | null }) {
   const [address, setAddress] = useState(saved ?? '');
@@ -16,7 +16,7 @@ function AndroidServerOnboarding({ saved }: { saved: string | null }) {
     setBusy(true); setError('');
     try {
       const origin = normalizeAndroidServer(address);
-      await probeAndroidServer(origin);
+      await rememberServerSignIn(origin);
       await nativeStateCache.setServer({ origin });
       window.location.reload();
     } catch (reason) {

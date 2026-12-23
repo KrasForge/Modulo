@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AuthenticatedUserServiceTest {
-    private static final String ISSUER = "https://identity.example/realms/modulo";
+    private static final String ISSUER = "https://identity.example";
     private UserRepository users;
     private AuthMigrationService provisioning;
     private AuthenticatedUserService service;
@@ -32,7 +32,7 @@ class AuthenticatedUserServiceTest {
     @BeforeEach void setup() {
         users = mock(UserRepository.class);
         provisioning = mock(AuthMigrationService.class);
-        // Docker-style configuration: only the Keycloak issuer property is set.
+        // Docker-style configuration: only the OIDC issuer property is set.
         service = new AuthenticatedUserService(users, provisioning, ISSUER, "");
     }
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }
@@ -54,21 +54,21 @@ class AuthenticatedUserServiceTest {
     }
     @Test void matchingIssuerUsesSubjectAndNeverEmailOrDisplayName() {
         loginJwt(ISSUER, "subject-a");
-        when(users.findByKeycloakSubject("subject-a")).thenReturn(Optional.of(user(17)));
+        when(users.findByOidcSubject("subject-a")).thenReturn(Optional.of(user(17)));
         assertEquals(17, service.requireUserId());
-        verify(users).findByKeycloakSubject("subject-a");
+        verify(users).findByOidcSubject("subject-a");
         verifyNoMoreInteractions(users);
     }
     @Test void sameSubjectFromAnotherIssuerCannotClaimAccount() {
-        loginJwt("https://other.example/realms/modulo", "subject-a");
+        loginJwt("https://other.example", "subject-a");
         assertStatus(HttpStatus.FORBIDDEN);
         verifyNoInteractions(users, provisioning);
     }
     @Test void springIssuerIsTheFallback() {
         service = new AuthenticatedUserService(users, provisioning, "", ISSUER);
         assertEquals(ISSUER, service.trustedIssuer());
-        service = new AuthenticatedUserService(users, provisioning, "https://kc.example/realms/modulo", ISSUER);
-        assertEquals("https://kc.example/realms/modulo", service.trustedIssuer());
+        service = new AuthenticatedUserService(users, provisioning, "https://login.example", ISSUER);
+        assertEquals("https://login.example", service.trustedIssuer());
     }
     @Test void absentIssuerConfigurationDoesNotTrustAnyJwt() {
         service = new AuthenticatedUserService(users, provisioning, "", "");
@@ -78,7 +78,7 @@ class AuthenticatedUserServiceTest {
     }
     @Test void firstRequestFromTrustedIssuerProvisionsBySubjectNotEmail() {
         loginJwt(ISSUER, "new-subject");
-        when(users.findByKeycloakSubject("new-subject")).thenReturn(Optional.empty());
+        when(users.findByOidcSubject("new-subject")).thenReturn(Optional.empty());
         when(provisioning.provisionFromBearerToken(any())).thenReturn(user(31));
         assertEquals(31, service.requireUserId());
         verify(provisioning).provisionFromBearerToken(argThat(jwt -> "new-subject".equals(jwt.getSubject())));

@@ -238,7 +238,7 @@ public class AuthMigrationController {
             Map<String, List<User>> usersByProvider = Map.of(
                 "google", userRepository.findByAuthProvider(AuthProvider.GOOGLE),
                 "azure", userRepository.findByAuthProvider(AuthProvider.AZURE),
-                "keycloak", userRepository.findByAuthProvider(AuthProvider.KEYCLOAK),
+                "oidc", userRepository.findByAuthProvider(AuthProvider.OIDC),
                 "metamask", userRepository.findByAuthProvider(AuthProvider.METAMASK)
             );
 

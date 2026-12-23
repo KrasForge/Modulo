@@ -142,7 +142,7 @@ listed in the job log. Keep entries narrow: one rule, one endpoint.
 Known medium findings that stay by design: `style-src 'unsafe-inline'` (chart
 and math libraries inject styles) and `https:` in `connect-src`, `img-src` and
 `media-src` (notes, attachments, feeds and covers load arbitrary URLs). The
-Keycloak pages carry Keycloak's own policy. Reports (HTML, JSON, Markdown) are uploaded as
+The sign-in provider's pages carry its own policy. Reports (HTML, JSON, Markdown) are uploaded as
 artifacts and SARIF goes to the Security tab.
 
 Run locally against a running stack:

@@ -589,7 +589,7 @@ the server control the app's origin.
   at runtime. Upgrade them in one dedicated change with the Android smoke run.
 - The server must allow the packaged origin in CORS, accept bearer tokens without
   cookies, keep the `X-Modulo-State-Generation` contract, and register
-  `com.modulo:/oauth2redirect` and `com.modulo:/logout` on the public Keycloak
+  `com.modulo:/oauth2redirect` and `com.modulo:/logout` on the public OIDC
   client. Nothing else in the backend is Android-specific.
 - Android system backup is disabled for the private database: a restored queue
   would carry another installation's replica identity.

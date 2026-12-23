@@ -8,8 +8,8 @@
  *    server, which already proxies /api and /ws to the backend.
  *  - prod (default): starts the embedded static+proxy server from serve.js
  *    over the built frontend and loads it at http://localhost:3000 — the
- *    same origin as the Vite dev server, which the Keycloak realm
- *    (redirectUris/webOrigins) and the backend CORS allowlist already
+ *    same origin as the Vite dev server, which the local sign-in
+ *    provider (dev/dex/config.yaml) and the backend CORS allowlist already
  *    trust, so OIDC login and API mutations work with no server-side
  *    configuration. Overriding MODULO_DESKTOP_PORT changes the origin and
  *    then requires registering it in both places.
@@ -17,7 +17,7 @@
  * Environment variables:
  *  - ELECTRON_START_URL    dev-server URL (implies dev mode)
  *  - MODULO_BACKEND_URL    backend origin, default http://localhost:8080
- *  - MODULO_KEYCLOAK_URL   Keycloak origin allowed for in-window OIDC
+ *  - MODULO_OIDC_ORIGIN    sign-in provider allowed for in-window
  *                          navigation, default http://localhost:8180
  *  - MODULO_DESKTOP_PORT   port of the embedded server, default 3000
  *  - MODULO_SMOKE_TEST     path to write a screenshot to, then exit
@@ -36,7 +36,7 @@ const DEV_URL = process.env.ELECTRON_START_URL || 'http://localhost:3000';
 // When set, the shell loads it directly and needs no local server/proxy.
 const APP_URL = process.env.MODULO_APP_URL || '';
 const BACKEND_URL = process.env.MODULO_BACKEND_URL || 'http://localhost:8080';
-const KEYCLOAK_URL = process.env.MODULO_KEYCLOAK_URL || 'http://localhost:8180';
+const OIDC_ORIGIN = process.env.MODULO_OIDC_ORIGIN || 'http://localhost:8180';
 const DESKTOP_PORT = Number(process.env.MODULO_DESKTOP_PORT || 3000);
 const SMOKE_TEST_PATH = process.env.MODULO_SMOKE_TEST || '';
 
@@ -61,8 +61,8 @@ function resolveStartUrl() {
   if (!startUrlPromise) {
     startUrlPromise = (async () => {
       if (DEV_MODE) return DEV_URL;
-      // Remote mode: load the deployed origin directly. Its Keycloak realm
-      // (redirectUris/webOrigins) and backend CORS already trust this origin,
+      // Remote mode: load the deployed origin directly. Its sign-in provider
+      // and backend CORS already trust this origin,
       // so OIDC login and API calls work with no local proxy.
       if (APP_URL) {
         console.log(`Modulo desktop loading remote deployment at ${APP_URL}`);
@@ -74,7 +74,7 @@ function resolveStartUrl() {
         port: DESKTOP_PORT,
       });
       // Load via the `localhost` hostname, not 127.0.0.1: the origin string
-      // must match what Keycloak's webOrigins and the backend CORS allowlist
+      // must match what the sign-in provider and the backend CORS allowlist
       // contain (http://localhost:3000). The server binds 127.0.0.1;
       // Chromium resolves localhost to the loopback itself.
       const url = `http://localhost:${appServer.port}`;
@@ -96,10 +96,10 @@ function originOf(url) {
 async function createWindow() {
   const startUrl = await resolveStartUrl();
 
-  // Origins the window itself may navigate to: the app and Keycloak (the
+  // Origins the window itself may navigate to: the app and the sign-in provider (the
   // OIDC login flow leaves the SPA and comes back via /auth/callback).
   const trustedOrigins = new Set(
-    [startUrl, KEYCLOAK_URL].map(originOf).filter(Boolean)
+    [startUrl, OIDC_ORIGIN].map(originOf).filter(Boolean)
   );
 
   mainWindow = new BrowserWindow({
@@ -128,7 +128,7 @@ async function createWindow() {
     mainWindow.hide();
   });
 
-  // Everything outside the app/Keycloak opens in the system browser.
+  // Everything outside the app and the provider opens in the system browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (trustedOrigins.has(originOf(url))) {
       return { action: 'allow' };

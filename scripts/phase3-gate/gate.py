@@ -44,7 +44,7 @@ import websockets
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-ISSUER_PATH = "/realms/gate"
+ISSUER_PATH = "/gate"
 
 
 def free_port() -> int:
@@ -98,7 +98,7 @@ class Tokens:
         header = b64url(json.dumps({"alg": "RS256", "typ": "JWT", "kid": "gate"}).encode())
         claims = b64url(json.dumps({"iss": self.issuer, "sub": subject, "iat": now, "exp": now + 3600,
                                     "preferred_username": subject, "email": f"{subject}@gate.test",
-                                    "email_verified": True, "realm_access": {"roles": ["user"]}}).encode())
+                                    "email_verified": True, "aud": "modulo-api", "groups": ["user"]}).encode())
         signature = self.key.sign(f"{header}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
         return f"{header}.{claims}.{b64url(signature)}"
 
@@ -356,8 +356,8 @@ port = {worker_port}
                                           "executor-features": {"remote": ["cancel"], "local": ["cancel"]}},
                                "approvals": {"signing": {"private-key-file": str(work / "sign.key.der"),
                                                          "public-key-file": str(work / "sign.pub.der"), "required": True}},
-                               "security": {"keycloak": {"issuer-uri": tokens.issuer,
-                                                         "jwk-set-uri": tokens.issuer + "/certs"}}}}
+                               "security": {"oidc": {"issuer-uri": tokens.issuer,
+                                                     "jwk-set-uri": tokens.issuer + "/certs"}}}}
         backend_env = {**os.environ, "SPRING_PROFILES_ACTIVE": "docker", "SERVER_PORT": str(backend_port), "SERVER_SERVLET_CONTEXT_PATH": "/",
                        "SPRING_DATASOURCE_URL": f"jdbc:postgresql://127.0.0.1:{pg_port}/modulo",
                        "SPRING_DATASOURCE_USERNAME": "modulo", "SPRING_DATASOURCE_PASSWORD": "modulo",

@@ -41,8 +41,8 @@ public class User {
     @Column(name = "azure_sub")
     private String azureSubject;
 
-    @Column(name = "keycloak_sub")
-    private String keycloakSubject;
+    @Column(name = "oidc_sub")
+    private String oidcSubject;
 
     @Column(name = "legacy_oauth_email")
     private String legacyOAuthEmail;
@@ -86,13 +86,13 @@ public class User {
     private Map<String, String> preferences = new HashMap<>();
 
     public enum AuthProvider {
-        GOOGLE, AZURE, KEYCLOAK, METAMASK
+        GOOGLE, AZURE, OIDC, METAMASK
     }
 
     public enum MigrationStatus {
-        NOT_MIGRATED,       // User created before Keycloak migration
-        MIGRATED,           // Successfully migrated to Keycloak
-        DUAL_AUTH,          // Active in both legacy OAuth and Keycloak
+        NOT_MIGRATED,       // User created before the OIDC migration
+        MIGRATED,           // Successfully migrated to the OIDC provider
+        DUAL_AUTH,          // Active in both legacy OAuth and the OIDC provider
         CONFLICT_RESOLVED,  // Had conflicts that were resolved
         MANUAL_REVIEW       // Requires manual intervention
     }
@@ -220,12 +220,12 @@ public class User {
         this.azureSubject = azureSubject;
     }
 
-    public String getKeycloakSubject() {
-        return keycloakSubject;
+    public String getOidcSubject() {
+        return oidcSubject;
     }
 
-    public void setKeycloakSubject(String keycloakSubject) {
-        this.keycloakSubject = keycloakSubject;
+    public void setOidcSubject(String oidcSubject) {
+        this.oidcSubject = oidcSubject;
     }
 
     public String getLegacyOAuthEmail() {
@@ -283,8 +283,8 @@ public class User {
                 return googleSubject;
             case AZURE:
                 return azureSubject;
-            case KEYCLOAK:
-                return keycloakSubject;
+            case OIDC:
+                return oidcSubject;
             default:
                 return null;
         }
@@ -298,8 +298,8 @@ public class User {
             case AZURE:
                 this.azureSubject = subject;
                 break;
-            case KEYCLOAK:
-                this.keycloakSubject = subject;
+            case OIDC:
+                this.oidcSubject = subject;
                 break;
         }
     }

@@ -4,7 +4,7 @@ This document contains the performance benchmarking results for the AuthN/Z path
 
 ## Overview
 
-The performance tests are designed to validate that the new OAuth/Keycloak authentication and OPA authorization infrastructure meets the specified SLAs and handles failures gracefully.
+The performance tests are designed to validate that the new OAuth/OIDC authentication and OPA authorization infrastructure meets the specified SLAs and handles failures gracefully.
 
 ## Test Scenarios
 
@@ -54,8 +54,8 @@ The performance tests are designed to validate that the new OAuth/Keycloak authe
    - **Expected**: HTTP 503 with proper error message
    - **Validation**: No data leakage, graceful error handling
 
-2. **Keycloak Service Unavailable**
-   - **Test**: Keycloak authentication service down
+2. **Sign-in Provider Unavailable**
+   - **Test**: Sign-in provider down
    - **Expected**: HTTP 401/503 with authentication error
    - **Validation**: No token/secret leakage
 
@@ -85,7 +85,7 @@ CHAOS_MODE=true                     # Enable failure injection
 ```properties
 modulo.chaos.enabled=true
 modulo.chaos.opa-failure-rate=0.1        # 10% failure rate
-modulo.chaos.keycloak-failure-rate=0.05  # 5% failure rate
+modulo.chaos.oidc-failure-rate=0.05  # 5% failure rate
 modulo.chaos.network-delay-ms=100        # 100ms delay
 ```
 
@@ -135,8 +135,8 @@ k6 run --out json=results/authz-performance.json k6-tests/authz-performance.js
 3. **Policy Bundle Size**: Keep policy bundles minimal and focused
 
 ### Authentication Performance
-1. **Token Caching**: Cache valid JWT tokens to reduce Keycloak calls
-2. **Connection Pooling**: Optimize HTTP client connections to Keycloak
+1. **Token Caching**: Cache valid JWT tokens to reduce provider calls
+2. **Connection Pooling**: Optimize HTTP client connections to the provider
 3. **Session Management**: Implement efficient session storage
 
 ### General Performance
@@ -155,8 +155,8 @@ k6 run --out json=results/authz-performance.json k6-tests/authz-performance.js
 
 #### Authentication Timeouts
 - **Symptoms**: Login failures, timeout errors
-- **Causes**: Keycloak overload, network issues, configuration problems
-- **Solutions**: Scaling Keycloak, connection tuning, fallback mechanisms
+- **Causes**: Provider overload, network issues, configuration problems
+- **Solutions**: Scaling the provider, connection tuning, fallback mechanisms
 
 #### Failure Handling Issues
 - **Symptoms**: Data leakage, improper error codes

@@ -22,7 +22,7 @@ and `main` receive security fixes.
 
 ## Security model in brief
 
-- **Authentication.** Keycloak OIDC (authorization code with PKCE) for web,
+- **Authentication.** OpenID Connect (authorization code with PKCE) for web,
   desktop and Android.
 - **Authorization.** Every note, tag, link, attachment, task, plugin-state record
   and workflow run belongs to its authenticated owner and is checked on every

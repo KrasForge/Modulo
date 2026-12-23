@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { authService } from './authService';
 import { nativeStateCache } from '../../services/nativeStateCacheBridge';
 
-// Mirrors RequireAuth: when enabled, sign-in skips Keycloak and enters the app
+// Mirrors RequireAuth: when enabled, sign-in skips the provider and enters the app
 // as a mock user. Gated on import.meta.env so it can't ship to production.
 const DEV_BYPASS = import.meta.env.VITE_DEV_BYPASS_AUTH === 'true';
 const ANDROID = Capacitor.getPlatform() === 'android';
@@ -53,7 +53,7 @@ const LoginPage: React.FC = () => {
   }
 
   const handleOIDCLogin = async () => {
-    // Dev bypass: enter the app as a mock user without contacting Keycloak.
+    // Dev bypass: enter the app as a mock user without contacting the provider.
     if (DEV_BYPASS) {
       dispatch(
         setCredentials({

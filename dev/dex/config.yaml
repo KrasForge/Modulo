@@ -1,0 +1,46 @@
+# Sign-in for the local stack only: one public demo account, plain HTTP on localhost.
+issuer: http://localhost:8180
+storage:
+  type: memory
+web:
+  http: 0.0.0.0:8180
+  # Android's WebView calls from https://localhost.
+  allowedOrigins:
+    - http://localhost
+    - http://localhost:3000
+    - http://localhost:3001
+    - http://localhost:5173
+    - https://localhost
+oauth2:
+  responseTypes: [code]
+  skipApprovalScreen: true
+expiry:
+  idTokens: 15m
+enablePasswordDB: true
+staticClients:
+  - id: modulo-frontend
+    name: Modulo
+    public: true
+    redirectURIs:
+      - http://localhost/auth/callback
+      - http://localhost/auth/silent-callback
+      - http://localhost/mcp-callback
+      - http://localhost:3000/auth/callback
+      - http://localhost:3000/auth/silent-callback
+      - http://localhost:3000/mcp-callback
+      - http://localhost:3001/auth/callback
+      - http://localhost:3001/auth/silent-callback
+      - http://localhost:3001/mcp-callback
+      - http://localhost:5173/auth/callback
+      - http://localhost:5173/auth/silent-callback
+      - http://localhost:5173/mcp-callback
+      - com.modulo:/oauth2redirect
+staticPasswords:
+  - email: demo@modulo.local # password: demo
+    hash: "$2a$14$u5sQ49ccbF.aGv8nVmDIaelvrhK/rJzCWjYr65fH9w4RTov7bYJSi"
+    username: demo
+    name: Demo User
+    preferredUsername: demo
+    emailVerified: true
+    userID: 5f0c1c0e-7b1d-4c7a-9d3e-2f6b8a9c0d11
+    groups: [admin]

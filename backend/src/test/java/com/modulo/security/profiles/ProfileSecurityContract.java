@@ -24,7 +24,6 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,11 +48,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 abstract class ProfileSecurityContract {
 
-    static final String ISSUER = "http://localhost:8180/realms/modulo";
+    static final String ISSUER = "http://localhost:8180";
     private static final KeyPair KEYS = generateKeys();
 
     /** Properties every profile test needs: the trusted issuer. */
-    static final String TRUSTED_ISSUER = "modulo.security.keycloak.issuer-uri=" + ISSUER;
+    static final String TRUSTED_ISSUER = "modulo.security.oidc.issuer-uri=" + ISSUER;
 
     @Autowired MockMvc mvc;
     @Autowired Environment environment;
@@ -84,7 +83,7 @@ abstract class ProfileSecurityContract {
 
     @Test
     void tokenFromAnotherIssuerIs401() throws Exception {
-        String foreign = token("http://evil.example/realms/modulo", "evil-" + UUID.randomUUID(), List.of("admin"));
+        String foreign = token("http://evil.example", "evil-" + UUID.randomUUID(), List.of("admin"));
         mvc.perform(get("/api/notes").header("Authorization", "Bearer " + foreign))
             .andExpect(status().isUnauthorized());
     }
@@ -146,7 +145,7 @@ abstract class ProfileSecurityContract {
         return token(ISSUER, name + "-" + UUID.randomUUID(), List.of("viewer"));
     }
 
-    static String token(String issuer, String subject, List<String> realmRoles) {
+    static String token(String issuer, String subject, List<String> groups) {
         try {
             Instant now = Instant.now();
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
@@ -157,7 +156,7 @@ abstract class ProfileSecurityContract {
                 .claim("preferred_username", subject)
                 .claim("email", subject + "@example.com")
                 .claim("email_verified", true)
-                .claim("realm_access", Map.of("roles", realmRoles))
+                .claim("groups", groups)
                 .build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
             jwt.sign(new RSASSASigner(KEYS.getPrivate()));

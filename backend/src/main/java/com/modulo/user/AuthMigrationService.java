@@ -28,7 +28,7 @@ public class AuthMigrationService {
     @Value("${modulo.auth.dual-auth-enabled:false}")
     private boolean dualAuthEnabled;
 
-    @Value("${modulo.auth.default-provider:KEYCLOAK}")
+    @Value("${modulo.auth.default-provider:OIDC}")
     private String defaultProvider;
 
     @Value("${modulo.auth.migration-grace-period-days:30}")
@@ -55,7 +55,7 @@ public class AuthMigrationService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public User provisionFromBearerToken(Jwt jwt) {
         boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
-        return processAuthentication(jwt::getClaim, AuthProvider.KEYCLOAK, emailVerified,
+        return processAuthentication(jwt::getClaim, AuthProvider.OIDC, emailVerified,
                 jwt.getClaimAsString("preferred_username"));
     }
 
@@ -107,8 +107,8 @@ public class AuthMigrationService {
                 return userRepository.findByGoogleSubject(subject);
             case AZURE:
                 return userRepository.findByAzureSubject(subject);
-            case KEYCLOAK:
-                return userRepository.findByKeycloakSubject(subject);
+            case OIDC:
+                return userRepository.findByOidcSubject(subject);
             default:
                 return Optional.empty();
         }
@@ -153,10 +153,10 @@ public class AuthMigrationService {
             existingUser.setMigrationDate(LocalDateTime.now());
         }
 
-        // If the new provider is Keycloak and user doesn't have a primary provider set, make it primary
-        if (provider == AuthProvider.KEYCLOAK && existingUser.getPrimaryAuthProvider() == null) {
-            existingUser.setPrimaryAuthProvider(AuthProvider.KEYCLOAK);
-            logger.info("Set Keycloak as primary auth provider for user: {}", existingUser.getEmail());
+        // If the new provider is the OIDC provider and user doesn't have a primary provider set, make it primary
+        if (provider == AuthProvider.OIDC && existingUser.getPrimaryAuthProvider() == null) {
+            existingUser.setPrimaryAuthProvider(AuthProvider.OIDC);
+            logger.info("Set OIDC as primary auth provider for user: {}", existingUser.getEmail());
         }
 
         // Update user profile information from the new provider
@@ -363,8 +363,8 @@ public class AuthMigrationService {
         try {
             return AuthProvider.valueOf(defaultProvider.toUpperCase());
         } catch (IllegalArgumentException e) {
-            logger.warn("Invalid default provider configured: {}, falling back to KEYCLOAK", defaultProvider);
-            return AuthProvider.KEYCLOAK;
+            logger.warn("Invalid default provider configured: {}, falling back to OIDC", defaultProvider);
+            return AuthProvider.OIDC;
         }
     }
 

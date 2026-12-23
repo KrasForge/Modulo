@@ -17,8 +17,8 @@ public class ChaosConfig {
     @Value("${modulo.chaos.opa-failure-rate:0.0}")
     private double opaFailureRate;
 
-    @Value("${modulo.chaos.keycloak-failure-rate:0.0}")
-    private double keycloakFailureRate;
+    @Value("${modulo.chaos.oidc-failure-rate:0.0}")
+    private double oidcFailureRate;
 
     @Value("${modulo.chaos.network-delay-ms:0}")
     private int networkDelayMs;
@@ -41,10 +41,10 @@ public class ChaosConfig {
     }
 
     /**
-     * Simulate Keycloak authentication service failure
+     * Simulate sign-in service failure
      */
-    public boolean shouldSimulateKeycloakFailure() {
-        return chaosEnabled && ThreadLocalRandom.current().nextDouble() < keycloakFailureRate;
+    public boolean shouldSimulateOidcFailure() {
+        return chaosEnabled && ThreadLocalRandom.current().nextDouble() < oidcFailureRate;
     }
 
     /**
@@ -75,7 +75,7 @@ public class ChaosConfig {
         return new ChaosMetrics(
             chaosEnabled,
             opaFailureRate,
-            keycloakFailureRate,
+            oidcFailureRate,
             networkDelayMs,
             databaseFailureRate
         );
@@ -84,15 +84,15 @@ public class ChaosConfig {
     public static class ChaosMetrics {
         public final boolean enabled;
         public final double opaFailureRate;
-        public final double keycloakFailureRate;
+        public final double oidcFailureRate;
         public final int networkDelayMs;
         public final double databaseFailureRate;
 
-        public ChaosMetrics(boolean enabled, double opaFailureRate, double keycloakFailureRate, 
+        public ChaosMetrics(boolean enabled, double opaFailureRate, double oidcFailureRate, 
                            int networkDelayMs, double databaseFailureRate) {
             this.enabled = enabled;
             this.opaFailureRate = opaFailureRate;
-            this.keycloakFailureRate = keycloakFailureRate;
+            this.oidcFailureRate = oidcFailureRate;
             this.networkDelayMs = networkDelayMs;
             this.databaseFailureRate = databaseFailureRate;
         }

@@ -15,11 +15,16 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
-import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtTypeValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -32,26 +37,28 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
  * The backend's only Spring Security configuration.
  *
- * <p>Every client (web, Electron, Android) signs in with Keycloak through OIDC
+ * <p>Every client (web, Electron, Android) signs in with the configured provider through OIDC
  * authorization code + PKCE in the browser/app and calls the API with
  * {@code Authorization: Bearer <access token>}. The backend is therefore a stateless
  * OAuth2 resource server: one filter chain, no HTTP session, no login pages. It behaves
  * the same in every profile; environment differences are properties:</p>
  * <ul>
- *   <li>{@code modulo.security.keycloak.jwk-set-uri}: where to fetch signing keys
+ *   <li>{@code modulo.security.oidc.jwk-set-uri}: where to fetch signing keys
  *       (an address reachable from the backend);</li>
- *   <li>{@code modulo.security.keycloak.issuer-uri}: the {@code iss} tokens must carry,
- *       falling back to {@code spring.security.oauth2.resourceserver.jwt.issuer-uri}.</li>
+ *   <li>{@code modulo.security.oidc.issuer-uri}: the {@code iss} tokens must carry,
+ *       falling back to {@code spring.security.oauth2.resourceserver.jwt.issuer-uri};</li>
+ *   <li>{@code modulo.security.oidc.audience}: the {@code aud} tokens must contain, so a
+ *       token issued for another application of the same provider is refused.</li>
  * </ul>
  * <p>With neither a JWK set nor an issuer configured, every bearer token is rejected
  * (fail closed) and only the public routes answer.</p>
@@ -104,11 +111,15 @@ public class SecurityConfig {
         return matchers;
     }
 
-    @Value("${modulo.security.keycloak.jwk-set-uri:}")
+    @Value("${modulo.security.oidc.jwk-set-uri:}")
     private String jwkSetUri;
 
-    @Value("${modulo.security.keycloak.issuer-uri:}")
-    private String keycloakIssuerUri;
+    @Value("${modulo.security.oidc.issuer-uri:}")
+    private String oidcIssuerUri;
+
+    /** What a token must be issued for. One provider signs tokens for several applications. */
+    @Value("${modulo.security.oidc.audience:modulo-api}")
+    private String audience;
 
     @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}")
     private String springIssuerUri;
@@ -121,7 +132,7 @@ public class SecurityConfig {
                 .requestMatchers(publicRoutes()).permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
-                .bearerTokenResolver(keycloakTokenResolver())
+                .bearerTokenResolver(bearerTokenResolver())
                 .jwt(jwt -> jwt
                     .decoder(jwtDecoder)
                     .jwtAuthenticationConverter(jwtAuthenticationConverter())))
@@ -145,68 +156,87 @@ public class SecurityConfig {
     }
 
     /**
-     * Reads the Keycloak token from the Authorization header, except on TAXII routes: a
+     * Reads the access token from the Authorization header, except on TAXII routes: a
      * bearer token there is a partner's collection token, not a JWT. Without this exception
      * the resource-server filter rejects it before the public-route rule applies.
      */
-    private static BearerTokenResolver keycloakTokenResolver() {
+    private static BearerTokenResolver bearerTokenResolver() {
         RequestMatcher taxii = PathPatternRequestMatcher.withDefaults().matcher(TAXII_ROUTES);
-        DefaultBearerTokenResolver keycloak = new DefaultBearerTokenResolver();
-        return request -> taxii.matches(request) ? null : keycloak.resolve(request);
+        DefaultBearerTokenResolver standard = new DefaultBearerTokenResolver();
+        return request -> taxii.matches(request) ? null : standard.resolve(request);
     }
 
     /**
-     * Validates Keycloak access tokens. Keys are fetched lazily, so the application
-     * starts when Keycloak is unreachable.
+     * Validates access tokens of the configured OpenID Connect provider: signature, expiry,
+     * issuer and audience. Keys are fetched lazily, so the application starts when the
+     * provider is unreachable.
      */
     @Bean
     public JwtDecoder jwtDecoder() {
         String issuer = trustedIssuer();
         if (!jwkSetUri.isBlank()) {
-            NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri.trim()).build();
-            if (!issuer.isBlank()) {
-                decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
-            }
+            NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri.trim())
+                .validateType(false).build(); // tokenValidator checks the type
+            decoder.setJwtValidator(tokenValidator(issuer, audience));
             return decoder;
         }
         if (!issuer.isBlank()) {
             // Discover the JWK set from the issuer on first use.
-            return new SupplierJwtDecoder(() -> JwtDecoders.fromIssuerLocation(issuer));
+            return new SupplierJwtDecoder(() -> {
+                NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuer).validateType(false).build();
+                decoder.setJwtValidator(tokenValidator(issuer, audience));
+                return decoder;
+            });
         }
-        logger.warn("No modulo.security.keycloak.jwk-set-uri or issuer configured: all bearer tokens are rejected");
+        logger.warn("No modulo.security.oidc.jwk-set-uri or issuer configured: all bearer tokens are rejected");
         return token -> {
             throw new BadJwtException("No trusted token issuer is configured");
         };
     }
 
+    /**
+     * Type ({@code JWT}, or {@code at+jwt} from RFC 9068) and expiry always; the issuer when
+     * one is configured; the audience unless it is set to nothing.
+     */
+    static OAuth2TokenValidator<Jwt> tokenValidator(String issuer, String audience) {
+        JwtTypeValidator type = new JwtTypeValidator(List.of("JWT", "at+jwt"));
+        type.setAllowEmpty(true);
+        List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>(List.of(type, new JwtTimestampValidator()));
+        if (!issuer.isBlank()) {
+            validators.add(new JwtIssuerValidator(issuer));
+        }
+        if (audience != null && !audience.isBlank()) {
+            String expected = audience.trim();
+            validators.add(new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
+                aud -> aud != null && aud.contains(expected)));
+        }
+        return new DelegatingOAuth2TokenValidator<>(validators);
+    }
+
     private String trustedIssuer() {
-        if (keycloakIssuerUri != null && !keycloakIssuerUri.isBlank()) {
-            return keycloakIssuerUri.trim();
+        if (oidcIssuerUri != null && !oidcIssuerUri.isBlank()) {
+            return oidcIssuerUri.trim();
         }
         return springIssuerUri == null ? "" : springIssuerUri.trim();
     }
 
     /**
-     * Maps Keycloak realm roles to authorities. Realm roles are lower case ("admin");
-     * {@code @PreAuthorize} checks use upper case ({@code hasRole('ADMIN')}), so each role
+     * Maps the provider's groups to authorities. Groups are lower case ("admin");
+     * {@code @PreAuthorize} checks use upper case ({@code hasRole('ADMIN')}), so each group
      * becomes {@code ROLE_<UPPER>}.
      */
     static Converter<Jwt, ? extends AbstractAuthenticationToken> jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(SecurityConfig::realmRoles);
+        converter.setJwtGrantedAuthoritiesConverter(SecurityConfig::groupRoles);
         return converter;
     }
 
-    static Collection<GrantedAuthority> realmRoles(Jwt jwt) {
-        Object realmAccess = jwt.getClaim("realm_access");
-        if (!(realmAccess instanceof Map)) {
+    static Collection<GrantedAuthority> groupRoles(Jwt jwt) {
+        Object groups = jwt.getClaim("groups");
+        if (!(groups instanceof List)) {
             return Collections.emptyList();
         }
-        Object roles = ((Map<?, ?>) realmAccess).get("roles");
-        if (!(roles instanceof List)) {
-            return Collections.emptyList();
-        }
-        return ((List<?>) roles).stream()
+        return ((List<?>) groups).stream()
             .map(Object::toString)
             .map(role -> new SimpleGrantedAuthority("ROLE_" + role.toUpperCase(Locale.ROOT)))
             .collect(Collectors.toList());

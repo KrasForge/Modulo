@@ -32,7 +32,7 @@ test.describe('User Registration and Profile Management E2E', () => {
         });
       });
       
-      const loginButton = page.locator('button').filter({ hasText: 'Sign in with Keycloak' });
+      const loginButton = page.locator('button').filter({ hasText: 'Sign in' });
       await loginButton.click();
       
       // Should redirect to profile setup for first-time users

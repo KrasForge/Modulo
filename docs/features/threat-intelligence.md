@@ -404,7 +404,7 @@ its own token for one collection, shown once:
 - Adding objects (`POST objects/`) to a writable collection imports them through
   the idempotent STIX import into your knowledge base and returns a completed
   status resource (`status/{id}/`, kept in memory for the last 1,000 requests).
-- The TAXII endpoints are exempt from the Keycloak session and CSRF checks; the
+- The TAXII endpoints are exempt from the OIDC sign-in and CSRF checks; the
   controller authenticates every request except discovery. Set
   `modulo.cti.taxii.public-url` when the server cannot derive its public URL
   behind a proxy.

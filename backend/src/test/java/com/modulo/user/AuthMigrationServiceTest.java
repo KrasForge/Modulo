@@ -38,7 +38,7 @@ class AuthMigrationServiceTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(service, "dualAuthEnabled", false);
-        ReflectionTestUtils.setField(service, "defaultProvider", "KEYCLOAK");
+        ReflectionTestUtils.setField(service, "defaultProvider", "OIDC");
         ReflectionTestUtils.setField(service, "migrationGracePeriodDays", 30);
 
         when(oauth2User.getAttribute("email")).thenReturn("user@example.com");
@@ -82,7 +82,7 @@ class AuthMigrationServiceTest {
     void directMigratesByEmail() {
         User existing = new User();
         existing.setEmail("user@example.com");
-        existing.setPrimaryAuthProvider(AuthProvider.KEYCLOAK);
+        existing.setPrimaryAuthProvider(AuthProvider.OIDC);
         when(userRepository.findByGoogleSubject("subject-123")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(existing));
 
@@ -96,10 +96,10 @@ class AuthMigrationServiceTest {
     @Test
     @DisplayName("getDefaultAuthProvider parses the configured value")
     void getDefaultAuthProvider() {
-        assertThat(service.getDefaultAuthProvider()).isEqualTo(AuthProvider.KEYCLOAK);
+        assertThat(service.getDefaultAuthProvider()).isEqualTo(AuthProvider.OIDC);
 
         ReflectionTestUtils.setField(service, "defaultProvider", "not-a-provider");
-        assertThat(service.getDefaultAuthProvider()).isEqualTo(AuthProvider.KEYCLOAK);
+        assertThat(service.getDefaultAuthProvider()).isEqualTo(AuthProvider.OIDC);
 
         ReflectionTestUtils.setField(service, "defaultProvider", "google");
         assertThat(service.getDefaultAuthProvider()).isEqualTo(AuthProvider.GOOGLE);
@@ -126,24 +126,24 @@ class AuthMigrationServiceTest {
 
     private static org.springframework.security.oauth2.jwt.Jwt bearer(String subject, String username, String email, boolean verified) {
         return org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "RS256")
-                .issuer("http://localhost:8180/realms/modulo").subject(subject)
+                .issuer("http://localhost:8180").subject(subject)
                 .claim("preferred_username", username).claim("email", email)
                 .claim("email_verified", verified).claim("name", "Jane Doe").build();
     }
 
     @Test
-    @DisplayName("bearer provisioning creates a Keycloak user named by preferred_username")
+    @DisplayName("bearer provisioning creates an OIDC user named by preferred_username")
     void bearerProvisioningCreatesUser() {
-        when(userRepository.findByKeycloakSubject("kc-1")).thenReturn(Optional.empty());
+        when(userRepository.findByOidcSubject("sub-1")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.empty());
         when(userRepository.existsByUsername("jane")).thenReturn(false);
 
-        User result = service.provisionFromBearerToken(bearer("kc-1", "jane", "jane@example.com", true));
+        User result = service.provisionFromBearerToken(bearer("sub-1", "jane", "jane@example.com", true));
 
         assertThat(result.getUsername()).isEqualTo("jane");
         assertThat(result.getEmail()).isEqualTo("jane@example.com");
-        assertThat(result.getKeycloakSubject()).isEqualTo("kc-1");
-        assertThat(result.getPrimaryAuthProvider()).isEqualTo(AuthProvider.KEYCLOAK);
+        assertThat(result.getOidcSubject()).isEqualTo("sub-1");
+        assertThat(result.getPrimaryAuthProvider()).isEqualTo(AuthProvider.OIDC);
         assertThat(result.getFirstName()).isEqualTo("Jane");
     }
 
@@ -153,16 +153,16 @@ class AuthMigrationServiceTest {
         User existing = new User();
         existing.setId(5L);
         existing.setEmail("jane@example.com");
-        when(userRepository.findByKeycloakSubject("kc-2")).thenReturn(Optional.empty());
+        when(userRepository.findByOidcSubject("sub-2")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(existing));
         when(userRepository.existsByUsername("jane")).thenReturn(true);
 
-        User result = service.provisionFromBearerToken(bearer("kc-2", "jane", "jane@example.com", false));
+        User result = service.provisionFromBearerToken(bearer("sub-2", "jane", "jane@example.com", false));
 
         assertThat(result).isNotSameAs(existing);
         assertThat(result.getEmail()).isNull();
-        assertThat(result.getUsername()).isEqualTo("keycloak:kc-2");
-        assertThat(existing.getKeycloakSubject()).isNull();
+        assertThat(result.getUsername()).isEqualTo("oidc:sub-2");
+        assertThat(existing.getOidcSubject()).isNull();
     }
 
     @Test
@@ -173,14 +173,14 @@ class AuthMigrationServiceTest {
         existing.setEmail("jane@example.com");
         existing.setPrimaryAuthProvider(AuthProvider.GOOGLE);
         existing.addAuthProvider(AuthProvider.GOOGLE);
-        when(userRepository.findByKeycloakSubject("kc-3")).thenReturn(Optional.empty());
+        when(userRepository.findByOidcSubject("sub-3")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(existing));
         ReflectionTestUtils.setField(service, "dualAuthEnabled", true);
 
-        User result = service.provisionFromBearerToken(bearer("kc-3", "jane", "jane@example.com", true));
+        User result = service.provisionFromBearerToken(bearer("sub-3", "jane", "jane@example.com", true));
 
         assertThat(result).isSameAs(existing);
-        assertThat(result.getKeycloakSubject()).isEqualTo("kc-3");
+        assertThat(result.getOidcSubject()).isEqualTo("sub-3");
         assertThat(result.hasAuthProvider(AuthProvider.GOOGLE)).isTrue();
         assertThat(result.getMigrationStatus()).isEqualTo(MigrationStatus.DUAL_AUTH);
     }

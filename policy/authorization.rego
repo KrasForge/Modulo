@@ -13,9 +13,7 @@ default allow := false
 #     "claims": {
 #       "sub": "user-123",
 #       "email": "user@example.com",
-#       "realm_access": {
-#         "roles": ["user"]
-#       }
+#       "groups": ["user"]
 #     }
 #   },
 #   "resource": {

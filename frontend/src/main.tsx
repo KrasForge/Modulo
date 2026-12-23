@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { nativeStateCache } from './services/nativeStateCacheBridge';
-import { configureAndroidServer } from './services/androidServer';
+import { configureAndroidServer, serverSignIn } from './services/androidServer';
 import { startMobileViewport } from './services/mobileViewport';
 import { outdatedWebView, renderWebViewUpdateRequired } from './services/androidWebView';
 import { nativeShareBridge } from './services/androidShare';
@@ -28,7 +28,7 @@ async function bootstrap() {
   try {
     saved = (await nativeStateCache.server()).origin;
     if (saved) {
-      configureAndroidServer(saved);
+      configureAndroidServer(saved, await serverSignIn(saved));
       await import('./appEntry');
       return;
     }

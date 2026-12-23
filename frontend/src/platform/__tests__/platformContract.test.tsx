@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 const platform = vi.hoisted(() => {
-  window.__MODULO_CONFIG__ = { serverOrigin: 'https://modulo.example.com', oidcIssuer: 'https://modulo.example.com/auth/realms/modulo' };
+  window.__MODULO_CONFIG__ = { serverOrigin: 'https://modulo.example.com', oidcIssuer: 'https://modulo.example.com/sso' };
   return { name: 'android' };
 });
 vi.mock('@capacitor/core', async importOriginal => ({ ...(await importOriginal<object>()), Capacitor: { getPlatform: () => platform.name, isNativePlatform: () => platform.name === 'android' } }));

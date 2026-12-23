@@ -85,9 +85,9 @@ const OAUTH_CONFIG = {
     client_id: 'test-google-client-id',
     redirect_uri: `${BASE_URL}/api/login/oauth2/code/google`,
   },
-  keycloak: {
+  oidc: {
     client_id: 'modulo-client',
-    redirect_uri: `${BASE_URL}/api/login/oauth2/code/keycloak`,
+    redirect_uri: `${BASE_URL}/api/login/oauth2/code/oidc`,
   },
 };
 
@@ -291,18 +291,18 @@ function testFailureScenarios(user) {
     }
   });
   
-  group('Keycloak Unavailable Scenario', () => {
-    // Simulate Keycloak service being unavailable during token validation
-    const keycloakFailUrl = `${ENVOY_URL}/api/me?chaos=keycloak_down`;
-    const keycloakFailResponse = http.get(keycloakFailUrl, {
+  group('Sign-in Provider Unavailable Scenario', () => {
+    // Simulate the sign-in provider being unavailable during token validation
+    const oidcFailUrl = `${ENVOY_URL}/api/me?chaos=oidc_down`;
+    const oidcFailResponse = http.get(oidcFailUrl, {
       headers,
-      tags: { name: 'keycloak_failure' },
+      tags: { name: 'oidc_failure' },
     });
     
-    const gracefulHandling = check(keycloakFailResponse, {
-      'Keycloak failure returns 401 or 503': (r) => r.status === 401 || r.status === 503,
-      'Keycloak failure has error message': (r) => r.body && r.body.includes('authentication'),
-      'No data leakage on Keycloak failure': (r) => !r.body.includes('token') && !r.body.includes('secret'),
+    const gracefulHandling = check(oidcFailResponse, {
+      'Sign-in provider failure returns 401 or 503': (r) => r.status === 401 || r.status === 503,
+      'Sign-in provider failure has error message': (r) => r.body && r.body.includes('authentication'),
+      'No data leakage on Sign-in provider failure': (r) => !r.body.includes('token') && !r.body.includes('secret'),
     });
     
     gracefulDegradation.add(gracefulHandling);
@@ -335,7 +335,7 @@ function generateMockJWT(user) {
   const payload = btoa(JSON.stringify({
     sub: user.email,
     email: user.email,
-    realm_access: { roles: [user.role] },
+    groups: [user.role],
     exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour expiry
     iat: Math.floor(Date.now() / 1000),
   }));
@@ -469,7 +469,7 @@ This report contains the results of comprehensive performance and resilience tes
 The following failure scenarios were tested:
 
 1. **OPA Service Unavailable**: Proper HTTP error codes (503/502) returned with appropriate error messages
-2. **Keycloak Service Unavailable**: Authentication failures handled gracefully with 401/503 responses  
+2. **Sign-in Provider Unavailable**: Authentication failures handled gracefully with 401/503 responses  
 3. **Network Timeouts**: Timeout scenarios handled without data leakage
 
 ## Recommendations
