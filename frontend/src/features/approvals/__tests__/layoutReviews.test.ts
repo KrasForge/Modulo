@@ -29,6 +29,6 @@ test('a decision is bound to the version that was shown and drops the pictures',
   await expect(layoutReviews.decide(review, true, 'x')).rejects.toThrow('decided elsewhere');
 });
 
-test('measurements are shown in metres, seconds and per cent', () => {
-  expect([measure(9144, '0.1mm'), measure(41500, 'ms'), measure(995000, 'ppm'), measure(2, 'count'), measure(null, 'ms')]).toEqual(['0.914 m', '41.5 s', '99.5 %', '2', 'none']);
+test('measurements are shown in metres, seconds and per cent, without rounding', () => {
+  expect([measure(9150, '0.1mm'), measure(9146, '0.1mm'), measure(13050, 'ms'), measure(995000, 'ppm'), measure(2, 'count'), measure(null, 'ms')]).toEqual(['0.915 m', '0.9146 m', '13.05 s', '99.5 %', '2', 'none']);
 });
