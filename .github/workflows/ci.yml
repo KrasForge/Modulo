@@ -29,11 +29,12 @@ jobs:
         cache: 'maven'
 
     # Everything the suite needs is fetched here; the build below has no way out.
-    # Running one unit test also resolves the test provider, which go-offline misses.
+    # Running a unit test also resolves the test provider, which go-offline misses. It takes one
+    # test from each module that has any, because their Surefire versions differ.
     # The ryuk version belongs to the Testcontainers version in backend/pom.xml.
     - name: Fetch dependencies and test images
       run: |
-        ./mvnw -B -q verify -Dtest=AttachmentServiceTest -Dsurefire.failIfNoSpecifiedTests=false
+        ./mvnw -B -q verify -Dtest=AttachmentServiceTest,SandboxPluginServiceTest -Dsurefire.failIfNoSpecifiedTests=false
         for image in pgvector/pgvector:pg16 nats:2.10-alpine testcontainers/ryuk:0.12.0; do docker pull -q "$image"; done
 
     # JAR plugins run in bubblewrap, which needs user namespaces. Ubuntu keeps them from it by default.
