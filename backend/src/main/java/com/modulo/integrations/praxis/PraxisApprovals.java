@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -229,11 +230,54 @@ public class PraxisApprovals {
       result.put("approved", verification.isObject() ? verification.path("approved").asBoolean(false) : null);
       result.put("requiredFailures", verification.path("required_failures").isArray()
           ? json.convertValue(verification.get("required_failures"), List.class) : List.of());
+      result.put("proofs", proofs(verification.path("results")));
     } catch (PraxisException unavailable) {
       result.put("available", false);
       result.put("approved", null);
     }
     return result;
+  }
+
+  private static final Pattern RECEIPT = Pattern.compile("sha256:[0-9a-f]{64}");
+  private static final Pattern PROOF = Pattern.compile("[A-Za-z][A-Za-z0-9_.-]{0,99}");
+
+  /**
+   * What Logos said about the formal proofs a task depends on. Praxis' {@code logos-proof} check keeps it as its
+   * output; a check without a readable one still counts, as a proof nobody could confirm.
+   */
+  List<Map<String, Object>> proofs(JsonNode results) {
+    List<Map<String, Object>> found = new ArrayList<>();
+    for (JsonNode result : results) {
+      String reason = result.path("reason").asText("");
+      if (!reason.startsWith("logos_") && !reason.equals("invalid_logos_parameters")) continue;
+      boolean passed = "pass".equals(result.path("status").asText());
+      int before = found.size();
+      try {
+        for (JsonNode proof : json.readTree(result.path("stdout").asText("")).path("proofs")) {
+          if (!PROOF.matcher(proof.path("id").asText("")).matches()) continue;
+          String receipt = proof.path("receipt_id").asText("");
+          Map<String, Object> item = new LinkedHashMap<>();
+          item.put("id", proof.path("id").asText());
+          item.put("freshness", proof.path("freshness").asText("UNCHECKED"));
+          item.put("status", proof.path("status").asText("UNKNOWN_OR_TIMEOUT"));
+          item.put("receipt", RECEIPT.matcher(receipt).matches() ? receipt : null);
+          item.put("passed", passed);
+          found.add(item);
+        }
+      } catch (JsonProcessingException unreadable) {
+        log.warn("The output of proof check {} is not readable", result.path("check_id").asText());
+      }
+      if (found.size() == before) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", result.path("check_id").asText(""));
+        item.put("freshness", "UNCHECKED");
+        item.put("status", "UNKNOWN_OR_TIMEOUT");
+        item.put("receipt", null);
+        item.put("passed", false);
+        found.add(item);
+      }
+    }
+    return found;
   }
 
   static final int PAYLOAD_PREVIEW = 4000;

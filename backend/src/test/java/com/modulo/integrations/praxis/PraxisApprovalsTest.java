@@ -111,6 +111,34 @@ class PraxisApprovalsTest {
 
   @Test
   @SuppressWarnings("unchecked")
+  void showsWhatLogosSaidAboutTheProofsBehindATask() {
+    when(submissions.list(7)).thenReturn(List.of(submission("p-1", "Change the scheduler")));
+    String receipt = "sha256:" + "a".repeat(64);
+    // The process first: the server picks the longest matching context.
+    route("/v1/processes/p-1", 200, "{\"state\":\"completed\",\"verification\":{\"approved\":true,\"required_failures\":[],\"results\":["
+        + "{\"check_id\":\"tests\",\"status\":\"pass\",\"reason\":\"command_ok\",\"stdout\":\"{}\"},"
+        + "{\"check_id\":\"fencing\",\"status\":\"fail\",\"reason\":\"logos_proof_stale\",\"stdout\":\"{\\\"proofs\\\":[{\\\"id\\\":\\\"GenerationFencing\\\","
+        + "\\\"freshness\\\":\\\"STALE\\\",\\\"status\\\":\\\"VERIFIED_BOUNDED\\\",\\\"receipt_id\\\":\\\"" + receipt + "\\\"}]}\"},"
+        + "{\"check_id\":\"lattice\",\"status\":\"unavailable\",\"reason\":\"logos_unavailable\",\"stdout\":\"\"},"
+        + "{\"check_id\":\"odd\",\"status\":\"fail\",\"reason\":\"logos_proof_stale\",\"stdout\":\"not json\"}]}}");
+    route("/v1/processes/p-1/approvals", 200, "{\"approvals\":[{\"effect_id\":\"e-1\",\"attempt_id\":\"a\",\"version\":1}]}");
+
+    Map<String, Object> result = new PraxisApprovals(clients, identity, submissions, audit, json, null, null).pending();
+
+    List<Map<String, Object>> approvals = (List<Map<String, Object>>) result.get("approvals");
+    Map<String, Object> verification = (Map<String, Object>) approvals.get(0).get("verification");
+    List<Map<String, Object>> proofs = (List<Map<String, Object>>) verification.get("proofs");
+    assertThat(proofs).hasSize(3);
+    assertThat(proofs.get(0)).containsEntry("id", "GenerationFencing").containsEntry("freshness", "STALE")
+        .containsEntry("status", "VERIFIED_BOUNDED").containsEntry("receipt", receipt).containsEntry("passed", false);
+    // Nobody could confirm these, so they never look fresh.
+    assertThat(proofs.subList(1, 3)).extracting(proof -> proof.get("id")).containsExactly("lattice", "odd");
+    assertThat(proofs.subList(1, 3)).allSatisfy(proof -> assertThat(proof)
+        .containsEntry("freshness", "UNCHECKED").containsEntry("status", "UNKNOWN_OR_TIMEOUT").containsEntry("passed", false));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
   void processesPraxisNoLongerShowsAreSkippedAndOutagesMarkTheListIncomplete() {
     when(submissions.list(7)).thenReturn(List.of(submission("gone", "a"), submission("broken", "b"), submission("p-1", "c")));
     route("/v1/processes/gone/approvals", 404, "{\"error\":{\"code\":\"process_not_found\"}}");
