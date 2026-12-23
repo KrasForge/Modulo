@@ -9,10 +9,12 @@ vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../
 import { PraxisError, type PendingPraxisApproval } from '../../praxis/praxisApi';
 const { drafts } = vi.hoisted(() => ({ drafts: { pending: vi.fn(), apply: vi.fn(), reject: vi.fn() } }));
 vi.mock('../agentProposals', async () => ({...await vi.importActual('../agentProposals'), agentProposals: drafts}));
+const { layouts } = vi.hoisted(() => ({ layouts: { pending: vi.fn(), decide: vi.fn() } }));
+vi.mock('../layoutReviews', async () => ({...await vi.importActual('../layoutReviews'), layoutReviews: layouts}));
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();});
+beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();layouts.pending.mockReset().mockResolvedValue([]);layouts.decide.mockReset();});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
@@ -142,4 +144,24 @@ test('a proposal whose target changed is reported as a conflict, never applied s
   const alert = await screen.findByRole('alert');
   expect(alert).toHaveTextContent('record_changed_since_proposal');
   expect(alert).toHaveTextContent('Nothing was overwritten');
+});
+
+const side = (approved: boolean, name: string) => ({approved,scene_sha256:name.repeat(64),receipt_sha256:name.repeat(64),renders:{plan:`renders/${name}.png`,heatmap:'https://elsewhere.example/x.png'}});
+const layout = {key:'review-1',version:1,schemaId:'chora.layout-review',schemaVersion:1,value:{title:'Lobby, cabinet moved',status:'pending' as const,createdAt:'2026-12-20T10:00:00Z',
+  card:{schema:'chora.review-card-v1' as const,baseline:side(false,'a'),proposal:side(true,'b'),scope:'Not a certification.',
+    metrics:[{name:'min_clearance',unit:'0.1mm',limit:9144,before:7500,after:12000,status:['fail','pass'] as [string,string]}],
+    citations:[{check:'min_clearance',value:'36',unit:'in',quote:'36 inches (915 mm) minimum',document_id:'ecfr:36-1191',doc_sha256:'c'.repeat(64),char_start:5,char_end:31,jurisdiction:'US',edition:'2026-12-01'}]},
+  pictures:{'renders/a.png':'data:image/png;base64,AAAA','renders/b.png':'data:image/png;base64,BBBB','https://elsewhere.example/x.png':'https://elsewhere.example/x.png'}}};
+test('a layout pair is one card with both pictures, the measurements and the cited rule', async () => {
+  layouts.pending.mockResolvedValue([layout]);layouts.decide.mockResolvedValue({});inbox();
+  const item = (await screen.findByText('Layout review')).closest('li')!;
+  expect(within(item).getByAltText('Baseline, plan')).toHaveAttribute('src','data:image/png;base64,AAAA');
+  expect(within(item).getByAltText('Proposal, plan')).toHaveAttribute('src','data:image/png;base64,BBBB');
+  expect(within(item).getAllByRole('img')).toHaveLength(2);                     // never an address elsewhere
+  expect(within(item).getByRole('row',{name:/min clearance/})).toHaveTextContent('min clearance0.914 m0.750 m (fail)1.200 m (pass)');
+  expect(item).toHaveTextContent('36 inches (915 mm) minimum');expect(item).toHaveTextContent('characters 5 to 31');
+  const accept = within(item).getByRole('button',{name:'Accept proposal'});expect(accept).toBeDisabled();
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Wide enough'}});fireEvent.click(accept);
+  expect(await screen.findByRole('status')).toHaveTextContent('Accepted: Lobby, cabinet moved');
+  expect(layouts.decide).toHaveBeenCalledWith(layout,true,'Wide enough');
 });
