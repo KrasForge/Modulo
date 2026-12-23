@@ -445,7 +445,7 @@ Modulo answers with its own token. So one account gets their cards:
 | --- | --- |
 | `MODULO_INBOX_REVIEWER_SUBJECT` | Subject (`sub`) of that account at the sign-in provider |
 | `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | For example `https://noesis:8101/mcp`, `https://metron:8150/orchestrator/mcp` |
-| `…_TOKEN_FILE` | Token with `knowledge:read` and `knowledge:reviews:write`, or `metron:read`, `metron:approve` and `metron:circuit:reset` |
+| `…_TOKEN_FILE` | Token with `knowledge:read`, `knowledge:reviews:write` and, for [evidence alerts](knowledge.md#evidence-for-claims), `knowledge:subscriptions:write`, or `metron:read`, `metron:approve` and `metron:circuit:reset` |
 | `…_CA_FILE`, `…_CLIENT_CERT_FILE`, `…_CLIENT_KEY_FILE` | For mutual TLS |
 
 Users cannot create cards of Praxis, Noesis or Metron themselves (`403 CardSourceReserved`).

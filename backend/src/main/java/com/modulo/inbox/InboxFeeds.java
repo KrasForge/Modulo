@@ -3,6 +3,7 @@ package com.modulo.inbox;
 import com.modulo.user.User;
 import com.modulo.user.UserRepository;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,9 +40,13 @@ public class InboxFeeds {
 
   @Scheduled(fixedDelayString = "${modulo.inbox.poll-delay-ms:15000}")
   public void poll() {
-    if (reviewerSubject.isEmpty() || connectors.stream().noneMatch(InboxConnector::polled)) return;
-    users.findByOidcSubject(reviewerSubject).map(User::getId).ifPresent(owner ->
-        connectors.stream().filter(InboxConnector::polled).forEach(connector -> read(owner, connector)));
+    if (connectors.stream().noneMatch(InboxConnector::polled)) return;
+    reviewer().ifPresent(owner -> connectors.stream().filter(InboxConnector::polled).forEach(connector -> read(owner, connector)));
+  }
+
+  /** The one account that sees what Modulo reads from Noesis and Metron with its own credentials. */
+  public Optional<Long> reviewer() {
+    return reviewerSubject.isEmpty() ? Optional.empty() : users.findByOidcSubject(reviewerSubject).map(User::getId);
   }
 
   void read(long owner, InboxConnector connector) {

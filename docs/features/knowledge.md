@@ -2,8 +2,8 @@
 
 This page covers how Modulo connects and retrieves what is in your notes: the
 note link graph, semantic search with local embeddings, Ask Modulo cited
-answers, suggested links, AI summaries, the Knowledge navigation by
-information mode, and the Awareness plugins. It is for users of those features
+answers, suggested links, evidence for claims from Noesis, AI summaries, the
+Knowledge navigation by information mode, and the Awareness plugins. It is for users of those features
 and for operators who configure the indexing worker.
 
 Typed properties and saved queries are part of the [Workspace](workspace.md#typed-note-properties).
@@ -123,6 +123,51 @@ questions with quoted passages and clickable citations, and switches the
 privacy mode. **Cancel** aborts the browser request so a late response cannot
 replace visible results; a server batch already running finishes its bounded
 local work.
+
+## Evidence for claims
+
+A `noesis-evidence` block in a note shows a claim with the exact passages it rests
+on. **Insert evidence** in the editor adds one:
+
+````markdown
+```noesis-evidence
+claim: Acme acquired Beta in 2024.
+area: firms
+```
+````
+
+`area` is optional and limits the check to one subject area of Noesis. In the
+preview, **Check with Noesis** calls `export_evidence_bundle`. The card then shows
+the verdict, the number of independent origins, the time of the check, and each
+quote with its character offsets.
+
+- Modulo recalculates the digest of the bundle and of every cited document, and
+  compares each quote with the text at its offsets. A bundle that fails is not saved.
+  Whether the verdict follows from the passages is what `noesis verify-bundle`
+  checks. **Download evidence** gives you the file for it.
+- Every bundle is kept. Notes show the newest one of their claim, so two notes with
+  the same claim and area always show the same evidence. The note itself holds only
+  the claim.
+- Each check leaves a claim monitor in Noesis. Modulo reads the alerts every 15
+  seconds. If other passages count now, or the verdict is another one, the card says
+  so, and **Evidence changed** in the note details lists all affected notes. When
+  Noesis notices a change depends on its own interval (`NOESIS_TICK_SECONDS`).
+- **Compare** shows both verdicts and, for each cited document that no longer counts,
+  the difference between the two times (`diff_vintage`). **Check again** accepts the
+  new state.
+
+Modulo asks Noesis with its own token, so only the account in
+`MODULO_INBOX_REVIEWER_SUBJECT` can check and compare. The connection is the one of
+the [inbox](workflows-and-approvals.md#cards-of-other-systems-in-the-inbox); the
+token also needs the scope `knowledge:subscriptions:write`.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/evidence?claim=&area=` | The newest bundle of a claim, as a card |
+| `POST /api/evidence/checks` | Check a claim now |
+| `GET /api/evidence/affected-notes` | Notes whose evidence changed |
+| `GET /api/evidence/bundles/{sha256}` | The bundle |
+| `GET /api/evidence/bundles/{sha256}/diff` | What changed since that bundle |
 
 ## Suggested links
 

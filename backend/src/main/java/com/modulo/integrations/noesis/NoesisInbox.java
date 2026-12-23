@@ -103,7 +103,8 @@ public class NoesisInbox implements InboxConnector {
     return found;
   }
 
-  private McpClient client() {
+  /** The tools of Noesis, for everything else that Modulo asks it. */
+  public McpClient client() {
     if (noesis == null) throw new IllegalStateException("modulo.inbox.noesis.url is not set");
     return noesis;
   }
