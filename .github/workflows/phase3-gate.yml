@@ -35,6 +35,9 @@ jobs:
       - run: npm run build:strict --workspace=frontend
       - run: npm ci
         working-directory: desktop
+      # npm no longer downloads the Electron binary by itself.
+      - run: node node_modules/electron/install.js
+        working-directory: desktop
       # Electron's sandbox helper has to belong to root.
       - run: sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
         working-directory: desktop/node_modules/electron/dist

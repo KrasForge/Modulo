@@ -2,7 +2,7 @@
 # Phase 3 exit gate (KrasForge/praxis-harness#9) against real processes; see gate.py.
 # Usage: scripts/phase3-gate/run.sh [--desktop] [path-to-praxis-checkout]
 # --desktop approves in the Electron app; it needs a display, the frontend built (frontend/dist), and
-# `npm ci` done in the root and in desktop/.
+# `npm ci` done in the root and in desktop/ (there also `node node_modules/electron/install.js`).
 # Without a path, krasforge/praxis is fetched at PRAXIS_REF. Needs Docker, uv, openssl, Java 17, Maven.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
