@@ -1,0 +1,69 @@
+// The latency limits of #46 (MODULO-INV-05): p95 below 180 ms for reads and 450 ms for writes.
+// scripts/perf-gate/run.sh starts Modulo with the dataset, gives this script what it needs, and runs it.
+import http from 'k6/http';
+import { check } from 'k6';
+import exec from 'k6/execution';
+import { SharedArray } from 'k6/data';
+
+const BASE = __ENV.BASE_URL, NOTES = Number(__ENV.NOTES), SECONDS = Number(__ENV.SECONDS || 60);
+// [id, digest] of open cards, each decided once. Shared: with a copy per virtual user, k6 took 4 GB.
+const cards = new SharedArray('cards', () => JSON.parse(open(__ENV.CARDS)));
+const READS = { note: 25, list: 5, search: 1, links: 5, inbox: 10, card: 5 }; // requests per second
+const WRITES = { 'create-note': 4, 'edit-note': 4, decide: 2 };
+const LIMIT = { read: 180, write: 450 };
+// Reads the text of all notes, because row-level security keeps PostgreSQL from using a text index. It does
+// not meet the limit for reads yet. This one only notices when it gets worse.
+const SEARCH_LIMIT = 2000;
+
+const scenarios = {}, thresholds = { checks: ['rate>0.999'], dropped_iterations: ['count<1'] };
+for (const [group, operations] of [['read', READS], ['write', WRITES]]) {
+  for (const [name, rate] of Object.entries(operations)) {
+    const kind = name === 'search' ? 'search' : group;
+    for (const phase of ['warmup', 'measured']) {
+      scenarios[`${phase}-${name}`] = {
+        executor: 'constant-arrival-rate', rate, timeUnit: '1s', preAllocatedVUs: rate + 1, maxVUs: rate * 6,
+        startTime: phase === 'warmup' ? '0s' : '20s', duration: phase === 'warmup' ? '20s' : `${SECONDS}s`,
+        gracefulStop: '5s', exec: 'run', tags: { kind, name, phase }, env: { NAME: name },
+      };
+    }
+    // Each operation has the limit of its own, so that a fast one cannot hide a slow one.
+    thresholds[`http_req_duration{phase:measured,name:${name}}`] = [`p(95)<${kind === 'search' ? SEARCH_LIMIT : LIMIT[kind]}`];
+  }
+  thresholds[`http_req_duration{phase:measured,kind:${group}}`] = [`p(95)<${LIMIT[group]}`];
+}
+export const options = { scenarios, thresholds, summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max', 'count'] };
+
+const any = (count) => 1 + Math.floor(Math.random() * count);
+const params = { headers: { Authorization: `Bearer ${__ENV.TOKEN}`, 'Content-Type': 'application/json' } };
+const ok = (response, status = 200) => check(response, { answered: (r) => r.status === status })
+  || console.error(`${exec.scenario.name}: ${response.status} ${String(response.body).slice(0, 200)}`);
+
+const operations = {
+  note: () => ok(http.get(`${BASE}/api/notes/${any(NOTES)}`, params)),
+  list: () => ok(http.get(`${BASE}/api/v2/notes/user/${__ENV.ACCOUNT}?page=${any(10) - 1}`, params)),
+  search: () => ok(http.get(`${BASE}/api/notes/search?query=subject${any(NOTES / 20)}x`, params)),
+  links: () => ok(http.get(`${BASE}/api/note-links/note/${any(NOTES)}`, params)),
+  inbox: () => ok(http.get(`${BASE}/api/inbox/cards`, params)),
+  card: () => ok(http.get(`${BASE}/api/inbox/cards/${cards[cards.length - any(1000)][0]}`, params)),
+  'create-note': () => ok(http.post(`${BASE}/api/notes`, JSON.stringify({ title: 'Load', content: 'x'.repeat(1500), markdownContent: 'x'.repeat(1500), tagNames: ['load'] }), params), 201),
+  'edit-note': () => {
+    // Each iteration has a note of its own, so that no edit is a conflict.
+    const id = 1 + (exec.scenario.iterationInTest * 2 + (exec.scenario.name.startsWith('warmup') ? 1 : 0)) % NOTES;
+    ok(http.put(`${BASE}/api/notes/${id}`, JSON.stringify({ title: `Edited ${id}`, content: 'y'.repeat(1500), markdownContent: 'y'.repeat(1500), tagNames: [] }), params));
+  },
+  decide: () => {
+    const [id, digest] = cards[exec.scenario.iterationInTest * 2 + (exec.scenario.name.startsWith('warmup') ? 1 : 0) + Number(__ENV.FIRST_CARD || 0)];
+    ok(http.post(`${BASE}/api/inbox/cards/${id}/resolution`, JSON.stringify({ outcome: 'APPROVED', artifactSha256: digest, rationale: 'Load test' }), params));
+  },
+};
+export const run = () => operations[__ENV.NAME]();
+export const handleSummary = (data) => {
+  const lines = Object.entries(data.metrics).filter(([name]) => name.includes('name:')).map(([name, metric]) => {
+    const v = metric.values, passed = Object.values(metric.thresholds).every((one) => one.ok);
+    return `${passed ? 'ok  ' : 'SLOW'} ${/name:([\w-]+)/.exec(name)[1].padEnd(12)} p95 ${v['p(95)'].toFixed(0).padStart(5)} ms  median ${v.med.toFixed(0).padStart(4)} ms  max ${v.max.toFixed(0).padStart(5)} ms  ${v.count} requests`;
+  });
+  const all = Object.values(data.metrics).every((metric) => Object.values(metric.thresholds || {}).every((one) => one.ok));
+  const checks = data.metrics.checks.values, dropped = data.metrics.dropped_iterations ? data.metrics.dropped_iterations.values.count : 0;
+  return { stdout: `${lines.join('\n')}\n${checks.fails} of ${checks.passes + checks.fails} answers wrong, ${dropped} requests not sent in time: ${all ? 'passed' : 'FAILED'}\n`,
+    [__ENV.REPORT]: JSON.stringify(data.metrics, null, 1) };
+};

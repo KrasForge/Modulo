@@ -93,12 +93,12 @@ class Tokens:
     def issuer(self) -> str:
         return f"http://127.0.0.1:{self.port}{ISSUER_PATH}"
 
-    def mint(self, subject: str) -> str:
+    def mint(self, subject: str, groups=("user",)) -> str:
         now = int(time.time())
         header = b64url(json.dumps({"alg": "RS256", "typ": "JWT", "kid": "gate"}).encode())
         claims = b64url(json.dumps({"iss": self.issuer, "sub": subject, "iat": now, "exp": now + 3600,
                                     "preferred_username": subject, "email": f"{subject}@gate.test",
-                                    "email_verified": True, "aud": "modulo-api", "groups": ["user"]}).encode())
+                                    "email_verified": True, "aud": "modulo-api", "groups": list(groups)}).encode())
         signature = self.key.sign(f"{header}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
         return f"{header}.{claims}.{b64url(signature)}"
 

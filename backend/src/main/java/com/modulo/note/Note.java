@@ -111,6 +111,7 @@ public class Note {
         joinColumns = @JoinColumn(name = "note_id"),
         inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
+    @org.hibernate.annotations.BatchSize(size = 100)
     private Set<Tag> tags = new HashSet<>();
 
     // These relationships are bidirectional, so serializing a Note as JSON

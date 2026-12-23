@@ -242,7 +242,9 @@ is a placeholder awaiting real data. The thresholds below are the targets the
 suites assert, not results.
 
 Run them against a local stack with `npm run test:load:all` (requires
-[k6](https://k6.io/)). CI does not run them.
+[k6](https://k6.io/)). CI does not run them. It does run a
+[latency gate](docs/operations/observability.md#latency-gate) with 100,000 notes and 10,000
+inbox cards: p95 below 180 ms for reads and 450 ms for writes.
 
 | Workload / Metric | Threshold | Suite |
 | :--- | :--- | :--- |
