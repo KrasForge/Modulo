@@ -3,7 +3,7 @@
 #
 # The command sees a network namespace of its own, so a hidden download fails instead of
 # passing on a machine that happens to be online. Not for the backend suite: Testcontainers
-# needs the host's Docker ports. CI blocks outgoing traffic with iptables there (ci.yml).
+# needs the host's Docker ports. CI blocks outgoing traffic with iptables there, for the build only (ci.yml).
 set -euo pipefail
 [ $# -gt 0 ] || { echo "usage: $0 command [args...]" >&2; exit 2; }
 run='ip link set lo up; exec "$@"'

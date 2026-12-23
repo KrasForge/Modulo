@@ -43,25 +43,25 @@ jobs:
         sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
         echo MODULO_REQUIRE_SANDBOX=1 >> "$GITHUB_ENV"
 
-    # Only loopback and the Docker bridges stay reachable for this user.
-    - name: Block outgoing traffic
+    # Only loopback and the Docker bridges stay reachable for the build. It is told apart by its
+    # group: the runner's agent is the same user, and GitHub cancels the job if it goes silent.
+    - name: Block outgoing traffic of the build
       run: |
-        sudo iptables -I OUTPUT -m owner --uid-owner "$(id -u)" -j REJECT
+        sudo groupadd offline
+        sudo iptables -I OUTPUT -m owner --gid-owner offline -j REJECT
         sudo iptables -I OUTPUT -o lo -j ACCEPT
         sudo iptables -I OUTPUT -o docker0 -j ACCEPT
         sudo iptables -I OUTPUT -o br-+ -j ACCEPT
-        if curl -sm5 https://repo.maven.apache.org >/dev/null; then echo "::error::traffic is not blocked"; exit 1; fi
+        printf '%s\n' '#!/usr/bin/env bash' 'exec sudo -E setpriv --reuid "$(id -u)" --regid offline --init-groups env "PATH=$PATH" "$@"' > "$RUNNER_TEMP/offline"
+        chmod +x "$RUNNER_TEMP/offline"
+        if "$RUNNER_TEMP/offline" curl -sm5 https://repo.maven.apache.org >/dev/null; then echo "::error::traffic is not blocked"; exit 1; fi
 
     - name: Build and test offline
-      run: ./mvnw -o -B verify -Dmaven.test.failure.ignore=false
+      run: '"$RUNNER_TEMP/offline" ./mvnw -o -B verify -Dmaven.test.failure.ignore=false'
       # Full `verify` runs the ~830-test suite (incl. Testcontainers integration
       # tests and one full application context per deployed profile) plus the
       # JaCoCo coverage gate; the suite takes 20-25 min on a hosted runner.
       timeout-minutes: 40
-
-    - name: Allow outgoing traffic again
-      if: always()
-      run: sudo iptables -D OUTPUT -m owner --uid-owner "$(id -u)" -j REJECT || true
 
   smart-contracts:
     name: Smart contracts
