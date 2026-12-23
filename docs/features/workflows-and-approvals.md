@@ -366,6 +366,12 @@ uses the general audit trail instead of a new table. If writing the audit entry
 fails after Praxis accepted, the decision still stands (Praxis applied it) and
 the server logs an error with the decision's binding.
 
+A task can depend on formal proofs that Logos keeps (Praxis' `logos-proof` check). Its row
+then has a **Formal proofs** card: for each proof whether it is fresh, whether it holds, and
+the digest of its receipt. Praxis approves such an effect by itself only when every proof is
+fresh and holds. Otherwise it waits here, and the card says why: the code changed since the
+proof, the proof was refuted or timed out, or nobody could confirm it.
+
 When Praxis is not configured, the inbox shows only workflow approvals. When
 Praxis cannot be reached, workflow approvals still load and a notice says the
 Praxis approvals could not be loaded. The **Approvals** panel in Praxis Tasks

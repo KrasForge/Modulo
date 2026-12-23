@@ -72,6 +72,27 @@ test('a signed Praxis approval shows its capability, verification and payload be
   expect(item).toHaveTextContent('Result verification: not approved (tests)');
   expect(item).toHaveTextContent('Release 4.2 is out');
 });
+test('the proofs behind a task are shown with their freshness', async () => {
+  const receipt = 'sha256:' + 'a'.repeat(64);
+  const stale: PendingPraxisApproval = {...effect, verification:{available:true, approved:true, requiredFailures:[], proofs:[
+    {id:'GenerationFencing', freshness:'STALE', status:'VERIFIED_BOUNDED', receipt, passed:false},
+    {id:'ChildDelegation', freshness:'FRESH', status:'UNKNOWN_OR_TIMEOUT', receipt:null, passed:false},
+    {id:'Later', freshness:'A_NEW_WORD', status:'ANOTHER', receipt:null, passed:false}]}};
+  praxis.pendingApprovals.mockResolvedValue({configured:true,complete:true,approvals:[stale]});
+  inbox();
+  const card = await screen.findByRole('region',{name:'Formal proofs'});
+  expect(card).toHaveTextContent('Formal proofs need your judgement');
+  expect(card).toHaveTextContent('GenerationFencingStale: the code changed since this proof · verified within bounds · receipt aaaaaaaaaaaa');
+  expect(card).toHaveTextContent('ChildDelegationFresh · no result (unknown or timed out)');
+  expect(card).toHaveTextContent('LaterNot confirmed for this code · no result');
+});
+test('without proofs there is no card, and passing ones say so', async () => {
+  const fine = {id:'GenerationFencing', freshness:'FRESH', status:'VERIFIED_BOUNDED', receipt:null, passed:true};
+  praxis.pendingApprovals.mockResolvedValue({configured:true,complete:true,approvals:[{...effect, verification:{available:true, approved:true, proofs:[fine]}}, {...effect, effectId:'e-2', verification:{available:true, approved:true, proofs:[]}}]});
+  inbox();
+  expect(await screen.findAllByRole('region',{name:'Formal proofs'})).toHaveLength(1);
+  expect(screen.getByRole('region',{name:'Formal proofs'})).toHaveTextContent('Formal proofs are fresh and hold');
+});
 test('with Praxis not configured the inbox shows only workflow approvals', async () => {
   inbox();
   expect(await screen.findByRole('link',{name:'Invoice review'})).toBeTruthy();

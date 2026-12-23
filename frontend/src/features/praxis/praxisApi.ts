@@ -80,7 +80,8 @@ export interface PendingPraxisApproval {
   payloadPreview?: string;
   payloadTruncated?: boolean;
   /** Praxis' verification of the task's result, if it has one yet. */
-  verification?: { available: boolean; approved: boolean | null; state?: string | null; requiredFailures?: string[] };
+  verification?: { available: boolean; approved: boolean | null; state?: string | null; requiredFailures?: string[];
+    proofs?: { id: string; freshness: string; status: string; receipt: string | null; passed: boolean }[] };
   /** The decision will be signed with Modulo's approval key and verified by Praxis. */
   signed?: boolean;
 }
