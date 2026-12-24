@@ -236,6 +236,13 @@ public class IsolatedPlugin extends ExternalPluginProxy implements PluginEventHa
         "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv", "--hostname", "plugin",
         "--proc", "/proc", "--dev", "/dev", "--size", "33554432", "--tmpfs", "/tmp")); // first, because a JAR may be below /tmp
     for (String system : List.of("/usr", "/lib", "/lib64", "/bin", "/etc/ld.so.cache", java)) command.addAll(List.of("--ro-bind-try", system, system));
+    // Java of a distribution keeps its settings in /etc and has links to them; without them it does not start.
+    try {
+      String settings = Path.of(java, "conf", "security", "java.security").toRealPath().getParent().getParent().toString();
+      command.addAll(List.of("--ro-bind", settings, settings));
+    } catch (IOException none) {
+      log.debug("Java has no separate settings: {}", none.getMessage());
+    }
     List<String> classpath = Stream.of(System.getProperty("java.class.path").split(File.pathSeparator))
         .filter(entry -> !entry.isBlank()).map(entry -> Path.of(entry).toAbsolutePath().normalize().toString()).filter(entry -> Files.exists(Path.of(entry))).toList();
     for (String entry : classpath) command.addAll(List.of("--ro-bind", entry, entry));
