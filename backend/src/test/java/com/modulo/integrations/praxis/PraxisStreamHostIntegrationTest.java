@@ -89,7 +89,7 @@ class PraxisStreamHostIntegrationTest {
 
     JdbcTemplate jdbc = new JdbcTemplate(source);
     DataSourceTransactionManager manager = new DataSourceTransactionManager(source);
-    PraxisStreamStore store = new PraxisStreamStore(jdbc, manager);
+    PraxisStreamStore store = new PraxisStreamStore(jdbc, manager, new com.modulo.inbox.InboxCards(jdbc), new ObjectMapper());
     store.subscribe(5, processId, "user-5");
     PraxisStreamBridge first = bridge(store, manager);
     first.supervise();

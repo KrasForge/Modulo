@@ -1,10 +1,5 @@
 package com.modulo.attachment;
 
-import com.azure.storage.blob.BlobClient;
-import com.azure.storage.blob.BlobServiceClient;
-import com.azure.storage.blob.models.BlobHttpHeaders;
-import com.azure.storage.blob.models.BlobProperties;
-import com.azure.storage.blob.models.PublicAccessType;
 import com.modulo.note.Note;
 import com.modulo.note.NoteRepository;
 import com.modulo.util.LogSanitizer;
@@ -19,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -28,7 +22,7 @@ public class AttachmentService {
     
     private static final Logger log = LoggerFactory.getLogger(AttachmentService.class);
 
-    private final BlobServiceClient blobServiceClient;
+    private final AttachmentStore store;
     private final AttachmentRepository attachmentRepository;
     private final NoteRepository noteRepository;
     @Autowired private com.modulo.security.AuthenticatedUserService users;
@@ -43,16 +37,10 @@ public class AttachmentService {
     }
 
 
-    @Value("${azure.storage.container-name:attachments}")
-    private String containerName;
-
-    @Value("${azure.storage.cdn-endpoint:#{null}}")
-    private String cdnEndpoint;
-
-    @Value("${azure.storage.max-file-size:10485760}") // 10MB default
+    @Value("${modulo.attachments.max-file-size:10485760}") // 10MB default
     private long maxFileSize;
 
-    @Value("${azure.storage.allowed-content-types:image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/markdown,message/rfc822,audio/webm,audio/ogg,audio/mpeg,audio/mp4,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document}")
+    @Value("${modulo.attachments.allowed-content-types:image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/markdown,message/rfc822,audio/webm,audio/ogg,audio/mpeg,audio/mp4,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document}")
     private String allowedContentTypes;
 
     public AttachmentUploadResponse uploadAttachment(MultipartFile file, Long noteId, String uploadedBy) {
@@ -65,39 +53,29 @@ public class AttachmentService {
             // Check if note exists
             Note note = requireNote(noteId);
 
-            // Generate unique blob name
-            String blobName = generateBlobName(file.getOriginalFilename());
+            String storedName;
+            try (var bytes = file.getInputStream()) {
+                storedName = store.save(noteId, file.getOriginalFilename(), bytes);
+            }
 
-            // Create blob client
-            BlobClient blobClient = blobServiceClient
-                    .getBlobContainerClient(containerName)
-                    .getBlobClient(blobName);
-
-            // Set content type
-            BlobHttpHeaders headers = new BlobHttpHeaders()
-                    .setContentType(file.getContentType());
-
-            // Upload file
-            blobClient.upload(file.getInputStream(), file.getSize(), true);
-            blobClient.setHttpHeaders(headers);
-
-            log.info("File uploaded to blob storage: {}", LogSanitizer.sanitize(blobName));
-
-            // Create attachment entity
             Attachment attachment = Attachment.builder()
                     .originalFilename(file.getOriginalFilename())
-                    .blobName(blobName)
+                    .blobName(storedName)
                     .contentType(file.getContentType())
                     .fileSize(file.getSize())
-                    .containerName(containerName)
-                    .blobUrl(blobClient.getBlobUrl())
-                    .cdnUrl(generateCdnUrl(blobName))
+                    .containerName(AttachmentStore.CONTAINER)
+                    .blobUrl(AttachmentStore.url(noteId, storedName))
                     .uploadedBy(uploadedBy)
                     .note(note)
                     .isActive(true)
                     .build();
-
-            attachment = attachmentRepository.save(attachment);
+            try {
+                attachment = attachmentRepository.save(attachment);
+            } catch (RuntimeException failure) {
+                store.delete(noteId, storedName); // no row will ever point at these bytes
+                throw failure;
+            }
+            log.info("Attachment stored: {}", LogSanitizer.sanitize(storedName));
 
             return AttachmentUploadResponse.builder()
                     .attachmentId(attachment.getId())
@@ -168,14 +146,10 @@ public class AttachmentService {
         try {
             Attachment attachment = requireAttachment(attachmentId);
 
-            // Delete from Azure Blob Storage
-            BlobClient blobClient = blobServiceClient
-                    .getBlobContainerClient(containerName)
-                    .getBlobClient(attachment.getBlobName());
-
-            if (blobClient.exists()) {
-                blobClient.delete();
-                log.info("Blob deleted from storage: {}", LogSanitizer.sanitize(attachment.getBlobName()));
+            if (AttachmentStore.CONTAINER.equals(attachment.getContainerName())) {
+                store.delete(attachment.getNote().getId(), attachment.getBlobName());
+            } else {
+                log.warn("Attachment {} was kept in external storage; only its record is deleted", LogSanitizer.sanitizeId(attachmentId));
             }
 
             // Delete from database
@@ -195,22 +169,11 @@ public class AttachmentService {
         Attachment attachment = requireAttachment(attachmentId);
 
         if (!Boolean.TRUE.equals(attachment.getIsActive())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Attachment not found");
-        if ("local".equals(attachment.getContainerName())) return "/api/files/" + attachment.getNote().getId() + "/" + attachment.getBlobName();
-
-        // Short-lived bearer grant, issued only after the ownership check.
-        BlobClient blob = blobServiceClient.getBlobContainerClient(attachment.getContainerName()).getBlobClient(attachment.getBlobName());
-        var permissions = new com.azure.storage.blob.sas.BlobSasPermission().setReadPermission(true);
-        var expires = java.time.OffsetDateTime.now().plusMinutes(5);
-        var signature = new com.azure.storage.blob.sas.BlobServiceSasSignatureValues(expires, permissions)
-            .setProtocol(com.azure.storage.common.sas.SasProtocol.HTTPS_ONLY);
-        String sas;
-        if (com.azure.storage.common.StorageSharedKeyCredential.getSharedKeyCredentialFromPipeline(blob.getHttpPipeline()) != null) {
-            sas = blob.generateSas(signature);
-        } else {
-            var delegation = blobServiceClient.getUserDelegationKey(java.time.OffsetDateTime.now().minusMinutes(1), expires);
-            sas = blob.generateUserDelegationSas(signature, delegation);
+        if (!AttachmentStore.CONTAINER.equals(attachment.getContainerName())) {
+            // Written to Azure Blob Storage by an older version; see docs/features/integrations.md.
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.GONE, "Attachment is in external storage that is no longer supported");
         }
-        return blob.getBlobUrl() + "?" + sas;
+        return AttachmentStore.url(attachment.getNote().getId(), attachment.getBlobName());
     }
 
     private void validateFile(MultipartFile file) {
@@ -242,21 +205,6 @@ public class AttachmentService {
         return false;
     }
 
-    private String generateBlobName(String originalFilename) {
-        String extension = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-        }
-        return UUID.randomUUID().toString() + extension;
-    }
-
-    private String generateCdnUrl(String blobName) {
-        if (cdnEndpoint != null && !cdnEndpoint.isEmpty()) {
-            return String.format("%s/%s/%s", cdnEndpoint.replaceAll("/$", ""), containerName, blobName);
-        }
-        return null;
-    }
-
     private AttachmentDto convertToDto(Attachment attachment) {
         return AttachmentDto.builder()
                 .id(attachment.getId())
@@ -270,19 +218,5 @@ public class AttachmentService {
                 .noteId(attachment.getNote().getId())
                 .isActive(attachment.getIsActive())
                 .build();
-    }
-
-    public void ensureContainerExists() {
-        try {
-            var containerClient = blobServiceClient.getBlobContainerClient(containerName);
-            if (containerClient.exists()) containerClient.setAccessPolicy(null, null);
-            if (!containerClient.exists()) {
-                containerClient.createWithResponse(null, null, null, null);
-                log.info("Created blob container: {}", LogSanitizer.sanitize(containerName));
-            }
-        } catch (Exception e) {
-            if (e instanceof org.springframework.web.server.ResponseStatusException) throw (org.springframework.web.server.ResponseStatusException) e;
-            log.error("Error ensuring container exists: {}", LogSanitizer.sanitizeMessage(e.getMessage()), e);
-        }
     }
 }

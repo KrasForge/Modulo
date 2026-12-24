@@ -17,11 +17,11 @@ import java.util.stream.Collectors;
 public class NoteTemplateController {
 
     private final NoteTemplateRepository repository;
+    private final com.modulo.security.AuthenticatedUserService users;
 
     @GetMapping
-    public List<NoteTemplateDto> list(
-            @RequestHeader(value = "X-User-Id", defaultValue = "anonymous") String userId) {
-        return repository.findByOwnerIdIsNullOrOwnerIdOrderByNameAsc(userId)
+    public List<NoteTemplateDto> list() {
+        return repository.findByOwnerIdIsNullOrOwnerIdOrderByNameAsc(users.actor())
                          .stream()
                          .map(NoteTemplateDto::from)
                          .collect(Collectors.toList());
@@ -29,15 +29,14 @@ public class NoteTemplateController {
 
     @GetMapping("/{id}")
     public ResponseEntity<NoteTemplateDto> get(@PathVariable Long id) {
-        return repository.findById(id)
+        return readable(id)
             .map(t -> ResponseEntity.ok(NoteTemplateDto.from(t)))
             .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public ResponseEntity<NoteTemplateDto> create(
-            @RequestBody CreateTemplateRequest req,
-            @RequestHeader(value = "X-User-Id", defaultValue = "anonymous") String userId) {
+            @RequestBody CreateTemplateRequest req) {
         if (req.getName() == null || req.getName().isBlank())
             return ResponseEntity.badRequest().build();
 
@@ -46,17 +45,18 @@ public class NoteTemplateController {
         t.setDescription(req.getDescription());
         t.setContent(req.getContent() != null ? req.getContent() : "");
         t.setVariables(req.getVariables() != null ? String.join(",", req.getVariables()) : null);
-        t.setOwnerId(userId);
+        t.setOwnerId(users.actor());
         return ResponseEntity.status(HttpStatus.CREATED).body(NoteTemplateDto.from(repository.save(t)));
     }
 
+    // Templates without an owner are the built-in ones: everybody reads them, nobody edits them here.
     @PutMapping("/{id}")
     public ResponseEntity<NoteTemplateDto> update(
             @PathVariable Long id,
-            @RequestBody CreateTemplateRequest req,
-            @RequestHeader(value = "X-User-Id", defaultValue = "anonymous") String userId) {
+            @RequestBody CreateTemplateRequest req) {
+        String owner = users.actor();
         return repository.findById(id)
-            .filter(t -> t.getOwnerId() == null || t.getOwnerId().equals(userId))
+            .filter(t -> owner.equals(t.getOwnerId()))
             .map(t -> {
                 if (req.getName() != null) t.setName(req.getName());
                 if (req.getDescription() != null) t.setDescription(req.getDescription());
@@ -69,10 +69,9 @@ public class NoteTemplateController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
-            @PathVariable Long id,
-            @RequestHeader(value = "X-User-Id", defaultValue = "anonymous") String userId) {
-        var found = repository.findById(id)
-            .filter(t -> t.getOwnerId() == null || t.getOwnerId().equals(userId));
+            @PathVariable Long id) {
+        String owner = users.actor();
+        var found = repository.findById(id).filter(t -> owner.equals(t.getOwnerId()));
         if (found.isEmpty()) return ResponseEntity.notFound().build();
         repository.delete(found.get());
         return ResponseEntity.noContent().build();
@@ -86,7 +85,7 @@ public class NoteTemplateController {
     public ResponseEntity<Map<String, String>> apply(
             @PathVariable Long id,
             @RequestBody Map<String, String> variables) {
-        return repository.findById(id)
+        return readable(id)
             .map(t -> {
                 String rendered = t.getContent();
                 // Built-in substitutions
@@ -98,6 +97,11 @@ public class NoteTemplateController {
                 return ResponseEntity.ok(Map.of("content", rendered, "name", t.getName()));
             })
             .orElse(ResponseEntity.notFound().build());
+    }
+
+    private java.util.Optional<NoteTemplate> readable(Long id) {
+        String owner = users.actor();
+        return repository.findById(id).filter(t -> t.getOwnerId() == null || owner.equals(t.getOwnerId()));
     }
 
     public static class CreateTemplateRequest {

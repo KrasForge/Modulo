@@ -6,10 +6,12 @@ if [ "$#" -ne 2 ]; then
   echo "Usage: PGDATABASE=db $0 backup|restore archive.dump" >&2
   exit 2
 fi
+# The row policies (V38) show a login that is not a superuser only what it names here.
+export PGOPTIONS="${PGOPTIONS:-} -c app.current_owner=*"
 case "$1" in
   backup)
     umask 077
-    pg_dump --format=custom --no-owner --file="$2" --dbname="$PGDATABASE"
+    pg_dump --enable-row-security --format=custom --no-owner --file="$2" --dbname="$PGDATABASE"
     pg_restore --list "$2" >/dev/null
     ;;
   restore)

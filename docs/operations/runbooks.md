@@ -255,7 +255,7 @@ lost (`WORKER_LOST`). The scheduler never silently replays uncertain work.
 
 ### Load gate
 
-With Java 17, Maven and Docker:
+With Java 21, Maven and Docker:
 
 ```sh
 scripts/workflow-load-test.sh

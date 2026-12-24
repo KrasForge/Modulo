@@ -12,7 +12,7 @@ restores. Migration procedures, backups and restore drills are in
 | Store | Role | Source of truth? | Code |
 | --- | --- | --- | --- |
 | PostgreSQL | Notes, links, tags, users, plugin state, workflows, approvals, packs, knowledge index, files | Yes | JPA entities in the feature packages ([`note/`](../../backend/src/main/java/com/modulo/note/), [`tag/`](../../backend/src/main/java/com/modulo/tag/), [`link/`](../../backend/src/main/java/com/modulo/link/), [`attachment/`](../../backend/src/main/java/com/modulo/attachment/), [`task/`](../../backend/src/main/java/com/modulo/task/), [`user/`](../../backend/src/main/java/com/modulo/user/), …), JDBC stores in [`state/`](../../backend/src/main/java/com/modulo/state/), [`blueprint/`](../../backend/src/main/java/com/modulo/blueprint/) |
-| Azure Blob Storage | Note attachment binaries (metadata in `application.attachments`) | Yes, for blobs | [`AttachmentService`](../../backend/src/main/java/com/modulo/attachment/AttachmentService.java) |
+| Attachment directory (`modulo.upload.dir`) | Note attachment binaries (metadata in `application.attachments`) | Yes, for files | [`AttachmentService`](../../backend/src/main/java/com/modulo/attachment/AttachmentService.java) |
 | IPFS | Published or encrypted note payloads | No (public; see [security-model.md](security-model.md#encrypted-note-sharing)) | [`IpfsService`](../../backend/src/main/java/com/modulo/blockchain/IpfsService.java) |
 | Client IndexedDB / Android SQLite | Offline queues and caches, device documents | No; the server is authoritative for acknowledged state | [`frontend/src/services/`](../../frontend/src/services/) |
 
@@ -121,7 +121,7 @@ protection as notes. Behavior and APIs are in
 | Kind | Storage | Limits |
 | --- | --- | --- |
 | Workspace files (`/api/workspaces/{workspace}/files`) | `workspace_files.content` (BYTEA), keyed `(owner_id, workspace_id, file_id)` | 25 MiB per file, 1 GiB per owner |
-| Note attachments (`/api/attachments`) | Azure Blob Storage (`azure.storage.*`), metadata in `application.attachments` | `azure.storage.max-file-size` (default 10 MiB) and an allowed content-type list |
+| Note attachments (`/api/attachments`) | Local directory `modulo.upload.dir`, metadata in `application.attachments` | `modulo.attachments.max-file-size` (default 10 MiB) and an allowed content-type list |
 | Note-local files (`/api/notes/{noteId}/files`) | Local directory `modulo.upload.dir` (default `${java.io.tmpdir}/modulo-uploads`) | Owner-checked through the note |
 
 ## Note link graph

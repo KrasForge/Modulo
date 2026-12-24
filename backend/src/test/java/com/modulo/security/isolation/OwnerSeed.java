@@ -1,0 +1,172 @@
+package com.modulo.security.isolation;
+
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * One row of owner B in every table. All rows share one identifier per type, so an identifier put
+ * into any URL, parameter or body names something that exists and belongs to B.
+ */
+final class OwnerSeed {
+  static final long A = 900101, B = 900202, REVIEWER = 900303;
+  static final UUID B_UUID = UUID.fromString("b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b0b0");
+  static final String B_KEY = "b-object";
+  /** In every text column of B that is not an identifier. Must never reach A. */
+  static final String SECRET = "SECRET-OF-B";
+
+  /** Not owned by anybody: accounts, history of the schema, signing keys, a singleton. */
+  private static final Set<String> SKIP = Set.of(
+      "public.users", "public.modulo_schema_history", "public.plugin_state_storage", "public.approval_signing_keys");
+
+  private static final Map<String, Object> VALUES = new HashMap<>();
+  static {
+    for (String column : List.of("tlp", "tlp_ceiling", "default_tlp")) VALUES.put(column, "amber");
+    VALUES.put("approver_id", REVIEWER);
+    VALUES.put("approver_ref", Long.toString(REVIEWER));
+    VALUES.put("confidence", 50);
+    VALUES.put("outcome", "APPROVE");
+    VALUES.put("retention_days", 30);
+    VALUES.put("max_attempts", 3);
+    VALUES.put("backoff_seconds", 60);
+    VALUES.put("retry_backoff_seconds", 60);
+    VALUES.put("payload_bytes", 10);
+    VALUES.put("is_active", true);
+    VALUES.put("enabled", true);
+    VALUES.put("owner_verified", true);
+    VALUES.put("deleted", false);
+    VALUES.put("revoked", false);
+    VALUES.put("algorithm", "Ed25519");
+    VALUES.put("application.attachments.container_name", "local");
+    VALUES.put("public.approval_requests.state", "PENDING");
+    VALUES.put("public.approval_events.state", "PENDING");
+    VALUES.put("public.cti_notes.kind", "note");
+    VALUES.put("public.cti_notes.opinion", null);
+    VALUES.put("public.cti_objects.kind", "actor");
+    VALUES.put("public.cti_relationships.target_id", UUID.fromString("b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1"));
+    VALUES.put("public.cti_taxii_feeds.poll_minutes", 60);
+    VALUES.put("public.evidence_bundles.bundle", "{}");
+    VALUES.put("public.evidence_bundles.bundle_sha256", "b".repeat(64));
+    VALUES.put("public.evidence_bundles.publications", "[]");
+    VALUES.put("public.evidence_bundles.verdict", "SUPPORTED");
+    VALUES.put("public.inbox_cards.artifact_sha256", "b".repeat(64));
+    VALUES.put("public.inbox_cards.kind", "entity_match");
+    VALUES.put("public.inbox_cards.source", "noesis");
+    VALUES.put("public.inbox_cards.state", "OPEN");
+    VALUES.put("public.inbox_deliveries.state", "DELIVERED");
+    VALUES.put("public.inbox_receipts.artifact_checked", "card");
+    VALUES.put("public.inbox_receipts.artifact_sha256", "b".repeat(64));
+    VALUES.put("public.inbox_receipts.outcome", "APPROVED");
+    VALUES.put("public.note_property_definitions.value_type", "text");
+    VALUES.put("public.plugin_registry.runtime", "BLUEPRINT");
+    VALUES.put("public.plugin_registry.status", "ACTIVE");
+    VALUES.put("public.plugin_registry.type", "INTERNAL");
+    VALUES.put("public.praxis_effect_decisions.status", "accepted");
+    VALUES.put("public.praxis_stream_cursors.state", "finished");
+    VALUES.put("public.user_auth_providers.auth_provider", "OIDC");
+    VALUES.put("public.tasks.priority", "MEDIUM");
+    VALUES.put("public.tasks.status", "TODO");
+    VALUES.put("public.offline_notes.sync_status", "SYNCED");
+    VALUES.put("public.plugin_submissions.developer_email", "user-" + B + "@example.test");
+    VALUES.put("public.plugin_submissions.status", "PENDING_REVIEW");
+    VALUES.put("public.workflow_ops_policies.route", "INBOX");
+    VALUES.put("public.workflow_runs.state", "SUCCEEDED");
+    VALUES.put("public.workflow_steps.state", "SUCCEEDED");
+    VALUES.put("public.workflow_schedule_jobs.state", "DELIVERED");
+    VALUES.put("public.workspace_pack_installations.state", "ACTIVE");
+    VALUES.put("public.workspace_pack_operations.kind", "INSTALL");
+    VALUES.put("public.workspace_pack_operations.status", "SUCCEEDED");
+    VALUES.put("public.workspace_pack_publications.state", "PUBLISHED");
+  }
+
+  private OwnerSeed() {}
+
+  static List<String> tables(JdbcTemplate superuser) {
+    return superuser.queryForList("select table_schema||'.'||table_name from information_schema.tables "
+        + "where table_schema in ('public','application') and table_type='BASE TABLE' order by 1", String.class)
+        .stream().filter(table -> !SKIP.contains(table)).toList();
+  }
+
+  static void reset(JdbcTemplate superuser, List<String> tables) {
+    superuser.execute("truncate " + String.join(",", tables) + ", users cascade");
+    // Away from the seeded numbers, or the first insert of an endpoint collides with them.
+    superuser.execute("do $$ declare s regclass; begin for s in select c.oid::regclass from pg_class c "
+        + "join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'S' and n.nspname in ('public', 'application') "
+        + "loop perform setval(s, 5000000); end loop; end $$");
+    insert(superuser, tables);
+  }
+
+  static void insert(JdbcTemplate superuser, List<String> tables) {
+    for (long id : new long[] {A, B, REVIEWER}) {
+      superuser.update("insert into users(id,username,email,oidc_sub) values (?,?,?,?)",
+          id, "user-" + id, "user-" + id + "@example.test", "sub-" + id);
+    }
+    var failures = new ArrayList<String>();
+    for (String table : tables) {
+      var names = new ArrayList<String>();
+      var holders = new ArrayList<String>();
+      var arguments = new ArrayList<Object>();
+      for (var column : superuser.queryForList("select column_name name, udt_name type, "
+          + "coalesce(character_maximum_length, 1000) size from information_schema.columns "
+          + "where table_schema||'.'||table_name=? and is_generated='NEVER' order by ordinal_position", table)) {
+        String name = (String) column.get("name");
+        String type = (String) column.get("type");
+        Object value = value(table, name, type, ((Number) column.get("size")).intValue());
+        if (value == null) continue;
+        names.add('"' + name + '"');
+        holders.add("cast(? as " + (type.startsWith("_") ? type.substring(1) + "[]" : type) + ")");
+        arguments.add(value);
+      }
+      try {
+        // "replica" leaves out foreign keys and state-machine triggers, not checks.
+        superuser.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+          try (var mode = connection.createStatement()) {
+            mode.execute("set session_replication_role=replica");
+            try (var insert = connection.prepareStatement("insert into " + table + "(" + String.join(",", names)
+                + ") values (" + String.join(",", holders) + ")")) {
+              for (int i = 0; i < arguments.size(); i++) insert.setObject(i + 1, arguments.get(i));
+              insert.executeUpdate();
+            } finally {
+              mode.execute("set session_replication_role=default");
+            }
+          }
+          return null;
+        });
+      } catch (Exception failure) {
+        failures.add(table + ": " + failure.getMessage());
+      }
+    }
+    if (!failures.isEmpty()) throw new AssertionError("Cannot seed:\n" + String.join("\n", failures));
+  }
+
+  private static Object value(String table, String name, String type, int size) {
+    if (VALUES.containsKey(table + "." + name)) return VALUES.get(table + "." + name);
+    if (VALUES.containsKey(name)) return VALUES.get(name);
+    boolean identifier = name.matches("(.*_)?(id|key|name|namespace|token|hash|ref|sub|digest|cid)|version|zone|cron");
+    boolean owner = name.matches("(owner|user|author|requester)_(id|ref)");
+    return switch (type) {
+      case "int8" -> identifier ? B : 1L;
+      case "int4", "int2" -> 1;
+      case "uuid" -> B_UUID;
+      case "varchar", "text", "bpchar" -> {
+        String text = owner ? Long.toString(B) : identifier ? B_KEY : SECRET;
+        yield text.length() > size ? text.substring(0, size) : text;
+      }
+      case "json", "jsonb" -> "{\"note\":\"" + SECRET + "\"}";
+      case "bool" -> false;
+      case "timestamp", "timestamptz" -> java.sql.Timestamp.from(java.time.Instant.now().plusSeconds(86400));
+      case "date" -> java.sql.Date.valueOf(java.time.LocalDate.now());
+      case "bytea" -> new byte[32];
+      case "numeric", "float8", "float4" -> 1.0;
+      default -> null;
+    };
+  }
+
+  /** Changes when any row that existed at seeding time is changed or deleted. */
+  static Map<String, String> fingerprint(JdbcTemplate superuser, List<String> tables) {
+    var result = new TreeMap<String, String>();
+    for (String table : tables) {
+      result.put(table, String.valueOf(superuser.queryForList("select md5(t::text) from " + table + " t", String.class)));
+    }
+    return result;
+  }
+}

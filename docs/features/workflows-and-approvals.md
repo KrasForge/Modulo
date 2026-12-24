@@ -399,6 +399,59 @@ changed, the proposal becomes `conflict` with the reason and nothing is written.
 **Reject** marks it `rejected`. Proposals are owner-scoped like all plugin state:
 another user gets `404`. A proposal cannot target the `agent-proposals` namespace.
 
+### Cards of other systems in the inbox
+
+Other systems put typed cards in the inbox: one decision each that they wait for.
+
+| Source | Cards | How they arrive | Where the decision goes |
+| --- | --- | --- | --- |
+| Praxis | `effect_release` | Event stream of the user's tasks | Signed effect decision |
+| Noesis | `entity_match`, `claim_conflict` | Change feed of its review queue | `resolve_review_item`: approved and merged are `accepted`, waived is `deferred` |
+| Metron | `large_backfill`, `circuit_tripped` | Held backfills and open circuits, compared every 15 seconds | `decide_backfill`, `reset_circuit_breaker` |
+| audit-core | `security_finding_triage` | `POST /api/inbox/audit-core` with its `reviewer-cards.json` | Fetched from `GET /api/inbox/receipts?source=audit-core` |
+| Morphe | `fab_release`, `protocol_promotion` | `PUT /api/inbox/cards` | Fetched from `GET /api/inbox/receipts?source=morphe` |
+
+A waived card changes nothing in Praxis or Metron. Neither does a rejected circuit card:
+the circuit stays open. audit-core has no server, so its decisions are fetched and applied there
+with `audit-core reviewer-decisions <repo> --receipts <file> --trusted-key <sha256>`. It verifies each
+signature and refuses a decision about a finding that changed since.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/inbox/cards?state=OPEN` | The caller's cards |
+| `POST /api/inbox/cards/{id}/resolution` | Decide: `outcome`, `artifactSha256`, `rationale` |
+| `GET /api/inbox/cards/{id}/receipts` | Signed receipts, newest first |
+
+**What is signed.** A card carries the SHA-256 of what is being decided, and the decision
+must name the digest the reviewer saw. Before Modulo signs, it asks the source again.
+The decision is refused, and the card stays open, with
+
+- `409 ArtifactDrift` when the card or its source holds something else by now. The card
+  then shows the new state, or is withdrawn;
+- `503 ArtifactUnverifiable` when the source cannot be asked;
+- `503 SigningNotConfigured` without a [signing key](#signed-decisions).
+
+audit-core and Morphe cannot be asked. Their receipts say `artifact-checked:card`, the
+others `artifact-checked:upstream`. `scripts/verify-approval.mjs` verifies all receipts.
+A receipt cannot be changed. A new digest opens a resolved card again as a new revision.
+
+**Restarts.** Cards are written in the same transaction as the position in the stream or
+feed, so none is lost or repeated. A signed decision is stored with its delivery, which
+is repeated until the source answers. If the source refuses, the card opens again.
+
+**Who decides for Noesis and Metron.** Their queues belong to the whole installation, and
+Modulo answers with its own token. So one account gets their cards:
+
+| Variable | Value |
+| --- | --- |
+| `MODULO_INBOX_REVIEWER_SUBJECT` | Subject (`sub`) of that account at the sign-in provider |
+| `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | For example `https://noesis:8101/mcp`, `https://metron:8150/orchestrator/mcp` |
+| `…_TOKEN_FILE` | Token with `knowledge:read`, `knowledge:reviews:write` and, for [evidence alerts](knowledge.md#evidence-for-claims), `knowledge:subscriptions:write`, or `metron:read`, `metron:approve` and `metron:circuit:reset` |
+| `…_CA_FILE`, `…_CLIENT_CERT_FILE`, `…_CLIENT_KEY_FILE` | For mutual TLS |
+
+Users cannot create cards of Praxis, Noesis or Metron themselves (`403 CardSourceReserved`).
+`scripts/inbox-upstreams-it.sh` and `scripts/praxis-host-it.sh` test against the real servers.
+
 ### Layout reviews in the inbox
 
 `tools/modulo_mcp/send_layout_review.py` sends a review card of

@@ -4,8 +4,7 @@ import com.modulo.audit.AuditEventService;
 import com.modulo.note.Note;
 import com.modulo.note.NoteRepository;
 import lombok.RequiredArgsConstructor;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
+import com.modulo.editor.NoteHtml;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,8 +24,9 @@ import java.util.Optional;
 public class ShareController {
 
     private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
-    private static final Parser MD_PARSER             = Parser.builder().build();
-    private static final HtmlRenderer MD_RENDERER     = HtmlRenderer.builder().build();
+    /** Second barrier behind {@link NoteHtml}: the page runs no script, whatever a note contains. */
+    private static final String PAGE_POLICY =
+        "default-src 'none'; img-src http: https: data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'";
 
     private final ShareTokenRepository tokenRepository;
     private final NoteRepository noteRepository;
@@ -134,7 +134,7 @@ public class ShareController {
         auditService.record("SHARE_VIEWED", note.getId(), null, null, "ALLOW", ip,
                 "token_id=" + t.getId());
 
-        return ResponseEntity.ok(buildNoteHtml(note));
+        return ResponseEntity.ok().header("Content-Security-Policy", PAGE_POLICY).body(buildNoteHtml(note));
     }
 
     /**
@@ -157,8 +157,7 @@ public class ShareController {
     // ── helpers ─────────────────────────────────────────────────────────────
 
     private String buildNoteHtml(Note note) {
-        String mdContent = note.getContent() != null ? note.getContent() : "";
-        String bodyHtml  = MD_RENDERER.render(MD_PARSER.parse(mdContent));
+        String bodyHtml = NoteHtml.render(note.getContent());
         return """
             <!DOCTYPE html>
             <html lang="en">

@@ -30,7 +30,24 @@ public class PluginSubmissionController {
     
     @Autowired
     private PluginSubmissionService submissionService;
-    
+
+    @Autowired
+    private com.modulo.security.AuthenticatedUserService users;
+
+    /** The developer named in the submission (by account email) or an administrator; 404 for everybody else. */
+    private void requireDeveloperOrAdmin(String submissionId) {
+        if (submissionService.getSubmission(submissionId).filter(s -> isDeveloperOrAdmin(s.getDeveloperEmail())).isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Submission not found");
+        }
+    }
+
+    private boolean isDeveloperOrAdmin(String developerEmail) {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) return true;
+        String email = users.requireUser().getEmail();
+        return email != null && email.equalsIgnoreCase(developerEmail);
+    }
+
     /**
      * Submit an image-based (EXTERNAL) plugin (#395) — the accepted shape for
      * third-party submissions: an OCI reference pinned by digest, no artifact
@@ -103,6 +120,7 @@ public class PluginSubmissionController {
      */
     @GetMapping("/{submissionId}")
     public ResponseEntity<?> getSubmission(@PathVariable String submissionId) {
+        requireDeveloperOrAdmin(submissionId);
         Optional<PluginSubmission> submission = submissionService.getSubmission(submissionId);
         
         if (submission.isEmpty()) {
@@ -117,6 +135,7 @@ public class PluginSubmissionController {
      */
     @GetMapping("/developer/{email}")
     public ResponseEntity<List<PluginSubmission>> getSubmissionsByDeveloper(@PathVariable String email) {
+        if (!isDeveloperOrAdmin(email)) return ResponseEntity.ok(List.of());
         List<PluginSubmission> submissions = submissionService.getSubmissionsByDeveloper(email);
         return ResponseEntity.ok(submissions);
     }
@@ -125,6 +144,7 @@ public class PluginSubmissionController {
      * Get all submissions with pagination
      */
     @GetMapping
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<PluginSubmission>> getAllSubmissions(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -151,6 +171,7 @@ public class PluginSubmissionController {
      * Update submission status (admin only)
      */
     @PutMapping("/{submissionId}/status")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateSubmissionStatus(
             @PathVariable String submissionId,
             @RequestBody Map<String, String> statusUpdate) {
@@ -188,6 +209,7 @@ public class PluginSubmissionController {
             @RequestPart(value = "jarFile", required = false) MultipartFile jarFile,
             BindingResult bindingResult) {
         
+        requireDeveloperOrAdmin(submissionId);
         logger.info("Received plugin resubmission request: {}", submissionId);
         
         if (bindingResult.hasErrors()) {
@@ -213,6 +235,7 @@ public class PluginSubmissionController {
      */
     @DeleteMapping("/{submissionId}")
     public ResponseEntity<?> deleteSubmission(@PathVariable String submissionId) {
+        requireDeveloperOrAdmin(submissionId);
         try {
             submissionService.deleteSubmission(submissionId);
             return ResponseEntity.noContent().build();

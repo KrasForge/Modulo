@@ -226,6 +226,35 @@ query filters on the authenticated owner.
   quarantined until an operator assigns them
   ([database.md](../operations/database.md)).
 
+### Row-level security is the second line
+
+PostgreSQL repeats the ownership rule, so a query that forgets its filter returns
+nothing instead of another owner's rows. Migration
+[`V38`](../../backend/src/main/resources/db/postgresql/V38__Owner_row_level_security.sql)
+puts a forced policy on the tables whose rows belong to one account; later
+migrations do the same for theirs. On every checkout from the pool,
+[`OwnerBoundDataSource`](../../backend/src/main/java/com/modulo/security/OwnerBoundDataSource.java)
+writes who is asking into the session setting `app.current_owner`:
+
+| Value | Set for | Sees |
+| --- | --- | --- |
+| `<issuer>\|<subject>` | Requests with a verified token | Rows of that account |
+| `-` | Requests that need a token and have no valid one | Nothing |
+| `*` | Workers, migrations, WebSocket, gRPC and public routes | Everything |
+
+- Superusers ignore policies. For such a login the backend creates the role
+  `modulo_request` and runs requests under it. A login that bypasses policies and
+  cannot create that role stops the start
+  ([`RowSecurityGuard`](../../backend/src/main/java/com/modulo/security/RowSecurityGuard.java)).
+- **Not covered by policies:** the paths that run as `*`, and tables where two
+  accounts legitimately meet, such as approvals, workflow runs and notifications.
+  There the service layer is the only check. `WITHOUT_POLICY` in
+  [`OwnerIsolationTest`](../../backend/src/test/java/com/modulo/security/isolation/OwnerIsolationTest.java)
+  lists each such table with the reason; a new table with an owner column fails the
+  build until it has a policy or a line there.
+- The same test calls every endpoint as one account with the identifiers of
+  another, and checks that the policies change no answer for the rightful owner.
+
 ### Roles
 
 The provider's groups arrive as upper-cased `ROLE_<NAME>` authorities (group
@@ -300,7 +329,7 @@ defense in depth.
 [`RateLimitingFilter`](../../backend/src/main/java/com/modulo/security/RateLimitingFilter.java)
 applies per-client-IP limits (honoring `X-Forwarded-For`):
 `modulo.security.rate-limit.enabled` (default
-`true`), `requests-per-minute` (100), `burst-capacity` (20).
+`true`), `requests-per-minute` (300), `burst-capacity` (100).
 
 ## Secrets and encryption at rest
 
@@ -340,6 +369,12 @@ the audit log (`SHARE_CREATED`). A share link discloses the note body to anyone
 holding the URL; it is not encrypted.
 
 <a id="encrypted-note-sharing"></a>
+### Public garden
+
+Notes marked `visibility: public_garden` can be exported as a static site. Pages that
+would name a private note or hold a credential are withheld. See
+[Public garden](../features/garden.md).
+
 ### End-to-end encrypted note sharing
 
 Status: the cryptographic building blocks, IPFS relay and contract bindings

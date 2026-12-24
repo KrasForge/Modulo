@@ -283,6 +283,36 @@ Policy when budgets run out:
 
 ## Performance and load testing
 
+### Latency gate
+
+`scripts/perf-gate/run.sh` is the gate of CI
+([`perf-gate.yml`](../../.github/workflows/perf-gate.yml)), and runs the same way on a
+developer's machine. It needs Docker, `uv`, `openssl`, Java 21 and bubblewrap.
+
+1. It starts PostgreSQL and the packaged backend with 1 GB of heap, and gives one
+   account 100,000 notes of about 1.5 kB, 200,000 links and 10,000 open inbox cards.
+2. [`slo-gate.js`](../../k6-tests/slo-gate.js) sends 64 reads and 10 writes per second at a fixed
+   rate, 20 seconds as a warm-up and then 60 seconds that count. A slow answer does not slow
+   down the next requests, and a request that cannot be sent in time fails the gate, except in the warm-up.
+3. The same load runs again while plugins that take all memory or crash with
+   SIGSEGV are installed one after the other. The limits stay the same, and each plugin has to be
+   stopped ([sandbox](../features/plugins.md#jar-plugins-and-their-sandbox)).
+
+Each operation has the limit for itself: p95 below 180 ms to read (a note, a page of notes, a
+search, links, the inbox, a card, and each page the workspace loads when it opens) and below 450 ms to write (create and edit a note, sign a
+decision). More than one wrong answer in a thousand fails as well.
+
+The backend image is only published if the gate passes. Canary promotion in the cluster belongs to
+Oikos; it can run `slo-gate.js` with the same environment variables.
+
+Search does not read `notes`: PostgreSQL uses no text index below row-level security, because
+`LIKE` is not leakproof. See [Search in notes](../features/knowledge.md#search-in-notes). The limit
+holds for each page the workspace loads, not for all pages together. A search for one or two letters
+that few notes contain reads the text of all notes, because the index needs three letters. It takes
+about half a second and has a limit of one second.
+
+Rate limiting is off in the gate, because one account sends everything.
+
 ### k6 suites
 
 All k6 scripts live in [`k6-tests/`](../../k6-tests). Thresholds match the SLOs
@@ -336,7 +366,7 @@ a warning. SLO threshold breaches are reported separately.
 
 ### CI
 
-CI does not run the load suites or synthetic probes. The nightly k6 and
+CI runs the [latency gate](#latency-gate), but not the load suites or synthetic probes below. The nightly k6 and
 synthetic-monitoring workflows were removed in December 2026: they targeted
 staging and production URLs that do not exist. Run the suites locally as above.
 

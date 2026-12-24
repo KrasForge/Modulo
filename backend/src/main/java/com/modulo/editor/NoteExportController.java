@@ -3,8 +3,6 @@ package com.modulo.editor;
 import com.modulo.note.Note;
 import com.modulo.note.NoteRepository;
 import lombok.RequiredArgsConstructor;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -124,9 +122,7 @@ public class NoteExportController {
     }
 
     private String markdownToHtml(String markdown) {
-        Parser parser = Parser.builder().build();
-        HtmlRenderer renderer = HtmlRenderer.builder().build();
-        return renderer.render(parser.parse(markdown));
+        return NoteHtml.render(markdown);
     }
 
     private String wrapInPrintPage(String title, String body) {

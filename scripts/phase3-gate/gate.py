@@ -128,7 +128,7 @@ class Tokens:
                 if self.path != "/token" or asked is None or asked["code_challenge"] != challenge:
                     return self.reply(400, {"error": "invalid_grant"})
                 provider.signed_in += 1
-                token = provider.mint("alice", asked.get("nonce"))
+                token = provider.mint("alice", nonce=asked.get("nonce"))
                 self.reply(200, {"access_token": token, "id_token": token, "token_type": "Bearer", "expires_in": 3600,
                                  "scope": asked.get("scope", "openid")})
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
@@ -138,12 +138,12 @@ class Tokens:
     def issuer(self) -> str:
         return f"http://localhost:{self.port}"
 
-    def mint(self, subject: str, nonce: str | None = None) -> str:
+    def mint(self, subject: str, groups=("user",), nonce: str | None = None) -> str:
         now = int(time.time())
         header = b64url(json.dumps({"alg": "RS256", "typ": "JWT", "kid": "gate"}).encode())
         claims = b64url(json.dumps({"iss": self.issuer, "sub": subject, "iat": now, "exp": now + 3600,
                                     "preferred_username": subject, "email": f"{subject}@gate.test",
-                                    "email_verified": True, "aud": ["modulo-api", CLIENT_ID], "groups": ["user"],
+                                    "email_verified": True, "aud": ["modulo-api", CLIENT_ID], "groups": list(groups),
                                     **({"nonce": nonce} if nonce else {})}).encode())
         signature = self.key.sign(f"{header}.{claims}".encode(), padding.PKCS1v15(), hashes.SHA256())
         return f"{header}.{claims}.{b64url(signature)}"

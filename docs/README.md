@@ -30,12 +30,13 @@ the page is the bug: fix it in the same change.
 |---|---|
 | [Workspace](features/workspace.md) | Notes, views, planner, canvas, embedded databases, properties and queries |
 | [Knowledge](features/knowledge.md) | Knowledge graph, semantic search, Ask Modulo, suggested links |
+| [Public garden](features/garden.md) | Static site from marked notes, leak checks |
 | [Blueprints](features/blueprints.md) | Visual workflow editor, interpreter, triggers, WASM sandbox |
 | [Workflows and approvals](features/workflows-and-approvals.md) | Workflow runs, Execution Center, human approvals, signing, evidence bundles |
 | [Plugins](features/plugins.md) | Plugin model, development, external plugins, marketplace, Trust Center |
 | [Packs](features/packs.md) | Pack manifest, install lifecycle, Pack Studio |
 | [Threat intelligence](features/threat-intelligence.md) | CTI pack: STIX-aligned knowledge graph, inference rules, sightings and scoring, ATT&CK matrix, OSINT connectors, ingest API, STIX/MISP/CSV exchange, TAXII 2.1, disclosure capsules |
-| [Integrations](features/integrations.md) | Noesis, Praxis, Gmail, blockchain/IPFS, Azure Blob, gRPC |
+| [Integrations](features/integrations.md) | Noesis, Praxis, Gmail, blockchain/IPFS, attachment storage, gRPC |
 | [Mobile and desktop](features/mobile-and-desktop.md) | Android app, Electron desktop shell |
 
 ## Reference — look things up

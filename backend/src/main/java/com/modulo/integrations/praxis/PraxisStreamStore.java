@@ -1,6 +1,8 @@
 package com.modulo.integrations.praxis;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.inbox.InboxCards;
 import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,10 +25,14 @@ public class PraxisStreamStore {
   /** Outbox ids come from a sequence, so a row can commit after a higher id; younger rows are re-read. */
   static final int SETTLE_SECONDS = 5;
   private final JdbcTemplate jdbc;
+  private final InboxCards cards;
+  private final ObjectMapper json;
   private final TransactionTemplate transactions;
 
-  public PraxisStreamStore(JdbcTemplate jdbc, PlatformTransactionManager manager) {
+  public PraxisStreamStore(JdbcTemplate jdbc, PlatformTransactionManager manager, InboxCards cards, ObjectMapper json) {
     this.jdbc = jdbc;
+    this.cards = cards;
+    this.json = json;
     this.transactions = new TransactionTemplate(manager);
   }
 
@@ -62,7 +68,7 @@ public class PraxisStreamStore {
   }
 
   /**
-   * Stores one event and advances the cursor atomically. False when the lease was lost or the
+   * Stores one event with its inbox card and advances the cursor atomically. False when the lease was lost or the
    * event is not newer than the stored cursor: the caller then stops reading this stream.
    */
   public boolean append(String instance, Cursor cursor, long eventCursor, JsonNode event) {
@@ -77,6 +83,7 @@ public class PraxisStreamStore {
       jdbc.update("INSERT INTO praxis_stream_events(owner_id, process_id, cursor, event_type, event) "
           + "VALUES (?,?,?,?,CAST(? AS jsonb)) ON CONFLICT (owner_id, process_id, cursor) DO NOTHING",
           cursor.ownerId(), cursor.processId(), eventCursor, eventType, event.toString());
+      PraxisInbox.apply(cards, json, cursor.ownerId(), cursor.processId(), event);
       return true;
     });
     return Boolean.TRUE.equals(stored);

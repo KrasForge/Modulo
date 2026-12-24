@@ -7,6 +7,7 @@ import com.modulo.blockchain.IpfsService;
 import com.modulo.tag.TagService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -19,7 +20,11 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/notes")
 @CrossOrigin(originPatterns = "*")
 public class NoteController {
+    private static final int MOST_PER_PAGE = 1000;
+    private static final int MOST_FOUND = 200;
+
     @Autowired private AuthenticatedUserService users;
+    @Autowired private NoteSearch search;
 
     @ModelAttribute
     public void requireAuthenticatedOwner() { users.requireUserId(); }
@@ -77,6 +82,13 @@ public class NoteController {
             if (e instanceof ResponseStatusException) throw (ResponseStatusException) e;
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    /** One page of all notes, newest first. The next one starts {@code before} the last id; a short page is the last. */
+    @GetMapping(params = "limit")
+    public List<Note> getNotes(@RequestParam int limit, @RequestParam(defaultValue = "" + Long.MAX_VALUE) long before) {
+        List<Long> ids = noteRepository.findIdsBefore(before, Limit.of(Math.clamp(limit, 1, MOST_PER_PAGE)));
+        return ids.isEmpty() ? List.of() : NoteSearch.inOrder(ids, noteRepository.findAllById(ids));
     }
 
     @GetMapping
@@ -288,10 +300,14 @@ public class NoteController {
         }
     }
 
+    /** The notes that contain the text, last changed first, 200 at most. */
     @GetMapping("/search")
     public ResponseEntity<List<Note>> searchNotes(@RequestParam String query) {
         try {
-            List<Note> notes = noteRepository.findByTitleOrContentContainingIgnoreCase(query);
+            var ids = query.isBlank() ? Optional.of(List.<Long>of())
+                : search.ids(users.requireUserId(), query, NoteSearch.Filter.NONE, MOST_FOUND);
+            List<Note> notes = ids.isEmpty() ? noteRepository.findByTitleOrContentContainingIgnoreCase(query)
+                : ids.get().isEmpty() ? List.of() : NoteSearch.inOrder(ids.get(), noteRepository.findAllById(ids.get()));
             return ResponseEntity.ok(notes);
         } catch (Exception e) {
             if (e instanceof ResponseStatusException) throw (ResponseStatusException) e;

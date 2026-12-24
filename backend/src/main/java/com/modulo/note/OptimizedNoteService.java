@@ -36,6 +36,9 @@ public class OptimizedNoteService {
     
     @Autowired
     private TagService tagService;
+
+    @Autowired
+    private NoteSearch search;
     
     // Cache configuration
     private static final int DEFAULT_CACHE_SIZE = 20;
@@ -46,7 +49,7 @@ public class OptimizedNoteService {
      * Find note by ID with caching
      * Cache key includes the note ID for precise caching
      */
-    @Cacheable(value = CacheConfig.NOTES_CACHE, key = "@authenticatedUserService.requireUserId() + '_' + (#id)")
+    @Cacheable(value = CacheConfig.NOTES_CACHE, key = "@authenticatedUserService.requireUserId() + '_' + (#id)", unless = "#result == null")
     @Transactional(readOnly = true)
     public Optional<Note> findById(Long id) {
         logger.debug("Fetching note with ID: {} (cache miss)", id);
@@ -73,7 +76,7 @@ public class OptimizedNoteService {
         logger.debug("Fetching notes for user: {} (page: {}, size: {}) (cache miss)", userId, page, size);
         
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortBy));
-        return noteRepository.findByUserIdOptimized(userId, pageable);
+        return withTags(noteRepository.findByUserIdOptimized(userId, pageable));
     }
 
     /**
@@ -86,7 +89,7 @@ public class OptimizedNoteService {
         logger.debug("Fetching recently accessed notes for user: {} (cache miss)", userId);
         
         Pageable pageable = PageRequest.of(0, RECENT_NOTES_LIMIT);
-        return noteRepository.findRecentlyAccessedByUser(userId, pageable);
+        return withTags(noteRepository.findRecentlyAccessedByUser(userId, pageable));
     }
 
     /**
@@ -104,7 +107,8 @@ public class OptimizedNoteService {
         }
         
         Pageable pageable = PageRequest.of(page, Math.min(size, SEARCH_RESULTS_LIMIT));
-        return noteRepository.searchNotesOptimized(query.trim(), pageable);
+        return found(query, NoteSearch.Filter.NONE, pageable)
+            .orElseGet(() -> withTags(noteRepository.searchNotesOptimized(query.trim(), pageable)));
     }
 
     /**
@@ -120,7 +124,21 @@ public class OptimizedNoteService {
                     query, userId, tagName);
         
         Pageable pageable = PageRequest.of(page, Math.min(size, SEARCH_RESULTS_LIMIT));
-        return noteRepository.findByAdvancedCriteria(query, userId, tagName, fromDate, toDate, pageable);
+        var filter = new NoteSearch.Filter(tagName == null ? List.of() : List.of(tagName), fromDate, toDate);
+        // The caller sees only their own notes, whatever user they name.
+        boolean own = userId == null || userId.equals(users.requireUserId());
+        return (query == null || query.isBlank() || !own ? Optional.<Page<Note>>empty() : found(query, filter, pageable))
+            .orElseGet(() -> withTags(noteRepository.findByAdvancedCriteria(query, userId, tagName, fromDate, toDate, pageable)));
+    }
+
+    /** A page of a text search. Its total stops at {@link NoteSearch#COUNTED}, or at the end of this page if that is later. */
+    private Optional<Page<Note>> found(String query, NoteSearch.Filter filter, Pageable page) {
+        int most = (int) Math.min(Integer.MAX_VALUE, Math.max(NoteSearch.COUNTED, page.getOffset() + page.getPageSize()));
+        return search.ids(users.requireUserId(), query.trim(), filter, most).map(all -> {
+            List<Long> ids = all.stream().skip(page.getOffset()).limit(page.getPageSize()).toList();
+            List<Note> notes = ids.isEmpty() ? List.of() : NoteSearch.inOrder(ids, noteRepository.findAllById(ids));
+            return new org.springframework.data.domain.PageImpl<>(notes, page, all.size());
+        });
     }
 
     /**
@@ -133,7 +151,7 @@ public class OptimizedNoteService {
         logger.debug("Fetching notes by tag: '{}' (cache miss)", tagName);
         
         Pageable pageable = PageRequest.of(page, size);
-        return noteRepository.findByTagNameOptimized(tagName, pageable);
+        return withTags(noteRepository.findByTagNameOptimized(tagName, pageable));
     }
 
     /**
@@ -158,7 +176,7 @@ public class OptimizedNoteService {
         
         LocalDateTime since = LocalDateTime.now().minusDays(7); // Last week
         Pageable pageable = PageRequest.of(0, Math.min(limit, 20));
-        return noteRepository.findRecentlyUpdated(userId, since, pageable);
+        return withTags(noteRepository.findRecentlyUpdated(userId, since, pageable));
     }
 
     /**
@@ -316,5 +334,11 @@ public class OptimizedNoteService {
     public void evictUserCaches(Long userId) {
         userId = users.requireOwner(userId);
         logger.info("Evicted all caches for user: {}", userId);
+    }
+
+    /** Loads the tags while the session is open: the notes are cached and turned into JSON after it. */
+    private static <T extends Iterable<Note>> T withTags(T notes) {
+        notes.forEach(note -> org.hibernate.Hibernate.initialize(note.getTags()));
+        return notes;
     }
 }

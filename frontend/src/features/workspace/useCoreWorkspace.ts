@@ -1,5 +1,6 @@
 import { authService } from '../auth/authService';
-import webSocketService from '../../services/websocket';
+import webSocketService, { type NoteUpdateMessage } from '../../services/websocket';
+import { NoteHttpError } from '../../services/offlineNotes';
 import { NOTE_TRASH_KEY, type NoteRevision } from './workspaceRecovery';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { useNoteRevisions } from './noteRevisionsStore';
@@ -19,8 +20,15 @@ async function requestAnchor(id: number): Promise<void> {
   }
 }
 
+/** Live messages are applied together, and beyond this many notes the whole workspace is loaded instead. */
+const COLLECT_MS = 150;
+const MOST_SINGLE_NOTES = 20;
+
 export interface WorkspaceData {
+  /** All notes, or none until all are loaded: exports, counts and "is there a note for today" rely on that. */
   notes: CoreNote[];
+  /** The newest notes while the first load is still running. For lists on screen only. */
+  firstNotes?: CoreNote[];
   links: CoreLink[];
   tags: CoreTag[];
   loading: boolean;
@@ -52,8 +60,12 @@ export function useCoreWorkspace(): WorkspaceData {
 
   const [allNotes, setNotes] = useState<CoreNote[]>([]);
   const latestNotes = useRef<CoreNote[]>([]);
+  /** `allNotes` holds only the first page yet. */
+  const [partial, setPartial] = useState(false);
   const noteRequests = useRef(new Map<number, Promise<boolean>>());
   const refreshSequence = useRef(0);
+  /** What changed since the running load began: the list it returns may be older. `null` is a deleted note. */
+  const touched = useRef(new Map<number, CoreNote | null>());
   const [links, setLinks] = useState<CoreLink[]>([]);
   const [tags, setTags] = useState<CoreTag[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,14 +81,15 @@ export function useCoreWorkspace(): WorkspaceData {
     'Note trash',
   );
   const { revisions: noteRevisions, record: recordRevision } = useNoteRevisions();
-  const notes = useMemo(
-    () => allNotes.filter((note) => !trash.includes(note.id)),
-    [allNotes, trash],
-  );
-  const trashedNotes = useMemo(
-    () => allNotes.filter((note) => trash.includes(note.id)),
-    [allNotes, trash],
-  );
+  const readable = useMemo(() => {
+    const hidden = new Set(trash);
+    return allNotes.filter((note) => !hidden.has(note.id));
+  }, [allNotes, trash]);
+  const notes = useMemo(() => (partial ? [] : readable), [partial, readable]);
+  const trashedNotes = useMemo(() => {
+    const hidden = new Set(trash);
+    return partial ? [] : allNotes.filter((note) => hidden.has(note.id));
+  }, [partial, allNotes, trash]);
   const restoreNote = useCallback(
     (id: number) =>
       setTrash((previous) => previous.filter((value) => value !== id)),
@@ -87,18 +100,37 @@ export function useCoreWorkspace(): WorkspaceData {
     const sequence = ++refreshSequence.current;
     setLoading(true);
     setError(null);
+    touched.current.clear();
     const session = authService.stateSession?.();
     const identity = JSON.stringify(session ? [session.issuer, session.subject] : null);
-    const active = () => {
+    const sameAccount = () => {
       const now = authService.stateSession?.();
-      return sequence === refreshSequence.current
-        && identity === JSON.stringify(now ? [now.issuer, now.subject] : null);
+      return identity === JSON.stringify(now ? [now.issuer, now.subject] : null);
     };
+    const active = () => sequence === refreshSequence.current && sameAccount();
     try {
-      const [noteList, tagList] = await Promise.all([api.notes(), api.tags().catch(() => [])]);
+      const current = (loaded: CoreNote[]) => {
+        const changed = touched.current;
+        if (changed.size === 0) return loaded;
+        const versions = new Map(loaded.map((note) => [note.id, note.version ?? 0]));
+        const newer = [...changed.values()].filter((note): note is CoreNote => !!note && (note.version ?? 0) >= (versions.get(note.id) ?? 0));
+        const replaced = new Set([...newer.map((note) => note.id), ...[...changed].filter(([, note]) => !note).map(([id]) => id)]);
+        return [...newer, ...loaded.filter((note) => !replaced.has(note.id))];
+      };
+      // Only the first load shows a part: a refresh must not make notes disappear meanwhile.
+      // The page of a load that another one replaced will do, because the other one waits for it to end.
+      const showFirst = (page: CoreNote[]) => {
+        if (!sameAccount() || latestNotes.current.length > 0) return;
+        latestNotes.current = page;
+        setNotes(page);
+        setPartial(true);
+      };
+      const [loaded, tagList] = await Promise.all([api.notes(showFirst), api.tags().catch(() => [])]);
       if (!active()) return;
+      const noteList = current(loaded);
       latestNotes.current = noteList;
       setNotes(noteList);
+      setPartial(false);
       setTags(tagList);
       try {
         const incomingLinks = await api.links();
@@ -121,24 +153,17 @@ export function useCoreWorkspace(): WorkspaceData {
       session = authService.stateSession?.();
       const next = JSON.stringify(session ? [session.issuer, session.subject] : null);
       if (next === identity) return;
-      identity = next; latestNotes.current = []; setNotes([]); setTags([]); setLinks([]); noteRequests.current.clear();
+      identity = next; latestNotes.current = []; setNotes([]); setPartial(false); setTags([]); setLinks([]); noteRequests.current.clear();
       void refresh();
     });
     void refresh();
     return stop;
   }, [refresh]);
 
-  useEffect(() => {
-    const unsubscribe = webSocketService.subscribe(() => {
-      void refresh();
-    });
-    void webSocketService.connect();
-    return unsubscribe;
-  }, [refresh]);
-
   useEffect(()=>{const changed=()=>void refresh();window.addEventListener("modulo:properties-changed",changed);return()=>window.removeEventListener("modulo:properties-changed",changed);},[refresh]);
 
   const upsertNote = useCallback((note: CoreNote) => {
+    touched.current.set(note.id, note);
     latestNotes.current = [
       note,
       ...latestNotes.current.filter((item) => item.id !== note.id),
@@ -151,6 +176,63 @@ export function useCoreWorkspace(): WorkspaceData {
       return next;
     });
   }, []);
+
+  const dropNote = useCallback((id: number) => {
+    touched.current.set(id, null);
+    latestNotes.current = latestNotes.current.filter((note) => note.id !== id);
+    setNotes((prev) => prev.filter((note) => note.id !== id));
+    setLinks((prev) => prev.filter((link) => link.sourceNoteId !== id && link.targetNoteId !== id));
+  }, []);
+
+  // A message names what changed, so only that is loaded.
+  useEffect(() => {
+    let messages: NoteUpdateMessage[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const apply = async () => {
+      timer = undefined;
+      const batch = messages;
+      messages = [];
+      const ids = new Set<number>();
+      for (const message of batch) {
+        const { eventType, noteId, linkId, linkType, sourceNoteId, targetNoteId } = message;
+        if ((eventType === 'NOTE_CREATED' || eventType === 'NOTE_UPDATED') && noteId != null) ids.add(noteId);
+        else if (eventType === 'NOTE_DELETED' && noteId != null) { ids.delete(noteId); dropNote(noteId); }
+        else if (eventType === 'NOTE_LINK_CREATED' && linkId && linkType && sourceNoteId != null && targetNoteId != null) {
+          setLinks((prev) => prev.some((link) => link.id === linkId) ? prev : [...prev, { id: linkId, linkType, sourceNoteId, targetNoteId }]);
+        } else if (eventType === 'NOTE_LINK_DELETED' && linkId) setLinks((prev) => prev.filter((link) => link.id !== linkId));
+        else { void refresh(); return; }
+      }
+      if (ids.size > MOST_SINGLE_NOTES) { void refresh(); return; }
+      if (ids.size === 0) return;
+      const sequence = refreshSequence.current;
+      try {
+        const [notes, tagList] = await Promise.all([
+          Promise.all([...ids].map((id) => api.getNote(id).catch((reason: unknown) => {
+            if (reason instanceof NoteHttpError && reason.status === 404) return id;
+            throw reason;
+          }))),
+          api.tags().catch(() => null),
+        ]);
+        // Another account, or a load that began later and has all of this.
+        if (stopped || sequence !== refreshSequence.current) return;
+        for (const note of notes) {
+          if (typeof note === 'number') { dropNote(note); continue; }
+          const shown = latestNotes.current.find((item) => item.id === note.id);
+          if (!shown || (note.version ?? 0) >= (shown.version ?? 0)) upsertNote(note);
+        }
+        if (tagList) setTags(tagList);
+      } catch {
+        if (!stopped) void refresh();
+      }
+    };
+    const unsubscribe = webSocketService.subscribe((message) => {
+      messages.push(message);
+      timer ??= setTimeout(() => void apply(), COLLECT_MS);
+    });
+    void webSocketService.connect();
+    return () => { stopped = true; clearTimeout(timer); unsubscribe(); };
+  }, [api, refresh, upsertNote, dropNote]);
 
   const createNote = useCallback(
     async (title = 'Untitled Note', content = '', tags?: string[]): Promise<CoreNote | null> => {
@@ -259,7 +341,7 @@ export function useCoreWorkspace(): WorkspaceData {
     async (sourceId: number, targetId: number, linkType = 'RELATED') => {
       try {
         const created = await api.createLink(sourceId, targetId, linkType);
-        setLinks((prev) => [...prev, created]);
+        setLinks((prev) => [...prev.filter((link) => link.id !== created.id), created]);
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to create link');
@@ -283,6 +365,7 @@ export function useCoreWorkspace(): WorkspaceData {
 
   return {
     notes,
+    firstNotes: partial ? readable : undefined,
     trashedNotes,
     noteRevisions,
     allLinks: links,

@@ -14,9 +14,11 @@ import { NotesView } from '../NotesView';
 import { useNoteTree } from '../noteTree';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 import { noteDraftKey } from '../noteDrafts';
+import { NoteHttpError } from '../../../services/offlineNotes';
 
 const api = vi.hoisted(() => ({
   notes: vi.fn(),
+  getNote: vi.fn(),
   tags: vi.fn(),
   links: vi.fn(),
   updateNote: vi.fn(),
@@ -25,12 +27,12 @@ const api = vi.hoisted(() => ({
 vi.mock('@modulo/core', () => ({ createCoreAPI: () => api }));
 const socket = vi.hoisted(() => {
   const state = {
-    callback: undefined as undefined | (() => void),
+    callback: undefined as undefined | ((message: object) => void),
   };
   return {
     state,
     connect: vi.fn(async () => {}),
-    subscribe: vi.fn((callback: () => void) => {
+    subscribe: vi.fn((callback: (message: object) => void) => {
       state.callback = callback;
       return () => {
         if (state.callback === callback) state.callback = undefined;
@@ -81,16 +83,97 @@ describe('note workspace reliability', () => {
     const { result } = renderHook(useCoreWorkspace);
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    api.notes.mockResolvedValueOnce([
-      { id: 903, title: 'Created through MCP', content: '', tags: [] },
-      ...notes,
-    ]);
-    act(() => socket.state.callback?.());
+    api.getNote.mockResolvedValueOnce({ id: 903, title: 'Created through MCP', content: '', tags: [] });
+    act(() => socket.state.callback?.({ eventType: 'NOTE_CREATED', noteId: 903 }));
 
     await waitFor(() =>
       expect(result.current.notes.map((note) => note.id)).toContain(903),
     );
+    expect(api.notes).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies live messages one by one, and loads everything only for many or unknown ones', async () => {
+    const { result } = renderHook(useCoreWorkspace);
+    await waitFor(() => expect(result.current.links).toHaveLength(1));
+    const send = (...messages: object[]) => act(async () => {
+      messages.forEach((message) => socket.state.callback?.(message));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    await send({ eventType: 'NOTE_LINK_CREATED', linkId: 'two', linkType: 'RELATED', sourceNoteId: 902, targetNoteId: 901 });
+    expect(result.current.links.map((link) => link.id)).toEqual(['link', 'two']);
+    await send({ eventType: 'NOTE_LINK_DELETED', linkId: 'link' });
+    expect(result.current.links.map((link) => link.id)).toEqual(['two']);
+    api.getNote.mockResolvedValueOnce({ ...notes[0], title: 'Renamed', version: 2 });
+    await send({ eventType: 'NOTE_UPDATED', noteId: 901 }, { eventType: 'NOTE_UPDATED', noteId: 901 }, { eventType: 'NOTE_DELETED', noteId: 902 });
+    expect(api.getNote).toHaveBeenCalledTimes(1);
+    expect(result.current.notes.map((note) => note.title)).toEqual(['Renamed']);
+    expect(result.current.links).toEqual([]);
+    expect(api.notes).toHaveBeenCalledTimes(1);
+
+    api.getNote.mockResolvedValueOnce({ ...notes[0], title: 'Older answer', version: 1 });
+    await send({ eventType: 'NOTE_UPDATED', noteId: 901 });
+    expect(result.current.notes[0]?.title).toBe('Renamed');
+    api.getNote.mockRejectedValueOnce(new NoteHttpError(404));
+    await send({ eventType: 'NOTE_UPDATED', noteId: 901 });
+    expect(result.current.notes).toEqual([]);
+
+    await send(...Array.from({ length: 21 }, (_, i) => ({ eventType: 'NOTE_CREATED', noteId: 1000 + i })));
     expect(api.notes).toHaveBeenCalledTimes(2);
+    await send({ eventType: 'SOMETHING_NEW' });
+    expect(api.notes).toHaveBeenCalledTimes(3);
+    api.getNote.mockRejectedValueOnce(new Error('Offline'));
+    await send({ eventType: 'NOTE_UPDATED', noteId: 901 });
+    expect(api.notes).toHaveBeenCalledTimes(4);
+  });
+
+  it('offers the newest notes at once but calls nothing complete before it is', async () => {
+    let finish!: (all: typeof notes) => void;
+    api.notes.mockImplementationOnce((onFirst: (page: typeof notes) => void) => {
+      onFirst([notes[0]!]);
+      return new Promise((resolve) => { finish = resolve; });
+    });
+    const { result } = renderHook(useCoreWorkspace);
+    await waitFor(() => expect(result.current.firstNotes).toHaveLength(1));
+    expect(result.current.notes).toEqual([]);
+    expect(result.current.loading).toBe(true);
+    // Saved and deleted while the rest is on its way: the list may be older than that.
+    api.updateNote.mockResolvedValueOnce({ ...notes[0], content: 'New', version: 2 });
+    await act(async () => { await result.current.updateNote(901, { content: 'New' }); });
+    act(() => socket.state.callback?.({ eventType: 'NOTE_DELETED', noteId: 902 }));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 200)); finish([...notes, { id: 900, title: 'Oldest', content: '', tags: [] }]); });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.firstNotes).toBeUndefined();
+    expect(result.current.notes.map((note) => [note.id, note.content])).toEqual([[901, 'New'], [900, '']]);
+  });
+
+  it('shows the first page of a load that a refresh replaced', async () => {
+    let first!: (page: typeof notes) => void;
+    let finish!: (all: typeof notes) => void;
+    api.notes.mockImplementationOnce((onFirst: typeof first) => { first = onFirst; return new Promise(() => {}); });
+    api.notes.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { result } = renderHook(useCoreWorkspace);
+    await waitFor(() => expect(first).toBeDefined());
+    act(() => { void result.current.refresh(); first([notes[0]!]); });
+    expect(result.current.firstNotes).toHaveLength(1);
+    await act(async () => { finish(notes); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(result.current.firstNotes).toBeUndefined();
+    expect(result.current.notes).toHaveLength(2);
+  });
+
+  it('keeps all notes in place during a refresh', async () => {
+    const { result } = renderHook(useCoreWorkspace);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let finish!: (all: typeof notes) => void;
+    api.notes.mockImplementationOnce((onFirst: (page: typeof notes) => void) => {
+      onFirst([notes[0]!]);
+      return new Promise((resolve) => { finish = resolve; });
+    });
+    let done!: Promise<void>;
+    act(() => { done = result.current.refresh(); });
+    expect(result.current.notes).toHaveLength(2);
+    expect(result.current.firstNotes).toBeUndefined();
+    await act(async () => { finish(notes); await done; });
+    expect(result.current.notes).toHaveLength(2);
   });
 
   it('reports save failure to its caller and preserves the last confirmed note', async () => {

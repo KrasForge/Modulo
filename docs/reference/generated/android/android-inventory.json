@@ -5,10 +5,10 @@
     "catalog": 270,
     "runnable": 270,
     "contributions": {
-      "views": 310,
-      "notePanels": 19,
-      "noteFences": 8,
-      "editorActions": 13,
+      "views": 311,
+      "notePanels": 20,
+      "noteFences": 9,
+      "editorActions": 14,
       "blueprintNodes": 16
     },
     "androidIssues": {
@@ -6878,10 +6878,15 @@
         ],
         "notePanels": [
           "attachment-text",
-          "record-backlinks"
+          "record-backlinks",
+          "evidence-changed"
         ],
-        "noteFences": [],
-        "editorActions": [],
+        "noteFences": [
+          "noesis-evidence"
+        ],
+        "editorActions": [
+          "insert-evidence"
+        ],
         "blueprintNodes": [
           "trigger.note.saved",
           "trigger.link.created",
@@ -6965,6 +6970,7 @@
         "/api/attachments",
         "/api/attachments/note",
         "/api/attachments/upload",
+        "/api/evidence",
         "/api/knowledge/extract",
         "/api/note-properties",
         "/api/note-properties/definitions",
@@ -8755,7 +8761,8 @@
         "file-picker"
       ],
       "backendEndpoints": [
-        "/api/banking"
+        "/api/banking",
+        "/api/ledger"
       ],
       "issues": {
         "storage": "P07",
@@ -8773,6 +8780,7 @@
         "views": [
           "finance-review",
           "wealth-cashflow",
+          "finance-ledger",
           "finance-budget",
           "finance-tax"
         ],
@@ -8793,7 +8801,8 @@
         "file-picker"
       ],
       "backendEndpoints": [
-        "/api/banking"
+        "/api/banking",
+        "/api/ledger"
       ],
       "issues": {
         "storage": "P07",
@@ -8867,7 +8876,8 @@
         "file-picker"
       ],
       "backendEndpoints": [
-        "/api/banking"
+        "/api/banking",
+        "/api/ledger"
       ],
       "issues": {
         "storage": "P07",

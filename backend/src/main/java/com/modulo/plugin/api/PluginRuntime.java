@@ -5,7 +5,7 @@ package com.modulo.plugin.api;
  */
 public enum PluginRuntime {
     /**
-     * JAR-based plugins loaded into the JVM
+     * JAR plugins, each in a sandboxed process of its own (never in the backend's JVM)
      */
     JAR,
     

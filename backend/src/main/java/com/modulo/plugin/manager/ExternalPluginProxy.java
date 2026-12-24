@@ -152,6 +152,7 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
                     return HealthCheck.unhealthy(response.getMessage());
             }
         } catch (StatusRuntimeException e) {
+            onUnanswered(e.getStatus());
             return HealthCheck.unhealthy("endpoint " + endpoint + " unreachable: " + e.getStatus());
         }
     }
@@ -191,11 +192,17 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
      */
     public ExecuteResponse execute(String operation, Map<String, String> parameters,
                                    int timeoutSeconds) {
+        return execute(operation, parameters, com.google.protobuf.ByteString.EMPTY, timeoutSeconds);
+    }
+
+    ExecuteResponse execute(String operation, Map<String, String> parameters,
+                            com.google.protobuf.ByteString payload, int timeoutSeconds) {
         var trace=com.modulo.observability.ExecutionTraceContext.current();
         var request=ExecuteRequest.newBuilder()
                 .setPluginId(getInfo().getName())
                 .setOperation(operation)
                 .putAllParameters(parameters)
+                .setPayload(payload)
                 .setTimeoutSeconds(timeoutSeconds);
         if(trace!=null) request.setCorrelationId(trace.runId().toString()).setStepId(trace.stepId().toString());
         return stub.withDeadlineAfter(timeoutSeconds + 2L, TimeUnit.SECONDS).execute(request.build());
@@ -213,6 +220,9 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
             Thread.currentThread().interrupt();
         }
     }
+
+    /** A health or lifecycle call got no answer. A pod is somebody else's to restart. */
+    void onUnanswered(io.grpc.Status status) {}
 
     private interface GrpcCall<T> {
         T call() throws StatusRuntimeException;
@@ -237,6 +247,7 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
                 }
             }
         }
+        if (last != null) onUnanswered(last.getStatus());
         throw new PluginException(operation + " failed against " + endpoint + ": "
             + (last != null ? last.getStatus().toString() : "unknown"), last);
     }

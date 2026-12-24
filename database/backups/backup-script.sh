@@ -54,7 +54,9 @@ create_full_backup() {
     log "Starting full backup to ${backup_file}"
     
     # Create full database dump
-    PGPASSWORD="${POSTGRES_PASSWORD}" pg_dump \
+    # The row policies (V38) show a login that is not a superuser only what it names here.
+    PGOPTIONS="${PGOPTIONS:-} -c app.current_owner=*" PGPASSWORD="${POSTGRES_PASSWORD}" pg_dump \
+        --enable-row-security \
         -h "${POSTGRES_HOST}" \
         -p "${POSTGRES_PORT}" \
         -U "${POSTGRES_USER}" \
