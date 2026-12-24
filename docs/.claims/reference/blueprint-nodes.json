@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d6a3521d00f81b78abedf8cb0f173b7236b9e14c88e793e78939e940e6b8547d",
+  "claims": [
+    {
+      "id": "claim_4b3630ef5a274d1c9d2e804b003c3242",
+      "statement": "The core actions need the capabilities approval:request, code:execute and wasm:execute.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/BlueprintNodeRegistry.java#L26-L29",
+          "version": "repo-lines-v1:sha256:ab3dae9f18fcfd2b332d3b7bf58f4a4e9d4eb256f0a72510af99a8f78cfe56e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTczYTI5ZWMyMWY2NDUyZThlYzMxN2U0NmFmOTRmYTM1ZjM4YmQwOTExZDFjYWNjODczZjdkYTU3NzBjZWIzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ0MmZlZTQ3YWY1NzlkMTM4MTA2ZDIxNzI4NDNlNGNlZmMwZGUxZjFmZmY0M2JkMmUyMzllNjU1NDRiMThkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmYwZWY0MGFiNWE3YzZlYmQ1MTkwYzlkNDAzZDZkNGY0YzUxYzQ2NmM5MzY5ZjMxYzAxMzMwMDljOGJhNzhjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWZmZGNlNzcwMWIwY2FiY2RmMmUzNWM2MjRlYjU4MDBiZjZiMTU2ZGMxNmE0OWY0NDNkMzI0MDE3OGM1YmVmMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_531e9fbac05b4c83963fc19caf9c8aab",
+      "statement": "The built-in executor knows each action and logic type by name.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/interpreter/BuiltInNodeExecutor.java#L32-L50",
+          "version": "repo-lines-v1:sha256:4f527993e351704441145d28d73f0c5820fa6b577e845d341ff3918e14f21c8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmNTc0ZWQyMjJhZjdlNDcyODZmYmJjNzg1MDdjY2Q1ZjkxOWI2NGY1ODMxMmIxNTZlOGYxMWFiZjJmN2VhNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDM1NmZhYjdhN2M1NWRmY2ZmYjM1MWVkN2FkOTVhOTQ2OTQxNmZiZjVlZWJmOTRjYzA2NjE1ODdmYjAwNDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwYTAyOTI1MDZlYjAxZjMzZDZjZTFjZGYwNTYzNzM5OTViY2IxYWU1YmFmODhmODkxNDBhYjRhODY4YzI2OTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYWM2NzMwNWQ5MmNkY2YzZTY0MzUxNjU1Y2RjYWM1YTA0NzBlYjMyMjAyNTdkMGZlZjVlNTQxNzliZDJhZGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff7c23c8f4d449b3a5c3851650f0d437",
+      "statement": "The follow-up node only proposes notes; nothing is created until a proposal is applied.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/features/blueprint/noesisNodes.ts#L66-L73",
+          "version": "repo-lines-v1:sha256:bd74678bc4b6e1b5a2d53041b2b916dbeb4861c4922ac02d0b9dfd96eb15bfbe:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTJjNDg1NWRhYmVlNTQ2OTA5OTVhM2Y5ZGFkYTBiYjhiNWFiODI1YjQ3MzI0NmNhZDI4OGI3ZGJiMDEyZWRhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI4Y2Q3NjNiNTQ3ZjY0MmRiYmIwODA0M2FiN2I4NWJkMDgyMjcyNTIzZTJkOTk2NDE2NjgzYWNkOWE3YjZhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGE0NDNkY2M5NGM0ZWY3MzJmYmIxNDg2NjQ1NTFiNzg4ZTEyZGMzZTkyMmY1NDIxNTJkZTQwN2Y3YWU5ZWUxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDllYmY1MWM0ODc0NTlmNjQ2ZmI2MGZhM2M1MWNiMGMwNjhjMWMxYzA0Njk0ZGEwMmNkZTlmNGRmZDFhYjRiYSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

@@ -198,9 +198,9 @@ jobs:
           name: frontend-smoke-results
           path: |
             frontend/test-results/
-            docs/reference/generated/android/android-parity-evidence.json
-            docs/reference/generated/android/android-performance.json
-            docs/reference/generated/android/android-accessibility.json
+            evidence/android/android-parity-evidence.json
+            evidence/android/android-performance.json
+            evidence/android/android-accessibility.json
           retention-days: 7
 
   android-debug:

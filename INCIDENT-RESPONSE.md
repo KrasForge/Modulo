@@ -7,7 +7,7 @@ never contain credentials, recovery codes, private keys or token values.
 
 Recovery routes, device rebuild profiles and the network runbook are private and
 kept outside this repository. Vulnerabilities in Modulo itself are handled
-under [security testing](../operations/security-testing.md).
+under [security testing](docs/operations/security-testing.md).
 
 ## Universal first response
 

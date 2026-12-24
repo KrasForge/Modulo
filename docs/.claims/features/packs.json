@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:dbf2471b4020ea9830df55b80885c40b04421d93a68fc03febc46f9f915ca739",
+  "claims": [
+    {
+      "id": "claim_ccc3ec6f0c32442595bb3100cd8373c9",
+      "statement": "An installation is refused unless the accepted capabilities are exactly those of the plan.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/pack/WorkspacePackService.java#L199-L201",
+          "version": "repo-lines-v1:sha256:7f48bc306a040a86381bb6ce1d05d02e7f70953121416ed5a84f6475ef133990:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUxMDM3YTU4NjM3NWZlNWY5ZDM2Y2Y3NTZjZWZlMGY2YjJjMzg3NDM5MTYzYjExMzBiYzUwOWQ4MzhiZTZiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNiNGQ2MjQ0Y2Q3NWFmYmE2MGQ2MzFmMGE4YzQzMTliYjJlZTNkYWUyYThmMWIzNjYxYjM0MmIxYTY0ZWZhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E1NGQ2ZjJlOTdkYjBmMDQ2OTQzNTU1ODk0ZWM1YjI0YTM4NmQ4ZjE5OWQ5ZDZjMWNmYzcyNDNkODU3MmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTYwYTYxOGYzODI0NmUzZGIwMjk5ZmQ0ZjIxYWM5Mjc3ZDIwN2JhODkyNTA0YmY5ZGUzMTFmNzU2MmU1MDZjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3fb35d6cb0c43229f776e32fa047d40",
+      "statement": "The pack operations of one owner run one after the other.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/pack/WorkspacePackService.java#L577-L577",
+          "version": "repo-lines-v1:sha256:fe0a16ab62ab52911e02d1c62ca2fe5077b121e911b54d3d68a875d8cb5f434b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwYTE2YWI2MmFiNTI5MTFlMDJkMWM2MmNhMmZlNTA3N2IxMjFlOTExYjU0ZDNkNjhhODc1ZDhjYjVmNDM0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwYTE2YWI2MmFiNTI5MTFlMDJkMWM2MmNhMmZlNTA3N2IxMjFlOTExYjU0ZDNkNjhhODc1ZDhjYjVmNDM0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDExNjU3NTRkMzE2NDE1NmZmMTUyN2E5ZDg2MDBhN2EzZWRjMDI5MzRiYjkzMWRhMTNkYTU4OGRhODEzNjk0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTU5YmIwYTg1ODY3ZTg5NjNkNDI0YjBhZDVjZTE0NjFiMjRjZmYzYjdjOGRiM2ZjNWNkOTE3M2I3Zjk4NGU5OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9cc6f5c5d476447ea8834b3ab0917334",
+      "statement": "The old installer refuses a v2 manifest.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/pack/PackService.java#L145-L145",
+          "version": "repo-lines-v1:sha256:4290739189884d8d012e1364997348daf744c972550cd8940b692a454e4ed5c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI5MDczOTE4OTg4NGQ4ZDAxMmUxMzY0OTk3MzQ4ZGFmNzQ0Yzk3MjU1MGNkODk0MGI2OTJhNDU0ZTRlZDVjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI5MDczOTE4OTg4NGQ4ZDAxMmUxMzY0OTk3MzQ4ZGFmNzQ0Yzk3MjU1MGNkODk0MGI2OTJhNDU0ZTRlZDVjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmUxZjQ0ZWIzMjdhYWE5ZGQzZmY0ZDI3NmY4MDlhYmNmOGI0MWRhNDhlMzAxNzA5ODQwNDdlZTg5Y2U4ZTE4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWExNDQ5ZWU4NTQxYmJjOGI4OTRmZDc3YmM3YTMzZjVkNzNmNGIyOTliZWJjOTUwZDUwNmRkY2IxZjJlNzdjYiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

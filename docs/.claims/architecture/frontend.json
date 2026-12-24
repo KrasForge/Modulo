@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4004e35fc8be1b93392283c7012b7ca30301643b3366988e8dc6e0bb08439d32",
+  "claims": [
+    {
+      "id": "claim_5f310933793b45c9acd45b10d6263bf9",
+      "statement": "The core module exports no React, editor or graph-view types.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/core/index.ts#L11-L13",
+          "version": "repo-lines-v1:sha256:e793c75b8f61c434e873b99756dc1248f2c433b6b6bd5ef7aef622bc8e2577c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY5OWMyYWMxOTdlYjU2ZDViYTZiZTY0MzU0MGI3NjkzMmJmYmE4MzM0NTRiZTMzOTk2YjI2MzQ1NzMzNGM1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWU4NTJjY2I1NjU3MTJhNDE2NTgxMGEwODU4ZjNlYzQ3NTAwMzEwMTM5MmE3ZTA4OThlYmQ3ZWVlOTBlMzQ5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE2OTcyNWY1NzNiYzdhMmRhMDY0NzgzNjFlZjc2NjFmZmIxM2M1NjM1YmFhMzRjODg1YTg3N2JlNGI4NTAzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzViNmRlNzRlNzBlNDg2OTc5ZDM5MzU3MWFkNWNkNWViMjgwMDIwMDE3YWZkOTljYmY0MWI5Yjk2ODg2NWU1YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a46ce90386bd4eabb1b865932e7a195e",
+      "statement": "The workspace is not mounted when VITE_NOTE_WORKBENCH_ENABLED is false.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/appEntry.tsx#L24-L26",
+          "version": "repo-lines-v1:sha256:e316fa365d8e9d026ca71d3a7b0bad945a92a1302b93363deae6dd4b6e9359ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ1OWI3MzdkY2ZhNzBlMGMyMGRiNGNlY2ZkNDY5MDY2YTlkMDc5Mjg2MGE4YWE1ODhkYjVkYTBlZDczMDNhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzljMWEwNGU0MjU2YjA5NzQ5ZGU1ZTFmYmQ5YjM4MmVlY2Y4MzA0MzQ0OTQyN2Y0M2Y5MjRmZDZmN2EyZjM5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjYjMzZjRlZjJmNzY4MTJjM2IwM2JlMzRlYTI2NWNiNTA2ZTNjMTUwOGY0ZTQ4MmI1NzMwZDA0Y2Q1MGJhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDc5NWVmYzI5OGE0NGRiZDkxOTE0YmVmNjJlMzZmZjE4YWNmYTljZjZjYWNhY2IxMDBjNzY0ODAzNzdkYjJmYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_213adf112c26442aa83673cc00c97839",
+      "statement": "The boundary rules also keep packs from importing each other.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/.eslintrc.cjs#L2-L5",
+          "version": "repo-lines-v1:sha256:225bf3caca4bd98e1b64db103e181229479b2231204ddc6f7b3d76bc7a97f1a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI0NDdjNjlhODFiN2MyNGUyN2Y1OTM2MjkxZWE4Mzg2MGVlMzRiMTU0OTNkZDllMmE5NTQ3NTg3NWUxZDk0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTAzYzYwMGE4NWMyODc4ZDUwMDQzZmI3OGEyYzY2NzUyNTZhMDBmNjBhOTMyYTJkYTVlZGNiMWNlYzQ2ZjdlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRmY2ZmMTA5N2Q0NTJiNjIxYWI4YjU4ZDJkN2NkMjRjMDQ3MDgwZTExNjE0MmQ1ZTAwNzIyMzE4NjhkMGVjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDA1NWVkMzQzMWQ2MDdiOTJjOTYzOTk5ODkyNGJjNDVlMDBlMjNhOWQ2YWJhNTRjM2JjNmU0ZWM2ZmIxMDNmZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_378be6e060604aea8b2c215089bff2a7",
+      "statement": "A workspace plugin can add views, note panels, fences, editor actions and Blueprint nodes, and has its own state client.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/src/features/workspace/plugins/types.ts#L130-L135",
+          "version": "repo-lines-v1:sha256:a7e19dce066b216731ce9e14c113adfa714d46fc79218ff43947d71d920daafb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk2ZTJiZGY4YjM3NzcwMzMyYTkxMmY2ZWM2ZDIyM2UyMzU2M2QyOTk5M2ZlMTYxZmVmMDkwMmYxOGJhY2JlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY3ZjQ3MGYwNjQ4YjhiMDY0MGE0YWM5YmE3ZWQ4MjRhYTU5OGZkNTgwZTI1MTc5MWMwYWU1MDA4OWY5MWZkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTMxZjdkODdhMTZhZTI2ZGQyMGE5MTFiNGQ0MDBiNmFhYTZlNTc2YTU2ZmU1ZTRmNmVkOGIwNzA0ODAwNzA0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjU4ODQ5NTlmMGQ3MTk5ZTA0M2I4OTliYzQxYzcxZWY5YTJmNzYxYTVjODQ0NDNlNjkzYTM5NWU4YWJmZjcxMiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

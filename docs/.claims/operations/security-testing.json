@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f42f41293ecc1875573234c32c6d437265ca3a4cbd1cf94688b90de4b43fd059",
+  "claims": [
+    {
+      "id": "claim_13d85e1893b045e5bd12b2f313bf7bb3",
+      "statement": "The isolation test fails for a table that has neither a policy nor a listed reason.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/test/java/com/modulo/security/isolation/OwnerIsolationTest.java#L128-L130",
+          "version": "repo-lines-v1:sha256:43fd729cf430eb3461886d90219bcdb9b67ec55c64b6b6d06ffb573495e5d2b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzlhZGIwOTJmN2UxMmNjNTlkMjYzODlmMWI2YjVmZTYwNGJjMWY4MDBmNDk3YTAyZWFhYjMyNjdkNTgyMzk0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRiYWZkOTQ2YzA2YmQ3YTA3MWE5MDBjZmI3NjdmZjg5NWNkMTg4YzMyOTUzZmE0NGRmODIzNzg3ZjlhMjViZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzUxODQ5ZTIxMmZkNmExZTY3ODI0MmM4ZjRiNGMzNTk5Y2E3YmIzYjZkODRmMGEyZjY4MmJhZWZjYzVjYTFmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTgxZDIyZmM0YTU1NmJlZTZiYmFlNjc3ZTM2ZDQ3MjIzMmI4MjZkNTYxMzEwYTQ0MjViMjQ0ODk3ODY0YzdlMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a53eb568234443088d5ff01b378a7dd",
+      "statement": "Generated evidence is exempt from the secret scan by exact path.",
+      "evidence": [
+        {
+          "resource": "repo://.gitleaks.toml#L110-L114",
+          "version": "repo-lines-v1:sha256:68dff09277fae11b22cb46c44771af67357197fed1b0ab69835e8c5c952d2bd8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI5ZGUzNDRlZTMwMDBmOWIwYTk0NDMwMGYzN2E5ZTY4YjkzZGZlZWFiNWMyYzBhZGU1YTJmZWIzNWIzMWVlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGEwMTkzZDdmMWU1NzlkZGYzMGU1MDdmNzExY2ZhYjU1ZTcxZWQ1NzI2MGQ2ZTAxYWFmYTZmZWM3ODA5Y2YxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTdlMDNhMzUwYjYwODEzYWZmN2Q1YjcwNGIzY2Q4YmQ5Y2IyNjBmZDc1Y2VlM2EyZTkzMzc5MGY4YTRkY2E1NiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c308ef7edaec37d0cc0352a79bd17dfad1403191599e14d8caadce8a96e95b4a",
+  "claims": [
+    {
+      "id": "claim_b30c48f89ecf47dd87b4c2b82136aff5",
+      "statement": "On main the images are also pushed, signed and described.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/publish-images.yml#L1-L2",
+          "version": "repo-lines-v1:sha256:36139aceded45685487bbe7a60e411c4a31817d0f7d0390174e530022fa02687:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzOWM3MzQ1ZmMwOWU3MjdhMzQ2MmJlNmVkODYzM2IxN2VhMzEyMDg1N2Q1Y2JkMzdjMjNiZTJlOGQwZmYxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmY5MjkxZGYwNTdmMDJlYTg1ZmU1YzMwNjk0YTRhOTYzMjA0NTI1OWE2NWI0YjNjYjM0MGMxNjZlMmRkMmQxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI0NTRlMTQyYzdjZDU2NzNjNmQzOGNkYWJkZTMwMzRkMTIxMGU4MDNhOTBkNWY4YmVlMGQ4OWQ4OWJmMWM0ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_53cfc755469a4c688b6d8dcf6364fc92",
+      "statement": "The backend image waits for the latency gate.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/publish-images.yml#L14-L15",
+          "version": "repo-lines-v1:sha256:896bcc825b6e8246d968ae8f9c06fafbdf9d4f9d028ba7330790cffa22e4a540:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZjODJlYjQ3OWE3ZWUxZGMyZThjZDEyNmNmMDg1ODk4NzZmMzhkYWRhYjU2NWFjMzBmNDRiZDc4ZjZjMzJiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjE4ZDZlMjAxNDgzZjBlOTgxOTUxZWVmOTM3NzU0MzJkNDYwM2YyMzBiOWEyNTY0OWU4ZGZiYmU5MzJjMTI4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI4ODYxOWZjNGY1Yzc0MTE0YTg4ODZiZjc5NTZmZjZmZDFlNDgzMjNkMTQyNDQ5YTE5OWM0NTI1ODY1YzUyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDFmMzA3Y2I0MWVmYzYyYTgxODEyZGRlMDRhOWJjZWY4NmU2ODVlOGRjMWYzMGJjNjM0ZGZkMWI5MDcxMDZiOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_374984003d7d47ae8e22aede08952587",
+      "statement": "The backend image is tested to run as user 1001.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/publish-images.yml#L22-L22",
+          "version": "repo-lines-v1:sha256:93abef278501f6dd41603135eca35e885c0157f88ac369002d8d4b04a6399903:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNhYmVmMjc4NTAxZjZkZDQxNjAzMTM1ZWNhMzVlODg1YzAxNTdmODhhYzM2OTAwMmQ4ZDRiMDRhNjM5OTkwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNhYmVmMjc4NTAxZjZkZDQxNjAzMTM1ZWNhMzVlODg1YzAxNTdmODhhYzM2OTAwMmQ4ZDRiMDRhNjM5OTkwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTRhMDVmZjg1MTE3OWYzNmRmMjlhMzc3OTEzODgzNWJjZjc4YThmMzFlZTY2YTJlZDUxODhhNGI4ZWM5MTc5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2EyOWM2ZWVkMjg5MTU4NGQzOWI1NWY2ZGFhZDM0ZjhlN2YwYWE3M2I1NTliMzNkNTQwYmRjNzZkNzc2ODg0ZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}
