@@ -162,7 +162,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
   // Knowledge
-  'property-queries': 'knowledge-tools', 'semantic-search': 'knowledge-tools',
+  dossiers: 'evidence', 'property-queries': 'knowledge-tools', 'semantic-search': 'knowledge-tools',
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
   'hobby-debating': 'practice', 'hobby-applied-math': 'practice', 'music-practice': 'practice',
   // Media: one tab per family with type chips; the per-type views fold into it.

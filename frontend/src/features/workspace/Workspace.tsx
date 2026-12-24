@@ -64,6 +64,8 @@ import { ContextsView } from './contexts/ContextsView';
 import { CapsuleNotice } from './contexts/CapsuleNotice';
 import { ParkFirst } from './contexts/ParkFirst';
 import { WorkspacesView } from './kits/WorkspacesView';
+import { readRange } from './drills/passage';
+import { DossiersView } from './dossiers/DossiersView';
 import { MissionsView } from './missions/MissionsView';
 import { ScheduledRunsView } from './triggers/ScheduledRunsView';
 import { TriggersView } from './triggers/TriggersView';
@@ -226,6 +228,7 @@ function WorkspaceShell() {
   const params = new URLSearchParams(location.search);
   const recordUid = params.get('record');
   const noteParam = params.get('note');
+  const passageParam = params.get('passage');
   const { view: viewParam } = useParams<{ view: string }>();
 
   const { user, logout } = useAuth();
@@ -238,6 +241,8 @@ function WorkspaceShell() {
   const linkedNote=searchParams.get("note");
   useEffect(()=>{if(linkedNote&&/^[1-9][0-9]*$/.test(linkedNote)&&data.notes.some(note=>note.id===Number(linkedNote)))setSelectedId(Number(linkedNote));},[linkedNote,data.notes]);
   const [editMode, setEditMode] = useState(false);
+  // A link to a passage shows it in the text as it is read, not in the editor.
+  useEffect(() => { if (noteParam && readRange(passageParam)) setEditMode(false); }, [noteParam, passageParam]);
   const [searchQuery, setSearchQuery] = useState('');
   const [navOpen, setNavOpen] = useState(false);
 
@@ -487,6 +492,7 @@ function WorkspaceShell() {
         {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} />}
         {builtinId === 'triggers' && <TriggersView navigate={goTo} />}
         {builtinId === 'scheduled-runs' && <ScheduledRunsView navigate={goTo} />}
+        {builtinId === 'dossiers' && <DossiersView navigate={goTo} query={params} />}
         {builtinId === 'missions' && <MissionsView contexts={contexts} navigate={goTo} query={params} />}
         {builtinId === 'audit-pack' && <AuditPack />}
         {builtinId === 'property-queries' && <PropertyQueries />}

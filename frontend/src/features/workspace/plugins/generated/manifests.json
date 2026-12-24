@@ -6002,6 +6002,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "api:/api/dossiers",
     "api:/api/integrations/noesis/intake/call",
     "api:/api/integrations/noesis/intake/preflight",
     "api:/api/remote",

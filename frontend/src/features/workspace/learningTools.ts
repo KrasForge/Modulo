@@ -1,3 +1,5 @@
+import { boundTo } from './drills/drillSources';
+import { passageAt, type Range } from './drills/passage';
 import type { CoreNote } from '@modulo/core';
 import { newLifeId, type LifeRecord } from './lifeStore';
 import { dayKey } from './noteDates';
@@ -75,13 +77,17 @@ export function logSkillPractice(skill: LifeRecord, activity: string, minutes: n
   };
 }
 
-export function flashcardFromNote(note: CoreNote, question: string, passage: string, deck: string, skillId = ''): LifeRecord {
+/** `range`: where the passage stands in the note. Without it, the answer is looked up there. */
+export function flashcardFromNote(note: CoreNote, question: string, passage: string, deck: string, skillId = '', range?: Range): LifeRecord {
   if (!question.trim() || !passage.trim()) throw new Error('Enter a question and select or write an answer.');
+  const text = note.markdownContent ?? note.content ?? '', at = range ? range.start : text.indexOf(passage.trim());
+  const bound = at < 0 ? null : passageAt(text, at, range ? range.end : at + passage.trim().length);
   return {
     ...newLearningRecord('New', 'Concept'), title: question.trim(), date: dayKey(new Date()),
     values: {
       front: question.trim(), back: passage.trim(), deck: deck.trim() || 'Notes', skillId,
       source: `note:${note.id}`, sourceNoteId: String(note.id), sourceNoteTitle: note.title,
+      ...(bound ? boundTo(bound.quote, bound) : {}),
       intervalDays: '0', reps: '0', lapses: '0',
     },
   };

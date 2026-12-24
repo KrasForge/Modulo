@@ -128,7 +128,8 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
 
   // Internalization in the daily rhythm: flashcards due today, one click away.
   const [flashcards] = useLifeCollection('flashcards-spaced-repetition');
-  const dueReviews = dueCards(flashcards.records).length;
+  const [annotations] = useLifeCollection('reading-annotations');
+  const dueReviews = dueCards(flashcards.records, undefined, annotations.records).length;
 
   // "Slow feed" is the usual reason to be on the radar, so only the others are worth a label.
   const reasonFor = (story: DedupedStory) => { const reason = lanes.get(story.key) === 'radar' ? storyReason(story) : undefined; return reason === 'Slow feed' ? undefined : reason; };

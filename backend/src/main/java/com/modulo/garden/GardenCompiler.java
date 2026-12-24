@@ -29,6 +29,27 @@ public final class GardenCompiler {
   /** @param visibility the note's typed {@code visibility} property, or null */
   public record Source(long id, String title, String markdown, String visibility) {}
 
+  /** What else of the workspace has a name that is not for readers. */
+  public enum Kind {
+    /** An entry of the journal: a page that names it is not published. */
+    JOURNAL,
+    /** The original name of an attachment: like the journal. */
+    FILE,
+    /** Any other record. It may be called like an ordinary thing, so a page that names it only gets a warning. */
+    RECORD,
+    /** A film or an album has a public name. Only the entry about it is private. */
+    MEDIA
+  }
+
+  public record Named(Kind kind, String name) {}
+
+  /**
+   * @param hosts addresses of this Modulo; links to them, and to hosts of a home network, go nowhere for a reader
+   */
+  public record Surroundings(Collection<Named> names, Set<String> hosts) {
+    public static final Surroundings NONE = new Surroundings(List.of(), Set.of());
+  }
+
   public record Page(long id, String title, String path) {}
 
   /** For the owner only: it names notes that are not published. */
@@ -42,6 +63,11 @@ public final class GardenCompiler {
   private static final Pattern WIKI = Pattern.compile("!?\\[\\[(.+?)]]", Pattern.DOTALL);
   private static final Pattern COMMENT = Pattern.compile("%%.*?%%", Pattern.DOTALL);
   private static final Pattern OWN_FILE = Pattern.compile("/api/files/(\\d+)/([A-Za-z0-9._-]+)");
+
+  private static final Pattern JOURNAL_LINK = Pattern.compile("(?i)(?:https?://[^/]+)?/app/journal[^/]*");
+  private static final Pattern HOME_HOST = Pattern.compile(
+      "(?i)[^.]+|\\[.*]|(?:127|10)\\.[\\d.]+|192\\.168\\.[\\d.]+|172\\.(?:1[6-9]|2\\d|3[01])\\.[\\d.]+|100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.[\\d.]+|.*\\.(?:local|lan|home|internal|localhost|ts\\.net|home\\.arpa)");
+  private static final Pattern FILE_NAME = Pattern.compile("(?U)[^/\\n]*\\w\\.[A-Za-z][A-Za-z0-9]{1,4}");
 
   private static final Parser PARSER = Parser.builder()
       .extensions(List.of(TablesExtension.create(), AutolinkExtension.create())).build();
@@ -57,12 +83,17 @@ public final class GardenCompiler {
 
   /** @param all every note of one owner, private ones included */
   public Garden compile(Collection<Source> all) {
+    return compile(all, Surroundings.NONE);
+  }
+
+  public Garden compile(Collection<Source> all, Surroundings around) {
+    var labels = around.names().stream().map(one -> slug(one.name())).collect(Collectors.toSet());
     var open = all.stream().filter(GardenCompiler::isPublic).sorted(Comparator.comparingLong(Source::id))
         .collect(Collectors.toCollection(ArrayList::new));
     var withheld = new TreeMap<Long, Finding>();
     while (true) {
-      var build = render(open);
-      var names = new PrivateNames(all, open);
+      var build = render(open, around.hosts(), labels);
+      var names = new PrivateNames(all, open, around);
       var rejected = new ArrayList<Source>();
       for (var note : open) {
         var reasons = new ArrayList<>(names.in(build.visible.get(note.id())));
@@ -118,7 +149,7 @@ public final class GardenCompiler {
     final Map<Long, SortedMap<String, byte[]>> images = new HashMap<>();
   }
 
-  private Build render(List<Source> open) {
+  private Build render(List<Source> open, Set<String> hosts, Set<String> labels) {
     var build = new Build();
     var byTitle = new HashMap<String, Long>();
     var used = new HashSet<>(Set.of("index"));
@@ -134,7 +165,7 @@ public final class GardenCompiler {
       String markdown = COMMENT.matcher(body(note)).replaceAll("");
       markdown = WIKI.matcher(markdown).replaceAll(match -> Matcher.quoteReplacement(wikiLink(match.group(1), byTitle)));
       var document = PARSER.parse(GardenRedaction.blankContactData(markdown));
-      document.accept(new Cleaner(note.id(), build));
+      document.accept(new Cleaner(note.id(), build, hosts, labels));
       String html = RENDERER.render(document);
       build.bodies.put(note.id(), html);
       build.visible.put(note.id(), visible(build.titles.get(note.id()), html));
@@ -164,10 +195,13 @@ public final class GardenCompiler {
   private final class Cleaner extends AbstractVisitor {
     private final long note;
     private final Build build;
+    private final Set<String> hosts, labels;
 
-    Cleaner(long note, Build build) {
+    Cleaner(long note, Build build, Set<String> hosts, Set<String> labels) {
       this.note = note;
       this.build = build;
+      this.hosts = hosts;
+      this.labels = labels;
     }
 
     @Override public void visit(HtmlBlock html) { html.unlink(); }
@@ -191,15 +225,54 @@ public final class GardenCompiler {
           if (target != note) build.backlinks.computeIfAbsent(target, key -> new TreeSet<>()).add(note);
           return;
         }
-      } else if (destination.matches("(?i)https?://[^/].*")) {
+      } else if (destination.matches("(?i)https?://[^/].*") && !home(destination)) {
+        return;
+      }
+      // The label of a link into the workspace is often the name of what it leads to, or its address.
+      String label = plain(link);
+      if (label.strip().equals(destination.strip()) || JOURNAL_LINK.matcher(destination.split("[?#]", 2)[0]).matches()
+          || labels.contains(slug(label)) || FILE_NAME.matcher(label.strip()).matches()) {
+        link.insertBefore(new org.commonmark.node.Text(PRIVATE_LINK));
+        link.unlink();
         return;
       }
       unwrap(link);
     }
 
+    private boolean home(String destination) {
+      try {
+        String host = java.net.URI.create(destination.replaceFirst("(?s)[?#].*", "")).getHost();
+        // An address that cannot be read is not one to publish.
+        return host == null || hosts.contains(host.toLowerCase(Locale.ROOT)) || HOME_HOST.matcher(host).matches();
+      } catch (IllegalArgumentException unreadable) {
+        return !destination.replaceFirst("(?i)https?://", "").split("[/?#]", 2)[0].matches("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)+(:\\d+)?")
+            || hosts.stream().anyMatch(destination.toLowerCase(Locale.ROOT)::contains);
+      }
+    }
+
+    private static String plain(Node node) {
+      var text = new StringBuilder();
+      node.accept(new AbstractVisitor() {
+        @Override public void visit(org.commonmark.node.Text part) { text.append(part.getLiteral()); }
+
+        @Override public void visit(org.commonmark.node.Code part) { text.append(part.getLiteral()); }
+
+        @Override public void visit(org.commonmark.node.SoftLineBreak part) { text.append(' '); }
+      });
+      return text.toString();
+    }
+
+    /** An image that was dropped in is described by the name of its file until somebody writes something better. */
+    private void withoutFileName(Image image) {
+      String text = plain(image);
+      if (!labels.contains(slug(text)) && !FILE_NAME.matcher(text.strip()).matches()) return;
+      for (Node child = image.getFirstChild(); child != null; child = image.getFirstChild()) child.unlink();
+    }
+
     @Override public void visit(Image image) {
       visitChildren(image);
       image.setTitle(null);
+      withoutFileName(image);
       var file = OWN_FILE.matcher(text(image.getDestination()));
       if (file.matches() && file.group(1).equals(Long.toString(note))) {
         var clean = attachments.apply(note, file.group(2)).flatMap(GardenImages::clean);
@@ -227,7 +300,9 @@ public final class GardenCompiler {
     private final Map<String, Set<String>> distinctive = new HashMap<>();
     private final Map<String, Set<String>> ambiguous = new HashMap<>();
 
-    PrivateNames(Collection<Source> all, List<Source> open) {
+    private final Map<String, Set<String>> records = new HashMap<>();
+
+    PrivateNames(Collection<Source> all, List<Source> open, Surroundings around) {
       var ids = open.stream().map(Source::id).collect(Collectors.toSet());
       var known = open.stream().map(note -> slug(note.title())).collect(Collectors.toSet());
       for (var note : all) {
@@ -235,16 +310,30 @@ public final class GardenCompiler {
         if (ids.contains(note.id()) || known.contains(slug) || slug.equals("note") || slug.length() < 3) continue;
         // "Home" or "Ideas" is an ordinary word on somebody's page; "Acme merger" is not.
         var names = slug.contains("-") || slug.length() >= 12 ? distinctive : ambiguous;
-        names.computeIfAbsent(slug.split("-", 2)[0], key -> new HashSet<>()).add(slug);
+        put(names, slug);
       }
+      for (var one : around.names()) {
+        String slug = slug(one.name());
+        // One word is no name that anybody would recognise as an entry of the owner's.
+        if (one.kind() == Kind.MEDIA || known.contains(slug) || !slug.contains("-")) continue;
+        put(one.kind() == Kind.RECORD ? records : distinctive, slug);
+      }
+      around.hosts().stream().filter(host -> host.contains(".")).forEach(host -> put(distinctive, slug(host)));
+    }
+
+    private static void put(Map<String, Set<String>> names, String slug) {
+      names.computeIfAbsent(slug.split("-", 2)[0], key -> new HashSet<>()).add(slug);
     }
 
     List<String> in(String page) {
-      return hits(distinctive, page) ? List.of("names a private note") : List.of();
+      return hits(distinctive, page) ? List.of("names a private note, journal entry, file or address") : List.of();
     }
 
     List<String> ambiguousIn(String page) {
-      return hits(ambiguous, page) ? List.of("contains a word that is also the title of a private note") : List.of();
+      var found = new ArrayList<String>();
+      if (hits(ambiguous, page)) found.add("contains a word that is also the title of a private note");
+      if (hits(records, page)) found.add("contains the name of an entry in your workspace");
+      return found;
     }
 
     /** Compared as slugs, so case, accents, punctuation and line breaks make no difference. */

@@ -62,7 +62,8 @@ describe('captures without a connection', () => {
     expect(await after.send(server.steps)).toBe(0);
     expect(server.inbox).toEqual(['one', 'two']);
     expect(server.files.map((one) => [one.key, one.noteId, one.bytes.length])).toEqual([['one', 1, 5], ['two', 2, 2_000_000]]);
-    expect(server.files[1].bytes).toEqual(new Uint8Array(await photo(2_000_000).arrayBuffer()));
+    // Not toEqual, which compares two million numbers one by one.
+    expect(Buffer.compare(server.files[1].bytes, new Uint8Array(await photo(2_000_000).arrayBuffer()))).toBe(0);
     expect(await documents.get('capture-file:two:0')).toBeUndefined();
   });
 

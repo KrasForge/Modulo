@@ -70,6 +70,66 @@ class GardenLeakTest {
     assertClean(garden);
   }
 
+  private static final GardenCompiler.Surroundings WORKSPACE = new GardenCompiler.Surroundings(List.of(
+      new GardenCompiler.Named(GardenCompiler.Kind.JOURNAL, "Night after the biopsy"),
+      new GardenCompiler.Named(GardenCompiler.Kind.RECORD, "Olive oil"),
+      new GardenCompiler.Named(GardenCompiler.Kind.RECORD, "Sertraline 50 mg"),
+      new GardenCompiler.Named(GardenCompiler.Kind.MEDIA, "Blade Runner 2049"),
+      new GardenCompiler.Named(GardenCompiler.Kind.FILE, "Lohnzettel März 2024.pdf"),
+      new GardenCompiler.Named(GardenCompiler.Kind.FILE, "IMG_4711.jpg")), Set.of("modulo.example.net"));
+
+  /** Whatever a page links to in Life, Media or the journal: no name, no address, nothing about the entry. */
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "[Night after the biopsy](/app/journal-reflection?record=rec-77)",
+      "[what I wrote](/app/journal-reflection?record=rec-77)",
+      "[Sertraline 50 mg](/app/health-medications?record=rec-77)",
+      "[**Sertraline** 50 mg](https://modulo.example.net/app/health-medications?record=rec-77)",
+      "[Blade Runner 2049](/app/media-family-watched?record=rec-77 \"rec-77\")",
+      "https://modulo.example.net/app/life-os-explorer?record=rec-77",
+      "<https://MODULO.example.net/app/x?record=rec-77>",
+      "http://192.168.178.20:8080/app/x?record=rec-77",
+      "[box](http://nas.local/rec-77) and [box](http://homeserver/rec-77) and [box](http://[fd00::1]/rec-77)",
+      "[pay](https://nas.tail1234.ts.net/rec-77)",
+      "[Lohnzettel März 2024.pdf](/api/files/1/rec-77.pdf)",
+      "[payroll.pdf](/api/attachments/rec-77)",
+      "![Lohnzettel März 2024.pdf](/api/files/1/rec-77.pdf)",
+      "![IMG_4711.jpg](/api/files/2/rec-77.jpg)",
+      "[ref][x]\n\n[x]: /app/health-medications?record=rec-77 \"Sertraline 50 mg\""})
+  void aLinkIntoLifeMediaOrTheJournalLeavesNoTrace(String markdown) {
+    var garden = compile(WORKSPACE, publicNote(1, "Soil", "Before\n\n" + markdown + "\n\nAfter"));
+    assertEquals(1, garden.pages().size(), garden.withheld().toString());
+    String page = text(garden, "soil.html"), all = everything(garden).toLowerCase(Locale.ROOT);
+    assertTrue(page.contains("Before") && page.contains("After"), page);
+    for (String trace : List.of("rec-77", "/app", "/api", "biopsy", "what i wrote", "sertraline", "blade", "lohnzettel", "payroll", "img_4711",
+        "modulo.example", "192.168", "nas.", "homeserver", "fd00", "<a href=\"http")) {
+      assertFalse(all.contains(trace), trace + " in\n" + page);
+    }
+  }
+
+  @Test void aPageThatNamesAJournalEntryOrAFileIsWithheldAndOneThatNamesARecordIsReported() {
+    for (String text : List.of("It was the night after the biopsy.", "See Lohnzettel März 2024.pdf", "`IMG_4711.jpg`", "Runs at modulo.example.net")) {
+      assertEquals(List.of(), compile(WORKSPACE, publicNote(1, "Soil", text)).pages(), text);
+    }
+    // Ordinary words do not stop a page, but the owner is told.
+    var recipe = compile(WORKSPACE, publicNote(1, "Soil", "Add olive oil."));
+    assertEquals(1, recipe.pages().size());
+    assertEquals(1, recipe.warnings().size());
+    // What a film is called is no secret.
+    var review = compile(WORKSPACE, publicNote(1, "Soil", "I liked Blade Runner 2049: [about it](https://example.test/film)."));
+    assertEquals(List.of(), review.warnings());
+    assertTrue(text(review, "soil.html").contains("href=\"https://example.test/film\">about it</a>"));
+  }
+
+  @Test void aPublishedPhotoDoesNotTellTheNameOfItsFile() throws Exception {
+    byte[] photo = photoWithExif();
+    var garden = new GardenCompiler((note, name) -> Optional.of(photo)).compile(
+        List.of(publicNote(1, "Soil", "![IMG_4711.jpg](/api/files/1/secret-name.jpg) ![A bed of kale](/api/files/1/secret-name.jpg)")), WORKSPACE);
+    String page = text(garden, "soil.html");
+    assertTrue(page.contains("<img src=\"images/") && page.contains("A bed of kale"), page);
+    assertFalse(everything(garden).contains("4711") || everything(garden).contains("secret-name"), page);
+  }
+
   /** Assembled here so that no credential-shaped literal is in the repository. */
   @Test void aPageWithACredentialIsWithheld() {
     for (String secret : List.of("AKIA" + "ABCDEFGHIJKLMNOP", "ghp" + "_abcdefghijklmnopqrstuvwxyz0123",
@@ -153,6 +213,10 @@ class GardenLeakTest {
 
   private static Garden compile(Source... notes) {
     return new GardenCompiler((note, name) -> Optional.empty()).compile(List.of(notes));
+  }
+
+  private static Garden compile(GardenCompiler.Surroundings around, Source... notes) {
+    return new GardenCompiler((note, name) -> Optional.empty()).compile(List.of(notes), around);
   }
 
   private static void assertClean(Garden garden) {

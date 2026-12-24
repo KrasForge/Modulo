@@ -40,6 +40,16 @@ public class EvidenceController {
     return Map.of("notes", evidence.affected(users.requireUserId()));
   }
 
+  @GetMapping("/spans")
+  public EvidenceBundle.Citation span(@RequestParam String publication, @RequestParam int start, @RequestParam int end) {
+    return evidence.span(users.requireUserId(), publication, start, end);
+  }
+
+  @GetMapping("/unanswered")
+  public Map<String, List<EvidenceService.Unanswered>> unanswered() {
+    return Map.of("claims", evidence.unanswered(users.requireUserId()));
+  }
+
   /** For {@code noesis verify-bundle}. */
   @GetMapping("/bundles/{sha256}")
   public ResponseEntity<String> bundle(@PathVariable String sha256) {

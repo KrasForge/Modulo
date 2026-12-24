@@ -63,5 +63,14 @@ export function addressPath(text: string): string | null {
   const address = text.trim();
   if (/\s/.test(address)) return null;
   if (/^audit:\/\/[^/]/.test(address)) return `approvals?artifact=${encodeURIComponent(address)}`;
+  if (spanOf(address)) return `dossiers?span=${encodeURIComponent(address)}`;
   return null;
 }
+
+/** `noesis://span/<publication>#<start>-<end>`: offsets are Unicode code points, as in Noesis. */
+export function spanOf(address: string): { publication: string; start: number; end: number } | null {
+  const [, publication, start, end] = /^noesis:\/\/span\/([^#\s]+)#(\d{1,9})-(\d{1,9})$/.exec(address) ?? [];
+  if (!publication || Number(end) <= Number(start)) return null;
+  try { return { publication: decodeURIComponent(publication), start: Number(start), end: Number(end) }; } catch { return null; }
+}
+export const spanAddress = (publication: string, start: number, end: number): string => `noesis://span/${encodeURIComponent(publication)}#${start}-${end}`;

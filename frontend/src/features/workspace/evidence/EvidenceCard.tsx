@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/ui';
+import { spanAddress } from '../shell/omnibar';
 import type { NoteFenceProps } from '../plugins/types';
 import { describeChange, evidenceApi, parseEvidenceFence, recorded, type Citation, type Evidence, type Vintages } from './evidence';
 
 const TONE = { SUPPORTED: 'success', REFUTED: 'destructive' } as const;
 const isWeb = (url: string | null): url is string => /^https?:\/\//i.test(url ?? '');
 
-function Quote({ one }: { one: Citation }) {
+export function Quote({ one }: { one: Citation }) {
   const name = one.title || one.sourceKey;
   return (
     <li className="border-l-2 border-border-strong pl-3">
@@ -15,8 +16,10 @@ function Quote({ one }: { one: Citation }) {
       </blockquote>
       <p className="mt-1 text-xs text-muted-foreground">
         {isWeb(one.url) ? <a href={one.url} target="_blank" rel="noreferrer" className="text-primary-hover underline">{name}</a> : name}
-        {one.publisher && `, ${one.publisher}`} · {one.stance === 'refutes' ? 'against' : 'for'} the claim · characters {one.startChar}–{one.endChar} · revision {one.revision}
+        {one.publisher && `, ${one.publisher}`}{one.stance && ` · ${one.stance === 'refutes' ? 'against' : 'for'} the claim`} · characters {one.startChar}–{one.endChar} · revision {one.revision}
       </p>
+      {/* The omnibar opens it. Text to select, because a frame may not write to the clipboard. */}
+      <code className="select-all break-all text-xxs text-muted-foreground">{spanAddress(one.pubId, one.startChar, one.endChar)}</code>
     </li>
   );
 }

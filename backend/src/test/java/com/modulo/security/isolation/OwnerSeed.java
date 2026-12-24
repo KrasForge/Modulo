@@ -44,6 +44,9 @@ final class OwnerSeed {
     VALUES.put("public.cti_objects.kind", "actor");
     VALUES.put("public.cti_relationships.target_id", UUID.fromString("b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1"));
     VALUES.put("public.cti_taxii_feeds.poll_minutes", 60);
+    VALUES.put("public.dossiers.body", "{}");
+    VALUES.put("public.dossiers.integrity", "digest");
+    VALUES.put("public.dossiers.sha256", "b".repeat(64));
     VALUES.put("public.evidence_bundles.bundle", "{}");
     VALUES.put("public.evidence_bundles.bundle_sha256", "b".repeat(64));
     VALUES.put("public.evidence_bundles.publications", "[]");

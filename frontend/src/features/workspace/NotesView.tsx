@@ -47,6 +47,7 @@ import {
   TabsTrigger,
 } from '@/ui';
 import { SectionLabel } from './atoms';
+import type { Range } from './drills/passage';
 import { Markdown } from './Markdown';
 import { NoteTree } from './NoteTree';
 import { noteExcerpt, searchNotes, type NoteSearchResult } from './noteSearch';
@@ -73,6 +74,8 @@ interface NotesViewProps {
   onSearch: (q: string) => void;
   onNewNote: () => void;
   onClearSelection?: () => void;
+  /** A stretch of the selected note to show, from `?passage=`. */
+  passage?: Range;
   /** Detail-panel sections contributed by plugins (e.g. the Outline). */
   notePanels?: NotePanelContribution[];
   /** ```fence renderers contributed by plugins (e.g. Databases). */
@@ -96,6 +99,7 @@ export function NotesView({
   onSearch,
   onNewNote,
   onClearSelection,
+  passage,
   notePanels = [],
   noteFences = [],
   editorActions = [],
@@ -229,6 +233,7 @@ export function NotesView({
             key={note.id}
             note={note}
             editMode={editMode}
+            passage={note.id === selectedId ? passage : undefined}
             onToggleEdit={onToggleEdit}
             onPropertySaved={()=>void data.refresh()}
             onSave={(title, content) => updateNote(note.id, { title, content, markdownContent: content })}
@@ -403,6 +408,7 @@ function NoteRow({ note, excerpt = noteExcerpt(note), selected, onSelect }: { no
 
 interface EditorProps {
   note: CoreNote;
+  passage?: Range;
   editMode: boolean;
   onToggleEdit: (v: boolean) => void;
   onSave: (title: string, content: string) => Promise<boolean | void>;
@@ -416,7 +422,7 @@ interface EditorProps {
   editorActions: EditorActionContribution[];
 }
 
-function Editor({ note, editMode, onToggleEdit, onSave, onPropertySaved, onSelectNote, allNotes, onBack, onOpenInfo, onCreateNote, noteFences, editorActions }: EditorProps) {
+function Editor({ note, passage, editMode, onToggleEdit, onSave, onPropertySaved, onSelectNote, allNotes, onBack, onOpenInfo, onCreateNote, noteFences, editorActions }: EditorProps) {
   const draft = getNoteDraft(note, (text) => onSave(text.title, text.content));
   const { title, content, status, local } = useSyncExternalStore(draft.subscribe, draft.getSnapshot);
   const setTitle = (value: string) => draft.change({ title: value });
@@ -548,7 +554,7 @@ function Editor({ note, editMode, onToggleEdit, onSave, onPropertySaved, onSelec
           </div>
         ) : (
           <div className="h-full overflow-y-auto overscroll-contain px-5 py-6 phone:px-4 phone:py-5 md:px-10 md:py-8">
-            <Markdown content={content} notes={allNotes} onSelectNote={onSelectNote} onCreateNote={onCreateNote} fences={[...noteFences,{language:"property-query",component:({source}:{source:string})=>/^[0-9a-f-]{36}$/.test(source.trim())?<PropertyQueryResults id={source.trim()}/>:<p>Invalid saved query ID.</p>}]} />
+            <Markdown content={content} passage={passage} notes={allNotes} onSelectNote={onSelectNote} onCreateNote={onCreateNote} fences={[...noteFences,{language:"property-query",component:({source}:{source:string})=>/^[0-9a-f-]{36}$/.test(source.trim())?<PropertyQueryResults id={source.trim()}/>:<p>Invalid saved query ID.</p>}]} />
           </div>
         )}
       </div>

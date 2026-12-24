@@ -99,6 +99,8 @@ describe('omnibar', () => {
 
   it('knows addresses of other systems', () => {
     expect(addressPath('audit://acme/F-12')).toBe('approvals?artifact=audit%3A%2F%2Facme%2FF-12');
+    expect(addressPath(' noesis://span/d3c0#24-51 ')).toBe('dossiers?span=noesis%3A%2F%2Fspan%2Fd3c0%2324-51');
+    for (const wrong of ['noesis://span/d3c0', 'noesis://span/d3c0#51-24', 'noesis://span/#1-2', 'noesis://span/%E0%A4%A#1-2']) expect(addressPath(wrong)).toBeNull();
     expect(addressPath('https://example.org')).toBeNull();
   });
 });

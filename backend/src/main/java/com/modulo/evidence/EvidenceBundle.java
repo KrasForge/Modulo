@@ -11,18 +11,18 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /** A {@code noesis.evidence-bundle-v1}: an answer about a claim with the whole text of what it cites. */
-final class EvidenceBundle {
+public final class EvidenceBundle {
   static final String SCHEMA = "noesis.evidence-bundle-v1";
   private static final int CONTEXT = 160;
 
   /** One quote. Offsets count Unicode code points of the document, as in Noesis. */
-  record Citation(String pubId, String sourceKey, String title, String url, String publisher, int revision, String recordedAt,
+  public record Citation(String pubId, String sourceKey, String title, String url, String publisher, int revision, String recordedAt,
       String stance, int startChar, int endChar, String before, String quote, String after) {}
 
   private EvidenceBundle() {}
 
   /** Throws if a digest or a quote is not right. Whether the verdict follows is what {@code noesis verify-bundle} checks. */
-  static List<Citation> verify(JsonNode bundle) {
+  public static List<Citation> verify(JsonNode bundle) {
     require(SCHEMA.equals(bundle.path("schema").asText()), "it has another format");
     var content = bundle.deepCopy();
     ((com.fasterxml.jackson.databind.node.ObjectNode) content).remove("bundle_sha256");
@@ -57,6 +57,23 @@ final class EvidenceBundle {
     var ids = new TreeSet<String>();
     bundle.path("answer").path("citations").forEach(one -> ids.add(one.path("pub_id").asText()));
     return List.copyOf(ids);
+  }
+
+  /** Any stretch of a published document in a bundle, with what stands around it, or null if it is not in there. */
+  static Citation span(JsonNode bundle, String pubId, int start, int end) {
+    for (JsonNode one : bundle.path("publications")) {
+      if (!one.path("pub_id").asText().equals(pubId)) continue;
+      for (JsonNode document : bundle.path("documents")) {
+        if (!document.path("doc_sha256").asText().equals(one.path("doc_sha256").asText())) continue;
+        String text = document.path("text").asText();
+        int length = text.codePointCount(0, text.length());
+        if (start < 0 || start >= end || end > length) return null;
+        return new Citation(pubId, one.path("source_key").asText(), one.path("title").asText(null), one.path("url").asText(null),
+            one.path("publisher").asText(null), one.path("revision").asInt(), one.path("recorded_at").asText(), null, start, end,
+            part(text, Math.max(0, start - CONTEXT), start), part(text, start, end), part(text, end, Math.min(length, end + CONTEXT)));
+      }
+    }
+    return null;
   }
 
   private static String part(String text, int from, int to) {

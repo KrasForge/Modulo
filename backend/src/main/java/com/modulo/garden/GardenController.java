@@ -3,18 +3,25 @@ package com.modulo.garden;
 import com.modulo.attachment.AttachmentStore;
 import com.modulo.audit.AuditEventService;
 import com.modulo.garden.GardenCompiler.Garden;
+import com.modulo.garden.GardenCompiler.Kind;
+import com.modulo.garden.GardenCompiler.Named;
 import com.modulo.garden.GardenCompiler.Source;
+import com.modulo.garden.GardenCompiler.Surroundings;
 import com.modulo.security.AuthenticatedUserService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -43,15 +50,15 @@ public class GardenController {
 
   /** What is published, what is withheld and why. Names private notes, so it is not part of the site. */
   @GetMapping
-  public Map<String, Object> preview() {
-    var garden = compile();
+  public Map<String, Object> preview(HttpServletRequest request) {
+    var garden = compile(request);
     return Map.of("digest", garden.digest(), "pages", garden.pages(), "withheld", garden.withheld(),
         "warnings", garden.warnings(), "files", garden.files().keySet());
   }
 
   @GetMapping("/site.zip")
-  public ResponseEntity<byte[]> site() {
-    var garden = compile();
+  public ResponseEntity<byte[]> site(HttpServletRequest request) {
+    var garden = compile(request);
     audit.record("GARDEN_EXPORTED", null, users.actor(), null, "ALLOW", null,
         "digest=" + garden.digest() + " pages=" + garden.pages().size());
     return ResponseEntity.ok()
@@ -61,7 +68,8 @@ public class GardenController {
         .body(zip(garden));
   }
 
-  private Garden compile() {
+  private Garden compile(HttpServletRequest request) {
+    String host = request.getServerName().toLowerCase(Locale.ROOT);
     List<Source> notes = jdbc.query("""
         select n.note_id, n.title, coalesce(n.markdown_content, n.content) as body, p.value #>> '{}' as visibility
         from application.notes n
@@ -70,7 +78,22 @@ public class GardenController {
         where n.user_id = ?""",
         (row, i) -> new Source(row.getLong("note_id"), row.getString("title"), row.getString("body"), row.getString("visibility")),
         users.requireUserId());
-    return new GardenCompiler(this::attachment).compile(notes);
+    return new GardenCompiler(this::attachment).compile(notes, new Surroundings(names(), Set.of(host)));
+  }
+
+  /** Titles of records and names of files. What only the browser can decrypt is not here; see the journal links. */
+  private List<Named> names() {
+    long owner = users.requireUserId();
+    var names = new ArrayList<Named>(jdbc.query("""
+        select distinct s.namespace, s.state_key, t.name #>> '{}' as name
+        from plugin_state s, lateral jsonb_path_query(s.value, 'lax $.**.title') as t(name)
+        where s.owner_id = ? and not s.deleted and jsonb_typeof(t.name) = 'string'""", (row, i) -> new Named(
+            row.getString("namespace").equals("workspace-media-library") ? Kind.MEDIA
+                : row.getString("state_key").startsWith("journal") || row.getString("namespace").contains("journal") ? Kind.JOURNAL : Kind.RECORD,
+            row.getString("name")), owner));
+    names.addAll(jdbc.query("select distinct a.original_filename from application.attachments a join application.notes n on n.note_id = a.note_id "
+        + "where n.user_id = ?", (row, i) -> new Named(Kind.FILE, row.getString(1)), owner));
+    return names;
   }
 
   /** The compiler asks only for files of a note it is publishing, which belongs to the caller. */

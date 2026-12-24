@@ -38,7 +38,7 @@ public final class PraxisEvidence {
     return ApprovalService.hash(canonical(root));
   }
 
-  static String canonical(JsonNode node) {
+  public static String canonical(JsonNode node) {
     var out = new StringBuilder();
     write(node, out);
     return out.toString();
