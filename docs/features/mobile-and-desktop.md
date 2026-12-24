@@ -246,13 +246,14 @@ uninstall, losing unsynchronized edits, to move to a new key.
 
 One-time setup:
 
-1. Generate the key once on a trusted machine, never on a CI runner:
-   `keytool -genkeypair -v -keystore modulo-release.jks -alias modulo -keyalg RSA -keysize 4096 -validity 10000`.
-2. Keep two offline, encrypted copies of the keystore and its passwords.
-3. In GitHub, create the environment `android-release` with required
-   reviewers and the secrets `MODULO_ANDROID_KEYSTORE_BASE64`
-   (`base64 -w0 modulo-release.jks`), `MODULO_ANDROID_KEYSTORE_PASSWORD`,
-   `MODULO_ANDROID_KEY_ALIAS`, `MODULO_ANDROID_KEY_PASSWORD`.
+1. In GitHub, create the environment `android-release` with yourself as
+   required reviewer and `main` as its only branch.
+2. On a trusted machine, never on a CI runner, create the key and fill the
+   environment's four `MODULO_ANDROID_*` secrets:
+   `mobile/app/scripts/create-signing-key.sh ~/modulo-signing --github OWNER/REPO`.
+   The script needs `keytool`, `openssl` and `gh`. It prints only the
+   certificate's fingerprint and never replaces a key.
+3. Keep two offline, encrypted copies of that directory, then delete it.
 
 The workflow decodes the keystore into the runner's temp directory for the
 build step only and deletes it afterwards, also on failure. Without the
@@ -298,7 +299,7 @@ and build in the release notes):
 
 1. Download `modulo-<version>.apk` and `SHA256SUMS` from the GitHub release.
    Verify them with `sha256sum -c SHA256SUMS` and
-   `gh attestation verify modulo-<version>.apk --repo Ikey168/Modulo`.
+   `gh attestation verify modulo-<version>.apk --repo KrasForge/Modulo`.
 2. Open the APK and allow installation from the browser or file manager when
    Android asks.
 3. On first start, enter the Modulo server address (`https://...`) and sign in.

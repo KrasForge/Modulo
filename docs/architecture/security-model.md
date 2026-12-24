@@ -329,7 +329,7 @@ defense in depth.
 [`RateLimitingFilter`](../../backend/src/main/java/com/modulo/security/RateLimitingFilter.java)
 applies per-client-IP limits (honoring `X-Forwarded-For`):
 `modulo.security.rate-limit.enabled` (default
-`true`), `requests-per-minute` (100), `burst-capacity` (20).
+`true`), `requests-per-minute` (300), `burst-capacity` (100).
 
 ## Secrets and encryption at rest
 

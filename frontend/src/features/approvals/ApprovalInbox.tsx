@@ -17,6 +17,8 @@ const date = (value: string) => new Date(value).toLocaleString();
 type InboxItem = {source: 'workflow'; at: string; approval: Approval} | {source: 'praxis'; at: string; approval: PendingPraxisApproval}
   | {source: 'agent'; at: string; proposal: AgentProposal} | {source: 'card'; at: string; card: InboxCard}
   | {source: 'layout'; at: string; review: StoredReview};
+/** Live messages come in groups: connecting replays the past ones. One reload answers all of them. */
+const COLLECT_MS = 250;
 const newestFirst = (a: InboxItem, b: InboxItem) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
 export function ApprovalInbox() {
   const [params, setParams] = useSearchParams();
@@ -38,43 +40,51 @@ export function ApprovalInbox() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
+  // The next load was asked for by a live message, not by the reviewer, who may be typing a reason.
+  const live = useRef(false);
   // Praxis approvals are pending by definition, so they join the pending filter on its first page.
   const withPraxis = state === 'PENDING' && page === 0;
   useEffect(() => {
-    const controller = new AbortController(); setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]); setCards([]); setCardNotice(''); setLayouts([]); setLayoutNotice('');
-    const workflow = listApprovals(state, page, controller.signal).then(setItems).catch(e => {if (!controller.signal.aborted) setError(e.message);});
+    const controller = new AbortController();
+    // A live reload replaces what is shown only by what it got, so that a failure hides no pending approval.
+    if (!live.current) {setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]); setCards([]); setCardNotice(''); setLayouts([]); setLayoutNotice('');}
+    live.current = false;
+    const workflow = listApprovals(state, page, controller.signal).then(found => {if (!controller.signal.aborted) {setItems(found); setError('');}}).catch(e => {if (!controller.signal.aborted) setError(e.message);});
     // Praxis never blocks workflow approvals: not configured is an empty list, a failure is a notice.
     const tasks = !withPraxis ? Promise.resolve() : praxisApi.pendingApprovals().then(result => {
       if (controller.signal.aborted) return;
       setPraxis(result.approvals);
-      if (!result.complete) setPraxisNotice('Some Praxis tasks could not be checked for approvals. Refresh to try again.');
+      setPraxisNotice(result.complete ? '' : 'Some Praxis tasks could not be checked for approvals. Refresh to try again.');
     }).catch(e => {if (!controller.signal.aborted) setPraxisNotice(`Praxis approvals could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}`);});
     const typed = !withPraxis ? Promise.resolve() : inboxCards.open(controller.signal)
-      .then(found => {if (!controller.signal.aborted) {setCards(found.cards); setCardOutcomes(found.outcomes);}})
+      .then(found => {if (!controller.signal.aborted) {setCards(found.cards); setCardOutcomes(found.outcomes); setCardNotice('');}})
       .catch(() => {if (!controller.signal.aborted) setCardNotice('Cards of other systems could not be loaded. Refresh to try again.');});
     // What could not be loaded must not look like nothing waiting.
     const local = !withPraxis ? Promise.resolve() : localReviews.open(controller.signal)
-      .then(found => {if (!controller.signal.aborted) {setProposals(found.proposals); setLayouts(found.layouts);}})
+      .then(found => {if (!controller.signal.aborted) {setProposals(found.proposals); setLayouts(found.layouts); setLayoutNotice('');}})
       .catch(() => {if (!controller.signal.aborted) setLayoutNotice('Agent proposals and layout reviews could not be loaded. Refresh to try again.');});
     void Promise.all([workflow, tasks, typed, local]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
     return () => controller.abort();
   }, [state, page, refresh, withPraxis]);
-  // A proposal made or decided elsewhere (another device, the agent) arrives over the state queue.
-  useEffect(() => webSocketService.subscribeState(update => {
-    if (update.namespace === PROPOSAL_NAMESPACE || update.namespace === LAYOUT_REVIEW_NAMESPACE) setRefresh(n => n + 1);
-  }), []);
-  // Praxis staged an effect, or somebody decided about one.
-  useEffect(() => webSocketService.subscribePraxis(event => {
-    if (event.type.startsWith('effect.')) setRefresh(n => n + 1);
-  }), []);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {timer ??= setTimeout(() => {timer = undefined; live.current = true; setRefresh(n => n + 1);}, COLLECT_MS);};
+    // A proposal made or decided elsewhere (another device, the agent) arrives over the state queue.
+    const stopState = webSocketService.subscribeState(update => {
+      if (update.namespace === PROPOSAL_NAMESPACE || update.namespace === LAYOUT_REVIEW_NAMESPACE) reload();
+    });
+    // Praxis staged an effect, or somebody decided about one.
+    const stopPraxis = webSocketService.subscribePraxis(event => {if (event.type.startsWith('effect.')) reload();});
+    return () => {clearTimeout(timer); stopState(); stopPraxis();};
+  }, []);
   // A signed decision about an effect is made on its card, which also shows the checks of its task. Without a
   // signing key only Praxis itself can record the decision.
   const effectOf = (card: InboxCard) => card.source === 'praxis' ? praxis.find(approval => approval.effectId === card.externalId) : undefined;
-  const live = praxis.filter(approval => !approval.signed || !cards.some(card => effectOf(card) === approval));
+  const unsigned = praxis.filter(approval => !approval.signed || !cards.some(card => effectOf(card) === approval));
   const everything: InboxItem[] = [
     ...items.map(approval => ({source: 'workflow' as const, at: approval.createdAt, approval})),
-    ...live.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
-    ...cards.filter(card => !live.some(approval => effectOf(card) === approval)).map(card => ({source: 'card' as const, at: card.updatedAt, card})),
+    ...unsigned.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
+    ...cards.filter(card => !unsigned.some(approval => effectOf(card) === approval)).map(card => ({source: 'card' as const, at: card.updatedAt, card})),
     ...proposals.map(proposal => ({source: 'agent' as const, at: proposal.createdAt, proposal})),
     ...layouts.map(review => ({source: 'layout' as const, at: review.value.createdAt, review})),
   ].sort(newestFirst);
