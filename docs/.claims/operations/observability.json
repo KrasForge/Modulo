@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:49418a7eace0ce2bd27eaee93c8e59c5c16da9109721cdc55fe8a2c56e642e3b",
+  "claims": [
+    {
+      "id": "claim_1d1449632ba644a6a42894d5c0176318",
+      "statement": "The gate allows 180 ms for reads and 450 ms for writes, and 1,000 ms for a short search.",
+      "evidence": [
+        {
+          "resource": "repo://k6-tests/slo-gate.js#L17-L20",
+          "version": "repo-lines-v1:sha256:806b74b716861a2003e60c9eb558599a31a6705130c910d9bc1bd1be9822c18c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM1NTBhZTlkNWZmN2M5YTNhOTVjNWM4NWIzYTM5MTU3OGNiMGNkZDRhYjkwMjRjYzkwYTY4NTBhMzRkNGMzYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRiYjc3MzhjMTc4Yzg3M2Y2ZTkzYmZhNGRkMTkxODQzN2JjNGZjZTNkZmM4MmRiOWJjMGI0NmY0OWQ4ZTA5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDkzYmZmNjI2Nzc3NGJjMzQ2YmZjN2YwZGUyMWI0OWEzZjRjMDBkNjQ5YTY5ZGM0OTc5YTY3YmYwNjY1MDkyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTk0ODQ0NmQ1M2FlNDBiZDEwNWU2NGNmYTQwNjVjZDkyNjNlYjQ2OGIzNzdjMmVmNDA4YjAyNjJjODZjOTJiMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3bb0d14a1954216a282cb764436e4ca",
+      "statement": "The data set has 100,000 notes and 10,000 cards.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/perf-gate/gate.py#L20-L20",
+          "version": "repo-lines-v1:sha256:c5dd1fcd8e7453e9e4b540dc33cfb501ee871a619aec786a35831df06f912dda:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVkZDFmY2Q4ZTc0NTNlOWU0YjU0MGRjMzNjZmI1MDFlZTg3MWE2MTlhZWM3ODZhMzU4MzFkZjA2ZjkxMmRkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVkZDFmY2Q4ZTc0NTNlOWU0YjU0MGRjMzNjZmI1MDFlZTg3MWE2MTlhZWM3ODZhMzU4MzFkZjA2ZjkxMmRkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzBhZGY4MzNlNGRiOGE1ZWVkYzNhYWQ4NTg5YjNkNTBiM2IxMTQ3NWQ5ZjIwMjc5ZDZmMjkxMjQ3YzMxN2E3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTZhYTAwNzUzNDUxMzNkZmU0YjdhNmViMTczMjQzMzIxOTFmMzhlNDUyODRmOGY2MWE4YmE0M2MzZWM2YWNhNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f171219a406d4a11979a44f9db131144",
+      "statement": "At most one answer in a thousand may be wrong.",
+      "evidence": [
+        {
+          "resource": "repo://k6-tests/slo-gate.js#L22-L22",
+          "version": "repo-lines-v1:sha256:9700f0bbc4b2c93bac0d61f592493c20fb5207e78fa75f4897f705bb56a1a822:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcwMGYwYmJjNGIyYzkzYmFjMGQ2MWY1OTI0OTNjMjBmYjUyMDdlNzhmYTc1ZjQ4OTdmNzA1YmI1NmExYTgyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcwMGYwYmJjNGIyYzkzYmFjMGQ2MWY1OTI0OTNjMjBmYjUyMDdlNzhmYTc1ZjQ4OTdmNzA1YmI1NmExYTgyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NkNDY4YzdlMDEwNjI5YzU4Y2I5ODU1ZDkzYzg5MWRjMzhmMGU2NDI2YWMzODE4MTNiYzVhNmM4MjlhNmMzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA1M2JjOWI0NTI0YTI0ODRiMjMyNmMwNTg5NjRkZDY4ODM1MzI2MjgwZmJkNzE4OGM0Yzk0ZjYxYTZkMjQ2ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_baa4bca6881248198e2d801b3831a4de",
+      "statement": "Trace headers are not sent to third parties.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/observability/HttpTracing.java#L17-L17",
+          "version": "repo-lines-v1:sha256:2e2c77133dd6f5a16de26fd05ad6b7c3ff8950dab93d0345940b1c8e1846df24:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUyYzc3MTMzZGQ2ZjVhMTZkZTI2ZmQwNWFkNmI3YzNmZjg5NTBkYWI5M2QwMzQ1OTQwYjFjOGUxODQ2ZGYyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUyYzc3MTMzZGQ2ZjVhMTZkZTI2ZmQwNWFkNmI3YzNmZjg5NTBkYWI5M2QwMzQ1OTQwYjFjOGUxODQ2ZGYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDZmZjIzYzY3OWFhYzZlMTkwYWQ5M2I2ZmVlZWFkYTdlMmQ3YzZlMTNiZTI2YzgzNjZlZjQxOTEwNjhhZWMzNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzkyYTliMmZhMDAwNDA2ZTI2NGU4ZDA0ODRjZTVmYmFkOWM3YTgxOGQ1YzEwMTBjYjU4ODdkZDYxMjJlZWU5MSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

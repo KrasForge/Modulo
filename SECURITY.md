@@ -37,7 +37,7 @@ and `main` receive security fixes.
 
 Details: [Security model](docs/architecture/security-model.md),
 [Security testing](docs/operations/security-testing.md),
-[Releases and supply chain](docs/operations/releases-and-supply-chain.md).
+[Deployment](docs/operations/deployment.md#images).
 
 ## For contributors
 

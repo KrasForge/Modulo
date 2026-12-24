@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ce2a7b47ec43a7fd3682214650d05833a7221598a41ae2e18a1b07e5af650717",
+  "claims": [
+    {
+      "id": "claim_6e70a24b5d29448c8b6921d2f410a76d",
+      "statement": "The public routes are the socket, share links, plugin callbacks, public webhooks, TAXII, health and API documentation.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/SecurityConfig.java#L81-L81",
+          "version": "repo-lines-v1:sha256:c8f099191d32c0892f99a90a90a27dea6dc3f117cb26f6826717b2f42aa3a903:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhmMDk5MTkxZDMyYzA4OTJmOTlhOTBhOTBhMjdkZWE2ZGMzZjExN2NiMjZmNjgyNjcxN2IyZjQyYWEzYTkwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhmMDk5MTkxZDMyYzA4OTJmOTlhOTBhOTBhMjdkZWE2ZGMzZjExN2NiMjZmNjgyNjcxN2IyZjQyYWEzYTkwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODNkZDMyNGUwNjMyYTdjMTU4NDFhNzU3MjgwOTdmOTExMTUwMjU1ZGFmM2JkMThmZTk2MDBlMDkzYTM3YjRkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzFmZWY3YzMzY2U3ZjE0NjQzYjIyMGRlMjBiZjBhM2QzYTQ1NzZlMWYzMTRkMTNhODEwMjFhNjcwYTc0OWJmNCJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/SecurityConfig.java#L86-L94",
+          "version": "repo-lines-v1:sha256:b153bd1b55652bc9932f08cb36e760ea17321baf1595a2a88a0435fe7a4032ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM2MDZmMjI0ZTAxZGMwODljYWVjMjQ0NmVlMDhkMTAxMTYxODY5MzM3ZTZhN2M4OGQ0NTIxZjc4NDg2OWY0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMThlZmM0ZjIwNDI5YmM0MGFjZTc0MWJmMzA0ZTBmZWEyZmFkMDA5NDlmMWFiMWE5N2NjMTgzYzYwYjgyNDRkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDNjM2ExYWU5ZGU5MDkxNmE2ZTM1MGY3YzhjMjA1NGQxMTQwZjE5N2E0NjJkNDI2YWU4N2RmMDU0OGMyM2Q4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmFjNzIxMTVjNjc1OTE4ZTk1MTYwZmZiOGJhMWJkZTU0OTViZDc4MzhhNjE0MWI5NDljYjBlZTQwMmM0MjdkYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad57d35c242140a78a410383629bed2a",
+      "statement": "CSRF protection is off because the chain has no session.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/SecurityConfig.java#L149-L155",
+          "version": "repo-lines-v1:sha256:9725febd8ae5660a642009c7af38260a6a196e22549124ea75e66b1eee350f54:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVjMmUyNGU2MzUyOWVjYmIyYjM3NjJlYzEyMGQ5OTE3M2MxY2VkNTgxZTU5ZTJhZDBhYjQyMWFiMGNjZGYxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEzYjQ5NGM0ZTJlMmMxYzk3YWJhYjg5OGVmZjFkMGEyM2M3MWI4NWFlMzZmZWNhYThjMDA1OTk5Y2E2NTAzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhMzAxNjBkYzAzODBiNjBiZTZhMWFkODJkZjQ4MDEyNzE1N2ZkMDU4MjE3ZGU0MjhjNzU0ZTBhNGFkNGQ0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRjMGM4OTc2OTI3MGY2ZmNiNDk0ZWRiOWRiY2EzN2YzZjk2OWQ4MmQ0NGU0ZjgyYjljYmQ4NWE4ODE1MWUwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc3821fca39f4140a17138c272cf2f35",
+      "statement": "The audience of a token must be modulo-api unless configured otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/SecurityConfig.java#L121-L122",
+          "version": "repo-lines-v1:sha256:c5f3c0ce30e88449b0c508a6a9e8c8e339ddf839e3383bca945aa4c66ce692ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTZiNmIwOWMyYTRmNTIxMjY0NzU0MDlmNGI5MTU4ZmI1Y2JhN2I1M2U4ZGZiZTMzNTkxMzdkMzUzY2JiYjYxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFhMGVlODQyOWU1NDQzMDY4NmUxMjZjZjkwMmM5NDI0YjExNGExNWRmZjIzYTViZTA0NThiYTJiNzljNTQwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMyMjI2NWIxMTBmZmI2MDYyZjYyNjkyNTlhOTQ3ZDM4NmUwYWYyNmY3N2Y4ZTQ4YWU5MjBhZTYwMGY5ZWMzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ5ZWEwNGI0NjJkYjMxMzc4NWE1YTYyNzBmMmVlNDVhNzljNTBjODRiOGUzZGY4ZWU1YWRjMjlmMjc2MzI5ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c672044f66e1427d9b10f1f0bb3bf9b1",
+      "statement": "Each connection gets the current owner, and a role that is subject to the policies, when it leaves the pool.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/security/OwnerBoundDataSource.java#L40-L48",
+          "version": "repo-lines-v1:sha256:d8a1baf63e4f088bffcad0f7ba7696d21893f844a392bd4da3482a92ce01c4aa:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RhMWM5MGU2YzNkOWRmNzhjNjAwNDg1NjliYzhhMDc1NmQ0M2JhNWUyYjBmNGM2M2QwY2Q2YzZhZWIzMWFiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTdkODYzMmU1NGU5Mjk4YWJiOTU4NzI3ZTJkNTE0MDhhYmFmMTM2NjAzNTM3OTEwMTQwYWJmNjViMzBhYjYxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_db65aba2764840a89f6c3cdd21c0ac3a",
+      "statement": "The backend does not start if its login bypasses policies and cannot create the request role.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/security/RowSecurityGuard.java#L33-L35",
+          "version": "repo-lines-v1:sha256:489e2e35532adc246b66d912a3f34c4c9cdbdefdd400d9f3ae3533d2a1a0c4ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQyMTkyYTY5MmYzYzcxYTU2OTgzYjk4ZmE5Yjc3MzYxOWExNDAzNjFkODhlNTcxNDk0YWM0ZDk5NjUyMjJhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUzY2E2OWRhZjE1MGQ5MGJkM2E5NjAwZjY3NzRmNzFiY2U2OTdmZTQzYmFiN2ZjZGRjNDcxNWFjNWVmMzhmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGZmNGZiNDI0ZTI0ZGNjNjM1MDY4NTkwMjA5ZGZiNjMzOTQwOWE1ZDk4M2ViYWM2OTBhOTUwY2E3MjA5NDE1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM5NWUyMzM4YzJmMTRiMDExMjVhMDZmNDk3YWRkNTljZjFhM2YzMDBlOTdlNTg2YTBlZWYwODRmOTQ3YWRjNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_667e1612d8554fd09e28ac2b5982d3a2",
+      "statement": "Tables with an owner but without a policy are listed with a reason in the isolation test.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/test/java/com/modulo/security/isolation/OwnerIsolationTest.java#L128-L128",
+          "version": "repo-lines-v1:sha256:c9adb092f7e12cc59d26389f1b6b5fe604bc1f800f497a02eaab3267d5823947:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzlhZGIwOTJmN2UxMmNjNTlkMjYzODlmMWI2YjVmZTYwNGJjMWY4MDBmNDk3YTAyZWFhYjMyNjdkNTgyMzk0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzlhZGIwOTJmN2UxMmNjNTlkMjYzODlmMWI2YjVmZTYwNGJjMWY4MDBmNDk3YTAyZWFhYjMyNjdkNTgyMzk0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzUxODQ5ZTIxMmZkNmExZTY3ODI0MmM4ZjRiNGMzNTk5Y2E3YmIzYjZkODRmMGEyZjY4MmJhZWZjYzVjYTFmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjVjOTBjOWEwYjAyMWZmODQ1NzkxNDk3MmRlNzMwNDY3Zjk3NWY1OTk2MDdiNGQ3NTAwNGMzODdiNzU3NjM2MSJ9"
+        },
+        {
+          "resource": "repo://backend/src/test/java/com/modulo/security/isolation/OwnerIsolationTest.java#L78-L81",
+          "version": "repo-lines-v1:sha256:68aded64f3193e3a189c450875e8bbcab997b7b822a96844334b88f590b918d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNjYjNjOGIwZDkyNGIwNDg4NmNlY2UzZWIzZmFiOTc5N2FhOWFmMTQ5MjE2NTc0Yjg5ZjAzY2VhNmM5NmEyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVhM2JiYTYwYjMxNWY3ZTIzYWRlNGJkYWIzOWUwODlhYjg3Zjc4ZTJhOTIyZGM4NDY0ZmEyOTc3NmJjOTExMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGJkMzE1OGMwYjQwZDlhNzk1MjMxZjEyYWU2Nzc0Mjc2YWQwM2Q1MThiOWY1NGQzMzY1NTA1YmE2NDEzNWMxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzMzMTBiYTRjYjdmYjY0YzEzODY4Mzk2ZDJiNjNjNmY2NmVhZDgyM2UxOTY0M2UxYzVjZWU0ZDM5OTdiMzA2OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7d240c394ae4f808f7b3f781740e0fb",
+      "statement": "Rate limiting is on by default with 100 requests a minute and a burst of 20.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/security/RateLimitingFilter.java#L29-L35",
+          "version": "repo-lines-v1:sha256:36a8065fc6892c7ea6af41c72943c543d73645ff2604b4fcda636ae2fb5e07ee:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRjYzA4YWUyNTcwMzAyMmFiYzZjZjUxNDk1MmJlYmQ1OTM1N2Q5MWJhM2NjZTIxODM2YjExNThjNDUxYTM0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDliN2M2YTJmODdiMWY0ZmQxNGI1YzU5MTM1MDQ2NzE5YjJiZDJiNzRiZWM3NmM4NjljZjllYTJjNTEzYjJkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWE5ZjEzN2RiMzU0YjcwMGZlNzk0YmVkMzFjZDkyNmViZTk2YmQyZjYxMDM5NjMzNzVkOWJkYmEwMDVmMzZhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA4MDQxZTJmNjBjMzkwZTAwMTJmZWQ1NWU5YzljNWZhMGFkNGRhMWM2NzhlOTgxZjg1NWFlNDNmYjA1MTRkOCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

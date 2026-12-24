@@ -6,13 +6,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/deploy-self--hosted-informational)](#quick-start)
 
-[See It](#see-it) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Verification](#capabilities--verification) · [Benchmarks](#benchmarks) · [Limits](#limits--non-goals) · [Docs](docs/README.md)
+[See It](#see-it) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Verification](#capabilities--verification) · [Benchmarks](#benchmarks) · [Limits](#limits--non-goals) · [Docs](docs/quickstart.md)
 
 ---
 
 ## See It
 
-![Security Audit Pack guided journey](docs/reference/images/security-audit-guided-journey.png)
+![Security Audit Pack guided journey](frontend/tests/images/security-audit-guided-journey.png)
 
 *Installing the Security Audit Pack from **Marketplace → Packs** walks through a guided journey; the pack installs its plugins and Blueprints in one transaction and can be rolled back.*
 
@@ -123,7 +123,7 @@ python3 tools/modulo_mcp/server.py   # launch from your MCP client's config
 | `npm run build:desktop` | root | Frontend build, then the Electron distributables |
 | `mise run check` | root | Full acceptance gate (see [Testing](#testing)) |
 | `npm run test:load`, `test:load:all` | root | k6 load suites in `k6-tests/` |
-| `npm run inventory:android` | `frontend/` | Regenerate the Android parity inventory in `docs/reference/generated/android/` |
+| `npm run inventory:android` | `frontend/` | Regenerate the Android parity inventory in `evidence/android/` |
 | `npm run lint:boundary:ci` | `frontend/` | Strict `@modulo/core` and pack boundary check |
 
 Every backend and frontend configuration key and environment variable is listed in
@@ -179,7 +179,7 @@ flowchart LR
   its own container behind gRPC. IPFS, Ethereum, NATS and external plugins
   degrade cleanly when absent.
 
-Deep-dive design notes: [`docs/architecture/`](docs/architecture/README.md) and
+Deep-dive design notes: [`docs/architecture/`](docs/architecture/overview.md) and
 the binding [decision log](docs/architecture/decisions.md).
 
 ---
@@ -193,7 +193,7 @@ the binding [decision log](docs/architecture/decisions.md).
 * **Plugins and packs:** about 130 plugins and 37 domain packs (finance,
   research, career, health, homelab, TTRPG, threat intelligence and more), with
   Pack Manifest v2 transactional install, upgrade and rollback, and Pack Studio
-  for authoring. See the [pack catalog](docs/reference/pack-catalog.md).
+  for authoring. See [Packs](docs/features/packs.md).
 * **Blueprints and the Execution Center:** a visual trigger → action → logic
   editor with capability grants, autonomy levels (manual, supervised,
   autonomous), webhooks, schedules and custom WASM nodes.
@@ -218,13 +218,13 @@ the binding [decision log](docs/architecture/decisions.md).
 | WASM node ABI | `ci.yml` → `wasm-node-examples`; `mise run check-wasm` | Rebuilds the AssemblyScript and Rust examples and byte-compares them with the test fixtures |
 | Script sandbox containment | `ScriptSandboxContractTest` | Loops, busy spins, deep recursion, memory balloons, host globals, prototype pollution, output limit |
 | Praxis client against a real host | `ci.yml` → `praxis-host` | `scripts/praxis-host-it.sh` |
-| Android parity and accessibility | `android-debug`, `android-emulator`; `android-release.yml` | Generated evidence in `docs/reference/generated/android/` |
+| Android parity and accessibility | `android-debug`, `android-emulator`; `android-release.yml` | Generated evidence in `evidence/android/` |
 | Approval signatures and accessibility | `approval-signatures.yml`, `approval-accessibility.yml` | |
 | Plugin state acceptance | `state-acceptance.yml` | |
 | Edge authorization policy | `policy-ci.yml` | Rego policies for the optional Envoy + OPA overlay |
 | Pack assets | `pack-assets.yml` | |
-| Builds, secrets and scanning | `docker-build.yml`, `multiarch-build.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [releases and supply chain](docs/operations/releases-and-supply-chain.md) |
-| Incident-response docs | `scripts/verify-*.py` | Required headings in `docs/security/incident-response.md` |
+| Builds, secrets and scanning | `docker-build.yml`, `multiarch-build.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [deployment](docs/operations/deployment.md#images) and [security testing](docs/operations/security-testing.md) |
+| Incident-response docs | `scripts/verify-*.py` | Required headings in `INCIDENT-RESPONSE.md` |
 
 A single `Required checks` job in `ci.yml` fails unless every validation job
 succeeds.
@@ -255,7 +255,7 @@ inbox cards: p95 below 180 ms for reads and 450 ms for writes.
 | Authorization overhead (Envoy + OPA vs. direct), p95 | < 20 ms | `k6-tests/authz-performance.js` |
 | OAuth login, p95 | < 1000 ms | `k6-tests/authz-performance.js` |
 
-Scenario design and failure-injection cases: [`docs/reference/generated/authz-benchmark.md`](docs/reference/generated/authz-benchmark.md)
+Scenario design and failure-injection cases: [`k6-tests/authz-benchmark.md`](k6-tests/authz-benchmark.md)
 and [`k6-tests/README.md`](k6-tests/README.md).
 
 ---
@@ -335,7 +335,7 @@ Modulo/
 ├── tools/             # MCP server for Modulo
 ├── k6-tests/          # load, stress and authz performance suites
 ├── smart-contracts/   # Solidity contracts (Hardhat) for optional anchoring
-└── docs/              # architecture, features, operations, reference — start at docs/README.md
+└── docs/              # architecture, features, operations, reference — start at docs/quickstart.md
 ```
 
 ---
@@ -344,7 +344,7 @@ Modulo/
 
 All planned epics are closed. None of the candidates below is scheduled; each
 becomes committed work only once it has an issue with acceptance criteria. See
-[docs/project/roadmap.md](docs/project/roadmap.md).
+the [issues](https://github.com/KrasForge/Modulo/issues).
 
 * [ ] **Praxis hardening** — exercise real executors, check SSE reconnect and
   cursor durability under failure, and route Praxis approvals into Modulo's own
@@ -360,8 +360,8 @@ becomes committed work only once it has an issue with acceptance criteria. See
 
 ## Documentation, References & License
 
-* **Docs:** [`docs/README.md`](docs/README.md) — start with the
-  [overview and glossary](docs/getting-started/overview.md); features
+* **Docs:** an [OpenWiki](https://github.com/langchain-ai/openwiki) wiki in `docs/`. Start with the
+  [quickstart and glossary](docs/quickstart.md); features
   ([workspace](docs/features/workspace.md), [knowledge](docs/features/knowledge.md),
   [Blueprints](docs/features/blueprints.md),
   [workflows and approvals](docs/features/workflows-and-approvals.md),

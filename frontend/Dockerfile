@@ -10,7 +10,7 @@ COPY frontend frontend
 COPY shared shared
 COPY backend/src/main/resources/pack-manifest-v2.schema.json backend/src/main/resources/pack-manifest-v2.schema.json
 # build:strict typechecks tests too; one reads an example request from the docs.
-COPY docs/reference/examples docs/reference/examples
+COPY examples/blueprints examples/blueprints
 RUN npm run build:strict --workspace=frontend
 
 FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce

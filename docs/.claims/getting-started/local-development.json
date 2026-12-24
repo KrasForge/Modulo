@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6e8a9ec4abe7bfaebbd37085704b53c57cf50a0a491af75777524257d494967b",
+  "claims": [
+    {
+      "id": "claim_c1e764cb4fc14e138452b5e2f70c5718",
+      "statement": "The toolchain is Java 21 and Node 22.",
+      "evidence": [
+        {
+          "resource": "repo://.mise.toml#L2-L3",
+          "version": "repo-lines-v1:sha256:fa948d5251e059f385e7daba98c1f5b812bd55a472709abf2d67fd94967847f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyZjc3NzBmMDM5ZmQ4OTQzMGY0MTMwN2JhZDM5YWE3NmUxNTU4MzM1MDIxZjkyNDQzNGEzYmIxNzQyNDlkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODBiYWEyZDg4ZGNjOWMwZGU2OTNmMjZlYTdiMWM4ZWJlY2NmOTY4Y2ZjNjBiZTZkZDY1NWFkMjYzNWQ4NzE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTgyNmJlYTA1ZmU1MGE3M2E2NDVkOGZiMTJkYzI4MmYyNTM2MzQ0MzI2NmQ5MDE3MzcyZWFmODg0NTk0NjM0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmUxYWM1ZWEyMDhkNjNhNjI3Mjk0NGYwY2M3MTBkMDY5ZTYwYWE2NGM4NTE4NjEwNzZlMjcxY2I4ZDg4ZTk5YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c33b6f0fb52f4272aef0c1a9ab744cad",
+      "statement": "CI runs the backend build without outgoing traffic.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L49-L55",
+          "version": "repo-lines-v1:sha256:e4bd35bbb80c06e584029c0e834c5caaef9199090deb2877f0cc4659eb653397:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjYyZDRkZjI2NGQxNzMxY2RjNjg0YjUzMjgwMDk5ZjJmYzcyNGMxZDRiMmZjOWQyYWI5YTJlMmVkYmNiOGEwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I5NmZjOTJmZmM4NzNkMmRiZTUzZjA4NGY4YzNmMzM2MjdkYmUyOWIwNTQzN2E1M2MzMTFlMzQ2ODExOWQ5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQ5YTk4M2E3YzU0NGQxOGFlMmZjZTYyMzMzMjJmMWQ1MzM2MWMxMjBiOTI2NDdlNWE2MDc3OTdkOTZiNDQzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjMyZjc2MDBkZDhiODJjNTBlNjhiNTEzNjUwZWNlY2I0YWIyYWEzN2FmZThiYTRjMzMzNTg4OTIyYWNmZTYzZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7141dff88ec1421fa3a0ca2e17942f0b",
+      "statement": "The base configuration sets the path /api, which controllers already contain.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L15-L15",
+          "version": "repo-lines-v1:sha256:45296332ad728f2dd764e954148e18b62acf48c07db3c7426aeac60f61353d1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDUyOTYzMzJhZDcyOGYyZGQ3NjRlOTU0MTQ4ZTE4YjYyYWNmNDhjMDdkYjNjNzQyNmFlYWM2MGY2MTM1M2QxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDUyOTYzMzJhZDcyOGYyZGQ3NjRlOTU0MTQ4ZTE4YjYyYWNmNDhjMDdkYjNjNzQyNmFlYWM2MGY2MTM1M2QxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjk5NzY0OTRkYTVkNWE4ODE1ZGI1M2I5YjdiOWU4NWFjZjk4ZTliZTE5NjFlYmI1N2M1ZDIyMGNmNmJlMDBhZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzdiNTAxMWMwNDVhNWM5OGNiNDc4ZWExMDQ2MjkzNGZkYTUwZjNmZjNlOGZjMTY5N2MzZGFjZGYzMjc0ZDVlMyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

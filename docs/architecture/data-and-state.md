@@ -1,409 +1,90 @@
+---
+type: architecture
+title: "Data and state"
+description: "Where data is kept, who owns it, how plugin state works and how clients synchronize."
+tags: ["data", "postgresql", "plugin-state", "sync"]
+verified:
+  - by: openwiki/0.11.0
+    at: 2026-12-24T02:14:58.060Z
+sources:
+  - id: openwiki-source-855eee8a8d18bdd7c69452fa
+    resource: repo://backend/src/main/java/com/modulo/attachment/AttachmentService.java
+  - id: openwiki-source-a4e01a687738102ef0b6b3bd
+    resource: repo://backend/src/main/java/com/modulo/state/PluginStateStore.java
+  - id: openwiki-source-97ae9adf7f31e5151e176dc2
+    resource: repo://backend/src/main/resources/application.properties
+generated: { by: "claude-code", at: "2026-12-24T02:14:58.060Z" }
+---
+
 # Data and state
 
-Where Modulo keeps data, who owns each piece, and how clients stay consistent
-with the server, online and offline. It is for contributors adding a table, a
-plugin store or a sync path, and for operators reasoning about backups and
-restores. Migration procedures, backups and restore drills are in
-[database.md](../operations/database.md); plugin-state runbooks are in
-[runbooks.md](../operations/runbooks.md).
-
-## Stores at a glance
-
-| Store | Role | Source of truth? | Code |
-| --- | --- | --- | --- |
-| PostgreSQL | Notes, links, tags, users, plugin state, workflows, approvals, packs, knowledge index, files | Yes | JPA entities in the feature packages ([`note/`](../../backend/src/main/java/com/modulo/note/), [`tag/`](../../backend/src/main/java/com/modulo/tag/), [`link/`](../../backend/src/main/java/com/modulo/link/), [`attachment/`](../../backend/src/main/java/com/modulo/attachment/), [`task/`](../../backend/src/main/java/com/modulo/task/), [`user/`](../../backend/src/main/java/com/modulo/user/), …), JDBC stores in [`state/`](../../backend/src/main/java/com/modulo/state/), [`blueprint/`](../../backend/src/main/java/com/modulo/blueprint/) |
-| Attachment directory (`modulo.upload.dir`) | Note attachment binaries (metadata in `application.attachments`) | Yes, for files | [`AttachmentService`](../../backend/src/main/java/com/modulo/attachment/AttachmentService.java) |
-| IPFS | Published or encrypted note payloads | No (public; see [security-model.md](security-model.md#encrypted-note-sharing)) | [`IpfsService`](../../backend/src/main/java/com/modulo/blockchain/IpfsService.java) |
-| Client IndexedDB / Android SQLite | Offline queues and caches, device documents | No; the server is authoritative for acknowledged state | [`frontend/src/services/`](../../frontend/src/services/) |
-
-## Ownership and tenancy
-
-Modulo is multi-user with a single owner per record; there is no organization or
-shared-workspace tenancy yet.
-
-- Every domain table carries an owner (`user_id` or `owner_id` referencing
-  `users.id`). The owner comes from the authenticated principal, resolved by
-  `AuthenticatedUserService`, never from request bodies, headers such as
-  `X-User-Id`, or display names.
-- JPA queries apply the owner through the SpEL expression `:#{tenant.ownerId}`
-  ([`TenantQueryExtension`](../../backend/src/main/java/com/modulo/security/TenantQueryExtension.java)).
-  `NoteRepository` overrides `findById`, `findAll`, `findAllById`, `count` and
-  `existsById` so the inherited methods cannot bypass the owner filter.
-- JDBC stores (plugin state, workflows, approvals, files) repeat the owner
-  predicate in every read, list, compare-and-set, delete and cursor query.
-- Foreign and missing records return the same 404, so identifiers cannot be
-  probed.
-- The only workspace is `personal`. APIs that take `{workspace}` reject any other
-  value with 404. Shared workspaces will need an explicit membership model, not
-  relaxed owner predicates.
-- Legacy rows without an owner (for example tags from before owner scoping,
-  Blueprints with only an author string) are preserved but excluded until an
-  operator assigns them in a reviewed migration. Tooling:
-  [`OwnershipBackfillTool`](../../backend/src/main/java/com/modulo/migration/OwnershipBackfillTool.java).
-
-## PostgreSQL schema and migrations
-
-### Profiles
-
-| Profile | Database | Schema management |
+| Store | Holds | Authoritative |
 | --- | --- | --- |
-| default (no profile) | H2 in memory (`application.properties`) | Hibernate `ddl-auto: update`; Flyway off |
-| `docker`, `dev` | PostgreSQL from `SPRING_DATASOURCE_URL` (`dev` defaults to `localhost:5432/modulodb`) | Flyway on; Hibernate `validate` |
+| PostgreSQL | Everything except attachment files | Yes |
+| `modulo.upload.dir` | Files attached to notes | Yes. Needs a lasting volume and a backup |
+| IndexedDB, or SQLite on Android | Edits that wait for a connection, caches | No |
+| IPFS | Notes a user published there | No. Public |
 
-Flyway settings (`application.properties`): locations
-`classpath:db/postgresql`, history table `modulo_schema_history`, schemas
-`public` and `application`, `baseline-on-migrate=false`, `clean-disabled=true`.
-Flyway owns all PostgreSQL DDL; Hibernate only validates.
+## Ownership
 
-Two schemas are in use. `application` holds the note domain (notes, links,
-tags, attachments, comments, share tokens, note metadata) and the semantic
-knowledge tables. `public` holds users, tasks, templates, notifications, audit
-events, the plugin registry and most tables added by later migrations.
+Every record has one owner. The owner comes from the token and never from the request body or a header. A record of someone else and a
+missing record give the same `404`. Old rows without an owner are kept but not shown until an operator assigns them.
 
-### Migration history
+## Tables
 
-Migrations live in
-[`backend/src/main/resources/db/postgresql/`](../../backend/src/main/resources/db/postgresql/).
-Never edit a migration after it has been deployed; add a new one.
+Flyway owns the PostgreSQL schema, and Hibernate only checks it. Migrations are in `backend/src/main/resources/db/postgresql`.
 
-| Version | Adds |
-| --- | --- |
-| V1 | Baseline of the Hibernate schema: notes, links, tags, attachments, comments, share tokens, users and auth providers, tasks, templates, notifications, audit events, plugin registry, permissions and execution logs |
-| V2 | Pack fields on the plugin registry, `pack_contributions`, note update index |
-| V3 | `plugin_state`, `plugin_state_events` (versioned plugin documents) |
-| V4 | Owner-scoped tags (`user_id`, unique `(user_id, name)`); unowned tags quarantined |
-| V5 | `plugin_state_grants`, `plugin_state_schemas`, delivery tracking on events |
-| V6 | `plugin_state_storage` (storage generation for restore detection) |
-| V7 | `workflow_runs`, `workflow_steps`; Blueprint owner and per-owner name |
-| V8 | Step `duration_ms` |
-| V9 | `workflow_checkpoints`, cancel/retry lineage |
-| V10 | `workflow_schedules`, `workflow_schedule_jobs` (durable cron) |
-| V11 | `workflow_alerts`, `workflow_ops_policies` |
-| V12 | `approval_requests`, `approval_decisions`, `approval_events`, `approval_grants` |
-| V13 | `approval_signatures`, `approval_signing_keys` |
-| V14 | Transactional workspace packs (`workspace_pack_installations`, `_releases`, `_resources`, `_operations`, `_demo_records`, `_runtime_refresh`) |
-| V15 | `workspace_pack_drafts`, `workspace_pack_publications` (Pack Studio) |
-| V16 | `note_property_definitions`, `note_property_values` (typed properties) |
-| V17 | `saved_property_queries` and embedded-database import tables |
-| V18 | Pack knowledge resources, `audit_pack_engagements`, `approval_report_artifacts` |
-| V19 | `application.note_embeddings`, `suggested_note_links`, `knowledge_preferences` |
-| V20 | Marketplace trust center (publishers, releases, installations, trust evidence and reports) |
-| V21 | `application.knowledge_index_queue` and index generations |
-| V22 | Marketplace release identity |
-| V23 | Gmail newsletter connection and OAuth tables |
-| V24 | `workspace_files` (owner-scoped binaries) |
-| V25 | `plugin_state_workloads` (outbound external agents) |
-| V26 | Blueprint autonomy levels |
-| V27 | `remote_service_credentials` (AES-GCM encrypted) |
-| V28 | `praxis_submissions` |
-| V29 | `cti_objects`, `cti_relationships`, `cti_changes` (threat-intelligence knowledge base) |
-| V30 | `cti_relationships.inferred_by`, `cti_notes`, `cti_sightings`, `cti_taxii_collections`, `cti_taxii_tokens`, `cti_taxii_feeds` |
-| V35 | `praxis_stream_cursors`, `praxis_stream_events` (durable Praxis event bridge and outbox) |
-| V36 | `praxis_effect_decisions` (signed Praxis effect decisions and their evidence) |
+- Never change a migration that was shipped. Add a new one.
+- Only add. The previous release must still work with the new schema, because a rollback changes only the program.
+- A table with an owner needs a policy. See [Row-level security](security-model.md#row-level-security).
 
-Several tables are protected by database triggers, not only by service code: for
-example, workflow runs reject terminal-state regressions and invalid attempt
-changes even if a caller bypasses the service.
+Without a profile, the backend uses H2 in memory and Hibernate makes the tables. That is for quick local runs only.
 
-### Workflow data
+## Files
 
-Workflow runs, steps, checkpoints and schedules are owner-scoped PostgreSQL
-tables with bounded, redacted metadata (field and type counts, at most 16 owned
-note references, 4 KiB per metadata column; checkpoints up to 1 MiB each and
-4 MiB per run). Terminal runs expire after 90 days (cleanup can be disabled with
-`modulo.workflow.retention.enabled=false`), with a cap of 10,000 runs per owner.
-Checkpoints contain private execution payloads, so backups need the same
-protection as notes. Behavior and APIs are in
-[workflows-and-approvals.md](../features/workflows-and-approvals.md).
-
-### Files and attachments
-
-| Kind | Storage | Limits |
+| Kind | Where | Limit |
 | --- | --- | --- |
-| Workspace files (`/api/workspaces/{workspace}/files`) | `workspace_files.content` (BYTEA), keyed `(owner_id, workspace_id, file_id)` | 25 MiB per file, 1 GiB per owner |
-| Note attachments (`/api/attachments`) | Local directory `modulo.upload.dir`, metadata in `application.attachments` | `modulo.attachments.max-file-size` (default 10 MiB) and an allowed content-type list |
-| Note-local files (`/api/notes/{noteId}/files`) | Local directory `modulo.upload.dir` (default `${java.io.tmpdir}/modulo-uploads`) | Owner-checked through the note |
+| Attachment of a note | Directory | 10 MB, and a list of allowed types |
+| Workspace file, such as an archived page | Table `workspace_files` | 25 MiB for one file, 1 GiB for an owner |
 
-## Note link graph
-
-Links between notes are rows in `application.note_links`. Backlinks, the
-workspace Graph view and unlinked mentions all read them from PostgreSQL; the
-graph layout is computed in the client. There is no separate graph store.
-
-Semantic search also uses PostgreSQL: note changes enqueue work in
-`application.knowledge_index_queue` in the same transaction, and a scheduled
-drainer (`modulo.knowledge.index-interval-ms`, default 2000) processes up to 25
-notes per tick. See [knowledge.md](../features/knowledge.md).
-
-<a id="plugin-state"></a>
 ## Plugin state
 
-Workspace plugins keep their durable data in server-side plugin state: small,
-namespaced, versioned JSON documents. The design is
-[ADR 0008](decisions.md#adr-0008); this section is the working reference.
+Plugins keep small JSON documents on the server. The reasons are in [ADR 0008](decisions.md#adr-0008).
 
-### Record model
-
-A record is identified by `(owner, workspace, namespace, key)` and carries
-`schemaId`, `schemaVersion`, a monotonic `version`, the JSON `value`, a
-`deleted` tombstone flag and timestamps.
-
-- **Namespace** is the installed plugin ID. The browser host binds each plugin's
-  client to its manifest ID; plugins cannot pick another namespace. `core`,
-  `core.*` and the host's `workspace-settings` are reserved.
-- **Segments** (workspace, namespace, key) match
-  `[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}`; `.`, `..` and encoded separators are
-  rejected. Keys are opaque, not paths.
-- **Versions** increase across delete and recreate, so a stale writer can never
-  overwrite a recreated record (no ABA).
-
-### Host API
-
-Base path: `/api/workspaces/personal/plugin-state/{namespace}`. All calls need an
-authenticated, provisioned user.
-
-| Call | Behavior |
+| Call on `/api/workspaces/personal/plugin-state/{namespace}` | Does |
 | --- | --- |
-| `GET /{key}` | Record plus an ETag carrying its version; absent or deleted → 404 |
-| `GET ?cursor=&limit=` | Key-ordered page (default 100, max 200); the cursor is the last key and never grants access by itself |
-| `GET ?changesAfter=&limit=` | Change feed including tombstones, ordered by a commit-ordered sequence |
-| `GET ?generation` | Current storage generation UUID |
-| `PUT /{key}` | Body `{expectedVersion, schemaId, schemaVersion, value}`; `expectedVersion: 0` is create-only |
-| `DELETE /{key}?expectedVersion=N` | Creates a tombstone at N+1 |
-| `GET /api/workspaces/personal/plugin-state` | Summary of the owner's namespaces |
+| `GET /{key}` | One record |
+| `GET ?cursor=&limit=` | A page of records |
+| `GET ?changesAfter=&limit=` | Changes since a position, deletions included |
+| `GET ?generation` | The storage generation |
+| `PUT /{key}` | Write, with `expectedVersion`, `schemaId`, `schemaVersion` and `value`. Version `0` means "only create" |
+| `DELETE /{key}?expectedVersion=` | Delete, and leave a mark |
 
-Example create:
-
-```http
-PUT /api/workspaces/personal/plugin-state/canvas/board_123
-Content-Type: application/json
-X-Modulo-State-Generation: <uuid from GET ?generation>
-
-{"expectedVersion":0,"schemaId":"modulo.canvas.board","schemaVersion":1,
- "value":{"id":"board_123","name":"Plan","cards":[],"connections":[]}}
-```
-
-| Status | Code | Meaning |
-| --- | --- | --- |
-| 400 | — | Invalid JSON, schema or segment |
-| 404 | `STATE_ACCESS_DENIED`, `STATE_NAMESPACE_NOT_AVAILABLE` | Missing, foreign, reserved or non-`personal` workspace |
-| 409 | `STATE_VERSION_CONFLICT` | Stale `expectedVersion`; body has `expectedVersion`, `actualVersion` and the current record (write-only grants get the version but not the document) |
-| 412 | `STATE_STORAGE_GENERATION_CHANGED` | Storage was restored; reconcile before writing |
-| 413 | — | Request too large |
-| 428 | `STATE_STORAGE_GENERATION_REQUIRED` | `X-Modulo-State-Generation` missing on PUT/DELETE |
-| 429 | `STATE_QUOTA_EXCEEDED`, `STATE_EVENT_QUOTA_EXCEEDED` | Quota reached |
-
-### Limits
-
-| Limit | Default |
+| Answer | Meaning |
 | --- | --- |
-| Serialized record size | 1 MiB |
-| Live records per owner/namespace | 500,000 |
-| Bytes per owner/namespace | 1 GiB |
-| Bytes per owner (all namespaces) | 4 GiB |
-| JSON nesting depth | 64; duplicate fields rejected; strict UTF-8 |
-| Change events per owner | 100,000 (`STATE_EVENT_QUOTA_EXCEEDED`) |
-| Registered schema definitions | 16 KiB each, 1,000 per owner, nesting 16 |
+| `409 STATE_VERSION_CONFLICT` | Someone wrote in between. The answer has the current record |
+| `412 STATE_STORAGE_GENERATION_CHANGED` | The database was restored. Compare before you write |
+| `428 STATE_STORAGE_GENERATION_REQUIRED` | The header `X-Modulo-State-Generation` is missing |
+| `429 STATE_QUOTA_EXCEEDED` | A limit is reached |
 
-Quota checks run under a per-owner transaction lock, including the first insert,
-so concurrent creates cannot bypass them. Tombstones count against the record
-quota. Defaults are in `PluginStateStore.Limits.defaults()`.
+Limits: 1 MiB for one record, 500,000 records and 1 GiB for one namespace, 4 GiB for one owner. The schemas `modulo.*` are built in.
+An owner can register other schemas, but cannot change one afterwards.
 
-### Schemas
+### Access for external plugins
 
-Built-in `modulo.*` schemas are namespace-bound and cannot be replaced. They
-cover workspace installations and hub tabs, canvas boards and preferences,
-embedded databases, saved searches, migration markers, focus sessions, and the
-operational records below. Unknown schemas or versions return
-`STATE_UNKNOWN_SCHEMA` on write; existing data stays readable and exportable.
-Same-schema version downgrades are rejected.
+A plugin outside the browser never uses the user's session. It needs two things: its own token, and a grant of the owner that lasts at
+most one hour. The server stores only the hash of both. It calls `/api/plugin-state/callback/…` with the headers
+`X-Modulo-Plugin-Token` and `X-Modulo-State-Grant`.
 
-Owners can register an immutable custom schema version with
-`PUT /api/workspaces/personal/plugin-state-schemas/{namespace}/{schemaId}/{version}`.
-Repeating an identical registration succeeds; changing it returns 409
-`STATE_SCHEMA_IMMUTABLE`. The dialect is a bounded structural subset: `type`,
-`properties`, `required`, boolean `additionalProperties`, `items`, `enum`,
-`minItems`, `maxItems`, `minLength`, `maxLength`, `minimum`, `maximum`. `$ref`,
-`pattern`, remote fetches and executable validators are rejected. Schemas check
-structure only; consumers still validate business rules (for example canvas
-connection endpoints).
+### Delivery
 
-<a id="external-access-grants-and-workloads"></a>
-### External access: grants and workloads
+Each change is written together with an event that has no content. `PluginStateOutbox` sends it to the owner's queue
+`/user/queue/state`. An event can arrive twice, so clients compare its ID.
 
-EXTERNAL plugin workloads never borrow a browser session. They need a registered
-workload identity, an active runtime permission (`state.read` / `state.write`)
-that matches the registry, and an owner grant.
+## Synchronizing
 
-| Endpoint | Purpose | Limits |
-| --- | --- | --- |
-| `POST /api/plugin-state/grants` | Owner issues a grant: `{pluginId, permissions, lifetimeSeconds}`; response has a one-time 256-bit `token` | Lifetime ≤ 1 hour; 100 active and 1,000 retained per owner |
-| `GET /api/plugin-state/grants` | List grant metadata (no secrets) | |
-| `DELETE /api/plugin-state/grants/{id}` | Revoke | Serialized with writes on the owner lock |
-| `POST /api/plugin-state/workloads` | Owner provisions an outbound-only agent: `{pluginId, permissions, lifetime}`; one-time workload token | Lifetime 1 hour to 90 days; 10 active per owner and plugin; not for reserved namespaces |
-| `GET`, `DELETE /api/plugin-state/workloads[/{id}]` | List or revoke (revocation also revokes its grants) | |
-| `/api/plugin-state/callback/workspaces/personal/{namespace}` | Same GET/list/changes/PUT/DELETE contract as the host API | Headers `X-Modulo-Plugin-Token` and `X-Modulo-State-Grant` |
-| `POST /api/plugin-state/callback/grants/rotate` | A provisioned workload swaps a valid grant for a fresh one (same scope, ≤ 1 hour), atomically revoking the old one | Cannot widen permissions |
+Web, desktop and Android use the same protocol.
 
-Only SHA-256 hashes of tokens are stored. Deliver tokens through the workload's
-secret configuration; never put them in URLs, state values or logs. Unknown,
-foreign, expired and revoked grants all return 404 `STATE_ACCESS_DENIED`.
-External callers cannot register schemas or issue grants. Runtime permission
-removal, token rotation, expiry and plugin deactivation all deny further access.
-Arbitrary Blueprint nodes cannot use this data through a browser session.
-
-### Audit, change feed and live delivery
-
-- Every accepted mutation appends a metadata-only event in the same transaction:
-  owner, workspace, namespace, key, operation, record and schema versions, actor
-  plugin (`host` for the browser API) and a server-generated request UUID. No
-  values, no tokens.
-- A per-owner lock orders changes before sequence allocation, so the change
-  cursor is safe under concurrent commits. Events are retained until an explicit
-  retention policy exists; do not purge them underneath client cursors.
-- [`PluginStateOutbox`](../../backend/src/main/java/com/modulo/state/PluginStateOutbox.java)
-  polls committed events (`FOR UPDATE SKIP LOCKED`) and sends them to the owner's
-  `/user/queue/state` STOMP queue, retrying with bounded exponential backoff.
-  Delivery is at least once; consumers deduplicate by event ID. Events are never
-  broadcast on the global plugin bus. The worker is off in the `test` profile and
-  can be disabled with `modulo.state.delivery.enabled=false` without affecting
-  writes or polling.
-
-### Restore generation
-
-A restore changes the storage generation. Clients read `GET ?generation` and send
-it as `X-Modulo-State-Generation` on every PUT and DELETE (external callbacks
-too). A stale generation gets 412, which forces reconciliation instead of letting
-an old offline queue overwrite restored data.
-
-### Operational records
-
-Productivity and business plugins store one document per item under
-namespace-bound schemas. Configuration is one document per setting.
-
-| Namespace / key | Schema | Contents |
-| --- | --- | --- |
-| `todo-lists` / `record.<id>` | `modulo.todo` | One personal task (distinct from the relational `/api/tasks` API) |
-| `zeiterfassung` / `record.<id>` | `modulo.time-entry` | One time entry |
-| `euer-datev` / `record.<id>` | `modulo.expense` | One expense worksheet record |
-| `euer-datev` / `categories`, `exported-periods` | `modulo.expense.categories`, `modulo.expense.exported-periods` | Ordered configuration; advisory export history |
-| `rechnung` / `seller` | `modulo.invoice.seller` | Invoice issuer profile |
-| `gobd-vault` / `classes` | `modulo.retention.classes` | Retention classes |
-| `kanban` / `stages` | `modulo.pipeline.stages` | Pipeline stages |
-
-Invoices, income, retained documents and attachments stay in notes, tags and the
-attachment API; there is no second invoice database. The expense worksheet is
-editable planning data, not an immutable ledger. Regulated posting, legally
-enforced retention, atomic invoice numbering and payment reconciliation would
-need first-class transactional services; this storage does not certify
-compliance. An "exported period" flag is a warning, not proof a recipient
-received a file.
-
-### What belongs in plugin state
-
-Use plugin state for bounded workspace documents: boards, database rows, tasks,
-entries, saved searches, installation records and preferences. Use first-class
-tables for notes, identities, attachments, relationships, signed approvals,
-execution traces and anything needing server-side joins, indexes or transactional
-domain rules. Plugin state is not an authorization mechanism and not a second
-copy of the knowledge graph.
-
-## Client state, offline and sync
-
-### Device stores
-
-| Data | Web / Electron | Android |
-| --- | --- | --- |
-| Plugin-state queue and cache | IndexedDB `modulo-plugin-state` | SQLite via `ModuloStateCachePlugin` |
-| Offline notes cache | IndexedDB `modulo-offline-notes` | SQLite (separate partitions) |
-| Device documents (unsaved drafts, theme) | IndexedDB `modulo-device-documents` | SQLite |
-| Legacy migration recovery copies | IndexedDB `modulo-legacy-recovery` | none |
-| Credentials | Memory | Memory plus Keystore-encrypted refresh token |
-
-Browser `localStorage` and `sessionStorage` are banned by ESLint outside
-`src/services/legacy/**`, `src/features/auth/**` and tests. Both device adapters
-pass the same contract suite (`statePersistenceContract.test.ts`).
-
-### The offline queue
-
-[`PluginStateClient`](../../frontend/src/services/pluginStateClient.ts) is the
-only way plugins touch state; it exposes typed `get` / `list` / `set` /
-`delete` / `watch` and a `syncing` / `offline` / `conflict` / `error` status.
-
-- Caches and queues are partitioned by
-  `[server origin, OIDC issuer, subject, workspace, namespace, replica]`. The
-  replica ID distinguishes simultaneous tabs.
-- A mutation is persisted with its base version and base document **before** the
-  save is reported, then replayed in order per key with bounded exponential
-  backoff and jitter.
-- Authentication or permission errors stop replay; schema errors and conflicts
-  wait for the user.
-- On logout, replay stops, in-flight calls abort and in-memory views clear. A new
-  account cannot adopt the old account's queue, and the session generation is
-  rechecked before any in-flight response is applied.
-- `watch` refreshes on host events (`/user/queue/state`) and reconnects, with a
-  bounded polling fallback; an expired change cursor triggers a snapshot refresh.
-- Dragging and typing debounce network writes while the local copy keeps the
-  latest document.
-
-### Conflicts
-
-A 409 means another client changed the record since this client's base. For
-host-owned workspace documents (`modulo.workspace.*` schemas) the client first
-tries a record-level three-way merge
-([`stateMerge.ts`](../../frontend/src/services/stateMerge.ts)) of base, local and
-server values:
-
-- different records in a collection (matched by `id`) and different fields of one
-  record are both kept;
-- string/number membership lists apply both sides' additions and removals;
-- a field changed differently on both sides, or edit-versus-delete, is a conflict
-  kept for review.
-
-A clean merge is written with the server's version as `expectedVersion`, so the
-server's compare-and-set still guards it. Other schemas never auto-merge. The
-client never picks a winner by clock. An uncertain PUT is reconciled by comparing
-the fetched document before replay.
-
-Notes use a different mechanism: the `notes.version` column is a JPA optimistic
-lock, and `/api/conflicts` (`check`, `update`, `resolve`) supports detecting and
-resolving concurrent edits.
-
-### Legacy browser data
-
-Older builds stored plugin data in `localStorage`. Migration is explicit and
-safe to retry:
-
-- Each store offers **Import into this account**. Browser-global legacy values are
-  never silently adopted by whoever signs in next.
-- The whole source is validated first (including duplicate IDs); original IDs are
-  kept. Imports are create-only; if the server already has data, the legacy value
-  is kept as a recoverable import conflict.
-- A synchronized migration marker is written after all records are acknowledged;
-  only then are successfully imported legacy keys removed, after checking another
-  tab has not changed them.
-- Unknown schema versions stay read-only and exportable; a failed migration keeps
-  the source bytes. Recovery export contains plaintext legacy data.
-
-The mapping from legacy keys to namespaces is
-[`legacyKeyRegistry.ts`](../../frontend/src/services/legacy/legacyKeyRegistry.ts).
-
-The client-side queue above is the only offline path. The backend has no
-offline store of its own; the `offline_notes` table left by early migrations is
-unused.
-
-## Backups, exports and encryption
-
-- Backups must include plugin state, tombstones, schema IDs and versions,
-  workflow checkpoints and approval records. They contain private data in
-  plaintext; store database volumes and backups on encrypted storage with keys
-  outside the database.
-- Restore remaps ownership to the authenticated importing owner through an
-  explicit import; owner IDs in an export grant nothing. Imports go through normal
-  conditional writes and quotas.
-- Uninstalling a plugin or pack removes activation and configuration, not user
-  content; deleting data is a separate explicit action. Pack rollback preserves
-  user-created records.
-- Portable JSON exports contain plaintext user data, and the export UI says so.
-
-Procedures: [database.md](../operations/database.md).
+- Edits without a connection wait in the queue of the device.
+- Changes to different fields are merged for `modulo.workspace.*` documents. If both sides changed the same field, the user chooses.
+- After a restore, waiting edits are not written blindly. They are shown with the local value.

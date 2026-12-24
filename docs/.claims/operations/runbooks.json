@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c620fb1c0ed19e632730904a950df17ccc23cd1c927263e350a3e3586b984c3f",
+  "claims": [
+    {
+      "id": "claim_e2d5b942a447409588acdb121142ee23",
+      "statement": "Accounts are found by the subject of the token and otherwise provisioned.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/security/AuthenticatedUserService.java#L66-L74",
+          "version": "repo-lines-v1:sha256:9b149e113a04ac6d67387350c01a76642e33b6ab33104bbfebad45c956a676a4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNlNzY3NDBmZjYyYTgwMDQzMDViNDE3YTY4NGY0MzAyYTExZTkxODMyM2NkNDg4NGE1YmEyZjUzMWQwZDEzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM1Mzc1M2Y3ZDE0Yjk0YjdkM2M1YmJmYWU5MTc3MGRhNjU3MWY4YTMyZTdkNTlkODUwZjNiZTNjZTBkMWFmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRkNmYwY2NhZDVlNTMzMGRkZWZjOGZhNDY3YmY2ZjY0MzdkYjJmYjkyNmM2YjZhZTY1ZGYzZGVhYTYzNWQxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMwMzE1ZjE4N2Y4MGY4ZjU1N2MwNGFiNjIyODM5YWRlODY3YWY4YzBiNjA1YWE0ZjBiNmI4Yjg4MzZmODcxZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c43375c45b74096976d1b45e23adf09",
+      "statement": "A request without the exact digest or signing key is refused before anything is signed.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/inbox/InboxService.java#L112-L113",
+          "version": "repo-lines-v1:sha256:8d24fed30bd7b23f01aee21519954efe63dab2143f56b144a72bc41d4975e1fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE5M2M5YmFjOTMwN2RjNjhlMDBjYTRhMjY2OTFlYWE5MzE0NjU0MTI5N2M5MDc2NWIyYmE1ZDcxYTRjMTQ2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY0ZjQ5YjllMGNmMWI0MjhmNTdhZjA2MzcxYTc3YzM4MDg4MTc1NGE5N2VjMGUwOTQwYmY5MTU0ZjAwNGQzNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMxOGVmMGY2NDM3MzFmNWQ0N2JkM2JiZGVkZjQ2YjY3NGRiZmQ0NzU3NjQxOWE2YTFkYzZlZTQ1YzdkNmIwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWE4YzU0NGE5ZmMxN2MyYzA0MzA2ZDBkYzE1YzkxY2JkMDdmNWJhYTczYjZkNjliOTU0OWJlNzI0MWEyMWQxOCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

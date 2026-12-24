@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d58507ab64dd82b3248b8549775e4a4c7d2f1262a64abfa95371a1cc429405f9",
+  "claims": [
+    {
+      "id": "claim_f4e1f8c883c048019de34da6e9570e27",
+      "statement": "A Blueprint may have at most 1 MiB, 1,000 nodes and 5,000 edges.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/BlueprintRepository.java#L230-L230",
+          "version": "repo-lines-v1:sha256:7fdb4575ebfaaf711dec83f367f136c82ca157d817a8b2f72727e72cf68c4e30:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZkYjQ1NzVlYmZhYWY3MTFkZWM4M2YzNjdmMTM2YzgyY2ExNTdkODE3YThiMmY3MjcyN2U3MmNmNjhjNGUzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZkYjQ1NzVlYmZhYWY3MTFkZWM4M2YzNjdmMTM2YzgyY2ExNTdkODE3YThiMmY3MjcyN2U3MmNmNjhjNGUzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjY0OTUwZTY0MjZlMDc0ZWJmNmZlNTc3OWZlYmQyYmQ2NWM4MDA1YWJjZjY3ZTY3NTIzZjRmODNkODMwZTQ5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThjOGQ0MmNiZmU0N2Y2ZWQ5MGNhNWFmMDMyOGRhM2ZlNzY0ZGFjN2QxYmE5ZDUzZGUxMjc5OWE0NjMzMmYzYSJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/BlueprintRepository.java#L245-L245",
+          "version": "repo-lines-v1:sha256:bde716fc45ff6405e11c019f5c91d2693d985455885a6dfe949c73b6ab342e03:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRlNzE2ZmM0NWZmNjQwNWUxMWMwMTlmNWM5MWQyNjkzZDk4NTQ1NTg4NWE2ZGZlOTQ5YzczYjZhYjM0MmUwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRlNzE2ZmM0NWZmNjQwNWUxMWMwMTlmNWM5MWQyNjkzZDk4NTQ1NTg4NWE2ZGZlOTQ5YzczYjZhYjM0MmUwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQ1YmY5YjdiNTA3OThmNWY4N2ZlM2VlMTRlNzEyY2EyZGNkZTQyYTZjNDg1YTkzYWQ0MzdmOWEzMzcxMTIwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGRjOTJjOGJhM2FmMWVjNGMzZGU3YTgzZmVmMDMxZDRmOWVhNjkyMjY3ZjFkYTA0NGM3MDQ3ZjJjMjVlZjE3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7c61378d6a44b7abc17d3030c661385",
+      "statement": "A run may take at most 100 steps.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/interpreter/BlueprintExecutionContext.java#L16-L16",
+          "version": "repo-lines-v1:sha256:235ac43722f6215343a0520fe2d79829c1b01ed54b81100c9c62b99ca1fae671:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM1YWM0MzcyMmY2MjE1MzQzYTA1MjBmZTJkNzk4MjljMWIwMWVkNTRiODExMDBjOWM2MmI5OWNhMWZhZTY3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM1YWM0MzcyMmY2MjE1MzQzYTA1MjBmZTJkNzk4MjljMWIwMWVkNTRiODExMDBjOWM2MmI5OWNhMWZhZTY3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAzOWU4ZDg2OGNjOTBkNGM2M2M4ODEzNmI1NmQyNDhkOWI0NGVkMzM4ZDEwYzk5MTI5ZGM5MTI0ZWFiMzI0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWZmOGYxY2UwOTA3Njk4YzlhYzc3NjU5MDFmM2RhM2EwYjg2MzZmYjJkOTEwNmM1NGRhMGU4ZDE4Y2MzYjQ1MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f116cf87b9f47bdbda3f286de53fdb4",
+      "statement": "A node without its capability is recorded as skipped with CAPABILITY_DENIED.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/interpreter/BlueprintGraphRunner.java#L204-L206",
+          "version": "repo-lines-v1:sha256:99ed227641f37b6edeaaad7a43c04e11fbc0d43f57c47713494e6447a98abf44:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA0ZDU0NWNhNWYxYTc5NzhkOWIzZmFhYzg5N2ExN2RjYzg1NTM4ODQ0MDYyMzdiYjFjMjdiMjE2Y2YxNjQ5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyYzllNWQ1ZWQ3NTUzNTY3NmFkY2M3YTNiYWFhMjYwMTVhNTI5MGQ3ZTQxZjRkNWQ5ZTZmNmE3MzQxZWRkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk5YWEzYzk0MGE4NTVmMmRmZjVlNDY3ZDQ3NjM0ODcxMjAyN2E3MDMyNWIwZWU2N2YyNjU3NDY3Mzk3NWE3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNjZGM3MWRlOTlkMTZiZGM3ODM4Zjc1ODhhMGM5YjM1YmVjNTYxYTQyM2UyMzVmY2FhOGYxNmZlNmM0MmVhNSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}
