@@ -6,7 +6,7 @@ import type { ContextActions } from '../contexts/useFocusContexts';
 import { DEPTHS, missionsApi, readInput, type DepthName, type Mission, type MissionInput } from './missionsApi';
 
 const LONG = 1000;
-const SELECT = 'h-11 w-full rounded border border-border bg-background px-3';
+const SELECT = 'h-12 w-full rounded border border-border bg-background px-3';
 const minutes = (seconds: number | null) => (seconds === null ? 'no time limit' : `up to ${Math.round(seconds / 60)} min`);
 
 function InputField({ id, input, value, onChange }: { id: string; input: MissionInput; value: string; onChange: (value: string) => void }) {
@@ -16,7 +16,7 @@ function InputField({ id, input, value, onChange }: { id: string; input: Mission
     {input.choices || input.type === 'boolean'
       ? <select {...common} className={SELECT} onChange={(event) => onChange(event.target.value)}>
         {(input.choices ?? [false, true]).map((one) => <option key={String(one)} value={String(one)}>{String(one)}</option>)}</select>
-      : input.type === 'integer' || input.type === 'number' ? <Input {...common} className="h-11" inputMode="decimal" onChange={(event) => onChange(event.target.value)} />
+      : input.type === 'integer' || input.type === 'number' ? <Input {...common} className="h-12" inputMode="decimal" onChange={(event) => onChange(event.target.value)} />
         : <Textarea {...common} rows={(input.max_length ?? 0) > LONG ? 3 : 2} maxLength={input.max_length} onChange={(event) => onChange(event.target.value)} />}
   </div>;
 }

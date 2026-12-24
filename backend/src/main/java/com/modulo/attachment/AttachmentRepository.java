@@ -13,6 +13,8 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByNoteIdAndIsActiveTrue(Long noteId);
 
+    Optional<Attachment> findByNoteIdAndClientKey(Long noteId, String clientKey);
+
     List<Attachment> findByUploadedBy(String uploadedBy);
 
     Optional<Attachment> findByBlobName(String blobName);

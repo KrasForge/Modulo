@@ -507,7 +507,7 @@ export function MarketplaceView() {
                     <button
                       type="button"
                       onClick={() => setDetail(p)}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring coarse:gap-3 coarse:active:bg-surface-2"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-md text-left coarse:min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring coarse:gap-3 coarse:active:bg-surface-2"
                     >
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-primary-hover" aria-hidden="true">
                         <PluginIcon icon={p.icon} className="size-5" />

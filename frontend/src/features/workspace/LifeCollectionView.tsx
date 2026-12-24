@@ -1094,7 +1094,7 @@ function ChecklistSection({
             <button
               type="button"
               aria-label={`Delete ${item.title}`}
-              className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-11 coarse:place-items-center coarse:opacity-100"
+              className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-12 coarse:place-items-center coarse:opacity-100"
               onClick={() =>
                 patch(record.id, {
                   checklist: record.checklist.filter(
@@ -1206,7 +1206,7 @@ function LogSection({
               <button
                 type="button"
                 aria-label={`Delete ${entry.title}`}
-                className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-11 coarse:place-items-center coarse:opacity-100"
+                className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-12 coarse:place-items-center coarse:opacity-100"
                 onClick={() =>
                   patch(record.id, {
                     log: record.log.filter((item) => item.id !== entry.id),

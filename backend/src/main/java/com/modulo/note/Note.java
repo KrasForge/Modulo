@@ -51,6 +51,11 @@ public class Note {
     @Column(name = "user_id")
     private Long userId;
 
+    /** Set when the note was created with an {@code Idempotency-Key}. */
+    @JsonIgnore
+    @Column(name = "client_key", length = 64, updatable = false)
+    private String clientKey;
+
     @Column(name = "is_public")
     private Boolean isPublic = false;
 
@@ -236,6 +241,9 @@ public class Note {
     public void setLastEditor(String lastEditor) {
         this.lastEditor = lastEditor;
     }
+
+    public String getClientKey() { return clientKey; }
+    public void setClientKey(String clientKey) { this.clientKey = clientKey; }
 
     public Long getUserId() {
         return userId;

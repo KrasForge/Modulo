@@ -7,17 +7,17 @@
  * levels are re-cast in the platform's own vocabulary:
  *
  *   - a 56dp top app bar that names where you are and holds search + account;
- *   - a bottom navigation bar with the four destinations you actually switch
- *     between, labelled, within thumb reach, and out of the way when the
- *     keyboard is up;
+ *   - a bottom navigation bar with five of the six hubs, labelled, within
+ *     thumb reach, and out of the way when the keyboard is up;
  *   - a drawer holding the full list, reachable by tapping the menu button or
  *     swiping in from the left edge, as Android users expect;
- *   - a floating action button for the one thing a note-taking app is for.
+ *   - a round button in the middle of the bar that captures something new from
+ *     every screen, or on Notes a button for a new note.
  *
  * All of it is `md:hidden`: the desktop rail is untouched.
  */
 import { useEffect, type ReactNode } from 'react';
-import { LogOut, MoreHorizontal, Search, type LucideIcon } from 'lucide-react';
+import { LogOut, Search, type LucideIcon } from 'lucide-react';
 import {
   Avatar,
   AvatarFallback,
@@ -39,6 +39,8 @@ import type { PhoneNavEntry } from './phoneNav';
 
 /** 56dp button + the 16px gap it is docked above the navigation bar with. */
 const FAB_INSET = '4.5rem';
+/** The round button stands directly on the bar. */
+const CENTRE_INSET = '3.5rem';
 
 interface PhoneTopBarProps {
   title: string;
@@ -87,18 +89,19 @@ export function PhoneTopBar({
     // than leaving a strip of page background above it — the difference
     // between a web page in a WebView and an app.
     <header className="-mt-safe-top z-30 flex shrink-0 flex-col border-b border-border bg-surface pt-safe-top md:hidden">
-      <div className="flex h-14 items-center gap-1 pl-1 pr-2">
-        <Button variant="ghost" size="icon" className="size-11 text-foreground" onClick={onOpenNav} aria-label="Open navigation">
+      {/* Sizes in px: a larger font must not push the last button off a small screen. */}
+      <div className="flex h-14 items-center gap-[4px] pl-[4px] pr-[8px]">
+        <Button variant="ghost" size="icon" className="size-[48px] text-foreground" onClick={onOpenNav} aria-label="Open navigation">
           <MenuGlyph />
         </Button>
         <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight">{title}</h1>
         {children}
-        <Button variant="ghost" size="icon" className="size-11" onClick={onOpenSearch} aria-label="Search and commands">
+        <Button variant="ghost" size="icon" className="size-[48px]" onClick={onOpenSearch} aria-label="Search and commands">
           <Search />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-11" aria-label={`Account: ${userLabel}`}>
+            <Button variant="ghost" size="icon" className="size-[48px]" aria-label={`Account: ${userLabel}`}>
               <Avatar className="size-7">
                 <AvatarFallback className="text-xxs">{initials || '?'}</AvatarFallback>
               </Avatar>
@@ -122,15 +125,14 @@ export function PhoneTopBar({
 }
 
 interface PhoneBottomNavProps {
-  items: PhoneNavEntry[];
+  items: readonly PhoneNavEntry[];
   activeId: string;
   onSelect: (id: string) => void;
-  onOpenMore: () => void;
-  /** True when the open view is not one of the bar's destinations. */
-  moreActive: boolean;
+  /** How much waits, by hub. */
+  counts?: Record<string, number>;
 }
 
-export function PhoneBottomNav({ items, activeId, onSelect, onOpenMore, moreActive }: PhoneBottomNavProps) {
+export function PhoneBottomNav({ items, activeId, onSelect, counts = {} }: PhoneBottomNavProps) {
   return (
     <nav
       aria-label="Primary"
@@ -144,10 +146,10 @@ export function PhoneBottomNav({ items, activeId, onSelect, onOpenMore, moreActi
             active={item.id === activeId}
             label={item.label}
             icon={item.icon}
+            count={counts[item.id]}
             onClick={() => onSelect(item.id)}
           />
         ))}
-        <BottomNavItem active={moreActive} label="More" icon={MoreHorizontal} onClick={onOpenMore} />
       </div>
     </nav>
   );
@@ -157,11 +159,13 @@ function BottomNavItem({
   active,
   label,
   icon: Icon,
+  count = 0,
   onClick,
 }: {
   active: boolean;
   label: string;
   icon: LucideIcon;
+  count?: number;
   onClick: () => void;
 }) {
   return (
@@ -169,6 +173,7 @@ function BottomNavItem({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
+      aria-label={count ? `${label}, ${count} waiting` : undefined}
       className={cn(
         'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pt-1.5 transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
@@ -179,11 +184,12 @@ function BottomNavItem({
           legible without relying on colour alone. */}
       <span
         className={cn(
-          'flex h-6 w-full max-w-14 items-center justify-center rounded-full transition-colors',
+          'relative flex h-6 w-full max-w-14 items-center justify-center rounded-full transition-colors',
           active && 'bg-primary/15',
         )}
       >
         <Icon className="size-5" aria-hidden="true" />
+        {count > 0 && <span className="absolute left-1/2 top-0 ml-1.5 min-w-4 rounded-full bg-primary px-1 text-center font-mono text-[10px] font-semibold leading-4 text-primary-foreground">{count > 99 ? '99+' : count}</span>}
       </span>
       {/* 12sp is Material's own bottom-navigation label; 11px reads as a
           caption under an icon rather than the name of a destination. */}
@@ -264,7 +270,7 @@ export function PhoneNavDrawer({
             type="button"
             onClick={onLogout}
             aria-label={`Log out of ${userLabel}`}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-surface-2 active:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-surface-2 active:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <LogOut className="size-5" aria-hidden="true" />
           </button>
@@ -274,26 +280,28 @@ export function PhoneNavDrawer({
   );
 }
 
-/** Floating action button, docked above the bottom navigation. */
+/** Floating action button, docked above the bottom navigation; with `centre` it stands on the middle of the bar. */
 export function PhoneFab({
   label,
   icon: Icon,
   onClick,
+  centre = false,
 }: {
   label: string;
   icon: LucideIcon;
   onClick: () => void;
+  centre?: boolean;
 }) {
   // A 56dp button docked over a scrolling column covers whatever the column
   // ends with. Publishing its footprint lets the shell reserve that strip for
   // exactly as long as the button exists, on exactly the screens that have one.
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--fab-inset', FAB_INSET);
+    root.style.setProperty('--fab-inset', centre ? CENTRE_INSET : FAB_INSET);
     return () => {
       root.style.removeProperty('--fab-inset');
     };
-  }, []);
+  }, [centre]);
 
   return (
     <button
@@ -302,7 +310,8 @@ export function PhoneFab({
       aria-label={label}
       data-hide-on-keyboard
       className={cn(
-        'fixed bottom-[calc(3.5rem+var(--safe-bottom)+1rem)] right-4 z-30 flex size-14 items-center justify-center rounded-2xl',
+        'fixed z-30 flex items-center justify-center',
+        centre ? 'inset-x-0 bottom-[calc(3.5rem+var(--safe-bottom)+0.25rem)] mx-auto size-12 rounded-full' : 'bottom-[calc(3.5rem+var(--safe-bottom)+1rem)] right-4 size-14 rounded-2xl',
         'bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'md:hidden',

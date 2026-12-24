@@ -40,7 +40,10 @@ import { AndroidDownloadNotices } from './AndroidDownloadNotices';
 import { nativeShareBridge } from '../../services/androidShare';
 import { nativeReminders } from '../../services/nativeReminders';
 import { REMINDERS_PLUGIN_ID } from './foundationTools';
-import { phoneDestinations, type PhoneNavEntry } from './mobile/phoneNav';
+import { PHONE_HUBS, type PhoneNavEntry } from './mobile/phoneNav';
+import { QuickCapture } from './mobile/QuickCapture';
+import { PhoneWorkPill, WorkSheet } from './mobile/WorkSheet';
+import { useSendCaptures } from './inbox/useWaitingCaptures';
 import type { Place } from './contexts/focusContexts';
 import { useEdgeSwipe } from './mobile/useEdgeSwipe';
 import { usePullToRefresh } from './mobile/usePullToRefresh';
@@ -443,8 +446,9 @@ function WorkspaceShell() {
   const commands = useMemo(() => commandsOf(shownViews), [shownViews]);
   const slash = useSlashCommands({ open: commandOpen, contexts, lens, navigate: goTo, notify: (title, description) => toast({ title, description }) });
 
-  const phoneNav = phoneDestinations(navItems, activeNavId);
-  const phoneNavHasActive = phoneNav.some((item) => item.id === activeNavId);
+  useSendCaptures(() => void data.refresh());
+  const [capturing, setCapturing] = useState(false);
+  const [workOpen, setWorkOpen] = useState(false);
 
   const userLabel = user?.name || user?.email || 'Account';
   const userSub = user?.name && user?.email ? user.email : undefined;
@@ -507,7 +511,11 @@ function WorkspaceShell() {
         userSub={userSub}
         initials={initials}
         onLogout={() => void logout()}
-      />}
+      >
+        <PhoneWorkPill contexts={contexts} host={host} active={activeNavId === 'work'} onOpen={() => setWorkOpen(true)} />
+      </PhoneTopBar>}
+      <WorkSheet open={workOpen} onOpenChange={setWorkOpen} contexts={contexts} host={host} lens={lens} onLens={setLens} navigate={goTo} />
+      <QuickCapture open={capturing} onOpenChange={setCapturing} onOpenInbox={() => goTo('triage')} />
       <PhoneNavDrawer
         open={navOpen}
         onOpenChange={setNavOpen}
@@ -591,22 +599,21 @@ function WorkspaceShell() {
       </div>
 
       <PhoneBottomNav
-        items={phoneNav}
+        items={PHONE_HUBS}
         activeId={activeNavId}
         onSelect={goToOrTop}
-        onOpenMore={() => setNavOpen(true)}
-        moreActive={!phoneNavHasActive}
+        counts={{ inbox: inboxCount }}
       />
       {/* Capture is the one action worth a permanent, thumb-reachable button;
-          it is offered only where a new note is what "add" means here. Notes
+          on Notes a new note is what "add" means. Notes
           usually renders as a tab inside the Knowledge hub, so the route id
           alone would miss the one screen that needs it most. */}
       {/* …and not while a view owns the screen: a note you have opened offers
           Edit in its own bar, so a "New note" button docked over it is an
           invitation to lose your place. */}
-      {!immersive && (view === 'dashboard' || view === 'notes' || activeHubTab?.id === 'notes') && (
-        <PhoneFab label="New note" icon={Plus} onClick={() => void handleNewNote()} />
-      )}
+      {!immersive && (view === 'notes' || activeHubTab?.id === 'notes'
+        ? <PhoneFab label="New note" icon={Plus} onClick={() => void handleNewNote()} />
+        : <PhoneFab centre label="Capture" icon={Plus} onClick={() => setCapturing(true)} />)}
     </div></WorkspaceEntityContext.Provider>
   );
 }

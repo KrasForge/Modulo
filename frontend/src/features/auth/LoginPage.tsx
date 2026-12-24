@@ -100,7 +100,7 @@ const LoginPage: React.FC = () => {
             <span>{error}</span>
             <button
               type="button"
-              className="-my-2 flex size-8 shrink-0 items-center justify-center text-base leading-none text-destructive transition-opacity hover:opacity-70 coarse:size-11"
+              className="-my-2 flex size-8 shrink-0 items-center justify-center text-base leading-none text-destructive transition-opacity hover:opacity-70 coarse:size-12"
               onClick={() => {
                 setLocalError(null);
                 dispatch(clearError());

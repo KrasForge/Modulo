@@ -126,7 +126,7 @@ class AgentProposalServiceTest {
   void notesAreCreatedThroughTheNotesApiAndAnEditedNoteIsNeverClobbered() throws Exception {
     Note created = new Note("Weekly review", "", "");
     created.setId(41L);
-    when(noteApi.createNote(any())).thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(created));
+    when(noteApi.createNote(any(), any())).thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(created));
     JsonNode create = propose("{\"kind\":\"note_create\",\"payload\":{\"title\":\"Weekly review\",\"content\":\"# Wins\",\"tags\":[\"inbox\"]},"
         + "\"summary\":\"Draft the weekly review\"}");
     verifyNoInteractions(noteApi);

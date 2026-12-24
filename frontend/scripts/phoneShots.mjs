@@ -9,20 +9,23 @@
  * Environment:
  *   PHONE_FONT_SCALE=2   render as Android does with the largest system font
  *                        size (WebView text zoom scales the root font size);
- *   PHONE_STRICT=1       exit 1 on horizontal overflow or a page error, so the
+ *   PHONE_STRICT=1       exit 1 on horizontal overflow, a target under
+ *                        48 px or a page error, so the
  *                        audit can gate CI (#490).
  */
 import { openPhone } from './phoneHarness.mjs';
 
 const [base = 'http://127.0.0.1:5188', out = '/tmp/phone-shots', ...rest] = process.argv.slice(2);
 const FONT_SCALE = Number(process.env.PHONE_FONT_SCALE || 1);
+/** PHONE_SIZE=320x640 renders another screen. */
+const [width, height] = (process.env.PHONE_SIZE ?? '').split('x').map(Number);
 const STRICT = process.env.PHONE_STRICT === '1';
 let failures = 0;
 const targets = (rest.length ? rest : [
   '/app/dashboard:dashboard', '/app/notes:notes', '/app/marketplace:marketplace',
 ]).map((t) => { const i = t.lastIndexOf(':'); return [t.slice(0, i), t.slice(i + 1)]; });
 
-const { browser, page, errors, settle, layoutReport, shownFrames } = await openPhone({ fontScale: FONT_SCALE });
+const { browser, page, errors, settle, layoutReport, shownFrames } = await openPhone({ fontScale: FONT_SCALE, ...(width ? { viewport: { width, height } } : {}) });
 
 for (const [route, name] of targets) {
   // "path!Tap text" taps that text after the route settles, so a detail screen
@@ -43,7 +46,7 @@ for (const [route, name] of targets) {
   const report = await layoutReport();
   console.log(`\n### ${name}  ${route}`);
   if (report.overflow.length) { failures += 1; console.log('  OVERFLOW  ', report.overflow.join('\n             ')); }
-  if (report.small.length) console.log('  <44px      ', report.small.join(', '));
+  if (report.small.length) { failures += 1; console.log('  <48px      ', report.small.join(', ')); }
 }
 if (errors.length) { failures += 1; console.log('\nPAGE ERRORS:', [...new Set(errors)].slice(0, 6)); }
 await browser.close();

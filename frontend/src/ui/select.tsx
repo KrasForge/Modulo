@@ -18,7 +18,7 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-border-strong bg-surface-2 pl-3 pr-2.5 text-[13px] text-foreground transition-colors',
-      'coarse:h-11 coarse:text-[15px]',
+      'coarse:h-12 coarse:text-[15px]',
       'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30',
       'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
       className,

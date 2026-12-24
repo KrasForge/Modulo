@@ -1,53 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CalendarCheck, Heart, LayoutDashboard, Store, Undo2, Wrench, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { phoneDestinations, type PhoneNavEntry } from '../mobile/phoneNav';
+import type { PhoneNavEntry } from '../mobile/phoneNav';
 import { PhoneFab, PhoneNavDrawer } from '../mobile/PhoneChrome';
 import { BannerSlot, SystemBanner } from '../mobile/SystemBanner';
 import { PhoneScreenProvider } from '../mobile/PhoneScreenProvider';
 import { usePhoneImmersive, usePhoneScreen } from '../mobile/phoneScreen';
 
 const entry = (id: string, label: string, icon: LucideIcon): PhoneNavEntry => ({ id, label, icon });
-
-describe('phoneDestinations', () => {
-  // The workspace nav is ordered for a desktop rail, where the utility tail
-  // costs nothing. On a bar with four slots it was the tail that filled them.
-  it('gives content destinations the slots before utility ones', () => {
-    const nav = [
-      entry('dashboard', 'Dashboard', LayoutDashboard),
-      entry('blueprints', 'Blueprints', Wrench),
-      entry('marketplace', 'Marketplace', Store),
-      entry('recovery', 'Recovery', Undo2),
-      entry('knowledge', 'Knowledge', CalendarCheck),
-      entry('life', 'Life', Heart),
-    ];
-
-    expect(phoneDestinations(nav, 'dashboard').map((item) => item.id)).toEqual([
-      'dashboard',
-      'blueprints',
-      'knowledge',
-      'life',
-    ]);
-  });
-
-  it('still surfaces a utility destination while it is the one you are on', () => {
-    const nav = [
-      entry('dashboard', 'Dashboard', LayoutDashboard),
-      entry('knowledge', 'Knowledge', CalendarCheck),
-      entry('life', 'Life', Heart),
-      entry('tools', 'Tools', Wrench),
-      entry('recovery', 'Recovery', Undo2),
-    ];
-
-    expect(phoneDestinations(nav, 'recovery').map((item) => item.id)).toEqual([
-      'dashboard',
-      'knowledge',
-      'life',
-      'recovery',
-    ]);
-  });
-});
 
 describe('PhoneFab', () => {
   it('reserves its own footprint while it is mounted', () => {

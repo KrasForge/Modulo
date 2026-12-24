@@ -13,7 +13,7 @@ function Field({ value, label, placeholder, onSave }: { value: string; label: st
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   return (
-    <Input value={text} aria-label={label} placeholder={placeholder} maxLength={200} className="h-11"
+    <Input value={text} aria-label={label} placeholder={placeholder} maxLength={200} className="h-12"
       onChange={(event) => setText(event.target.value)} onBlur={() => { if (text !== value) onSave(text); }}
       onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
   );
@@ -55,7 +55,7 @@ export function ContextsView({ contexts: { state, ready, update, resume, parkCon
             <p className="mt-1 text-sm text-muted-foreground max-md:hidden"><Key>Alt+Shift+1</Key> to <Key>9</Key> switch from anywhere, <Key>Alt+Shift+S</Key> starts one, <Key>Alt+Shift+0</Key> opens this page.</p>
           </div>
           <label className="flex items-center gap-2 text-sm">At most in progress
-            <select className="h-11 rounded border border-border bg-background px-3" value={state.limit ?? ''} disabled={!ready}
+            <select className="h-12 rounded border border-border bg-background px-3" value={state.limit ?? ''} disabled={!ready}
               onChange={(event) => { const limit = event.target.value ? Number(event.target.value) : null; update((current) => ({ ...current, limit })); }}>
               <option value="">9 (no limit)</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>

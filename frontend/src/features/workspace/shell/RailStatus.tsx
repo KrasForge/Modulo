@@ -5,13 +5,11 @@ import {
 import { inProgress, SLOTS } from '../contexts/focusContexts';
 import type { ContextActions } from '../contexts/useFocusContexts';
 import type { Lens } from '../plugins/modes';
-import { describeHost, hostTone, type HostStatus, type HostTone } from './hostStatus';
+import { describeHost, hostTone, TONES, type HostStatus } from './hostStatus';
 import { RAIL_TARGET } from './railTarget';
 import type { SyncState } from './syncState';
 
 const MENU_ITEM = 'min-h-12 gap-3 text-sm';
-
-const TONES: Record<HostTone, string> = { calm: 'bg-success', busy: 'bg-warning', full: 'bg-destructive' };
 
 /** Work in progress and load of the host. */
 export function WorkPill({ contexts, host, onOpen }: { contexts: ContextActions; host: HostStatus | null; onOpen: () => void }) {

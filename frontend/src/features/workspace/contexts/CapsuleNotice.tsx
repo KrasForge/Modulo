@@ -23,8 +23,8 @@ export function CapsuleNotice({ resumed: { name, parked, result }, onRetry, onCl
         <p className="min-w-0 flex-1 font-medium">{!result ? `Comparing the working copy of ${name}…`
           : failed ? `The working copy could not be compared: ${result.message}`
             : calm ? `${parked.repository} is as it was parked` : `${parked.repository} has changed since it was parked`}</p>
-        {failed && <Button size="sm" className="min-h-11" variant="outline" onClick={onRetry}>Compare again</Button>}
-        <Button size="sm" className="min-h-11" variant="ghost" onClick={onClose}>Close</Button>
+        {failed && <Button size="sm" className="min-h-12" variant="outline" onClick={onRetry}>Compare again</Button>}
+        <Button size="sm" className="min-h-12" variant="ghost" onClick={onClose}>Close</Button>
       </div>
       {compared && !calm && <ul className="list-disc pl-5">
         {compared.differences.slice(0, SHOWN).map((one, n) => <li key={n} className="break-all">{describeDifference(one)}</li>)}

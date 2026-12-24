@@ -17,7 +17,7 @@ function Runs({ trigger, navigate }: { trigger: Trigger; navigate: (path: string
   const { value: runs, error } = useLive<TriggerRun[]>(() => triggersApi.runs(trigger.id));
   if (!runs) return error ? <p role="alert" className="text-sm">{error}</p> : <Spinner className="size-4 text-muted-foreground" />;
   if (!runs.length) return <p className="text-sm text-muted-foreground">It has not started anything yet.</p>;
-  return <ul className="divide-y divide-border" aria-label={`Runs of ${trigger.name}`}>{runs.map((run) => <li key={`${run.event_id}:${run.graph_id}`} className="flex min-h-11 flex-wrap items-center gap-2 py-1 text-sm">
+  return <ul className="divide-y divide-border" aria-label={`Runs of ${trigger.name}`}>{runs.map((run) => <li key={`${run.event_id}:${run.graph_id}`} className="flex min-h-12 flex-wrap items-center gap-2 py-1 text-sm">
     <time dateTime={run.at}>{time(run.at)}</time>
     {run.refused ? <span className="text-muted-foreground">Not started: {reason(run.refused)}</span>
       : <Badge variant={STATE[run.state ?? 'running'].variant}>{run.state ? STATE[run.state].label : 'Started'}</Badge>}
@@ -57,7 +57,7 @@ export function TriggersView({ navigate }: { navigate: (path: string) => void })
   return <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8"><div className="mx-auto max-w-3xl space-y-5">
     <header className="flex flex-wrap items-start gap-3"><div className="min-w-0 flex-1"><h1 className="text-xl font-semibold">Triggers</h1>
       <p className="mt-1 text-sm text-muted-foreground">What starts a workflow in Praxis by itself. What it may do is written in the workflow. Questions and failures come to the inbox.</p></div>
-      {triggers && <Button className="min-h-11" variant="outline" aria-expanded={adding} onClick={() => setAdding(!adding)}>New trigger</Button>}</header>
+      {triggers && <Button className="min-h-12" variant="outline" aria-expanded={adding} onClick={() => setAdding(!adding)}>New trigger</Button>}</header>
     <Waiting events={waiting.value ?? []} again={waiting.again} />
     {(error || list.error) && <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center gap-2">{error || list.error}<Button size="sm" variant="outline" onClick={() => void change(async () => undefined)}>Try again</Button></AlertDescription></Alert>}
     {adding && <NewTriggerForm workflows={workflows.value ?? []} onInstalled={() => void workflows.again()} onCreated={() => { setAdding(false); void list.again(); }} />}
@@ -73,7 +73,7 @@ export function TriggersView({ navigate }: { navigate: (path: string) => void })
                   <span className="block text-sm text-muted-foreground">{cause(trigger)} → {trigger.workflow.name} {trigger.workflow.version}{trigger.enabled && trigger.next_due && ` · next ${time(trigger.next_due)}`}</span></span></button>
               {live.map((one) => <Badge key={one.state} variant={STATE[one.state].variant}>{one.runs} · {STATE[one.state].label}</Badge>)}
               <Switch checked={trigger.enabled} aria-label={`${trigger.name} is on`} onCheckedChange={(enabled) => void change(() => triggersApi.enable(trigger.id, enabled))} />
-              <Button size="icon" variant="ghost" className="size-11" aria-label={`Remove ${trigger.name}`} onClick={() => setRemoving(trigger)}><Trash2 /></Button>
+              <Button size="icon" variant="ghost" className="size-12" aria-label={`Remove ${trigger.name}`} onClick={() => setRemoving(trigger)}><Trash2 /></Button>
             </div>
             {shown && <div className="border-t border-border px-4 py-3"><Runs trigger={trigger} navigate={navigate} /></div>}
           </li>;

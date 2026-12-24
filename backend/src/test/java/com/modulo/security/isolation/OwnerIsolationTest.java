@@ -211,6 +211,43 @@ class OwnerIsolationTest {
     superuser.update("delete from application.notes where note_id between 8001 and 8005");
   }
 
+  /** A capture made without a connection is sent again until an answer arrives, perhaps twice at once. */
+  @Test void aKeySentAgainMakesOneNoteAndOneFilePerOwner() throws Exception {
+    String key = "7b0f1d9e-aaaa-4bbb-8ccc-000000000001";
+    java.util.concurrent.Callable<Long> create = () -> {
+      var response = http.perform(MockMvcRequestBuilders.post("/api/notes").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Receipt\",\"content\":\"\"}")
+          .header("Authorization", "Bearer sub-" + OwnerSeed.B).header(ClientKey.HEADER, key)).andReturn().getResponse();
+      assertTrue(response.getStatus() == 201 || response.getStatus() == 200, response.getStatus() + response.getContentAsString());
+      return mapper.readTree(response.getContentAsString()).get("id").asLong();
+    };
+    var ids = new HashSet<Long>();
+    try (var pool = java.util.concurrent.Executors.newFixedThreadPool(6)) {
+      for (var answer : pool.invokeAll(Collections.nCopies(6, create))) ids.add(answer.get());
+    }
+    assertEquals(1, ids.size(), ids.toString());
+    long note = ids.iterator().next();
+
+    java.util.concurrent.Callable<Long> upload = () -> {
+      var response = http.perform(MockMvcRequestBuilders.multipart("/api/attachments/upload")
+          .file(new org.springframework.mock.web.MockMultipartFile("file", "receipt.jpg", "image/jpeg", new byte[]{1, 2, 3})).param("noteId", "" + note)
+          .header("Authorization", "Bearer sub-" + OwnerSeed.B).header(ClientKey.HEADER, key)).andReturn().getResponse();
+      assertEquals(200, response.getStatus(), response.getContentAsString());
+      return mapper.readTree(response.getContentAsString()).get("attachmentId").asLong();
+    };
+    var files = new HashSet<Long>();
+    try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+      for (var answer : pool.invokeAll(Collections.nCopies(4, upload))) files.add(answer.get());
+    }
+    assertEquals(1, files.size(), files.toString());
+    assertEquals(1, superuser.queryForObject("select count(*) from application.attachments where note_id=?", Integer.class, note));
+
+    // The same key of another owner is another note.
+    var other = http.perform(MockMvcRequestBuilders.post("/api/notes").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Mine\",\"content\":\"\"}")
+        .header("Authorization", "Bearer sub-" + OwnerSeed.A).header(ClientKey.HEADER, key)).andReturn().getResponse();
+    assertEquals(201, other.getStatus());
+    assertEquals("Mine", mapper.readTree(other.getContentAsString()).get("title").asText());
+  }
+
   @Test void anotherOwnerCannotWriteOrAdoptRows() throws Exception {
     RequestIdentity.as("sub-" + OwnerSeed.A, ISSUER, () -> {
       assertEquals(0, application.update("update application.notes set user_id=?", OwnerSeed.A));

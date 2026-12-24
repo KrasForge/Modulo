@@ -253,14 +253,14 @@ function RecordSheetBody<T>({
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-3 phone:sticky phone:bottom-0 phone:-mx-4 phone:-mb-1 phone:bg-popover phone:px-4 phone:pb-1">
         {editing ? (
           <>
-            <Button key="save" type="submit" size="sm" className="coarse:h-11 coarse:flex-1" disabled={saving}>
+            <Button key="save" type="submit" size="sm" className="coarse:h-12 coarse:flex-1" disabled={saving}>
               {saving ? 'Saving…' : 'Save changes'}
             </Button>
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              className="coarse:h-11"
+              className="coarse:h-12"
               disabled={saving}
               onClick={() => {
                 setDraft(null);
@@ -279,7 +279,7 @@ function RecordSheetBody<T>({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="coarse:h-11 coarse:flex-1"
+                className="coarse:h-12 coarse:flex-1"
                 onClick={() => {
                   onStartEdit();
                   setDraft(record);
@@ -290,7 +290,7 @@ function RecordSheetBody<T>({
                 Edit
               </Button>
             )}
-            <Button type="button" size="sm" variant="ghost" className="coarse:h-11" onClick={onClose}>
+            <Button type="button" size="sm" variant="ghost" className="coarse:h-12" onClick={onClose}>
               Close
             </Button>
           </>

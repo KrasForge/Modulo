@@ -41,8 +41,8 @@ function Folders({ workspace, shell }: { workspace: NonNullable<FocusContext['wo
       const inside = (filed ?? []).filter((one) => one.values.folder === folder);
       return <li key={folder} className="rounded border border-border p-2">
         <div className="flex items-center justify-between gap-2"><span className="font-medium">{folder}</span>
-          <Button size="sm" className="min-h-11" variant="ghost" aria-label={`New note in ${folder}`} onClick={() => void add(folder)}>New note</Button></div>
-        {inside.map((one) => <button key={one.noteId} type="button" className="block min-h-11 w-full truncate rounded px-2 text-left text-sm hover:bg-muted" onClick={() => shell.openNote(one.noteId)}>
+          <Button size="sm" className="min-h-12" variant="ghost" aria-label={`New note in ${folder}`} onClick={() => void add(folder)}>New note</Button></div>
+        {inside.map((one) => <button key={one.noteId} type="button" className="block min-h-12 w-full truncate rounded px-2 text-left text-sm hover:bg-muted" onClick={() => shell.openNote(one.noteId)}>
           {shell.notes.find((note) => note.id === one.noteId)?.title ?? `Note ${one.noteId}`}</button>)}
       </li>;
     })}</ul>
@@ -108,7 +108,7 @@ export function WorkspacesView({ lens, ...shell }: Shell & { lens: Lens }) {
             <span className="block font-medium">{kit.title}</span><span className="block text-sm text-muted-foreground">{kit.description}</span></button>
           {chosen?.name === kit.name && <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); const title = name.trim(); if (title && !busy) contexts.withRoom(title, () => void create(kit, title)); }}>
             <Label htmlFor="workspace-name">Name</Label>
-            <Input id="workspace-name" className="h-11" autoFocus maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
+            <Input id="workspace-name" className="h-12" autoFocus maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
             <p className="text-xs text-muted-foreground">Folders: {kit.folders.join(', ')}. Installs: {kit.plugins.join(', ')}.</p>
             <Button type="submit" className="min-h-12" disabled={busy || !name.trim()}>Create workspace</Button>
           </form>}

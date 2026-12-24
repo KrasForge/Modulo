@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { inboxCards, InboxCardError, KIND_LABELS, offeredOutcomes, type CardOutcome, type InboxCard } from './inboxCards';
 
 const field =
-  'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
+  'border border-border bg-background px-3 py-2 text-sm rounded coarse:min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const LABELS: Record<CardOutcome, string> = { APPROVED: 'Approve', REJECTED: 'Reject', MERGED: 'Merge', WAIVED: 'Waive' };
 
 interface Props {

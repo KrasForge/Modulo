@@ -53,4 +53,7 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     // closes (open-in-view=false) without a LazyInitializationException.
     @Query("SELECT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.id = :id AND n.userId = :#{tenant.ownerId}")
     Optional<Note> findByIdWithTags(@Param("id") Long id);
+
+    @Query("SELECT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.clientKey = :key AND n.userId = :#{tenant.ownerId}")
+    Optional<Note> findByClientKey(@Param("key") String key);
 }

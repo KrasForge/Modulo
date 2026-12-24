@@ -47,3 +47,5 @@ export function useHostStatus(): HostStatus | null {
   }, []);
   return status;
 }
+
+export const TONES: Record<HostTone, string> = { calm: 'bg-success', busy: 'bg-warning', full: 'bg-destructive' };

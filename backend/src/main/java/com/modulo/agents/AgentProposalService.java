@@ -165,7 +165,7 @@ public class AgentProposalService {
           request.setContent(payload.path("content").asText(""));
           request.setMarkdownContent(payload.path("content").asText(""));
           request.setTagNames(tags(payload));
-          ResponseEntity<Note> created = noteApi.createNote(request);
+          ResponseEntity<Note> created = noteApi.createNote(request, null);
           if (created.getBody() == null) throw new IllegalStateException("note not created");
           outcome.put("noteId", created.getBody().getId());
         }

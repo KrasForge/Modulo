@@ -67,7 +67,7 @@ const AlertDialogFooter = ({
   <div
     className={cn(
       "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-2",
-      "phone:[&>*]:h-11 phone:[&>*]:w-full",
+      "phone:[&>*]:h-12 phone:[&>*]:w-full",
       className
     )}
     {...props}

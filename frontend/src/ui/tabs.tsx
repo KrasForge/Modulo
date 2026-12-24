@@ -10,7 +10,7 @@ const tabsListVariants = cva('items-center', {
   variants: {
     variant: {
       /** shadcn default: pill triggers on an inset surface. */
-      default: 'inline-flex h-9 justify-center gap-1 rounded-lg border border-border bg-surface p-1 text-muted-foreground coarse:h-11',
+      default: 'inline-flex h-9 justify-center gap-1 rounded-lg border border-border bg-surface p-1 text-muted-foreground coarse:h-12',
       /** Flat bar with an active underline (workspace chrome). */
       // A tab row wider than the screen must scroll, not wrap into two rows or
       // squeeze every label to three characters.

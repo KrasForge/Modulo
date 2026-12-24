@@ -327,7 +327,7 @@ function NoteListColumn({ notes, searchResults, tree, selectedId, loading, parti
             onChange={(e) => onSearch(e.target.value)}
             placeholder="Search notes, tags, and content…"
             aria-label="Search notes"
-            className={cn('h-8 pl-8 text-xs coarse:h-11 coarse:pl-9 coarse:text-[15px]', searchQuery && 'pr-8')}
+            className={cn('h-8 pl-8 text-xs coarse:h-12 coarse:pl-9 coarse:text-[15px]', searchQuery && 'pr-8')}
           />
           {searchQuery && (
             <button
@@ -448,7 +448,7 @@ function Editor({ note, editMode, onToggleEdit, onSave, onPropertySaved, onSelec
           rather than the 28px icons a dense desktop toolbar can use. */}
       <div className="-mt-safe-top flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-3 pt-safe-top phone:h-auto phone:min-h-14 phone:gap-0.5 phone:px-1 md:mt-0 md:bg-transparent md:px-5 md:pt-0">
         <div className="flex min-w-0 flex-1 items-center gap-2 phone:gap-0.5">
-          <Button variant="ghost" size="icon-sm" className="md:hidden phone:size-11" onClick={onBack} aria-label="Back to note list">
+          <Button variant="ghost" size="icon-sm" className="md:hidden phone:size-12" onClick={onBack} aria-label="Back to note list">
             <ChevronLeft aria-hidden="true" className="phone:size-5" />
           </Button>
           <input
@@ -497,7 +497,7 @@ function Editor({ note, editMode, onToggleEdit, onSave, onPropertySaved, onSelec
           <Button
             variant="ghost"
             size="icon-sm"
-            className="hidden phone:inline-flex phone:size-11 phone:[&_svg]:size-5"
+            className="hidden phone:inline-flex phone:size-12 phone:[&_svg]:size-5"
             aria-label={editMode ? 'Preview note' : 'Edit note'}
             onClick={() => {
               if (editMode) flush();
@@ -506,7 +506,7 @@ function Editor({ note, editMode, onToggleEdit, onSave, onPropertySaved, onSelec
           >
             {editMode ? <Eye aria-hidden="true" /> : <Pencil aria-hidden="true" />}
           </Button>
-          <Button variant="ghost" size="icon-sm" className="lg:hidden phone:size-11 phone:[&_svg]:size-5" onClick={onOpenInfo} aria-label="Note details">
+          <Button variant="ghost" size="icon-sm" className="lg:hidden phone:size-12 phone:[&_svg]:size-5" onClick={onOpenInfo} aria-label="Note details">
             <Info aria-hidden="true" />
           </Button>
         </div>
@@ -784,7 +784,7 @@ function NoteLinkPicker({ notes, onPick }: { notes: CoreNote[]; onPick: (id: num
   return (
     <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(''); }}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Link to note" className="mt-1.5 flex h-7 w-full items-center rounded-md border border-border px-2 text-left text-xs text-muted-foreground hover:bg-surface-2 coarse:h-11">
+        <button type="button" aria-label="Link to note" className="mt-1.5 flex h-7 w-full items-center rounded-md border border-border px-2 text-left text-xs text-muted-foreground hover:bg-surface-2 coarse:h-12">
           + Link to note…
         </button>
       </PopoverTrigger>
@@ -793,7 +793,7 @@ function NoteLinkPicker({ notes, onPick }: { notes: CoreNote[]; onPick: (id: num
         <ul role="listbox" aria-label="Notes to link" className="mt-2 max-h-64 overflow-y-auto">
           {matches.map((candidate) => (
             <li key={candidate.id} role="option" aria-selected={false}>
-              <button type="button" onClick={() => { onPick(candidate.id); setOpen(false); }} className="w-full truncate rounded px-2 py-1.5 text-left text-xs hover:bg-surface-2 coarse:min-h-11">
+              <button type="button" onClick={() => { onPick(candidate.id); setOpen(false); }} className="w-full truncate rounded px-2 py-1.5 text-left text-xs hover:bg-surface-2 coarse:min-h-12">
                 {candidate.title || 'Untitled Note'}
               </button>
             </li>

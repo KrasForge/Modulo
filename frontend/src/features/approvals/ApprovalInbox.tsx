@@ -2,7 +2,7 @@ import {AuditReportArtifact} from '../packs/AuditPack';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApprovalError, decideApproval, getApproval, getApprovalEvidence, getDecisionSignature, listApprovals, type Approval } from './approvalService';
-const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
+const field = 'border border-border bg-background px-3 py-2 text-sm rounded coarse:min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 import { signatureLabel } from './signatureLabel';
 import { praxisApi, PraxisError, type PendingPraxisApproval } from '../praxis/praxisApi';
 import { localReviews } from './localReviews';
@@ -110,7 +110,7 @@ export function ApprovalInbox() {
             <p className="text-sm text-muted-foreground">{Date.parse(entry.approval.expiresAt) <= Date.now() ? 'Expiry reached' : 'Due'}: <time dateTime={entry.approval.expiresAt}>{date(entry.approval.expiresAt)}</time></p>
           </li>)}
       </ul>}
-      <nav aria-label="Approval pages" className="mt-4 flex items-center gap-3"><button className={field} disabled={page === 0 || loading} onClick={() => setPage(n => n - 1)}>Previous</button><span>Page {page + 1}</span><button className={field} disabled={items.length < 25 || loading} onClick={() => setPage(n => n + 1)}>Next</button></nav>
+      <nav aria-label="Approval pages" className="mt-4 flex flex-wrap items-center gap-3"><button className={field} disabled={page === 0 || loading} onClick={() => setPage(n => n - 1)}>Previous</button><span>Page {page + 1}</span><button className={field} disabled={items.length < 25 || loading} onClick={() => setPage(n => n + 1)}>Next</button></nav>
     </>}
   </main>;
 }

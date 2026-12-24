@@ -1,5 +1,6 @@
 package com.modulo.attachment;
 
+import com.modulo.security.ClientKey;
 import com.modulo.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,11 +32,12 @@ public class AttachmentController {
     public ResponseEntity<AttachmentUploadResponse> uploadAttachment(
             @Parameter(description = "File to upload") @RequestParam("file") MultipartFile file,
             @Parameter(description = "Note ID to attach file to") @RequestParam("noteId") Long noteId,
+            @RequestHeader(value = ClientKey.HEADER, required = false) String header,
             Authentication authentication) {
-        
+        String key = ClientKey.of(header);
         try {
             String uploadedBy = authentication.getName();
-            AttachmentUploadResponse response = attachmentService.uploadAttachment(file, noteId, uploadedBy);
+            AttachmentUploadResponse response = attachmentService.uploadAttachment(file, noteId, uploadedBy, key);
             
             if (response.isSuccess()) {
                 return ResponseEntity.ok(response);

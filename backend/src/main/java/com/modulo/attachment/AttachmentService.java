@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -44,9 +45,18 @@ public class AttachmentService {
     private String allowedContentTypes;
 
     public AttachmentUploadResponse uploadAttachment(MultipartFile file, Long noteId, String uploadedBy) {
+        return uploadAttachment(file, noteId, uploadedBy, null);
+    }
+
+    /** With a key the same file sent again is answered with the attachment there is, also when it was deleted since. */
+    public AttachmentUploadResponse uploadAttachment(MultipartFile file, Long noteId, String uploadedBy, String key) {
         uploadedBy = users.actor();
         requireNote(noteId);
         try {
+            if (key != null) {
+                var before = attachmentRepository.findByNoteIdAndClientKey(noteId, key);
+                if (before.isPresent()) return stored(before.get());
+            }
             // Validate file
             validateFile(file);
 
@@ -69,24 +79,20 @@ public class AttachmentService {
                     .note(note)
                     .isActive(true)
                     .build();
+            attachment.setClientKey(key);
             try {
                 attachment = attachmentRepository.save(attachment);
             } catch (RuntimeException failure) {
                 store.delete(noteId, storedName); // no row will ever point at these bytes
+                if (key != null && failure instanceof DataIntegrityViolationException) {
+                    var first = attachmentRepository.findByNoteIdAndClientKey(noteId, key);
+                    if (first.isPresent()) return stored(first.get());
+                }
                 throw failure;
             }
             log.info("Attachment stored: {}", LogSanitizer.sanitize(storedName));
 
-            return AttachmentUploadResponse.builder()
-                    .attachmentId(attachment.getId())
-                    .originalFilename(attachment.getOriginalFilename())
-                    .blobUrl(attachment.getBlobUrl())
-                    .cdnUrl(attachment.getCdnUrl())
-                    .fileSize(attachment.getFileSize())
-                    .contentType(attachment.getContentType())
-                    .message("File uploaded successfully")
-                    .success(true)
-                    .build();
+            return stored(attachment);
 
         } catch (IOException e) {
             log.error("Error uploading file: {}", LogSanitizer.sanitizeMessage(e.getMessage()), e);
@@ -102,6 +108,19 @@ public class AttachmentService {
                     .success(false)
                     .build();
         }
+    }
+
+    private static AttachmentUploadResponse stored(Attachment attachment) {
+        return AttachmentUploadResponse.builder()
+                .attachmentId(attachment.getId())
+                .originalFilename(attachment.getOriginalFilename())
+                .blobUrl(attachment.getBlobUrl())
+                .cdnUrl(attachment.getCdnUrl())
+                .fileSize(attachment.getFileSize())
+                .contentType(attachment.getContentType())
+                .message("File uploaded successfully")
+                .success(true)
+                .build();
     }
 
     public List<AttachmentDto> getAttachmentsByNoteId(Long noteId) {

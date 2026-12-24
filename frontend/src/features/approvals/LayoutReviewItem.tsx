@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { localReviews } from './localReviews';
 import { measure, picture, VIEWS, type StoredReview } from './layoutReviews';
 
-const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
+const field = 'border border-border bg-background px-3 py-2 text-sm rounded coarse:min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const SIDES = ['baseline', 'proposal'] as const;
 const NAMES = { baseline: 'Baseline', proposal: 'Proposal' };
 

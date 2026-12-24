@@ -172,7 +172,7 @@ export function PipelineView({ data, onOpenNote }: WorkspaceViewProps) {
                 />
                 {/* Drag does not exist on touch or for keyboard users; the stage is also a choice. */}
                 <Select value={stage} onValueChange={(next) => void moveTo(note.id, next)}>
-                  <SelectTrigger aria-label={`Stage of ${note.title}`} className="h-8 text-xs capitalize coarse:h-11">
+                  <SelectTrigger aria-label={`Stage of ${note.title}`} className="h-8 text-xs capitalize coarse:h-12">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

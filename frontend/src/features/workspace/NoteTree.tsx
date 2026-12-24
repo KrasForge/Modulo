@@ -191,7 +191,7 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
               }}
               aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${note.title || 'Untitled Note'}`}
               tabIndex={-1}
-              className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-3 hover:text-foreground coarse:h-11 coarse:w-7 coarse:rounded-lg"
+              className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-surface-3 hover:text-foreground coarse:h-12 coarse:w-7 coarse:rounded-lg"
             >
               <ChevronRight
                 aria-hidden="true"
@@ -199,7 +199,7 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
               />
             </button>
           ) : (
-            <span className="size-4 shrink-0 coarse:h-11 coarse:w-7" aria-hidden="true" />
+            <span className="size-4 shrink-0 coarse:h-12 coarse:w-7" aria-hidden="true" />
           )}
 
           <span
@@ -229,7 +229,7 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
             tabIndex={-1}
             /* Revealed on hover, which touch does not have: on a phone the
                control was present, invisible and 16px across. */
-            className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 coarse:h-11 coarse:w-11 coarse:rounded-full coarse:opacity-100 coarse:active:bg-surface-3"
+            className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 coarse:h-12 coarse:w-12 coarse:rounded-full coarse:opacity-100 coarse:active:bg-surface-3"
           >
             <Plus className="size-3 coarse:size-4" aria-hidden="true" />
           </button>
@@ -242,7 +242,7 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
                   aria-label={`Move ${note.title || 'Untitled Note'}`}
                   title="Move (Alt+Arrow keys)"
                   tabIndex={-1}
-                  className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 coarse:h-11 coarse:w-11 coarse:rounded-full coarse:opacity-100 coarse:active:bg-surface-3"
+                  className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 coarse:h-12 coarse:w-12 coarse:rounded-full coarse:opacity-100 coarse:active:bg-surface-3"
                 >
                   <MoreVertical className="size-3 coarse:size-4" aria-hidden="true" />
                 </button>

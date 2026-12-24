@@ -378,21 +378,21 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2 phone:gap-2 phone:px-2">
         <div className="flex items-center gap-2 phone:w-full phone:flex-col phone:items-stretch phone:gap-1">
           <Input
-            className="h-8 w-[200px] border-transparent bg-transparent px-1.5 font-semibold hover:border-border focus-visible:border-primary phone:h-11 phone:w-full phone:border-border phone:px-2.5 phone:text-base"
+            className="h-8 w-[200px] border-transparent bg-transparent px-1.5 font-semibold hover:border-border focus-visible:border-primary phone:h-12 phone:w-full phone:border-border phone:px-2.5 phone:text-base"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Blueprint name"
             aria-label="Blueprint name"
           />
           <Input
-            className="h-8 w-[220px] border-transparent bg-transparent px-1.5 text-muted-foreground hover:border-border focus-visible:border-primary phone:h-11 phone:w-full phone:border-border phone:px-2.5 phone:text-[15px]"
+            className="h-8 w-[220px] border-transparent bg-transparent px-1.5 text-muted-foreground hover:border-border focus-visible:border-primary phone:h-12 phone:w-full phone:border-border phone:px-2.5 phone:text-[15px]"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description (optional)"
             aria-label="Blueprint description"
           />
           <Select value={autonomyLevel} onValueChange={(value) => setAutonomyLevel(value as BlueprintAutonomyLevel)}>
-            <SelectTrigger className="h-8 w-[132px] text-xs phone:h-11 phone:w-full phone:text-[15px]" aria-label="Autonomy level">
+            <SelectTrigger className="h-8 w-[132px] text-xs phone:h-12 phone:w-full phone:text-[15px]" aria-label="Autonomy level">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

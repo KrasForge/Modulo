@@ -1,22 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useState } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useEffect, useState } from 'react';
 import { EMPTY_PARA, type ParaData } from '../../para';
 import { emptyElectronicsData, type ElectronicsData } from '../../electronicsWorkbench';
 import { emptyFinance, type FinanceData, type Transaction } from '../../finance';
 
-const box = vi.hoisted(() => ({ para: null as unknown, notes: null as unknown, parts: null as unknown, money: null as unknown, toast: vi.fn(), upload: vi.fn(), extract: vi.fn() }));
+const box = vi.hoisted(() => ({ para: null as unknown, notes: null as unknown, parts: null as unknown, money: null as unknown, toast: vi.fn(), add: vi.fn(), waiting: [] as unknown[], views: new Set<() => void>() }));
 const useBox = (key: 'para' | 'notes' | 'parts' | 'money') => {
   const [, draw] = useState(0);
-  const set = (next: unknown) => { box[key] = typeof next === 'function' ? next(box[key]) : next; draw((n) => n + 1); return true; };
+  // Every part of the page sees a change, as with the shared record.
+  useEffect(() => { const redraw = () => draw((n) => n + 1); box.views.add(redraw); return () => { box.views.delete(redraw); }; }, []);
+  const set = (next: unknown) => { box[key] = typeof next === 'function' ? next(box[key]) : next; box.views.forEach((redraw) => redraw()); return true; };
   return [box[key], set] as const;
 };
 vi.mock('../../useParaStore', () => ({ useParaStore: () => [...useBox('para'), true] }));
 vi.mock('../../useElectronicsStore', () => ({ useElectronicsStore: () => [...useBox('parts'), true] }));
 vi.mock('../../useFinance', () => ({ useFinance: () => { const [data, persist] = useBox('money'); return { status: 'open', data, persist }; } }));
 vi.mock('../../plugins/useDurableRecord', () => ({ useDurableRecord: () => { const [value, set] = useBox('notes'); return { value, set }; } }));
-vi.mock('../../workspaceTools/attachments', () => ({ uploadFile: box.upload }));
-vi.mock('../../documentExtraction', () => ({ extractDocument: box.extract }));
+vi.mock('../captureQueue', () => ({ CAPTURES_EVENT: 'captures', captureQueue: () => ({ add: box.add, waiting: box.waiting }) }));
 vi.mock('@/ui', async () => ({ ...await vi.importActual<object>('@/ui'), useToast: () => ({ toast: box.toast }) }));
 import { TriageView } from '../TriageView';
 import { findPart, readPartCode, stockPart, unstockPart } from '../partCode';
@@ -28,8 +29,7 @@ const parts = () => box.parts as ElectronicsData;
 const tx = (id: string, amount: number, date: string, more: Partial<Transaction> = {}): Transaction =>
   ({ id, accountId: 'a', date, amount, counterparty: `Shop ${id}`, purpose: '', hash: id, business: false, receiptIds: [], ...more });
 const note = { id: 9, title: 'Note nine', content: 'Total 12,90 EUR', tags: [] };
-const createNote = vi.fn();
-const show = () => render(<TriageView data={{ notes: [note], createNote, refresh: vi.fn() } as never} openNote={vi.fn()} />);
+const show = () => render(<TriageView data={{ notes: [note] } as never} openNote={vi.fn()} />);
 const undo = () => box.toast.mock.calls.at(-1)![0].action.props.onClick();
 const row = (title: string) => screen.getByRole('group', { name: `Next step for “${title}”` });
 
@@ -38,8 +38,7 @@ beforeEach(() => {
   box.notes = { version: 1, data: { items: [] } };
   box.parts = emptyElectronicsData();
   box.money = emptyFinance();
-  box.toast.mockReset(); box.upload.mockReset().mockResolvedValue(undefined); box.extract.mockReset().mockResolvedValue({ text: 'Total 12,90 EUR' });
-  createNote.mockReset().mockResolvedValue({ id: 9 });
+  box.toast.mockReset(); box.add.mockReset().mockResolvedValue(undefined); box.waiting = [];
 });
 
 describe('Personal Triage', () => {
@@ -81,8 +80,11 @@ describe('Personal Triage', () => {
     fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [photo] } });
     fireEvent.change(screen.getByLabelText('What is it?'), { target: { value: 'Lunch' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Capture' }));
-    await waitFor(() => expect(box.upload).toHaveBeenCalledWith(9, photo));
-    expect(createNote).toHaveBeenCalledWith('Lunch', 'Lunch\n\nTotal 12,90 EUR');
+    await waitFor(() => expect(box.add).toHaveBeenCalledWith(expect.objectContaining({ title: 'Lunch', text: 'Lunch', kind: 'Receipt' }), photo));
+    // What the queue does once the server has it.
+    cleanup();
+    box.para = { ...EMPTY_PARA, inbox: [{ id: 'c1', title: 'Lunch', kind: 'Receipt', capturedAt: '2026-12-20T10:00:00Z', sourceId: 'note:9' }] };
+    show();
     fireEvent.click(within(row('Lunch')).getByRole('button', { name: 'Add to a payment' }));
     const offered = within(screen.getByRole('group', { name: 'Payments without a receipt' })).getAllByRole('button');
     expect(offered.map((button) => button.textContent)).toEqual(['2026-12-01 · Shop fits12.90 · same amount', '2026-12-20 · Shop new40.00']);
@@ -108,14 +110,24 @@ describe('Personal Triage', () => {
     expect(para().inbox).toHaveLength(1);
   });
 
-  it('says so when the upload fails; the capture and its note stay', async () => {
-    box.upload.mockRejectedValue(new Error('Attachment upload failed.'));
+  it('keeps the file in the form when the device cannot save it', async () => {
+    box.add.mockRejectedValue(new Error('No space left.'));
     const { container } = show();
     fireEvent.click(screen.getByRole('button', { name: 'Receipt' }));
     fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'r.jpg', { type: 'image/jpeg' })] } });
     fireEvent.click(await screen.findByRole('button', { name: 'Capture' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Attachment upload failed.');
-    expect(para().inbox).toMatchObject([{ kind: 'Receipt', sourceId: 'note:9' }]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No space left.');
+    expect(screen.getByText('r.jpg is ready.')).toBeInTheDocument();
+    expect(para().inbox).toEqual([]);
+  });
+
+  it('tells what still waits on this device and why something was refused', () => {
+    const waiting = { text: '', kind: 'Receipt', capturedAt: '2026-12-20T10:00:00Z', file: {} };
+    box.waiting = [{ ...waiting, id: 'a', title: 'Lunch' }, { ...waiting, id: 'b', title: 'Taxi', refused: 'File type not allowed: image/x' }];
+    show();
+    expect(screen.getByText('Waits for the server')).toBeInTheDocument();
+    expect(screen.getByText('File type not allowed: image/x')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: '“Taxi” was refused' })).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
 

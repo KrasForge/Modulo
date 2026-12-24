@@ -65,6 +65,11 @@ await page.route('**/api/**', async (route) => {
   if (path === '/api/tags') return route.fulfill({ json: [{ id: 1, name: 'work' }, { id: 2, name: 'personal' }, { id: 3, name: 'reading' }] });
   if (path === '/api/blueprints') return route.fulfill({ json: [] });
   if (path === '/api/workflow-runs/summary') return route.fulfill({ json: { counts: [] } });
+  if (path === '/api/inbox/cards') return route.fulfill({ json: { cards: [], outcomes: {} } });
+  if (path === '/api/inbox/reviews') return route.fulfill({ json: { reviews: [] } });
+  if (path === '/api/inbox/count') return route.fulfill({ json: { waiting: 0 } });
+  if (path === '/api/praxis/status') return route.fulfill({ json: { configured: false, executors: {} } });
+  if (path === '/api/praxis/approvals') return route.fulfill({ json: { configured: false, complete: true, approvals: [] } });
   if (path === '/api/workflow-runs') return route.fulfill({ json: { items: [], hasMore: false } });
   const match = path.match(/^\/api\/workspaces\/personal\/plugin-state\/([^/]+)(?:\/([^/]+))?$/);
   if (!match) return route.fulfill({ json: [] });
@@ -121,7 +126,7 @@ async function settle(pause = 1200) {
   await page.waitForTimeout(pause);
 }
 
-/** Horizontal overflow outside deliberate scrollers, and touch targets under 44px. */
+/** Horizontal overflow outside deliberate scrollers, and touch targets under 48px. */
 async function layoutReport() {
   const reports = await everywhere(() => {
     const vw = document.documentElement.clientWidth;
@@ -135,10 +140,16 @@ async function layoutReport() {
         const x = getComputedStyle(up).overflowX;
         inStrip = x === 'auto' || x === 'scroll';
       }
-      if (!inStrip && r.right > vw + 2 && overflow.length < 6) overflow.push(`${el.tagName.toLowerCase()}[${String(el.className).slice(0, 55)}] "${(el.textContent || '').trim().slice(0, 30)}" right=${Math.round(r.right)}`);
+      if (!inStrip && r.right > vw + 2 && overflow.length < 6) overflow.push(`${el.tagName.toLowerCase()}[${String(el.className.baseVal ?? el.className).slice(0, 55)}] in "${(el.parentElement?.getAttribute('aria-label') || el.parentElement?.textContent || '').trim().slice(0, 30)}" "${(el.textContent || '').trim().slice(0, 30)}" right=${Math.round(r.right)}`);
       const tag = el.tagName.toLowerCase(), role = el.getAttribute('role');
-      if ((tag === 'button' || tag === 'a' || role === 'button' || role === 'tab' || role === 'checkbox') && (r.height < 44 || r.width < 44) && small.length < 12)
-        small.push(`${Math.round(r.width)}x${Math.round(r.height)} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 26)}"`);
+      if (tag !== 'button' && tag !== 'a' && !['button', 'tab', 'checkbox', 'switch'].includes(role)) continue;
+      // A link inside a sentence cannot be larger than its line, and what is hidden from sight is no target.
+      if ((getComputedStyle(el).display.startsWith('inline') && el.closest('p')) || el.closest('.sr-only, [inert], [aria-hidden="true"]')) continue;
+      // Controls that are drawn small have a larger, invisible area around them.
+      const around = getComputedStyle(el, '::after'), area = around.content !== 'none' && around.position === 'absolute';
+      const w = Math.max(r.width, area ? parseFloat(around.width) || 0 : 0), h = Math.max(r.height, area ? parseFloat(around.height) || 0 : 0);
+      if ((Math.round(h) < 48 || Math.round(w) < 48) && small.length < 12)
+        small.push(`${Math.round(w)}x${Math.round(h)} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 26)}"`);
     }
     return { overflow, small };
   });
