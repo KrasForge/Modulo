@@ -420,6 +420,24 @@ proposal** need a reason. The decision is written with `expectedVersion`, so onl
 decision counts, and the pictures are removed from the record. Nothing else happens: no
 layout, note or task changes, and a decision is not a building approval.
 
+### Failed simulations in the inbox
+
+`tools/modulo_mcp/send_simulation_cards.py` sends the cards that
+[Chora](https://github.com/KrasForge/Chora) leaves after a failure: from sweeps that an agent ran
+(`.chora/cards`) and from changes that did not pass the Praxis gate (`.praxis/quarantine`).
+It sends each card once, so it can run on a timer:
+
+```bash
+python tools/modulo_mcp/send_simulation_cards.py /work/.chora/cards /work/.praxis/quarantine
+```
+
+The inbox shows a **Simulation** row with what broke, when, what would have prevented it, and a
+still picture. **Repeat and rewind the run** loads Chora's engine and runs the same model with the
+same seed in the browser. The row says whether the state has the digest of the receipt. Without
+WebGL2 the still picture stays. **Accept the risk** and **Reject the change** need a reason and
+are written with `expectedVersion`. The decision is kept in the `simulation-cards` namespace;
+nothing else happens, and Praxis does not let the change pass because of it.
+
 ### Rules enforced when a decision commits
 
 The decision transaction locks the request and re-checks all of the following
