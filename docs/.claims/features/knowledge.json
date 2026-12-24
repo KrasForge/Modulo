@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d8c41a814a0b1806815c0ab85f035f42269d3089419ec54f94c809094d1bb238",
+  "claims": [
+    {
+      "id": "claim_ab28d7c958a44df1af70795306aaab7b",
+      "statement": "The local model has 64 dimensions and is called hashing-v1.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/knowledge/LocalHashEmbeddingProvider.java#L15-L17",
+          "version": "repo-lines-v1:sha256:589766c7b64eb6bc7aabc9fb7660580715163472d1206790333e38d34e330759:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU1NDg3YzBjYjM4NmQ2OGJjNGE3YzdjMzFjODI0NDlkOTVkODI2MWQ2OWJkMTQyMzhkYjk3ZmI3YmI0OGQwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxNWFjNTQzNDZlYWRiZTA2YTQ3YjJiYmNlYWUyMTU5YjdmYzAzMzIyMWMyYjM2NWRlNzIzNWJmMWFlZjEzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZkNzg4MWI4YzI1NjE4MWM2ZThmZDAyNjlhYjg3YWYwMWNiMDEwNjk4NDNjMjcwOTZkZDAxY2ViOTAxYzg2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWE5ODU4MDY0Mjg5OTU2MTQ3YmFlYmZhODA3MGZlN2IzOTQ0YmJkNjk5NmIwMmQ0OTYyYTQxMTI5ZTU1OTU0MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee035e23fc0943bf833f26a8dfafef25",
+      "statement": "Similarity counts 55 percent and words 45 percent.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/knowledge/SemanticKnowledgeService.java#L167-L167",
+          "version": "repo-lines-v1:sha256:1beaba117526277afc529b30d557c773a699b4343d3f18a539682d7410fb4cce:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYWJhMTE3NTI2Mjc3YWZjNTI5YjMwZDU1N2M3NzNhNjk5YjQzNDNkM2YxOGE1Mzk2ODJkNzQxMGZiNGNjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYWJhMTE3NTI2Mjc3YWZjNTI5YjMwZDU1N2M3NzNhNjk5YjQzNDNkM2YxOGE1Mzk2ODJkNzQxMGZiNGNjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWI1OTAwNjAxZDdhOWFlMWZjYzYyOWIwMjMwOTFmZjYxYWUxY2E5OWYyOWM2MmM3N2MyZGU3NmRmODM1NmVhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjRkNGU1MDhiZDA3MDA1NTIxZGYzOGEwNTE4NjcyZTZiMDI0ZDk0NGVkOTEyZjNhOTAxMDdhMWJjMDRiMWU3NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8de0e6f5bf994f5a8e4a6679c3ef1865",
+      "statement": "The remote mode is refused because no provider is configured.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/knowledge/SemanticKnowledgeService.java#L141-L141",
+          "version": "repo-lines-v1:sha256:ea22bf5d176ea770c8457231b3d82b86fc85dfe0dcafbb1481543056933d4151:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWEyMmJmNWQxNzZlYTc3MGM4NDU3MjMxYjNkODJiODZmYzg1ZGZlMGRjYWZiYjE0ODE1NDMwNTY5MzNkNDE1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWEyMmJmNWQxNzZlYTc3MGM4NDU3MjMxYjNkODJiODZmYzg1ZGZlMGRjYWZiYjE0ODE1NDMwNTY5MzNkNDE1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRmOWRhMTY1NjUyMzA3ZDJlZWY3Y2IxODdlMzExNTdmZThjODYxZDI1ZTlkYTZlMmRkNDc5ZTllNjczZGNiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2NlMjM1Zjk0NTM3YjVkYmE4ZTVlMzI2OTY5NDRhYWE4ZjlmZmMyNWU5ZGRiNDcyOWZkZDRlZDcxMzkwNzc5OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e578635d69745c49d32576e8832326d",
+      "statement": "The search copy has no row policy and is read only through a function.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/db/postgresql/V43__Note_search.sql#L13-L13",
+          "version": "repo-lines-v1:sha256:32ebc906bcc057895a37dac6667c4b1d6b5eedcfc900a2c713f542b0a86e273a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlYmM5MDZiY2MwNTc4OTVhMzdkYWM2NjY3YzRiMWQ2YjVlZWRjZmM5MDBhMmM3MTNmNTQyYjBhODZlMjczYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlYmM5MDZiY2MwNTc4OTVhMzdkYWM2NjY3YzRiMWQ2YjVlZWRjZmM5MDBhMmM3MTNmNTQyYjBhODZlMjczYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmQ1OTEwN2IyMzEzMjIwNzU0OWIzYzU3MTI2ZTJhNDA5ZTExZWM0YmM5NTYzZTVjMDFiYzU1NjUwZDljMzg4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGVkZTEyMzcyOTY2ODU4YTI5YzZmMjhlYjgzNWU0ZmNlNWI5MTEyYzEzNzI1NzU1NzMyMjRjODc0YzMzNzMzNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fa2ae27699d45b19a4f2540ee9c6adb",
+      "statement": "A note that names a private note or holds a credential is withheld from the garden.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/garden/GardenCompiler.java#L20-L22",
+          "version": "repo-lines-v1:sha256:5b993278cbf77e13c27b06a2911711a5127ce3ed61ebbfde09f1b0389a513223:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGEyNTllYTQzZDQ0OTA1ZTM4YjhiNzFiYTY2ODZjZmE5OGVmYTI5ZmQ1YzgyYTFhYTI0Y2Q2MzRlMTNkMTQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFkZGE5ZWVmYjM4NWQzMjk0OGQwYTQ4N2MwN2RjZDhjNTg0ZWFiZDVlMTEyZWMzNTY5Yzk2ZjA3Zjk1YjE0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQ1OTRlYjVlMTc3MGY1MzJlZGJkNGY1OGIzOTA0YjZmMTc5Y2EyNjU2OGM4MDU1ZjY2ZDZiNmZlN2JkZjM5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzM3MzAxNTc3ZmU4N2VlMmU5YWYzMjE2NDA1NDUwYWFkMzVjNDIxZGRmYzIwYzAxM2VkNGQyOWI4ZTUxNjFhNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7377abcc15f6406a933a5a6644f7017a",
+      "statement": "Evidence can be checked only by the reviewer account.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/evidence/EvidenceService.java#L62-L62",
+          "version": "repo-lines-v1:sha256:40dddb87d1b9fae10562cf294d754724f5af27e1c60bb53f2ceb1a47a40c7d20:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBkZGRiODdkMWI5ZmFlMTA1NjJjZjI5NGQ3NTQ3MjRmNWFmMjdlMWM2MGJiNTNmMmNlYjFhNDdhNDBjN2QyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBkZGRiODdkMWI5ZmFlMTA1NjJjZjI5NGQ3NTQ3MjRmNWFmMjdlMWM2MGJiNTNmMmNlYjFhNDdhNDBjN2QyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjk0MTZiMDk2ZmIyYTkwODVjZWY3OTdjMWMxMjRkMzIwZDZjZmRjMjY0ZGVhMmJiNjNmYzg1OTUwZjFkN2Q4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM4NGRmMzI2N2I0MzU2NGNmNTAzMTI4N2ZiOWVkMzAwYzliYmVlNDQ2ZGY2MDY4ZDIyY2I3NDMxMDY2YTViYSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

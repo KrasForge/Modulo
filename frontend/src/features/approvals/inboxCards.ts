@@ -45,6 +45,7 @@ export const KIND_LABELS: Record<string, string> = {
   run_failed: 'Failed run',
   agent_proposal: 'Agent proposal',
   layout_review: 'Layout review',
+  simulation_card: 'Failed simulation',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */

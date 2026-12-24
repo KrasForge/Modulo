@@ -7,8 +7,11 @@ import CashCanvas from '../../src/features/chora/CashCanvas';
 import EventsCanvas from '../../src/features/chora/EventsCanvas';
 import PlacesCanvas from '../../src/features/chora/PlacesCanvas';
 import { ViewSwitch } from '../../src/features/chora/ViewSwitch';
+import { SimulationCardItem } from '../../src/features/approvals/SimulationCardItem';
+import type { StoredCard } from '../../src/features/approvals/simulationCards';
 import { EMPTY } from '../../src/features/chora/sketch';
 import '../../src/styles/index.css';
+import failure from './simulation-card.json'; // made by a /sim-system mission of Techne
 
 const N = 400;
 function Graph() {
@@ -48,5 +51,9 @@ function Hubs() {
     <ViewSwitch label="Things" list={list('Thing', THINGS.map((one) => one.id), thing, setThing)} canvas={() => <PlacesCanvas things={THINGS} shown={['1', '2']} selected={thing} onSelect={setThing} onOpen={() => undefined} />} />
   </>;
 }
-const parts: Record<string, JSX.Element> = { graph: <Graph />, field: <Field />, model: <Model />, recordings: <Recordings />, hubs: <Hubs /> };
+function Card() {
+  const review: StoredCard = { key: 'simulation-1', artifactSha256: 'a'.repeat(64), value: failure as StoredCard['value'] };
+  return <ul><SimulationCardItem review={review} onDecided={() => undefined} /></ul>;
+}
+const parts: Record<string, JSX.Element> = { graph: <Graph />, field: <Field />, model: <Model />, recordings: <Recordings />, hubs: <Hubs />, card: <Card /> };
 createRoot(document.getElementById('root')!).render(<><h1 className="sr-only">Fixture</h1>{parts[new URLSearchParams(window.location.search).get('part') ?? 'graph']}</>);

@@ -131,6 +131,29 @@ class LocalReviewsTest {
         new Resolution("APPROVED", open.getFirst().artifactSha256(), "Yes"))).getReason());
   }
 
+  @Test void aFailedSimulationIsDecidedLikeALayoutWithoutItsPictures() throws Exception {
+    var reviews = reviews(true);
+    store.put("personal", "simulation-cards", "s-1", 0, "modulo.migration", 1, "{\"card\":{\"schema\":\"chora.sim-card-v1\",\"run\":{\"parameters\":{\"rate\":0.25}}},"
+        + "\"title\":\"Bathtub\",\"status\":\"pending\",\"picture\":\"p\",\"frame\":\"f\"}");
+    var open = reviews.open().getFirst();
+    assertEquals("simulation_card", open.kind());
+    assertEquals("ArtifactDrift", assertThrows(InboxException.class, () -> reviews.resolve(1, "me", "simulation_card", "s-1",
+        new Resolution("APPROVED", "0".repeat(64), "Yes"))).getReason());
+    assertNotNull(reviews.resolve(1, "me", "simulation_card", "s-1", new Resolution("APPROVED", open.artifactSha256(), "Known and rare")).receipt());
+    var stored = store.get("personal", "simulation-cards", "s-1").value();
+    assertEquals("accepted", stored.path("status").asText());
+    assertFalse(stored.has("picture") || stored.has("frame"));
+    assertTrue(reviews.open().isEmpty());
+  }
+
+  /** Several migrations replace these lists; none may lose what another one added. */
+  @Test void theDatabaseTakesEveryKindAndSource() {
+    String kinds = jdbc.queryForObject("select pg_get_constraintdef(oid) from pg_constraint where conname = 'inbox_cards_kind_check'", String.class);
+    for (String kind : InboxCards.OUTCOMES.keySet()) assertTrue(kinds.contains("'" + kind + "'"), kind);
+    String sources = jdbc.queryForObject("select pg_get_constraintdef(oid) from pg_constraint where conname = 'inbox_cards_source_check'", String.class);
+    for (String source : List.of("noesis", "metron", "praxis", "morphe", "audit-core", "modulo", "chora", "alertmanager")) assertTrue(sources.contains("'" + source + "'"), source);
+  }
+
   @Test void withoutASigningKeyAProposalCanStillBeDecidedAndSaysThatThereIsNoReceipt() throws Exception {
     var reviews = reviews(false);
     list(0, "");

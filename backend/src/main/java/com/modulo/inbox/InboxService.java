@@ -184,7 +184,8 @@ public class InboxService {
                 and g.approver_id = a.approver_id and g.enabled))))
           + (select count(*) from plugin_state where owner_id = ? and workspace_id = 'personal' and not deleted
               and value->>'status' = 'pending' and (namespace = 'agent-proposals'
-                or namespace = 'layout-reviews' and value->'card'->>'schema' = 'chora.review-card-v1'))""",
+                or namespace = 'layout-reviews' and value->'card'->>'schema' = 'chora.review-card-v1'
+                or namespace = 'simulation-cards' and value->'card'->>'schema' = 'chora.sim-card-v1'))""",
         Long.class, owner, owner, owner, owner);
   }
 

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:84a15805b0a6921121410719e575af69a7ddfae993759e59783b50c266bbe408",
+  "claims": [
+    {
+      "id": "claim_f3c7f9ce82d04680989b60267218a14a",
+      "statement": "Redaction patterns are plain texts, at most 128 characters each and 2,048 in total.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/execution/TracePolicy.java#L23-L29",
+          "version": "repo-lines-v1:sha256:f8beae743d5d4b10c3385ca7dbe64338f666cdb089c59ba6d7699765e86d266f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGEwZDIzM2NkOTNiZDIwZDA1ZWJhNGY1NWYyZjY4Y2IyN2IzZWJkNjQ2M2Q3ZWE0NTExMjE1YTY1M2FiZTQ2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkwMjA0YmJmOWIyOGM3MDRmYjI0NDhmODg0ZTJlMTI3MjlkMjA3MjIxYWIzZGY1MGJjNzQ4ZmY0ZDUyYzliMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU0OGVhZTI2NThmYTc1YzIyMDU1YzEwMTA5ODg4MGEwYzMzZmZhMTdlODRkOGM0N2ZlODljZTNhNDdmNjYyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzIyZDJjOTA5NTIyYjU4OTY0NGQzNTA3YzdiNDdmYTA4ZWQyOGI4NmNhMDExODUxYWVkMWViZjliMGE3ODhkZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5134393bd294112bcbd91009ff3c1c0",
+      "statement": "Traces are sent only if an endpoint is set.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/OpenTelemetryConfig.java#L40-L41",
+          "version": "repo-lines-v1:sha256:04143eda25b97f73100ca621b416099c3134b44599169f6bb112c1337afbe086:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMxZjEwZTQ4NTkyODViNGFmZjVjODM0YmQ1MzQ1ODVhNGZiODcwODg3Njc0YTY1MjBlNDI3YjgwNDAwOWM2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI2ZTJhNzg5MWFlMGIwYWZlZTY4ZDBjYWZhMTQ2YmY1M2EwNTdhOGMwYWU5NWE5ZTVmNTllYTczZjE4YTllNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU0OThlOTU4YjdmZjQ3NTVhZjkwMmU0YjM3NjU3YWQxYmUyMmJmZDhkOGQyMWJlMmVhNTc2NGUzYzRhODdiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNhZDcxMTdjODlkOTlhZjY2YjQxMjNmYWE0YzA4NTQxODAwMTVkYTJjODQ4ZmY3MzQxZGE4NDRlMTQzMzI2YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ce4c7721dcd40e79106fc2d8126c8ee",
+      "statement": "Actuator has a port of its own.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L34-L34",
+          "version": "repo-lines-v1:sha256:4b1030b0ed2a4bf6e55e739c9d54893d9b63d50b96d2bae940fdeb98c7616257:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIxMDMwYjBlZDJhNGJmNmU1NWU3MzljOWQ1NDg5M2Q5YjYzZDUwYjk2ZDJiYWU5NDBmZGViOThjNzYxNjI1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIxMDMwYjBlZDJhNGJmNmU1NWU3MzljOWQ1NDg5M2Q5YjYzZDUwYjk2ZDJiYWU5NDBmZGViOThjNzYxNjI1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmIyNjQ3ZTkxMWM5MzUzNTlmMjAxOGM4YTI3NDZjMjMxYWUwNzY1YzcwNmMxOTFiMDZmY2VmN2ViMmMxYjgyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzVjNzVlNWJkZGQwZDliYTA2NjM1NDBhNTU1YTk3ZTRiMTgwZTZhYjI5Y2M2ZWY1NDg0ODllNDA2YWU2OWUyNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f3d433665fd4f1bbde87acefeaa39bf",
+      "statement": "The settings of the reviewer inbox.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L175-L185",
+          "version": "repo-lines-v1:sha256:9a8642de9004ad69dc3b267661944cb7b7b836cbe1ca13099ea7909d09f7a33d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhN2NkZGZiMDc4MTE4YmEyZTVmN2U5M2VmYjM2YzBlMzgzNWY3ODc2NmJhY2ViYjAxOTkzZWE3NmRiNzFlNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMmE4ZGU5MThkNmFiNWQyZjkyZTNkNDhjNGM4OWUxNTUyMWYzNDRhNjMxYjJjNzA2ZDBlYjE2ZmJjOGViZGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0NTIyYmY0ZWIyOWU0MmEzYmNlYTU2OGQ2NmRiNjI0NGVmNjA3M2VmNWQ4MGZiYzhlZTEwYjlmNWM1OTMzNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NDEyZWI0OGNlMzE0MjAyMWY4NWY2ODk4N2JiMjJhYzI2ZDM2NWU3OTA5YzgxMmIyMzE1OTQxMmVkZTc1YTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b01599c2df1b4115b3123fdbed97deb2",
+      "statement": "Without a profile the backend uses H2 in memory.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L59-L59",
+          "version": "repo-lines-v1:sha256:2665dc39306b031fb3d373aa92ed01231d3e02746751bef1d5f7671c643575bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY2NWRjMzkzMDZiMDMxZmIzZDM3M2FhOTJlZDAxMjMxZDNlMDI3NDY3NTFiZWYxZDVmNzY3MWM2NDM1NzViYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY2NWRjMzkzMDZiMDMxZmIzZDM3M2FhOTJlZDAxMjMxZDNlMDI3NDY3NTFiZWYxZDVmNzY3MWM2NDM1NzViYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWU0NzY1NmVhOGM1YTc5MTVlYzMwMWU5MmMwZDYxYTJkMzdjMGNhY2U4Y2U0MmQ3NmNlMTU2ZjJkNjVkYWVlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWZhZTg5YTljMWFkMWZjMzhkYmVhZTE1YmU4Yjk0MjE1N2RlNWY5NmMzOGRkMjljZTczMWQ0NzllZDA4ZGI0ZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

@@ -18,13 +18,20 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Decisions about what waits in Modulo itself: changes an agent proposed and pairs of layouts from Chora. Both are
- * plugin state. They are decided like every other gate: about the digest the reviewer saw, with a reason, and signed.
+ * Decisions about what waits in Modulo itself: changes an agent proposed, pairs of layouts and
+ * failed simulations from Chora. All are plugin state. They are decided like every other gate: about the digest the reviewer saw, with a reason, and signed.
  */
 @Service
 public class LocalReviews {
-  static final String PROPOSAL = "agent_proposal", LAYOUT = "layout_review";
-  private static final String WORKSPACE = "personal", LAYOUTS = "layout-reviews", LAYOUT_CARD = "chora.review-card-v1";
+  static final String PROPOSAL = "agent_proposal", LAYOUT = "layout_review", SIMULATION = "simulation_card";
+  private static final String WORKSPACE = "personal";
+
+  /** {@code large}: not kept after the decision; the card has their digests. */
+  private record Stored(String namespace, String schema, List<String> large, String title) {}
+
+  private static final Map<String, Stored> STORED = Map.of(
+      LAYOUT, new Stored("layout-reviews", "chora.review-card-v1", List.of("pictures"), "Layout review"),
+      SIMULATION, new Stored("simulation-cards", "chora.sim-card-v1", List.of("picture", "frame"), "Simulation"));
   private final AgentProposalService proposals;
   private final PluginStateStore state;
   private final InboxService inbox;
@@ -48,24 +55,26 @@ public class LocalReviews {
   public List<Review> open() {
     var found = new ArrayList<Review>();
     for (JsonNode proposal : proposals.list("pending")) found.add(new Review(PROPOSAL, proposal.path("id").asText(), digest(PROPOSAL, proposal), proposal));
-    String cursor = null;
-    do {
-      var page = state.list(WORKSPACE, LAYOUTS, cursor, 20);
-      for (var row : page.records()) {
-        if (!row.deleted() && waits(row.value())) found.add(new Review(LAYOUT, row.key(), digest(LAYOUT, row.value()), row.value()));
-      }
-      cursor = page.nextCursor();
-    } while (cursor != null);
+    for (String kind : List.of(LAYOUT, SIMULATION)) {
+      String cursor = null;
+      do {
+        var page = state.list(WORKSPACE, STORED.get(kind).namespace(), cursor, 20);
+        for (var row : page.records()) {
+          if (!row.deleted() && waits(kind, row.value())) found.add(new Review(kind, row.key(), digest(kind, row.value()), row.value()));
+        }
+        cursor = page.nextCursor();
+      } while (cursor != null);
+    }
     return found;
   }
 
   public Decided resolve(long owner, String actor, String kind, String id, Resolution wanted) {
     String rationale = InboxService.rationale(wanted.rationale());
-    if (!InboxCards.OUTCOMES.getOrDefault(Set.of(PROPOSAL, LAYOUT).contains(kind) ? kind : "", List.of())
+    if (!InboxCards.OUTCOMES.getOrDefault((kind.equals(PROPOSAL) || STORED.containsKey(kind)) ? kind : "", List.of())
         .contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
     if (wanted.artifactSha256() == null) throw new InboxException(HttpStatus.BAD_REQUEST, "ArtifactDigestRequired");
     boolean approved = wanted.outcome().equals("APPROVED");
-    if (kind.equals(LAYOUT)) return layout(owner, actor, id, wanted, rationale, approved);
+    if (STORED.containsKey(kind)) return stored(owner, actor, kind, id, wanted, rationale, approved);
     var claimed = new AgentProposalService.Claimed[1];
     // The decision is signed before the change is made, so that nothing is changed without a receipt.
     Receipt receipt = transaction.execute(status -> {
@@ -82,18 +91,18 @@ public class LocalReviews {
     return new Decided(approved ? proposals.carryOut(claimed[0]) : claimed[0].value(), receipt);
   }
 
-  private Decided layout(long owner, String actor, String id, Resolution wanted, String rationale, boolean accepted) {
+  private Decided stored(long owner, String actor, String kind, String id, Resolution wanted, String rationale, boolean accepted) {
+    Stored where = STORED.get(kind);
     return transaction.execute(status -> {
-      var row = state.get(WORKSPACE, LAYOUTS, id);
-      if (row.deleted() || !waits(row.value())) throw new InboxException(HttpStatus.CONFLICT, "CardAlreadyResolved");
-      requireSame(digest(LAYOUT, row.value()), wanted);
+      var row = state.get(WORKSPACE, where.namespace(), id);
+      if (row.deleted() || !waits(kind, row.value())) throw new InboxException(HttpStatus.CONFLICT, "CardAlreadyResolved");
+      requireSame(digest(kind, row.value()), wanted);
       ObjectNode value = row.value().deepCopy();
-      // The card keeps the digests of the pictures.
-      value.remove("pictures");
+      value.remove(where.large());
       value.put("status", accepted ? "accepted" : "rejected").put("reason", rationale).put("decidedAt", Instant.now().toString());
-      state.put(WORKSPACE, LAYOUTS, id, row.version(), row.schemaId(), row.schemaVersion(), value.toString());
-      return new Decided(value, inbox.record(owner, actor, card("chora", id, LAYOUT, value.path("title").asText("Layout review"), "",
-          "layout-reviews/" + id, wanted), wanted.outcome(), rationale).orElse(null));
+      state.put(WORKSPACE, where.namespace(), id, row.version(), row.schemaId(), row.schemaVersion(), value.toString());
+      return new Decided(value, inbox.record(owner, actor, card("chora", id, kind, value.path("title").asText(where.title()), "",
+          where.namespace() + "/" + id, wanted), wanted.outcome(), rationale).orElse(null));
     });
   }
 
@@ -101,8 +110,8 @@ public class LocalReviews {
     return new NewCard(source, id, kind, InboxCards.fit(title, 300), summary, ref, wanted.artifactSha256(), null);
   }
 
-  private static boolean waits(JsonNode review) {
-    return "pending".equals(review.path("status").asText()) && LAYOUT_CARD.equals(review.path("card").path("schema").asText());
+  private static boolean waits(String kind, JsonNode review) {
+    return "pending".equals(review.path("status").asText()) && STORED.get(kind).schema().equals(review.path("card").path("schema").asText());
   }
 
   private static void requireSame(String now, Resolution wanted) {
@@ -112,7 +121,7 @@ public class LocalReviews {
   /** Over what is decided about, without the fields that a decision changes. */
   private String digest(String kind, JsonNode value) {
     ObjectNode subject = json.createObjectNode();
-    for (String field : kind.equals(LAYOUT) ? List.of("title", "card") : List.of("id", "kind", "target", "baseVersion", "payload", "summary", "agent")) {
+    for (String field : STORED.containsKey(kind) ? List.of("title", "card") : List.of("id", "kind", "target", "baseVersion", "payload", "summary", "agent")) {
       if (value.has(field)) subject.set(field, value.get(field));
     }
     return PraxisEvidence.digest(subject);

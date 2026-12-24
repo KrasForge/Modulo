@@ -10,13 +10,14 @@ vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../
 import { PraxisError, type PendingPraxisApproval, type PraxisStreamEvent } from '../../praxis/praxisApi';
 const { local } = vi.hoisted(() => ({ local: { open: vi.fn(), resolve: vi.fn() } }));
 vi.mock('../localReviews', () => ({localReviews: local}));
+import { SIMULATION_CARD_NAMESPACE } from '../simulationCards';
 const { cards } = vi.hoisted(() => ({ cards: { open: vi.fn(), resolve: vi.fn() } }));
 vi.mock('../inboxCards', async () => ({...await vi.importActual('../inboxCards'), inboxCards: cards}));
 import { InboxCardError, type InboxCard } from '../inboxCards';
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();local.open.mockReset().mockResolvedValue({proposals:[],layouts:[]});local.resolve.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();});
+beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();local.open.mockReset().mockResolvedValue({proposals:[],layouts:[],simulations:[]});local.resolve.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
@@ -147,7 +148,7 @@ test('a stale-attempt conflict (409) is shown clearly and the inbox reloads', as
 const proposal = {id:'p-1',kind:'record_append' as const,target:{namespace:'reading-list',key:'records'},baseVersion:4,
   payload:{arrayPath:'/data/records',entry:{title:'B'}},summary:'Add B to the reading list',agent:'claude',status:'pending' as const,createdAt:'2026-12-01T10:00:00Z',artifactSha256:'d'.repeat(64)};
 test('an agent proposal is listed with its target and change, and applying reports success', async () => {
-  local.open.mockResolvedValue({proposals:[proposal],layouts:[]});
+  local.open.mockResolvedValue({proposals:[proposal],layouts:[],simulations:[]});
   local.resolve.mockResolvedValue({value:{...proposal,status:'applied',outcome:{version:5}},receipt:{id:'r-1',delivery:null}});
   inbox();
   const item = (await screen.findByText('Agent proposal')).closest('li')!;
@@ -161,7 +162,7 @@ test('an agent proposal is listed with its target and change, and applying repor
   expect(local.resolve).toHaveBeenCalledWith('agent_proposal','p-1','d'.repeat(64),true,'Fits');
 });
 test('a proposal whose target changed is reported as a conflict, never applied silently', async () => {
-  local.open.mockResolvedValue({proposals:[proposal],layouts:[]});
+  local.open.mockResolvedValue({proposals:[proposal],layouts:[],simulations:[]});
   local.resolve.mockResolvedValue({value:{...proposal,status:'conflict',outcome:{reason:'record_changed_since_proposal'}},receipt:null});
   inbox();
   const item = (await screen.findByText('Agent proposal')).closest('li')!;
@@ -217,7 +218,7 @@ const layout = {key:'review-1',artifactSha256:'e'.repeat(64),value:{title:'Lobby
     citations:[{check:'min_clearance',value:'36',unit:'in',quote:'36 inches (915 mm) minimum',document_id:'ecfr:36-1191',doc_sha256:'c'.repeat(64),char_start:5,char_end:31,jurisdiction:'US',edition:'2026-12-01'}]},
   pictures:{'renders/a.png':'data:image/png;base64,AAAA','renders/b.png':'data:image/png;base64,BBBB','https://elsewhere.example/x.png':'https://elsewhere.example/x.png'}}};
 test('a layout pair is one card with both pictures, the measurements and the cited rule', async () => {
-  local.open.mockResolvedValue({proposals:[],layouts:[layout]});local.resolve.mockResolvedValue({value:{},receipt:null});inbox();
+  local.open.mockResolvedValue({proposals:[],layouts:[layout],simulations:[]});local.resolve.mockResolvedValue({value:{},receipt:null});inbox();
   const item = (await screen.findByText('Layout review')).closest('li')!;
   expect(within(item).getByAltText('Baseline, plan')).toHaveAttribute('src','data:image/png;base64,AAAA');
   expect(within(item).getByAltText('Proposal, plan')).toHaveAttribute('src','data:image/png;base64,BBBB');
@@ -231,7 +232,7 @@ test('a layout pair is one card with both pictures, the measurements and the cit
 });
 test('proposals and reviews that cannot be loaded are announced, not left out silently', async () => {
   local.open.mockRejectedValue(new Error('down'));inbox();
-  expect(await screen.findByText('Agent proposals and layout reviews could not be loaded. Refresh to try again.')).toBeInTheDocument();
+  expect(await screen.findByText('Agent proposals, layout reviews and simulations could not be loaded. Refresh to try again.')).toBeInTheDocument();
 });
 
 test('a signed effect is decided on its card, which shows the checks of the task', async () => {
@@ -265,5 +266,38 @@ test('live messages reload the inbox once, and a refused reload keeps the approv
     live({type:'effect.applied'} as PraxisStreamEvent);
     await waitFor(() => expect(screen.queryByText('Praxis task approval')).toBeNull());
     expect(screen.queryByText(/Praxis approvals could not be loaded/)).toBeNull();
+  } finally {subscribe.mockRestore();}
+});
+const failure = {key:'simulation-1',artifactSha256:'f'.repeat(64),value:{title:'Metron, compact profile',status:'pending' as const,createdAt:'2026-12-24T10:00:00Z',picture:'https://elsewhere.example/x.png',
+  card:{schema:'chora.sim-card-v1' as const,kind:'workers',name:'Metron',approved:false,reason:'chora.not_approved',scope:'What the model does.',summary:[{label:'First failure',value:'no OOM cascade'}],
+    run:{model:{},seed:3,parameters:{},tick:40,window_start:0,state_sha256:'a'.repeat(64),engine:'chora 2.0.0'}}}};
+test('a failed simulation says why, never loads a picture from elsewhere, and needs a reason', async () => {
+  local.open.mockResolvedValue({proposals:[],layouts:[],simulations:[failure]});local.resolve.mockResolvedValue({value:{},receipt:null});inbox();
+  const item = (await screen.findByText('Simulation: Worker pool')).closest('li')!;
+  expect(item).toHaveTextContent('First failureno OOM cascade');expect(within(item).queryByRole('img')).toBeNull();
+  expect(within(item).getByRole('button',{name:'Repeat and rewind the run'})).toBeEnabled();
+  const reject = within(item).getByRole('button',{name:'Reject the change'});expect(reject).toBeDisabled();
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Too many workers'}});fireEvent.click(reject);
+  expect(await screen.findByRole('status')).toHaveTextContent('Rejected: Metron, compact profile');
+  expect(local.resolve).toHaveBeenCalledWith('simulation_card','simulation-1','f'.repeat(64),false,'Too many workers');
+});
+test('a decision made elsewhere is refused, and cards that cannot be loaded are announced', async () => {
+  local.open.mockResolvedValue({proposals:[],layouts:[],simulations:[failure]});local.resolve.mockRejectedValue(new Error('This review was changed or decided elsewhere.'));inbox();
+  fireEvent.change(await screen.findByRole('textbox'),{target:{value:'x'}});fireEvent.click(screen.getByRole('button',{name:'Accept the risk'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('decided elsewhere');
+  local.open.mockRejectedValue(new Error('Request failed (429)'));fireEvent.click(screen.getByRole('button',{name:'Refresh'}));
+  expect(await screen.findByText('Agent proposals, layout reviews and simulations could not be loaded. Refresh to try again.')).toBeInTheDocument();
+});
+test('a live message about simulations keeps an unchanged card with the typed reason, and replaces a changed one', async () => {
+  let live!: (update: {namespace: string}) => void;
+  const subscribe = vi.spyOn(webSocketService, 'subscribeState').mockImplementation(callback => {live = callback as typeof live; return () => undefined;});
+  try {
+    local.open.mockImplementation(async () => ({proposals:[],layouts:[],simulations:[structuredClone(failure)]}));inbox();
+    fireEvent.change(await screen.findByRole('textbox'),{target:{value:'Rewound to tick 30'}});
+    live({namespace:SIMULATION_CARD_NAMESPACE});
+    await waitFor(() => expect(local.open).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('textbox')).toHaveValue('Rewound to tick 30');
+    local.open.mockResolvedValue({proposals:[],layouts:[],simulations:[{...failure,artifactSha256:'0'.repeat(64)}]});live({namespace:SIMULATION_CARD_NAMESPACE});
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
   } finally {subscribe.mockRestore();}
 });

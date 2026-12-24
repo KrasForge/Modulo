@@ -1,286 +1,66 @@
+---
+type: operations
+title: "Deployment"
+description: "Where Modulo runs, how images are published, how a release goes live, and how to go back."
+tags: ["deployment", "images", "release", "rollback"]
+verified:
+  - by: openwiki/0.11.0
+    at: 2026-12-24T02:14:58.060Z
+sources:
+  - id: openwiki-source-d7fa2244111065be95ca0f82
+    resource: repo://.github/workflows/publish-images.yml
+generated: { by: "claude-code", at: "2026-12-24T02:14:58.060Z" }
+---
+
 # Deployment
 
-This page is for operators choosing and running a Modulo deployment. It covers
-the supported targets (a single OCI host and a Raspberry Pi, plus the Kubernetes
-pieces that run external plugins), what each one runs, how secrets reach the
-backend, and the known gaps in each path. How images are built, signed and promoted is in
-[Releases and supply chain](releases-and-supply-chain.md); backups are in
-[Database operations](database.md); every backend key is in the
-[configuration reference](../reference/configuration.md).
+This repository holds the Dockerfiles and the local stack. Everything for a server is in
+[KrasForge/Oikos](https://github.com/KrasForge/Oikos). Paths below that begin with `Oikos/` are there.
 
-The deployment files live in [KrasForge/Oikos](https://github.com/KrasForge/Oikos); this repository
-keeps the Dockerfiles and the local stack. `Oikos/…` below is a path in that repository.
+| Target | Folder |
+| --- | --- |
+| Server with Docker Compose | `Oikos/clusters/netcup-compose/` |
+| Raspberry Pi 5 | `Oikos/clusters/pi-compose/` |
+| Cluster, with external plugins | `Oikos/apps/modulo/` |
 
-## Choosing a target
+## Images
 
-| Target | Files | Status | Use it for |
-|--------|-------|--------|-----------|
-| Single server (Docker Compose) | [`Oikos/clusters/netcup-compose/`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose) | Production path. Digest-pinned releases, verified backups, automated rollback. | The running personal deployment. |
-| Raspberry Pi 5 | [`Oikos/clusters/pi-compose/`](https://github.com/KrasForge/Oikos/blob/main/clusters/pi-compose) | Minimal self-hosted stack, builds on the device. | A home server on a LAN or tailnet. |
-| External plugins on Kubernetes | [`Oikos/apps/modulo/plugin-chart/`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart), [`Oikos/clusters/prod/argocd-root/`](https://github.com/KrasForge/Oikos/blob/main/clusters/prod/argocd-root), [`Oikos/infrastructure/40-messaging-scaling/nats/`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/40-messaging-scaling/nats) | Plugin workloads and their broker only; the core is not deployed to Kubernetes. | Running external plugins ([ADR 0004](../architecture/decisions.md#adr-0004)). |
-| Local stack | [`docker-compose.yml`](../../docker-compose.yml) | Development. | See [Local development](../getting-started/local-development.md). |
+`publish-images.yml` builds `modulo-backend`, `modulo-frontend` and `modulo-script-sandbox` and starts each one once. On `main`, a workflow
+of Oikos also pushes, signs and describes them. The backend image is only published after the [latency gate](observability.md#latency-gate).
 
-The cluster and cloud stacks that used to sit alongside these (plain `k8s/`
-manifests for the core, the `api`/`web`/`worker`/`keycloak` Helm charts, Argo
-Rollouts, Azure scripts and workflows, Terraform) were unused and did not work
-as committed. They were removed in #540 and are preserved at the Git tag
-commit [`86644da`](#archived-cloud-deployments).
+Use an image by its digest and never by `latest`. The backend runs without root rights.
 
-Every target runs the same two application images (frontend nginx and Spring
-Boot backend) plus PostgreSQL and a sign-in provider (Authelia). The backend is always started
-with `SERVER_SERVLET_CONTEXT_PATH=/` in Compose-based targets because the
-controllers carry their own `/api` prefix.
+## First installation
 
-## OCI production host
-
-One ARM64 Oracle A1 VM runs Modulo and a private Noesis API. Only Caddy
-publishes ports (80, 443). Noesis listens on `127.0.0.1:8012` and is reached
-through an SSH tunnel.
-
-| Service | Image | Memory cap | Notes |
-|---------|-------|-----------|-------|
-| caddy | `caddy:2.10.2-alpine` | 128 MB | TLS, routing ([`Caddyfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/Caddyfile)) |
-| frontend | built or digest-pinned | 160 MB | `MODULO_OIDC_ISSUER=${MODULO_URL}/sso` |
-| backend | built or digest-pinned | 1.5 GB | `docker` profile, Flyway, OTel disabled, IPFS off |
-| authelia | `authelia/authelia` | 512 MB | Sign-in, served at `/sso`; settings and account in files, state in PostgreSQL ([`authelia/`](https://github.com/KrasForge/Oikos/tree/main/infrastructure/30-identity-gateway/authelia)) |
-| db | `pgvector/pgvector:pg16` | 768 MB | Application database |
-| noesis | built from `NOESIS_CONTEXT` | 5 GB | Bound to localhost only |
-
-Networks: `edge` (Caddy, frontend), `internal` (everything), `egress` (backend
-and services that must reach the Internet).
-
-Caddy routes: `/api/*` and `/ws*` to the backend, `/auth/callback` and
-`/auth/silent-callback` to the frontend, `/sso/*` to Authelia, everything
-else to the frontend. It answers CORS preflight for the Android app's
-`https://localhost` origin on `/api/*`, and serves cached cover images from
-`/media-cache/*`.
-
-### First deployment
-
-From `/srv/oikos/clusters/netcup-compose`:
+In `Oikos/clusters/netcup-compose`:
 
 ```sh
-./init-env.sh https://modulo.example.com     # writes .env with generated secrets; refuses to overwrite
-../../infrastructure/30-identity-gateway/authelia/init.sh generated/sign-in USER EMAIL "FULL NAME"  # your account, its password and Authelia's keys
-docker compose -f compose.yml config --quiet
+./init-env.sh https://modulo.example.com
+../../infrastructure/30-identity-gateway/authelia/init.sh generated/sign-in USER EMAIL "FULL NAME"
 docker compose -f compose.yml up -d --build
 MODULO_URL=https://modulo.example.com ./status.sh
 ```
 
-- The address must be `https://`, because Authelia refuses plain HTTP. Before DNS
-  exists, use a private name with a certificate from Caddy's own authority; see
-  Oikos' `clusters/netcup-compose/README.md`, "Certificate for a private name".
-- Authelia reads its settings at every start. After changing the URL, restart it;
-  passkeys belong to one host name and must be registered again.
-- The frontend reads its issuer from `MODULO_OIDC_ISSUER` at container start, so
-  the same tested image can move between hosts.
-- `status.sh` fails if any of `/health`, `/api/health` or Noesis `/health` fails.
+The address must be `https://`. Only Caddy is open to the internet. The backend gets `SERVER_SERVLET_CONTEXT_PATH=/`, as in every Compose
+file.
 
-Reach Noesis from a trusted workstation:
+## Release
 
 ```sh
-ssh -L 8012:127.0.0.1:8012 ubuntu@SERVER_IP
-curl http://127.0.0.1:8012/health
+./release.sh deploy FRONTEND@sha256:DIGEST BACKEND@sha256:DIGEST
 ```
 
-### `.env` on the host
+The script makes a backup, tries the new migrations on a restored copy, replaces the two containers and checks sign-in and one note. If
+that fails, it goes back to the previous images.
 
-[`init-env.sh`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/init-env.sh) generates this from
-[`.env.example`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/.env.example):
+`./release.sh rollback` changes only the images and never the database. That is why each migration must work with the previous release.
 
-| Variable | Purpose |
-|----------|---------|
-| `MODULO_SITE`, `MODULO_URL` | Caddy site address and public URL |
-| `NOESIS_CONTEXT` | Absolute path of the Noesis checkout on the server |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Application database |
-| `MODULO_SECURITY_JWT_SECRET`, `MODULO_SECURITY_API_KEY`, `MODULO_SECURITY_ENCRYPTION_KEY` | Required backend secrets |
-| `NOESIS_JWT_SECRET`, `NOESIS_API_KEY_SALT` | Noesis |
-| `MODULO_REMOTE_CREDENTIAL_KEY` | Optional. Base64 32-byte key; empty disables stored service credentials. |
-| `MODULO_GMAIL_CLIENT_ID`, `MODULO_GMAIL_CLIENT_SECRET` | Optional Gmail connector. The redirect URI is derived from `MODULO_URL`. |
-| `BLOCKCHAIN_RPC_URL`, `BLOCKCHAIN_NETWORK` | Optional anchoring RPC. `BLOCKCHAIN_NETWORK` must be one of `mainnet`, `sepolia`, `mumbai`, `polygon`, `localhost`: the example value `base` fails `ModuloProperties` validation. |
+## Backend needs
 
-### Releasing a validated build
+- PostgreSQL 16 with the extensions `vector` and `pg_trgm`.
+- A lasting volume for `MODULO_UPLOAD_DIR`.
+- User namespaces, if JAR plugins are to run. See [Plugins](../features/plugins.md#jar-plugins).
+- Only one instance runs schedules. Others wait.
+- Never open the ports `8081` (management) and `9090` (plugins) to the internet.
 
-Existing Hibernate-managed installations must finish the one-time schema
-adoption first ([Database operations](database.md#adopting-an-existing-database)).
-Fresh databases migrate automatically.
-
-1. Take the immutable image references for the commit you want from the
-   `signed-artifact-manifest-<sha>` artifact of the
-   [Signed production CI](releases-and-supply-chain.md#build-sign-and-promote)
-   run on `main`. They look like `ghcr.io/ikey168/modulo/backend@sha256:...`.
-   Keep them with the deployment record. Never substitute `latest`.
-2. Export `MODULO_URL` and `MODULO_SMOKE_TOKEN_FILE`. The token file (mode
-   0600) holds a short-lived bearer token for a dedicated test user that may
-   create, read and delete notes. Get it through a normal login; no
-   password grant or permanent admin credential is needed.
-3. Load the backup credentials (`/etc/modulo/backup.env`) into the environment.
-4. Deploy:
-
-   ```sh
-   ./release.sh deploy FRONTEND_IMAGE@sha256:DIGEST BACKEND_IMAGE@sha256:DIGEST
-   ```
-
-What `release.sh deploy` does, in order:
-
-1. Refuses anything that is not `name@sha256:<64 hex>`; takes a lock so two
-   releases cannot overlap.
-2. Pulls both images.
-3. Runs `backup.sh` (verified, uploaded off-host).
-4. Runs `restore-drill.sh` on that snapshot with the candidate backend as the
-   migration image: migrations and schema validation run against an isolated
-   restored copy.
-5. Replaces only the frontend and backend containers (`--no-deps --wait`, 240 s
-   timeout). Backing services must already be running.
-6. Runs [`verify-deployment.py`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/verify-deployment.py): frontend
-   and backend health, `runtime-config.js` issuer matches the deployment,
-   OIDC discovery, anonymous `/api/notes` rejected, then an authenticated note is
-   created, read back exactly, deleted, and confirmed gone (cleanup runs even if
-   read-back fails).
-7. On success records the pair in `.releases/current` (the previous pair moves
-   to `.releases/previous`). On failure it redeploys the currently recorded pair,
-   verifies it, and exits non-zero. With no recorded release there is no
-   automatic rollback target.
-
-Rollback:
-
-```sh
-./release.sh rollback
-```
-
-It swaps the application images back to `.releases/previous` and verifies. It
-does not reverse migrations, which is why migrations must stay backward
-compatible with the previous release.
-
-For the full gate at any time:
-
-```sh
-python3 verify-deployment.py --url https://modulo.example.com --token-file /secure/token
-```
-
-Backups and restore drills for this host are in
-[Database operations](database.md#oci-host-production).
-
-## Raspberry Pi
-
-The minimal stack (Caddy, frontend, backend, Authelia, PostgreSQL) tuned
-for an 8 GB Pi 5. No observability sidecars and no IPFS node.
-
-Hardware: Raspberry Pi 5 with 8 GB. Boot from NVMe or a USB SSD, not an SD card:
-PostgreSQL writes constantly and SD cards are slow and wear out. Use
-64-bit Raspberry Pi OS (Bookworm) or another arm64 Debian/Ubuntu, with Docker.
-
-```sh
-git clone https://github.com/Ikey168/Modulo.git
-cd Oikos/clusters/pi-compose
-cp .env.example .env          # fill in every value; generation commands are in the file
-docker compose -f docker-compose.pi.yml up -d --build
-```
-
-The first build compiles backend and frontend on the Pi (20–40 minutes). To
-avoid that, build on a PC with `docker buildx build --platform linux/arm64` and
-load the images.
-
-Choose how the Pi is reached; this sets `MODULO_URL` and `MODULO_DOMAIN`:
-
-| Access | `MODULO_URL` | `MODULO_DOMAIN` | Notes |
-|--------|--------------|-----------------|-------|
-| LAN by IP | `http://192.168.x.x` | `:80` | Simplest |
-| LAN mDNS | `http://modulo.local` | `modulo.local:80` | Needs avahi |
-| Tailscale (recommended) | `http://<pi>.<tailnet>.ts.net` | `<pi>.<tailnet>.ts.net:80` | Reachable from your devices, nothing exposed publicly |
-| Public domain | `https://modulo.example.com` | `modulo.example.com` | Caddy gets Let's Encrypt certificates; needs DNS and open 80/443 |
-
-| Service | Memory cap |
-|---------|-----------|
-| caddy | 128 MB |
-| frontend | 128 MB |
-| backend | 1.5 GB |
-| authelia | 512 MB |
-| db | 512 MB |
-
-About 3 GB is committed, leaving more than half of an 8 GB Pi for page cache and builds.
-Only Caddy publishes ports; Authelia is served through Caddy at `/sso`.
-
-First login: open `MODULO_URL`. Your account and its password come from
-`authelia/init.sh`. Authelia needs HTTPS, also on a LAN.
-
-Updating:
-
-```sh
-cd ~/Modulo && git pull
-cd Oikos/clusters/pi-compose && docker compose -f docker-compose.pi.yml up -d --build
-```
-
-`MODULO_URL` is baked into the Pi frontend build, so rebuild after changing it.
-
-Known limits:
-
-- Blueprint webhooks (`/api/public/blueprints/webhook/...`) are reachable only
-  where Caddy is reachable.
-- For on-chain anchoring, deploy `NoteRegistry.sol` to an L2 and set
-  `BLOCKCHAIN_RPC_URL` (and a valid `BLOCKCHAIN_NETWORK`) in `.env`. Left empty,
-  anchoring is unavailable and everything else works.
-
-## Kubernetes for external plugins
-
-External plugins ([ADR 0004](../architecture/decisions.md#adr-0004)) run as
-Kubernetes workloads next to a core that runs elsewhere. Only the pieces they
-need are kept:
-
-| Path | Purpose |
-|------|---------|
-| [`Oikos/apps/modulo/plugin-chart`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart) | One external plugin workload (ServiceAccount, Deployment, Service, deny-by-default NetworkPolicy). Also what [`Oikos/apps/modulo/marketplace/deploy-marketplace-release.mjs`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/marketplace/deploy-marketplace-release.mjs) installs with `helm upgrade --install`. |
-| [`Oikos/clusters/prod/argocd-root/platform.yaml`](https://github.com/KrasForge/Oikos/blob/main/clusters/prod/argocd-root/platform.yaml) | Root of the cluster definition; includes `apps/modulo` and with it the plugins |
-| [`Oikos/apps/modulo/plugin-chart-apps/`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart-apps) | One Argo CD Application per plugin; [`script-sandbox.yaml`](https://github.com/KrasForge/Oikos/blob/main/apps/modulo/plugin-chart-apps/script-sandbox.yaml) is the reference |
-| [`Oikos/infrastructure/40-messaging-scaling/applications.yaml`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/40-messaging-scaling/applications.yaml), [`Oikos/infrastructure/40-messaging-scaling/nats/`](https://github.com/KrasForge/Oikos/blob/main/infrastructure/40-messaging-scaling/nats) | NATS broker for the plugin event bridge |
-
-All Applications deploy to the `modulo` namespace with automated sync, prune and
-self-heal. How to build, deploy and attach a plugin is in
-[Plugins](../features/plugins.md#deploying-external-plugins).
-
-## Archived cloud deployments
-
-Commit `86644da` on `main` is the last commit that contained the retired
-cluster and cloud stacks. It stays reachable through `main`'s history:
-
-| Removed | What it was |
-|---------|-------------|
-| `k8s/` (except `k8s/nats/`) | Plain manifests for the core, PostgreSQL, ingress and autoscaling; Kyverno image-signature policies; External Secrets with Azure Key Vault; Prometheus, Grafana, Loki and Tempo with SLO recording and burn-rate rules and dashboards; PagerDuty, Alertmanager and status-page manifests; Litmus chaos experiments; cost management |
-| `helm/api`, `helm/web`, `helm/worker`, `helm/keycloak`, `helm/environments` | Application Helm charts and their values |
-| `argocd/apps/{api,web,worker,dev,prod,rollouts}.yaml`, `rollouts/` | Argo CD applications for the core, and Argo Rollouts canary and blue-green |
-| `azure/`, `terraform/` | Azure scripts (ACR, AKS, App Service) and Terraform for Azure resources |
-| `aks-deploy.yml`, `azure-deploy.yml`, `terraform.yml`, `test-image-signing.yml` | Their GitHub workflows |
-| `scripts/setup-image-signing.sh`, `validate-image-signing.sh`, `test-image-signing-comprehensive.sh`, `deploy-autoscaling.sh`, `deploy-external-secrets.sh`, `setup-azure-keyvault.sh`, `rotate-secrets.sh` | Helper scripts for those stacks |
-
-Known problems at archive time: the Azure workflows used placeholder resource
-names and waited forever for environment approval, `terraform/main.tf`
-referenced a missing `./modules/storage`, the core manifests probed port 8080
-while actuator listens on 8081, and the Kyverno policies expected the
-`docker-build.yml` signer instead of `signed-production.yml`.
-
-To look at or restore a piece:
-
-```sh
-git show 86644da:k8s/README.md
-git checkout 86644da -- k8s/observability    # restore a directory into the working tree
-```
-
-The backend's `kubernetes` and `azure` Spring profiles were removed as well; see the
-[configuration reference](../reference/configuration.md#profiles).
-
-## Secrets
-
-| Target | Where secrets live | How they reach the backend |
-|--------|-------------------|---------------------------|
-| OCI | `Oikos/clusters/netcup-compose/.env` (mode 0600, generated), `/etc/modulo/backup.env`, restic password file | Compose environment |
-| Pi | `Oikos/clusters/pi-compose/.env` | Compose environment |
-| Kubernetes (plugin workloads) | Plain Secrets you create | The plugin's `env` values in its Application or Helm release |
-| Local | Compose defaults; optional SOPS files | See [Local development](../getting-started/local-development.md#local-secrets) |
-
-## Environments at a glance
-
-| Environment | Where | Profile | Data |
-|-------------|-------|---------|------|
-| Local | Laptop, `docker-compose.yml` | `docker` | Throwaway volumes |
-| CI (ZAP, performance, backups) | GitHub Actions runners | `docker` | Ephemeral; the ZAP job uses a `modulodb_staging` database |
-| Production | OCI host | `docker` | Backed up nightly, off-host |
+Attached external plugins are described in [Plugins](../features/plugins.md#deploying-external-plugins).
