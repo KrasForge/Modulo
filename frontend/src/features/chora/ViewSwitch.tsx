@@ -49,7 +49,7 @@ export function ViewSwitch({ label, list, canvas, start = 'list', bar = true, fi
   return (
     <div className={cn('flex min-w-0 flex-col', fill && 'min-h-0 flex-1', className)} data-shown={form}>
       {bar && <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-2 py-1">
-        <div role="group" aria-label={`${label}: view`} className="flex gap-1">
+        <div role="group" aria-label={`${label}: view`} className="flex flex-wrap gap-1">
           {FORMS.map(([one, name, Icon]) => (
             <Button key={one} type="button" size="sm" variant={shown === one ? 'secondary' : 'ghost'} aria-pressed={shown === one} className="coarse:min-h-12" onClick={() => show(one)}><Icon aria-hidden="true" />{name}</Button>
           ))}
