@@ -458,6 +458,27 @@ tests parked work against a real Techne.
   merged inbox, both Praxis decision paths, the `409` handling and the inbox
   without Praxis.
 
+## Chora in the browser
+
+The **Simulations** plugin (`chora-simulations`) runs [Chora](https://github.com/KrasForge/Chora), a deterministic
+simulator, inside the page. Nothing is sent to a server.
+
+- **Model:** draw stocks, flows and parameters, or add them with the form. Chora says what it read and what it had to
+  guess. The model can be corrected as text, and its parameters have sliders. The drawing is saved with the workspace.
+- **Recordings:** open a Chora buffer (`chora.viewport-v1`), the writes of a Laplace recording
+  (`{"writes": [{"addr", "len", "answer"}]}`, where `answer` is what `watch_last_write` said), or Praxis events as JSON
+  lines. A Praxis task can also be followed live by its process id.
+
+Every picture has a table with the same data and works with the keyboard. If the browser has no WebGL2, the table is
+shown.
+
+The engine is in `frontend/src/vendor/chora`, with the commit and the SHA-256 digest of each file in `pin.json`. To
+update it, build `web/chora.wasm` in a Chora checkout and run `node scripts/vendorChora.mjs <checkout>` in `frontend`.
+
+WebAssembly needs `'wasm-unsafe-eval'` in `script-src`. That permits compiling WebAssembly, not running JavaScript from
+text. The app sets no cross-origin isolation headers, because they would block sign-in frames and images from other
+sites. The engine then hands over its buffers instead of sharing memory.
+
 ## Gmail newsletter connection
 
 Each user can connect one Gmail or Google Workspace mailbox, read-only, to

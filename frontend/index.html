@@ -55,11 +55,11 @@
     
     <!-- Security headers. The only policy in the Android app; in the browser the
          stricter header from frontend/nginx.conf applies as well. Scripts come
-         only from the app itself (vite.config.ts allows the dev server's inline
+         only from the app itself, which may compile WebAssembly (Chora) (vite.config.ts allows the dev server's inline
          React refresh preamble during `npm run dev` only). connect-src keeps
          http: for a sign-in provider or Android server on another origin/port, and
          https: because notes, attachments and feeds fetch arbitrary URLs. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' http: https: ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' http: https: ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
 
     <!-- Dark base + pre-React splash to avoid a white flash on load.
          Colours mirror the app default theme (styles/index.css, bart). -->
