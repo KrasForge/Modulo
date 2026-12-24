@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8e396bb74d88c5d42a0064367886dfcb20364e1baf77862e5db497e48ddbe7bf",
+  "claims": [
+    {
+      "id": "claim_dc25ad43140c46c1805c4ab851b103f3",
+      "statement": "Requests run on virtual threads.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L12-L12",
+          "version": "repo-lines-v1:sha256:2b33e85ac34ba37b3bd8c5c9b9ea93b93fba3ac8e242138265806f6c32d67531:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmIzM2U4NWFjMzRiYTM3YjNiZDhjNWM5YjllYTkzYjkzZmJhM2FjOGUyNDIxMzgyNjU4MDZmNmMzMmQ2NzUzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmIzM2U4NWFjMzRiYTM3YjNiZDhjNWM5YjllYTkzYjkzZmJhM2FjOGUyNDIxMzgyNjU4MDZmNmMzMmQ2NzUzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDAyNzczYzE4NjNmNjFhMmFiZWQ0NzIyMDYzYmNkYWQ0NTAyYzY1MGVkZjU5MDdlOWE4MWUwYTc2YmM0YTI1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEwNjk0NjQwODQ3NjljMTQ5NmVhODYzMTdlNzM5MDNmNmJiZDczNTVmZTkwODVhMDExOTM4YTdhY2IzMjZiZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_32a7ad7ce9444c2ebe7bf77ebe689b15",
+      "statement": "The owner filter is registered before the security chain, because every database connection needs an owner.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/SecurityConfig.java#L127-L135",
+          "version": "repo-lines-v1:sha256:2f2276853c19bfe52794f21d7ebd66637541cd85411710876e9cb1af719ab72f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg2NzJiZmNlOGI0Mzk4MDZhNzhkZmM3NTZhZGI1ODUwMDNiZmZmMjA4NjE0MTNlYjlkMTRmMTU2ZWM3ZDYwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWQ2N2YwZGU2ZmQxYTM3ZjVkY2Q5MzEyMGZiNTMyZGQwNzY1MzQ5NjQ3YmEwZDFiYzA4MTUxNmE0YjIwYjI5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM4NTJlYTI3YTIzZmM3MTcwYTdhZjdlZTc3YTlmZTk4ZGQxYzU2Y2Q5ZjZiMWIwNjhjYjg3ZTMwYzZjMjRhZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_60b91283ceb94ecc9571e61a8cbd2040",
+      "statement": "The security chain is stateless.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/config/SecurityConfig.java#L149-L149",
+          "version": "repo-lines-v1:sha256:2ec2e24e63529ecbb2b3762ec120d99173c1ced581e59e2ad0ab421ab0ccdf1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVjMmUyNGU2MzUyOWVjYmIyYjM3NjJlYzEyMGQ5OTE3M2MxY2VkNTgxZTU5ZTJhZDBhYjQyMWFiMGNjZGYxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVjMmUyNGU2MzUyOWVjYmIyYjM3NjJlYzEyMGQ5OTE3M2MxY2VkNTgxZTU5ZTJhZDBhYjQyMWFiMGNjZGYxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhMzAxNjBkYzAzODBiNjBiZTZhMWFkODJkZjQ4MDEyNzE1N2ZkMDU4MjE3ZGU0MjhjNzU0ZTBhNGFkNGQ0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY2ZTQ3NGI2MTRjMWRkZTkyYjZiN2E5MWU3Y2FjNzU2ZDY5YWNlMzRhNDMyZDE5MGY2MzQzOTUzYzMwNDk4ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e215e249d9574fce876b54453b975a79",
+      "statement": "One instance at a time runs the schedules; it holds an advisory lock of PostgreSQL.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/execution/WorkflowScheduler.java#L188-L188",
+          "version": "repo-lines-v1:sha256:d71365ba7d9c5ace65b541ec1d784240f81981bde7b9a4e8faac17b01e0b8565:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcxMzY1YmE3ZDljNWFjZTY1YjU0MWVjMWQ3ODQyNDBmODE5ODFiZGU3YjlhNGU4ZmFhYzE3YjAxZTBiODU2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcxMzY1YmE3ZDljNWFjZTY1YjU0MWVjMWQ3ODQyNDBmODE5ODFiZGU3YjlhNGU4ZmFhYzE3YjAxZTBiODU2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzM5OGUwODE4YjMzZmZkNWI1OTZiYmE0YWZjMGFiNzM5NzVkZDk5MTIzNzQ3ODY0MmZkOGU5Njg4OGVjMmFmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTk0YzUxZjJjYmJkZjQzNGFkNWQ4ZmUxM2M3ZWJkZmUyMDdkYWZjMjhiMmRjNTg2ZDg2NDUxOGExZTI1ZDk3NCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8a28f7380f33b8c25b0a15b235d7ed62f562f91da84fc73bebf58c9c1b73727f",
+  "claims": [
+    {
+      "id": "claim_ee1bfd31e5e74d20b85b9109361cad15",
+      "statement": "Only audit-core and Morphe style sources can be put in by users; others are refused as reserved.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/inbox/InboxController.java#L42-L50",
+          "version": "repo-lines-v1:sha256:89d0ebeadf68e30cebfd1ccf502f6d3e200024ca0bbbb8c59a8d3972088a305c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFhYjczNTQ5YmMwZWZlYjAzOGU5OWYzYjIzZjhkMTcxN2MyZWQ2ZjQyZTdmYTM4YjRlMGZiZWNmMWUxYThmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWE5MjkzZmQ4MDU0YjZlNDcyNDgzNzNmMzlmNGRkNzc4MDAxMDVlYjc1ODM0ODY4NzI1NDI4NWNkMTI4MmI3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ4ZDVmNTIwODJjODgwMmQzNzJmMjFlODc1NjgzMzZmMDljMjc5YmY0OTUzNjQwYmFlZDNkODMzNzc1YTMwNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2e5ddde4d644edf8f89809000cf20b6",
+      "statement": "A decision needs a reason of at most 2,000 characters and the digest that was seen, and is signed only after the source was asked.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/inbox/InboxService.java#L104-L117",
+          "version": "repo-lines-v1:sha256:17cd5487a41f717127f60e90dccc140bbd17259c1ade457eba39b9c7135af31d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4ZmYwYTdjNjBkZGNmZjg5YzVhMTQ0NDNhYzZjNTdiZTk5YzdjNjk0ODM5ZWMyMDQxYjgzMjAxZjAyODQxOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNWYxZWViM2RjODRlMTU1ZDY5ODMzNWI1NzJlNWY1NmI1ZTk4OGJiZGRjZjE2NTg2NTU2YjUyOGQxZWVlZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYjJkMTk0YWJjODNjYzM0NjIyOTcxNGY4ODYxZGJkZTI5ZTY0NmU0NmFjZWQyMjE1NjA5NjU0YmQ3MDg0YmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhYzA1ZTNkYmRhY2JhNDJhMmEzZTMzMTkzZDQyNzAyNDY5Mzc3NjVkMzNkOWVkODM2NzQyYjBiODEyNzE0NDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc856741d9084d8184e0b65f3faba412",
+      "statement": "These kinds of cards exist, each with its allowed outcomes.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/inbox/InboxCards.java#L22-L24",
+          "version": "repo-lines-v1:sha256:3b2460b068c0e37c6ccbd9a7eacdba3a4d791bfd4d1fe253fc8eb5a4ed378431:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFmODU3YjUyZDEwZmI2OWJmZjg1ZjA1MjczMmJkYTFmNTViMWIyMjk1ZjUyZWJhYWI2OGE1OGNiNzMzZGFkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDc3NjUyZmM5NTZlNTY2MjZjYjVlZTgzMWExMTM0ZjcyNDk3MDBkMTM5ZWMyOTRiYjcyYWM2NDg3ODQ5YjQ0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTRjZTgzOTk0YjllZGVlYTlkNTI0MTk2ZTQ0YWNjOWUwZGFlYjg2ZTcxMzhlYzk0YjJkOTA5NGM1ZGQ3MzA5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRmY2FiNmFiZDQ5NDQyZjNjYTRkNGJkNDNkMjJmYTliMWFlZjM0ZTM1OTkxOTM4YzM5MjBmMWNmZDVmYzJmNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_13a8860b498645efae6560bd63a43997",
+      "statement": "Agents have the scopes read and stage_draft unless configured otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://tools/modulo_mcp/server.py#L31-L31",
+          "version": "repo-lines-v1:sha256:6ce4577801d938323cf4e5d41391716f709b1179606160ee2f1a2ec1e44b1eb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNlNDU3NzgwMWQ5MzgzMjNjZjRlNWQ0MTM5MTcxNmY3MDliMTE3OTYwNjE2MGVlMmYxYTJlYzFlNDRiMWViMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNlNDU3NzgwMWQ5MzgzMjNjZjRlNWQ0MTM5MTcxNmY3MDliMTE3OTYwNjE2MGVlMmYxYTJlYzFlNDRiMWViMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzI4NDVlZDI5ZmM1MzExZWRiMzYyM2MxNGY4M2M1OGU3ZjIyMmJlYjM0ZGYwZTVkMjE2YTE3Y2FiNzg2MWQ4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjE1MWY0MTAwM2I0NWVlOGU5OGZmMDQ4NDI3MGY4NzEwZGUyNTFlM2M5MWViNmU4NWNkZWM3Y2JlYzkzZGFjYiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ba8bdd3131dcb1ca5e41b89a6f92a63feed8fe828716371c0e8830347c6640e8",
+  "claims": [
+    {
+      "id": "claim_37fa035da8a74d5f8e1fbf99371cf92a",
+      "statement": "Default limits of plugin state are 1 MiB per record, 500,000 records and 1 GiB per namespace, and 4 GiB per owner.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/state/PluginStateStore.java#L51-L54",
+          "version": "repo-lines-v1:sha256:65f9deb041dd4f2b9a3fcadda2cc079a6712223d6ba28abdf78b7f473af165db:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFlMmE3OWZjOTEyOTg4MzJhYzc4NTRmMzE0YmNhNDE1NjZiYTQzOGU2YjJlYTJjYTYzOTYwZTVhYTRkNTM3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTQ1ODIxOTBjYzJjNDg5ODFjYzdmNzFhMDk3NTVmMTcwNWU0YTFkMGI3N2RkYzNjM2E3NjJiYzYzYzdiNWRkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjMwYjQ0N2NiYTNmMWI4OGE5NjQwZjgxNWFjNDZmY2E1YjIyMDQ4ZDFhMTU2MjViNWE5OTAxMmM4MzkxN2MyMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1afd51bccacf462582b7533ad5bb9607",
+      "statement": "Flyway validates and never cleans or adopts a database by itself.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L83-L84",
+          "version": "repo-lines-v1:sha256:3ab7e4db5c7700347d852cf2410a35689dff826f3873fc428cd895ee55450719:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk5Mjk5ZTJmNWE1ODNlNWYxMjI1YWYwNDAwMTI0ZDc4MmRlZDcyYzQwODVmNzBmYTQ5NTUzMTQ1YTI0NGY4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI5ODkxNGNhYTYyNWY0ZDM1ZWY5NmFjYzhmNGYyNmVlZDY0YmExNjAxMjI0YzkwNmMwNDMyZGM5ZjU3YjBiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWVmNWQ3OGU0NTY2YjhlMDIzM2Y1NTFkNDgyMTFlOGYyZjIzZGZjOTM4YTBmYjEwNzdlZjYxYjc2MWI5ZmNjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2M2ZTM3NThlYWNkNWVjZWZhODBmY2M2OGExMTJmYjJhY2FlYTVmMzUzZmY5MzNkZmQ0NzNlY2U3MTFlN2M0OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f016e08843094f2a809019b4c7da6185",
+      "statement": "Attachments are limited to 10 MB by default and to a list of content types.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/attachment/AttachmentService.java#L40-L43",
+          "version": "repo-lines-v1:sha256:199460333ac0b0e4fa29809d2bdebdba7f50abbbcf0bffc576f78aebcfca9cbd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRkNTBhOGExOGQ2ZDI4YmE0Y2NlMTBiMDlkMmYyZTQzZDAwMWY0OTdkNmFmZTcwZTZjZDg2NzY3MTZiODAwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjE4MzdlMDVkNTM5ODk5ZGU5MWUzNjBkOWY0YmNkOTQ4N2ZhYjEyNjcxNjJmZWRmODk4MmFkYWI0ZWI3NmM3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZiZDAwOTMxNGJjMjcwODQxNjczNGEwMmFlNWZmMzlhMWU0OGEwNTBiZTkxZjQzYjJmYWE5MjAwMmM2MmJmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWFhZTg4YTI5NTY5MmM0M2FhOTNjOWJiMjFkY2M4N2U4MjE3MWRmM2FmY2E2ZDIyYTk4OWU1YjMwNThkMDQyZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_09c6e21b613e4005b91069042f85daec",
+      "statement": "The attachment directory is a temporary directory unless MODULO_UPLOAD_DIR is set.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L130-L130",
+          "version": "repo-lines-v1:sha256:27cb1dde9c8a675126d83933dcd30e07f0026e5020b2cf97cab6c99a0c037898:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdjYjFkZGU5YzhhNjc1MTI2ZDgzOTMzZGNkMzBlMDdmMDAyNmU1MDIwYjJjZjk3Y2FiNmM5OWEwYzAzNzg5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdjYjFkZGU5YzhhNjc1MTI2ZDgzOTMzZGNkMzBlMDdmMDAyNmU1MDIwYjJjZjk3Y2FiNmM5OWEwYzAzNzg5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdlODc0M2FiNDM3YTQyOWEyMzc4NGY2MGExMzYwNDBlOTE5MThjNDZjZWUzNzlhMjY0ZmVlNDVmY2YyODdjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIwMjUyMDcyNzZkOTA1MjJlZGJlZTlkNzQ4MzA0NGM0MGI4OWE2ZDE0NTg3ODA0MTFhNDUyY2UxODE5ZmVlMSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b5eee0dcd9a94639cb0254cc2fc518adc111d9b303505de83c88fa84531aa284",
+  "claims": [
+    {
+      "id": "claim_66cf0ffc530c4a63844c48fbe65882fa",
+      "statement": "The Android app supports API 26 and newer and is built for API 36.",
+      "evidence": [
+        {
+          "resource": "repo://mobile/app/android/variables.gradle#L2-L4",
+          "version": "repo-lines-v1:sha256:cded92341eb1f2f7338a29e4763bd700ef1b587c5b831aa4825fb865cd9e9f2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGUzNTRjNDc0NzJkMDkwNGJhY2I1MDJiNmU4Yjc2M2FkNDdlOTQ2M2ZkMTFjNjM1YTMxYTkxMjhjMmE4OGY4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMyZDdiMDc0OTg0YjhkOWYzM2U0ZDVhMjhlZDk1ZTUwMzI4ZjkyNzEzMWQ4Yjg0YjcxNTk0Mjk1YTIxOTc1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWM0ODU4NTQwNjk4ODhiMDk1NDcwZmNiNmI1YzdmOTY4YTJlYmEyOGU1YTYyNWFjNmMwM2FiMmE1NmVmYzFiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Y3MGQ2YjUzMTdjOTc4NzM1YWFlZjAzNGVkNGJjNDAwOTU0NDdhZmJjYjAyMTZiNWExYWQwYTk2NzhjODI0OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a152093837ed46679453cae404044913",
+      "statement": "Android's system backup is off.",
+      "evidence": [
+        {
+          "resource": "repo://mobile/app/android/app/src/main/AndroidManifest.xml#L5-L5",
+          "version": "repo-lines-v1:sha256:2bd8233391d15e5de1806b43757d6b70c553555a010019c526156069d81fbadc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkODIzMzM5MWQxNWU1ZGUxODA2YjQzNzU3ZDZiNzBjNTUzNTU1YTAxMDAxOWM1MjYxNTYwNjlkODFmYmFkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkODIzMzM5MWQxNWU1ZGUxODA2YjQzNzU3ZDZiNzBjNTUzNTU1YTAxMDAxOWM1MjYxNTYwNjlkODFmYmFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI4YTc0MWIwNjE1ZDNjOTYwZWIwY2VlYmUyZTNmZTkxY2JmNzM4YTllNjM1YmUxMGJlZjhjMTE2YWVmMmNjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ2NTZhM2RhNDdiZDgwNzFhM2U2OWY3NTFjYzg3YTAyMzlmMjQ5MGI5YmMwYjRiMjA3OGMwOWExYjgyNWEzZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7297d38c4f9e455bafec082dbab47d5d",
+      "statement": "The desktop page is isolated and has no Node access.",
+      "evidence": [
+        {
+          "resource": "repo://desktop/main.js#L115-L117",
+          "version": "repo-lines-v1:sha256:3daca350ed533adcfd2bcc2d729c12a623f736699af90feb58c68acff4e529f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc3YmU2YmRkZWFiOTZmOTY4YTdlNmRiNDM3YzZkMGNkNjk1MWZjZGIzZDczNTdlYWIzMDNkZDg3MDMzN2ZiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU1MTFmZTg0Mzg0OGUwOWZiMDQxNGY2NjE1NDI3MzhkYTdkYTU4ODMwZWI0NjFjMzhmZTI2OGU0ZWNiZTRlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQyYjM4ZWI5MzRlNTdhZDhiYjc2OTM3OTE3ZjEwMjg0ODFjNWU5ZTJjMjg0NWIzNWU2NWQwN2RmODg0M2U0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDljZDMzYTQ5Y2NjYWNhZDI3ZWYxYjQxYzIyZDYyYzIyOWJjYjc0YzQ3YzI3NzQ5MmRiODM0NWNkZGRiOGEyOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d375102ff8b47a682425f41ec2d6180",
+      "statement": "A signed build runs in an environment that needs an approval.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/android-release.yml#L31-L31",
+          "version": "repo-lines-v1:sha256:00a64c8ace34bec91e887fba29560b68679e6a56f42eb2124f9838cfd94585ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBhNjRjOGFjZTM0YmVjOTFlODg3ZmJhMjk1NjBiNjg2NzllNmE1NmY0MmViMjEyNGY5ODM4Y2ZkOTQ1ODVjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBhNjRjOGFjZTM0YmVjOTFlODg3ZmJhMjk1NjBiNjg2NzllNmE1NmY0MmViMjEyNGY5ODM4Y2ZkOTQ1ODVjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU1ZWQ1OThiMDFiM2IxZGU0MDVkYTQwZWI2ZGVmMjQwZGU2MWMxNzA3MzhhOThiNjgyOTUyYzVjYmJmMDA3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Y1OGM2OWNjNDQ1ZmJkMTM2MTgzNDZlNmFiMDU2NzU1MWMzNGJkZGUyNzgyMTUwNDczZDdhNTA2OGQwZmE1MyJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/android-release.yml#L4-L4",
+          "version": "repo-lines-v1:sha256:2c6e0fb252a0a21c0d93340053c5f6512120a41ce62036ddc9a5f5a637d62f26:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM2ZTBmYjI1MmEwYTIxYzBkOTMzNDAwNTNjNWY2NTEyMTIwYTQxY2U2MjAzNmRkYzlhNWY1YTYzN2Q2MmYyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM2ZTBmYjI1MmEwYTIxYzBkOTMzNDAwNTNjNWY2NTEyMTIwYTQxY2U2MjAzNmRkYzlhNWY1YTYzN2Q2MmYyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGEwYjU2MjZkMjQzZjk4ZGQwOGYxODc1YzVmN2YxN2MxOWRhZGI1ZmNkZmYwZGY3ZDdiNDZjZjBjMjYzZmFjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzViZWI2MzIzY2YzNDUyZjY0ODRlM2E3YWFmNGM2ZDVmMTlkZDc3NzJkZTk3MWZiN2M5YmYxM2Q1M2Y5YjcwZiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

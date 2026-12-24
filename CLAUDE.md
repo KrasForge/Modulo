@@ -2,7 +2,7 @@
 
 Read [AGENTS.md](AGENTS.md) first. Its rules on acceptance, safety and generated
 files apply here too. This file adds the working details a coding agent needs.
-For anything deeper, start at [docs/README.md](docs/README.md).
+For anything deeper, start at [docs/quickstart.md](docs/quickstart.md).
 
 ## Stack
 
@@ -36,7 +36,7 @@ backend/src/main/java/com/modulo/   one package per feature (controller, service
   knowledge/     embeddings, semantic search, Ask Modulo
   cti/           threat-intelligence knowledge base (STIX/MISP, ingest, graph projection)
 shared/          pack manifests and approval canonicalization shared by both sides
-docs/            see docs/README.md; evidence/ is machine-written
+docs/            OpenWiki wiki, start at docs/quickstart.md; evidence/ is machine-written
 ```
 
 ## Rules that fail builds
@@ -115,5 +115,13 @@ Co-Authored-By: <the model's attribution line>"
 
 ## Current focus
 
-No epics are open. See [docs/project/roadmap.md](docs/project/roadmap.md) for
-what has shipped and the candidate next work.
+No epics are open. See the [issues](https://github.com/KrasForge/Modulo/issues) for
+planned work.
+
+<!-- OPENWIKI:START -->
+
+## OpenWiki
+
+@AGENTS.md
+
+<!-- OPENWIKI:END -->

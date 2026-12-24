@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/deploy-self--hosted-informational)](#quick-start)
 
-[See It](#see-it) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Verification](#capabilities--verification) · [Benchmarks](#benchmarks) · [Limits](#limits--non-goals) · [Docs](docs/README.md)
+[See It](#see-it) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Verification](#capabilities--verification) · [Benchmarks](#benchmarks) · [Limits](#limits--non-goals) · [Docs](docs/quickstart.md)
 
 ---
 
@@ -179,7 +179,7 @@ flowchart LR
   its own container behind gRPC. IPFS, Ethereum, NATS and external plugins
   degrade cleanly when absent.
 
-Deep-dive design notes: [`docs/architecture/`](docs/architecture/README.md) and
+Deep-dive design notes: [`docs/architecture/`](docs/architecture/overview.md) and
 the binding [decision log](docs/architecture/decisions.md).
 
 ---
@@ -193,7 +193,7 @@ the binding [decision log](docs/architecture/decisions.md).
 * **Plugins and packs:** about 130 plugins and 37 domain packs (finance,
   research, career, health, homelab, TTRPG, threat intelligence and more), with
   Pack Manifest v2 transactional install, upgrade and rollback, and Pack Studio
-  for authoring. See the [pack catalog](docs/reference/pack-catalog.md).
+  for authoring. See [Packs](docs/features/packs.md).
 * **Blueprints and the Execution Center:** a visual trigger → action → logic
   editor with capability grants, autonomy levels (manual, supervised,
   autonomous), webhooks, schedules and custom WASM nodes.
@@ -223,7 +223,7 @@ the binding [decision log](docs/architecture/decisions.md).
 | Plugin state acceptance | `state-acceptance.yml` | |
 | Edge authorization policy | `policy-ci.yml` | Rego policies for the optional Envoy + OPA overlay |
 | Pack assets | `pack-assets.yml` | |
-| Builds, secrets and scanning | `docker-build.yml`, `multiarch-build.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [releases and supply chain](docs/operations/releases-and-supply-chain.md) |
+| Builds, secrets and scanning | `docker-build.yml`, `multiarch-build.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [deployment](docs/operations/deployment.md#images) and [security testing](docs/operations/security-testing.md) |
 | Incident-response docs | `scripts/verify-*.py` | Required headings in `INCIDENT-RESPONSE.md` |
 
 A single `Required checks` job in `ci.yml` fails unless every validation job
@@ -335,7 +335,7 @@ Modulo/
 ├── tools/             # MCP server for Modulo
 ├── k6-tests/          # load, stress and authz performance suites
 ├── smart-contracts/   # Solidity contracts (Hardhat) for optional anchoring
-└── docs/              # architecture, features, operations, reference — start at docs/README.md
+└── docs/              # architecture, features, operations, reference — start at docs/quickstart.md
 ```
 
 ---
@@ -344,7 +344,7 @@ Modulo/
 
 All planned epics are closed. None of the candidates below is scheduled; each
 becomes committed work only once it has an issue with acceptance criteria. See
-[docs/project/roadmap.md](docs/project/roadmap.md).
+the [issues](https://github.com/KrasForge/Modulo/issues).
 
 * [ ] **Praxis hardening** — exercise real executors, check SSE reconnect and
   cursor durability under failure, and route Praxis approvals into Modulo's own
@@ -360,8 +360,8 @@ becomes committed work only once it has an issue with acceptance criteria. See
 
 ## Documentation, References & License
 
-* **Docs:** [`docs/README.md`](docs/README.md) — start with the
-  [overview and glossary](docs/getting-started/overview.md); features
+* **Docs:** an [OpenWiki](https://github.com/langchain-ai/openwiki) wiki in `docs/`. Start with the
+  [quickstart and glossary](docs/quickstart.md); features
   ([workspace](docs/features/workspace.md), [knowledge](docs/features/knowledge.md),
   [Blueprints](docs/features/blueprints.md),
   [workflows and approvals](docs/features/workflows-and-approvals.md),
