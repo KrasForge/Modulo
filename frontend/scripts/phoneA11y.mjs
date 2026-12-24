@@ -14,20 +14,22 @@ import { openPhone } from './phoneHarness.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const [base = 'http://127.0.0.1:5188'] = process.argv.slice(2);
-const SCREENS = ['/app/dashboard', '/app/notes', '/app/notes?note=4', '/app/graph', '/app/marketplace', '/app/recovery'];
+const SCREENS = ['/app/dashboard', '/app/notes', '/app/notes?note=4', '/app/notes?show=canvas', '/app/marketplace', '/app/recovery'];
 const DEVICES = { phone: { width: 412, height: 883 }, tablet: { width: 800, height: 1280 } };
 const BLOCKING = new Set(['critical', 'serious']);
 
 const results = [];
 for (const [device, viewport] of Object.entries(DEVICES)) {
-  const { browser, page, settle } = await openPhone({ viewport });
+  const { browser, page, settle, everywhere } = await openPhone({ viewport });
   for (const screen of SCREENS) {
     await page.goto(base + screen, { waitUntil: 'domcontentloaded' });
     await settle(800);
-    await page.addScriptTag({ content: axe });
-    const violations = await page.evaluate(async () => (await window.axe.run(document, {
+    // Each frame by itself; evaluate() is not subject to the policy that keeps scripts out of a frame.
+    await everywhere(axe);
+    const violations = (await everywhere(async () => (await window.axe.run(document, {
+      iframes: false,
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    })).violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(' ') })));
+    })).violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(' ') })))).flat();
     results.push({ device, screen, violations });
     const blocking = violations.filter(v => BLOCKING.has(v.impact));
     console.log(`${blocking.length ? 'FAIL' : 'ok  '} ${device.padEnd(6)} ${screen.padEnd(20)} ${violations.map(v => `${v.id}(${v.impact}×${v.nodes})`).join(' ')}`);

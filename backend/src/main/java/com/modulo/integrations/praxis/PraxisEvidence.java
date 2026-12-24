@@ -1,7 +1,7 @@
 package com.modulo.integrations.praxis;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.approval.ApprovalService;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -38,7 +38,7 @@ public final class PraxisEvidence {
     return ApprovalService.hash(canonical(root));
   }
 
-  static String canonical(JsonNode node) {
+  public static String canonical(JsonNode node) {
     var out = new StringBuilder();
     write(node, out);
     return out.toString();

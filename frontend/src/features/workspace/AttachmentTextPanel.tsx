@@ -3,6 +3,7 @@ import type { NotePanelProps } from './plugins/types';
 import { attachments, attachmentBlob, type AttachmentInfo } from './workspaceTools/attachments';
 import { extractDocument } from './documentExtraction';
 import { notesApi } from './workspaceApi';
+import { reloadWorkspace } from '../../services/address';
 
 export function AttachmentTextPanel(props: NotePanelProps) { return <AttachmentTextSurface key={props.note.id} {...props} />; }
 function AttachmentTextSurface({ note }: NotePanelProps) {
@@ -22,7 +23,7 @@ function AttachmentTextSurface({ note }: NotePanelProps) {
         const content = `${body}\n\n${marker}\n\n## ${preview.file.originalFilename.replace(/[\r\n]/g, ' ')}\n\n${preview.text}`;
         await notesApi.update(note.id, { title: current.title, content, markdownContent: content, version: current.version, tagNames: current.tags?.map(tag => tag.name), expectedLocal: { title: current.title, content: current.content, markdownContent: current.markdownContent } });
       }
-      window.location.reload();
+      reloadWorkspace();
     })}>Add reviewed text to note</button><p className="text-xs text-muted-foreground">The original attachment stays intact. Added text becomes searchable with this note.</p></div>}
     {!files.length && !error && <p className="text-muted-foreground">Attach a document to extract searchable text.</p>}
   </div>;

@@ -1,3 +1,4 @@
+import { currentSearch, leaveTo, replaceSearch } from '../../services/address';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBankSync } from './useBankSync';
 import { Building2, Link2, RefreshCw } from 'lucide-react';
@@ -74,10 +75,10 @@ export function BankConnectionsPanel({ data, persist, today, api = bankingApi }:
   // The bank redirects back to this view with ?code=…&state=…: redeem it once and clean the address bar.
   useEffect(() => {
     if (handledCallback.current || typeof window === 'undefined') return;
-    const search = window.location.search;
+    const search = currentSearch();
     if (!parseBankCallback(search)) return;
     handledCallback.current = true;
-    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
+    replaceSearch('');
     void finish(search);
   }, [finish]);
 
@@ -94,7 +95,7 @@ export function BankConnectionsPanel({ data, persist, today, api = bankingApi }:
     setError('');
     try {
       const started = await api.startAuth(name, countryCode);
-      window.location.assign(started.url);
+      leaveTo(started.url);
     } catch (reason) {
       setError(message(reason));
       setBusy(false);

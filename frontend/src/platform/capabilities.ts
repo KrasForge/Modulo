@@ -8,7 +8,7 @@ export type PlatformKind = 'web' | 'electron' | 'android';
  * and, if not, which route replaces it and which issue delivers it.
  */
 export type Capability =
-  | 'files.pick' | 'files.save' | 'files.share' | 'camera.capture'
+  | 'files.pick' | 'files.save' | 'files.share' | 'camera.capture' | 'microphone.record'
   | 'notifications.local' | 'reminders.scheduled'
   | 'links.external' | 'credentials.secure' | 'sync.background'
   | 'remote.fetch' | 'remote.metadata'
@@ -30,6 +30,7 @@ const TABLE: Record<Capability, Row> = {
   'files.save': { web: true, electron: true, android: true },
   'files.share': { web: true, electron: true, android: true },
   'camera.capture': { web: true, electron: true, android: true },
+  'microphone.record': { web: true, electron: true, android: true },
   'notifications.local': { web: true, electron: true, android: true },
   'reminders.scheduled': {
     web: { message: 'Scheduled reminders fire while Modulo is open in this browser; install the desktop or Android app for reminders when it is closed.' },

@@ -1,6 +1,7 @@
 // Deep Research → Internalization helpers: Definition-of-Done progress with linked evidence, evidence
 // alerts on settled claims, flashcards from a topic's claims, and which flashcards are due.
 import { newLifeId, type LifeRecord } from './lifeStore';
+import { boundTo, claimText, drillCards } from './drills/drillSources';
 import { claimSources } from './evidenceOutline';
 import type { Bundle } from './researchBundle';
 
@@ -66,7 +67,7 @@ export function claimFlashcards(topic: string, bundle: Bundle, allSources: LifeR
     return {
       id: newLifeId('record'), title: claim.title.slice(0, 200), status: 'New', category: 'Concept', recurrence: 'Once', favorite: false, tags: ['research'], checklist: [], log: [], date: today(),
       values: {
-        deck: topic.slice(0, 200), source: `claim:${claim.id}`,
+        deck: topic.slice(0, 200), source: `claim:${claim.id}`, ...boundTo(claimText(claim)),
         front: `${topic}: what does the evidence say${claim.values.scope ? ` about ${claim.values.scope}` : ''}? Recall the claim, how settled it is, and why.`,
         back: [claim.title, `${settled ? 'Settled' : 'Uncertain'}: ${claim.status}${claim.values.confidence ? `, ${claim.values.confidence} confidence` : ''}.`, sources.length ? `Sources: ${sources.join('; ')}` : ''].filter(Boolean).join('\n\n'),
       },
@@ -75,6 +76,6 @@ export function claimFlashcards(topic: string, bundle: Bundle, allSources: LifeR
 }
 
 /** Flashcards due today: new cards and cards whose next review date has come (suspended cards never). */
-export function dueCards(cards: LifeRecord[], day = today()): LifeRecord[] {
-  return cards.filter((card) => card.status !== 'Suspended' && (card.status === 'New' || !card.date || card.date <= day));
+export function dueCards(cards: LifeRecord[], day = today(), annotations: readonly LifeRecord[] = []): LifeRecord[] {
+  return drillCards(cards, annotations).filter((card) => card.status !== 'Suspended' && (card.status === 'New' || !card.date || card.date <= day));
 }

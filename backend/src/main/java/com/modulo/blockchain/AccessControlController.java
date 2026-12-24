@@ -36,6 +36,15 @@ import java.util.concurrent.CompletableFuture;
 public class AccessControlController {
 
     private final BlockchainAccessControlService accessControlService;
+    private final com.modulo.note.NoteRepository notes;
+    private final com.modulo.security.AuthenticatedUserService users;
+
+    /** The server signs the transactions below, so the chain cannot tell whose note it is. */
+    @ModelAttribute
+    public void requireOwnedNote(@PathVariable(required = false) Long noteId) {
+        if (noteId != null) notes.findByIdAndUserId(noteId, users.requireUserId())
+            .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
+    }
 
     /**
      * Grant permission to a user for a specific note

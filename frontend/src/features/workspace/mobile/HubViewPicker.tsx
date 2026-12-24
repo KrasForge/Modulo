@@ -97,7 +97,7 @@ export function HubViewPicker({
         <span className="min-w-0 flex-1 truncate font-medium">{activeTab.label}</span>
         {/* The section is what tells three "Dashboard" entries apart. */}
         {activeSection && (
-          <span className="shrink-0 truncate text-xs text-muted-foreground">{activeSection}</span>
+          <span className="max-w-[45%] truncate text-xs text-muted-foreground">{activeSection}</span>
         )}
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
@@ -128,7 +128,7 @@ export function HubViewPicker({
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={`Filter ${mode.label} views…`}
                   aria-label={`Filter ${mode.label} views`}
-                  className="h-11 pl-9 text-[15px]"
+                  className="h-12 pl-9 text-[15px]"
                 />
               </div>
             </div>

@@ -29,6 +29,12 @@ public class LedgerService {
   /** Everything from the same snapshot. {@code months}: the last twelve with bookings. */
   public record Ledger(String snapshotId, String recordedAt, List<Month> months, List<Counterparty> counterparties, List<Booking> recent) {}
 
+  /** How old one published table is. {@code state}: fresh, stale, undated (Metron says no limit), none, down. */
+  public record Age(String view, String asset, String state, String snapshotId, String recordedAt, Long lagSeconds, Long maxLagSeconds) {}
+  /** Acute (one week) and chronic (four weeks) training load of one day, in the unit of the table. */
+  public record Load(String day, double acute, double chronic) {}
+  public record TrainingLoad(String snapshotId, String recordedAt, List<Load> days) {}
+
   private static final Logger log = LoggerFactory.getLogger(LedgerService.class);
   private static final String ASSET = "personal_ledger";
   private static final String LAST_MONTHS = "date_trunc('month', booked_on) in "
@@ -40,27 +46,32 @@ public class LedgerService {
       + "from personal_ledger where amount_cents < 0 and " + LAST_MONTHS + " group by 1, 2 order by 3, 1 limit 15";
   private static final String RECENT = "select booked_on::varchar, account, coalesce(counterparty, ''), coalesce(purpose, ''), currency, amount_cents "
       + "from personal_ledger order by booked_on desc, id limit 50";
+  private static final String TRAINING = "select day::varchar, acute_load::double, chronic_load::double from %s "
+      + "where day > (select max(day) from %1$s) - 84 order by day";
   private final McpClient metron;
+  /** The table with the columns day, acute_load and chronic_load; empty if Metron has none. */
+  private final String training;
   private final String subject;
 
   @Autowired
   public LedgerService(ObjectMapper json, @Value("${modulo.ledger.owner-subject:}") String subject, @Value("${modulo.ledger.url:}") String url,
       @Value("${modulo.ledger.token-file:}") String token, @Value("${modulo.ledger.ca-file:}") String ca,
-      @Value("${modulo.ledger.client-cert-file:}") String certificate, @Value("${modulo.ledger.client-key-file:}") String key) {
-    this(McpClient.of(json, "modulo.ledger", new McpClient.Settings(url, token, ca, certificate, key)), subject);
+      @Value("${modulo.ledger.client-cert-file:}") String certificate, @Value("${modulo.ledger.client-key-file:}") String key,
+      @Value("${modulo.ledger.training-asset:}") String training) {
+    this(McpClient.of(json, "modulo.ledger", new McpClient.Settings(url, token, ca, certificate, key)), subject, training);
     if (metron != null && this.subject.isEmpty()) throw new IllegalStateException("modulo.ledger.owner-subject: whose ledger is it?");
   }
 
-  LedgerService(McpClient metron, String subject) {
+  LedgerService(McpClient metron, String subject, String training) {
+    this.training = training.strip();
+    if (!this.training.matches("([a-z][a-z0-9_]*)?")) throw new IllegalStateException("modulo.ledger.training-asset: not the name of a table");
     this.metron = metron;
     this.subject = subject.strip();
   }
 
   /** The ledger of this account. Anybody else gets the same answer as if there were none. */
   public Ledger read(String oidcSubject) {
-    if (metron == null || oidcSubject == null || !oidcSubject.equals(subject)) {
-      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "LedgerNotConfigured");
-    }
+    owner(oidcSubject);
     try {
       JsonNode months = query(MONTHS, "as_of", java.time.Instant.now().toString());
       String snapshot = months.path("snapshot_id").asText();
@@ -76,8 +87,54 @@ public class LedgerService {
     }
   }
 
+  /** The state of every table that Life shows. A part of Metron that fails is a state too, not an error. */
+  public List<Age> ages(String oidcSubject) {
+    owner(oidcSubject);
+    var found = new ArrayList<Age>();
+    found.add(age("finance", ASSET));
+    if (!training.isEmpty()) found.add(age("training", training));
+    return found;
+  }
+
+  public TrainingLoad trainingLoad(String oidcSubject) {
+    owner(oidcSubject);
+    if (training.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "TrainingNotConfigured");
+    try {
+      JsonNode answer = query(training, TRAINING.formatted(training), "as_of", java.time.Instant.now().toString());
+      return new TrainingLoad(answer.path("snapshot_id").asText(), answer.path("recorded_at").asText(),
+          rows(answer, 3, row -> new Load(row.get(0).asText(), row.get(1).asDouble(), row.get(2).asDouble())));
+    } catch (RuntimeException unavailable) {
+      log.warn("The training load was not read: {}", unavailable.toString());
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "TrainingUnavailable");
+    }
+  }
+
+  private Age age(String view, String asset) {
+    try {
+      JsonNode table = metron.call("list_assets_and_lineage", Map.of("asset", asset)).path("assets").path(0), current = table.path("current"), fresh = table.path("freshness");
+      if (!current.isObject()) return new Age(view, asset, "none", null, null, null, null);
+      return new Age(view, asset, !fresh.isObject() ? "undated" : fresh.path("fresh").asBoolean() ? "fresh" : "stale",
+          current.path("snapshot_id").asText(), current.path("recorded_at").asText(),
+          fresh.path("lag_seconds").isNumber() ? fresh.path("lag_seconds").asLong() : null,
+          fresh.path("max_lag_seconds").isNumber() ? fresh.path("max_lag_seconds").asLong() : null);
+    } catch (RuntimeException unavailable) {
+      log.warn("Metron did not say how old {} is: {}", asset, unavailable.toString());
+      return new Age(view, asset, "down", null, null, null, null);
+    }
+  }
+
+  private void owner(String oidcSubject) {
+    if (metron == null || oidcSubject == null || !oidcSubject.equals(subject)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "LedgerNotConfigured");
+    }
+  }
+
   private JsonNode query(String sql, String vintage, String value) {
-    return metron.call("query_published_vintage", Map.of("asset", ASSET, "sql", sql, vintage, value, "max_rows", 1000));
+    return query(ASSET, sql, vintage, value);
+  }
+
+  private JsonNode query(String asset, String sql, String vintage, String value) {
+    return metron.call("query_published_vintage", Map.of("asset", asset, "sql", sql, vintage, value, "max_rows", 1000));
   }
 
   private static <T> List<T> rows(JsonNode answer, int columns, Function<JsonNode, T> read) {

@@ -32,6 +32,17 @@ class AccessControlControllerTest {
     @MockBean
     private BlockchainAccessControlService accessControlService;
 
+    @MockBean
+    private com.modulo.note.NoteRepository notes;
+
+    @MockBean
+    private com.modulo.security.AuthenticatedUserService users;
+
+    @org.junit.jupiter.api.BeforeEach
+    void theNoteIsOurs() {
+        org.mockito.BDDMockito.given(notes.findByIdAndUserId(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).willReturn(java.util.Optional.of(new com.modulo.note.Note()));
+    }
+
     @Test
     void grantPermission() throws Exception {
         when(accessControlService.grantPermission(anyLong(), anyString(), any(), anyString()))

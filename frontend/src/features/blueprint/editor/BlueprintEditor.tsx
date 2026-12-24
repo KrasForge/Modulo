@@ -44,6 +44,7 @@ import { BlueprintIR, type BlueprintAutonomyLevel } from '../blueprintIR';
 import { createCoreCatalog } from '../nodeCatalog';
 import { NodeDescriptor } from '../nodeModel';
 import {
+  blueprintsRunning,
   BlueprintExecution,
   getBlueprintExecutions,
   listBlueprints,
@@ -100,6 +101,12 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
   const [showConsent, setShowConsent] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const phoneLayout = usePhoneLayout();
+  const [frozen, setFrozen] = useState(false);
+  useEffect(() => {
+    let active = true;
+    blueprintsRunning().then((running) => { if (active) setFrozen(!running); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const previousCatalogKeys = useRef<Set<string>>();
 
   const { screenToFlowPosition } = useReactFlow();
@@ -218,6 +225,7 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
+      if (frozen) return;
       const key = e.dataTransfer.getData('application/blueprint-node');
       if (!key) return;
       const [type, version] = key.split('@');
@@ -227,7 +235,7 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
       const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
       addNode(descriptor, position);
     },
-    [addNode, catalog, screenToFlowPosition],
+    [addNode, catalog, frozen, screenToFlowPosition],
   );
 
   // --- Save / load ----------------------------------------------------------
@@ -378,21 +386,21 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2 phone:gap-2 phone:px-2">
         <div className="flex items-center gap-2 phone:w-full phone:flex-col phone:items-stretch phone:gap-1">
           <Input
-            className="h-8 w-[200px] border-transparent bg-transparent px-1.5 font-semibold hover:border-border focus-visible:border-primary phone:h-11 phone:w-full phone:border-border phone:px-2.5 phone:text-base"
+            className="h-8 w-[200px] border-transparent bg-transparent px-1.5 font-semibold hover:border-border focus-visible:border-primary phone:h-12 phone:w-full phone:border-border phone:px-2.5 phone:text-base"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Blueprint name"
             aria-label="Blueprint name"
           />
           <Input
-            className="h-8 w-[220px] border-transparent bg-transparent px-1.5 text-muted-foreground hover:border-border focus-visible:border-primary phone:h-11 phone:w-full phone:border-border phone:px-2.5 phone:text-[15px]"
+            className="h-8 w-[220px] border-transparent bg-transparent px-1.5 text-muted-foreground hover:border-border focus-visible:border-primary phone:h-12 phone:w-full phone:border-border phone:px-2.5 phone:text-[15px]"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description (optional)"
             aria-label="Blueprint description"
           />
           <Select value={autonomyLevel} onValueChange={(value) => setAutonomyLevel(value as BlueprintAutonomyLevel)}>
-            <SelectTrigger className="h-8 w-[132px] text-xs phone:h-11 phone:w-full phone:text-[15px]" aria-label="Autonomy level">
+            <SelectTrigger className="h-8 w-[132px] text-xs phone:h-12 phone:w-full phone:text-[15px]" aria-label="Autonomy level">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -405,10 +413,10 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
         <div className="flex items-center gap-2 phone:scroll-strip phone:-mx-2 phone:w-[calc(100%+1rem)] phone:px-2">
           {/* The palette is a rail on a desktop and a bottom sheet here: a
               220px sidebar would leave the canvas 190px wide. */}
-          <Button type="button" variant="outline" size="sm" className="hidden phone:inline-flex" onClick={() => setPaletteOpen(true)}>
+          {!frozen && <Button type="button" variant="outline" size="sm" className="hidden phone:inline-flex" onClick={() => setPaletteOpen(true)}>
             <Plus aria-hidden="true" /> Add node
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={handleNew}>New</Button>
+          </Button>}
+          {!frozen && <Button type="button" variant="ghost" size="sm" onClick={handleNew}>New</Button>}
           {/* Action select: value stays "" so the trigger always reads "Load…". */}
           <Select value="" onValueChange={(val) => { if (val) handleLoad(val); }}>
             <SelectTrigger className="h-8 w-[130px] text-xs" aria-label="Load blueprint">
@@ -420,10 +428,10 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
               ))}
             </SelectContent>
           </Select>
-          <Button type="button" variant="primary" size="sm" onClick={handleSave}>Save</Button>
+          {!frozen && <Button type="button" variant="primary" size="sm" onClick={handleSave}>Save</Button>}
           <Button type="button" variant="outline" size="sm" onClick={handleTestRun}>Test Run</Button>
           <Button type="button" variant="ghost" size="sm" onClick={handleDebugLastRun}>Debug</Button>
-          {loadedName && (
+          {loadedName && !frozen && (
             <Button type="button" variant="ghost" size="sm" onClick={() => setShowConsent(true)}>Permissions</Button>
           )}
           {highlighted.size > 0 && (
@@ -431,6 +439,12 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
           )}
         </div>
       </header>
+
+      {frozen && (
+        <div role="note" className="border-b border-border bg-info/10 px-3.5 py-[7px] text-[12.5px]">
+          Modulo no longer runs Blueprints. You can open them here; your workflows run in Praxis.
+        </div>
+      )}
 
       {status && (
         <div
@@ -448,7 +462,7 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
       )}
 
       <div className="flex flex-1 overflow-hidden">
-        <NodePalette catalog={catalog} onAdd={(d) => addNode(d)} className="phone:hidden" />
+        {!frozen && <NodePalette catalog={catalog} onAdd={(d) => addNode(d)} className="phone:hidden" />}
         <Sheet open={paletteOpen} onOpenChange={setPaletteOpen}>
           <SheetContent side="bottom" className="h-[70dvh] gap-0 rounded-t-2xl bg-surface p-0 pt-3">
             <SheetHeader className="px-4 pb-1 text-left">
@@ -472,7 +486,9 @@ function EditorInner({ extraNodes }: { extraNodes: NodeDescriptor[] }) {
             isValidConnection={isValidConnection}
             nodeTypes={nodeTypes}
             fitView
-            deleteKeyCode={['Backspace', 'Delete']}
+            deleteKeyCode={frozen ? null : ['Backspace', 'Delete']}
+            nodesDraggable={!frozen}
+            nodesConnectable={!frozen}
           >
             {/* Pattern colour comes from --xy-background-pattern-color (token-driven, editor.css). */}
             <Background gap={18} />

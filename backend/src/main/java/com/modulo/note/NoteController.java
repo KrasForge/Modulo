@@ -1,12 +1,14 @@
 package com.modulo.note;
 
 import com.modulo.security.AuthenticatedUserService;
+import com.modulo.security.ClientKey;
 import org.springframework.web.server.ResponseStatusException;
 import com.modulo.tag.Tag;
 import com.modulo.blockchain.IpfsService;
 import com.modulo.tag.TagService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,11 +51,16 @@ public class NoteController {
     }
 
     @PostMapping
-    public ResponseEntity<Note> createNote(@RequestBody NoteCreateRequest request) {
+    public ResponseEntity<Note> createNote(@RequestBody NoteCreateRequest request,
+                                           @RequestHeader(value = ClientKey.HEADER, required = false) String header) {
+        String key = ClientKey.of(header);
         try {
+            Optional<Note> before = key == null ? Optional.empty() : noteRepository.findByClientKey(key);
+            if (before.isPresent()) return ResponseEntity.ok(before.get());
             Note note = new Note(request.getTitle(), request.getContent(), request.getMarkdownContent());
             note.setUserId(users.requireUserId());
             note.setLastEditor(users.actor());
+            note.setClientKey(key);
             
             // Handle tags
             if (request.getTagNames() != null && !request.getTagNames().isEmpty()) {
@@ -63,7 +70,14 @@ public class NoteController {
                 note.setTags(tags);
             }
             
-            Note savedNote = noteRepository.save(note);
+            Note savedNote;
+            try {
+                savedNote = noteRepository.save(note);
+            } catch (DataIntegrityViolationException sameKey) {
+                // The first request under this key was still running.
+                if (key == null) throw sameKey;
+                return ResponseEntity.ok(noteRepository.findByClientKey(key).orElseThrow(() -> sameKey));
+            }
             
             // Broadcast the note creation via WebSocket
             List<String> tagNames = savedNote.getTags() != null ? 

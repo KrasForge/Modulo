@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, useMemo, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   AlertTriangle,
@@ -41,6 +41,7 @@ import {
   Toolbar,
   ViewShell,
 } from './viewkit';
+import { ViewSwitch } from '../chora/ViewSwitch';
 import { PopoverEditor } from './EntryPopover';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
 import { isoDate } from './planner';
@@ -330,12 +331,14 @@ function ItemFields({ data, draft, setDraft }: { data: HouseholdData; draft: Inv
 
 export const InventoryView = () => <HouseholdPage title="Inventory" icon={PackageSearch} subtitle="What you own, where it is, warranties, receipts, and what it is worth for your contents insurance." render={(props) => <InventoryTab {...props} />} />;
 
+const PlacesCanvas = lazy(() => import('../chora/PlacesCanvas'));
 function InventoryTab({ data, persist, today }: TabProps) {
   const [draft, setDraft] = useState(blankItem);
   const [query, setQuery] = useState('');
   const [room, setRoom] = useState('');
   const [filter, setFilter] = useState<'all' | 'warranty' | 'disposed'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const check = insuranceCheck(data);
   const shown = (filter === 'disposed' ? data.items.filter((item) => item.disposedOn) : query.trim() ? searchItems(data, query) : activeItems(data))
     .filter((item) => !room || item.room === room)
@@ -368,6 +371,7 @@ function InventoryTab({ data, persist, today }: TabProps) {
       </Toolbar>
 
       <Panel title="Items" icon={PackageSearch} bodyClassName="p-0">
+        <ViewSwitch label="Items" list={<>
         {shown.length === 0 ? <EmptyPanel title={data.items.length ? 'Nothing matches' : 'No items yet'} description={data.items.length ? 'Try another search, room or filter.' : 'Start with valuables, appliances and anything with a warranty or a receipt.'} /> : (
           <ListRows>
             {shown.map((item) => {
@@ -376,7 +380,8 @@ function InventoryTab({ data, persist, today }: TabProps) {
                 <ListRow
                   key={item.id}
                   title={item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name}
-                  onOpen={() => setOpenId(item.id)}
+                  current={item.id === chosen}
+                  onOpen={() => { setChosen(item.id); setOpenId(item.id); }}
                   muted={!!item.disposedOn}
                   detail={[item.room, item.place, [item.brand, item.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || item.category}
                   meta={<>{warranty.state !== 'none' && warranty.state !== 'expired' && <Badge variant={WARRANTY_BADGE[warranty.state].variant}>{WARRANTY_BADGE[warranty.state].label}</Badge>}{item.receiptIds.length > 0 && <Badge variant="outline">Receipt</Badge>}<span className="w-24 text-right tabular-nums">{item.price !== undefined ? money(item.price * item.quantity) : ''}</span></>}
@@ -385,6 +390,8 @@ function InventoryTab({ data, persist, today }: TabProps) {
             })}
           </ListRows>
         )}
+        </>} canvas={() => <PlacesCanvas things={data.items.map((item) => ({ id: item.id, name: item.name, path: [item.room, item.place] }))}
+          shown={shown.map((item) => item.id)} selected={chosen} onSelect={setChosen} onOpen={setOpenId} />} />
       </Panel>
 
       {check.byRoom.length > 0 && (

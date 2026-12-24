@@ -42,11 +42,28 @@ test('suggestions require an explicit decision and refresh normal links on accep
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
   expect(screen.queryByText('Similar travel topic')).not.toBeInTheDocument();
 });
-test('AI disabled leaves lexical search available and remote mode cannot be selected', async () => {
+test('AI disabled leaves lexical search available and Noesis cannot be selected while it is not configured', async () => {
   vi.mocked(authenticatedRequest).mockImplementation(() => reply({ provider_mode: 'OFF' }));
   render(<KnowledgePanel onSelect={vi.fn()} onLinksChanged={vi.fn()} />); await open();
   fireEvent.change(screen.getByLabelText('Knowledge question or search'), { target: { value: 'Berlin' } });
   expect(screen.getByRole('button', { name: 'Ask Modulo' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Search' })).not.toBeDisabled();
-  expect(screen.getByRole('option', { name: /Remote/ })).toBeDisabled();
+  expect(screen.getByRole('option', { name: /Noesis/ })).toBeDisabled();
+});
+test('notes go to Noesis only after consent, and the panel says when it does not answer', async () => {
+  const noesis = { noesis_configured: true, noesis_reachable: true };
+  vi.mocked(authenticatedRequest).mockImplementation((path, options) => path.includes('/search?')
+    ? reply([{ noteId: 12, title: 'Found', excerpt: '', score: 1, lexicalScore: 1, vectorScore: 0, provider: 'local', model: 'm' }])
+    : options?.method === 'PUT' ? reply({ ...noesis, provider_mode: 'REMOTE', noesis_reachable: false }) : reply({ ...noesis, provider_mode: 'LOCAL' }));
+  render(<KnowledgePanel onSelect={vi.fn()} onLinksChanged={vi.fn()} />); await open();
+  const puts = () => vi.mocked(authenticatedRequest).mock.calls.filter(([, options]) => options?.method === 'PUT');
+  fireEvent.change(screen.getByLabelText('Knowledge provider'), { target: { value: 'REMOTE' } });
+  expect(puts()).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Send my notes to Noesis' }));
+  expect(await screen.findByText(/Noesis does not answer/)).toBeVisible();
+  expect(JSON.parse(puts()[0][1]!.body as string)).toEqual({ providerMode: 'REMOTE', remoteConsent: true, monthlyBudgetCents: 0 });
+  fireEvent.change(screen.getByLabelText('Knowledge question or search'), { target: { value: 'Berlin' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  expect(await screen.findByText('Found without Noesis, which gave no answer.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Found' })).toBeVisible();
 });

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxService.Resolution;
 import com.modulo.integrations.alertmanager.AlertInbox;
 import com.modulo.user.UserRepository;

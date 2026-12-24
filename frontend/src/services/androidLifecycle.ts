@@ -22,6 +22,18 @@ const OVERLAY_SELECTOR = [
   '[data-radix-popper-content-wrapper] [data-state="open"]',
 ].join(', ');
 
+/** Closes the topmost overlay of a document, as Escape does. */
+export function closeOverlay(root: ParentNode = document): boolean {
+  const overlay = topmostOverlay(root);
+  // Radix and the shared sheets dismiss on Escape; the event bubbles to their document listener.
+  overlay?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return !!overlay;
+}
+
+let insideFrames: () => Promise<boolean> = async () => false;
+/** Plugins show their dialogs in frames of their own, which this document cannot look into. */
+export function setFrameOverlays(close: () => Promise<boolean>): void { insideFrames = close; }
+
 export function topmostOverlay(root: ParentNode = document): Element | undefined {
   const open = [...root.querySelectorAll(OVERLAY_SELECTOR)];
   return open[open.length - 1];
@@ -57,13 +69,12 @@ export interface AndroidBackOptions {
 export async function startAndroidBackButton(navigate: NavigateFunction, options: AndroidBackOptions = {}): Promise<() => void> {
   if (Capacitor.getPlatform() !== 'android') return () => {};
   let exiting = false;
-  const back = await App.addListener('backButton', () => {
+  const back = await App.addListener('backButton', () => { void (async () => {
+    if (closeOverlay() || await insideFrames().catch(() => false)) return;
     const action = androidBackAction(window.location.pathname, window.history.state?.idx);
     switch (action.kind) {
       case 'close-overlay':
-        // Radix and the shared sheets dismiss on Escape; the event bubbles to their document listener.
-        action.overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        return;
+        return; // one that opened in the meantime
       case 'history-back':
         navigate(-1);
         return;
@@ -78,7 +89,7 @@ export async function startAndroidBackButton(navigate: NavigateFunction, options
           .then(leave => { if (leave) void App.exitApp(); })
           .finally(() => { exiting = false; });
     }
-  });
+  })(); });
   return () => { void back.remove(); };
 }
 

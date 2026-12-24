@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DecisionJournalView, SkillTreeView } from '../LearningPluginViews';
@@ -13,6 +14,7 @@ import type { WorkspaceViewProps } from '../plugins/types';
 
 const memory = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof createMemoryWorkspace> }));
 vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => memory.current.api }));
+const Address = () => { const at = useLocation(); return <output data-testid="address">{at.pathname + at.search}</output>; };
 const settle = () => act(async () => { await memory.current.flush(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 const readLifeCollection = (id: string): LifeCollectionData => parseLifeCollection(memory.current.value('life-collections', id) ?? emptyLifeCollection());
 const writeLifeCollection = (id: string, data: LifeCollectionData) => memory.current.seed('life-collections', id, data, LIFE_COLLECTION_SCHEMA);
@@ -130,20 +132,20 @@ describe('learning plugin workflows', () => {
     writeLifeCollection(FLASHCARDS_PLUGIN_ID, { ...emptyLifeCollection(), records: cards });
     const props = workspace();
     const user = userEvent.setup();
-    const view = render(<FlashcardReview definition={foundationToolDefinition(FLASHCARDS_PLUGIN_ID)!} workspace={props} />);
+    const view = render(<MemoryRouter><FlashcardReview definition={foundationToolDefinition(FLASHCARDS_PLUGIN_ID)!} workspace={props} /><Address /></MemoryRouter>);
     await settle();
     expect(screen.queryByText('Answer one')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show answer' }));
     expect(screen.getByText('Answer one')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Open source: Memory' }));
-    expect(props.onOpenNote).toHaveBeenCalledWith(7);
+    expect(screen.getByTestId('address')).toHaveTextContent('/app/notes?note=7');
     await user.click(screen.getByRole('button', { name: 'Good' }));
     expect(screen.getByText('Question two')).toBeVisible();
     expect(screen.queryByText('Answer two')).not.toBeInTheDocument();
     fireEvent.keyDown(screen.getByLabelText('All limit'), { code: 'Space' });
     expect(screen.queryByText('Answer two')).not.toBeInTheDocument();
     view.unmount();
-    render(<FlashcardReview definition={foundationToolDefinition(FLASHCARDS_PLUGIN_ID)!} workspace={props} />);
+    render(<MemoryRouter><FlashcardReview definition={foundationToolDefinition(FLASHCARDS_PLUGIN_ID)!} workspace={props} /></MemoryRouter>);
     await settle();
     expect(screen.getByText('Question two')).toBeVisible();
     await settle();

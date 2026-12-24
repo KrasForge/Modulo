@@ -21,12 +21,14 @@ public class InboxController {
   private static final Set<String> OFFERED = Set.of("audit-core", "morphe");
   private final InboxService inbox;
   private final AuditCoreCards audits;
+  private final LocalReviews reviews;
   private final AuthenticatedUserService users;
   private final AuditEventService audit;
 
-  public InboxController(InboxService inbox, AuditCoreCards audits, AuthenticatedUserService users, AuditEventService audit) {
+  public InboxController(InboxService inbox, AuditCoreCards audits, LocalReviews reviews, AuthenticatedUserService users, AuditEventService audit) {
     this.inbox = inbox;
     this.audits = audits;
+    this.reviews = reviews;
     this.users = users;
     this.audit = audit;
   }
@@ -59,6 +61,27 @@ public class InboxController {
   public List<Map<String, Object>> receiptsOf(@RequestParam String source, @RequestParam(required = false) UUID after,
       @RequestParam(defaultValue = "100") int limit) {
     return inbox.receiptsOf(users.requireUserId(), source, after, limit);
+  }
+
+  /** The number at the inbox, without the captures, which a client counts itself. */
+  @GetMapping("/count")
+  public Map<String, Long> count() {
+    return Map.of("waiting", inbox.waiting(users.requireUserId()));
+  }
+
+  /** What agents proposed, and layouts to compare. */
+  @GetMapping("/reviews")
+  public Map<String, Object> reviews() {
+    return Map.of("reviews", reviews.open());
+  }
+
+  @PostMapping("/reviews/{kind}/{id}/resolution")
+  public LocalReviews.Decided review(@PathVariable String kind, @PathVariable String id, @RequestBody Resolution resolution) {
+    User user = users.requireUser();
+    var decided = reviews.resolve(user.getId(), actor(user), kind, id, resolution);
+    audit.record("INBOX_CARD_RESOLVED", null, null, null, resolution.outcome(), null, kind + "=" + id
+        + " receipt=" + (decided.receipt() == null ? "unsigned" : decided.receipt().id()) + " artifact=" + resolution.artifactSha256());
+    return decided;
   }
 
   @GetMapping("/cards/{id}")

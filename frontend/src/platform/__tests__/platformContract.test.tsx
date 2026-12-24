@@ -59,7 +59,8 @@ describe('full plugin runtime on Android', () => {
     await runtime.uninstall(leaf.id);
     expect(runtime.isInstalled(leaf.id)).toBe(false);
     await runtime.dispose();
-  });
+    // Walks the whole catalog; under a full parallel suite this exceeds the 10 s default.
+  }, 60_000);
 });
 
 describe('untrusted rendered content', () => {

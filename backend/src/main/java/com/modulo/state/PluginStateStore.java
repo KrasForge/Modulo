@@ -3,6 +3,7 @@ package com.modulo.state;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.events.DomainEvents;
 import com.modulo.security.AuthenticatedUserService;
 import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
@@ -31,6 +32,12 @@ public class PluginStateStore {
   private final Limits limits;
   private final StateSchemaRegistry schemas;
   private AccessResolver access;
+  private DomainEvents events;
+
+  @Autowired(required = false)
+  public void setEvents(DomainEvents events) {
+    this.events = events;
+  }
 
   public record Access(long owner, String plugin) {}
 
@@ -39,10 +46,16 @@ public class PluginStateStore {
     Access resolve(String workspace, String namespace, boolean write);
   }
 
+  /** For a service of Modulo itself that works on one namespace for an owner it knows. Its resolver is the only check. */
+  public PluginStateStore forServer(AccessResolver resolver) {
+    return delegated(resolver);
+  }
+
   PluginStateStore delegated(AccessResolver resolver) {
     PluginStateStore copy =
         new PluginStateStore(jdbc, transactions.getTransactionManager(), users, json, limits);
     copy.access = resolver;
+    copy.events = events;
     return copy;
   }
 
@@ -353,6 +366,8 @@ public class PluginStateStore {
                 key);
           }
           event(owner, workspace, namespace, key, current == null ? "create" : "update", version);
+          if (events != null)
+            events.stateWritten(owner, namespace, key, current == null ? null : current.value(), value);
           return find(owner, workspace, namespace, key);
         });
   }

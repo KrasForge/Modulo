@@ -1,3 +1,4 @@
+import { annotationText, boundTo, isFromMedia } from './drills/drillSources';
 import { defaultProgressUnit, newMediaId, type MediaItem, type MediaLibraryData, type MediaType } from './mediaLibrary';
 import { newLifeId, type LifeRecord } from './lifeStore';
 import { dayKey } from './noteDates';
@@ -130,11 +131,12 @@ export function scheduleFlashcard(card: LifeRecord, grade: FlashcardGrade): Life
 }
 
 export function promoteAnnotationToFlashcard(annotation: LifeRecord): LifeRecord {
+  if (isFromMedia(annotation)) throw new Error('This annotation belongs to an item in Media, and those are never drilled.');
   const card: LifeRecord = {
     id: newLifeId('record'), title: annotation.title, status: 'New', category: annotation.category === 'Vocabulary' ? 'Language' : 'Concept',
     date: dayKey(new Date()), recurrence: 'Once', blockId: 'early-evening', favorite: false,
     tags: [...annotation.tags], notes: annotation.notes, projectId: annotation.projectId, areaId: annotation.areaId,
-    values: { deck: 'Reading', front: annotation.values.interpretation || `Explain: ${annotation.title}`, back: annotation.values.excerpt || annotation.notes || '', intervalDays: '0', stability: '0.400', difficulty: '5.000', reps: '0', lapses: '0', source: `${READING_ANNOTATIONS_PLUGIN_ID}:${annotation.id}` }, checklist: [], log: [],
+    values: { deck: 'Reading', front: annotation.values.interpretation || `Explain: ${annotation.title}`, back: annotation.values.excerpt || annotation.notes || '', intervalDays: '0', stability: '0.400', difficulty: '5.000', reps: '0', lapses: '0', source: `${READING_ANNOTATIONS_PLUGIN_ID}:${annotation.id}`, ...boundTo(annotationText(annotation)) }, checklist: [], log: [],
   };
   return card;
 }

@@ -1,4 +1,4 @@
-# p95 below 180 ms for reads and 450 ms for writes with 100,000 notes and 10,000 inbox cards, also
+# p95 below 180 ms for reads and 450 ms for writes with 100,000 notes, 10,000 inbox cards and 130 plugin schemas, also
 # while hostile plugins are running. publish-images.yml publishes no backend that fails here.
 name: Latency gate
 on:

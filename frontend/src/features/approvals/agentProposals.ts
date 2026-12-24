@@ -1,5 +1,3 @@
-import { authenticatedRequest } from '../../services/authenticatedRequest';
-
 /**
  * Changes an agent proposed through tools/modulo_mcp (MODULO-03). They live in the owner's
  * agent-proposals namespace and change nothing until the owner applies them; applying writes
@@ -19,29 +17,12 @@ export interface AgentProposal {
   status: ProposalStatus;
   createdAt: string;
   decidedAt?: string;
+  /** Digest of what would be applied; the decision is bound to it. */
+  artifactSha256: string;
   outcome?: { reason?: string; noteId?: number; version?: number };
 }
 
 export const PROPOSAL_NAMESPACE = 'agent-proposals';
-
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await authenticatedRequest(`/api/agent-proposals${path}`, {
-    ...init,
-    headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as { message?: string; error?: string };
-    throw new Error(body.message || body.error || `Request failed (${response.status})`);
-  }
-  return response.json() as Promise<T>;
-}
-
-export const agentProposals = {
-  pending: () => call<{ proposals: AgentProposal[] }>('?status=pending').then(result => result.proposals),
-  apply: (id: string) => call<AgentProposal>(`/${encodeURIComponent(id)}/apply`, { method: 'POST' }),
-  reject: (id: string, reason: string) =>
-    call<AgentProposal>(`/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
-};
 
 const KIND_LABEL: Record<ProposalKind, string> = {
   note_create: 'New note', note_update: 'Note edit', record_create: 'New record', record_put: 'Record replacement',

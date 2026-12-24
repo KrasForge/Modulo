@@ -18,6 +18,8 @@ import java.util.UUID;
 /** Transactional, private offline queue. Authenticated server state remains authoritative. */
 @CapacitorPlugin(name = "ModuloStateCache")
 public class ModuloStateCachePlugin extends Plugin {
+    /** Characters read at once; at most four bytes each. */
+    private static final int PART = 400_000;
     private Database database;
 
     @Override
@@ -144,15 +146,37 @@ public class ModuloStateCachePlugin extends Plugin {
             return;
         }
         execute(() -> {
-            try (Cursor cursor = database.getReadableDatabase().query("snapshots", new String[]{"snapshot"},
-                    "partition = ?", new String[]{partition}, null, null, null)) {
+            try {
+                String snapshot = read(database.getWritableDatabase(), partition);
                 JSObject result = new JSObject();
-                result.put("snapshot", cursor.moveToFirst() ? cursor.getString(0) : JSONObject.NULL);
+                result.put("snapshot", snapshot == null ? JSONObject.NULL : snapshot);
                 call.resolve(result);
             } catch (Exception error) {
                 call.reject("Could not read plugin state cache.", null, error);
             }
         });
+    }
+
+    /** A row above the 2 MB window of a cursor cannot be read at once, so the text is read in parts of one state. */
+    private static String read(SQLiteDatabase db, String partition) {
+        db.beginTransactionNonExclusive();
+        try {
+            StringBuilder text = null;
+            for (int start = 1; ; start += PART) {
+                try (Cursor cursor = db.rawQuery("SELECT substr(snapshot, " + start + ", " + PART + ") FROM snapshots WHERE partition = ?",
+                        new String[]{partition})) {
+                    if (!cursor.moveToFirst()) break;
+                    String part = cursor.getString(0);
+                    if (text == null) text = new StringBuilder(part.length());
+                    text.append(part);
+                    if (part.codePointCount(0, part.length()) < PART) break;
+                }
+            }
+            db.setTransactionSuccessful();
+            return text == null ? null : text.toString();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     @PluginMethod

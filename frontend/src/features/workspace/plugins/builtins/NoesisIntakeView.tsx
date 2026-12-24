@@ -1,3 +1,4 @@
+import { currentSearch, replaceSearch } from '../../../../services/address';
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
@@ -119,14 +120,14 @@ export function NoesisIntakeView() {
   const [captureTitle, setCaptureTitle] = useState('');
   // Explore buttons hand over ?explore=<url>&title=<title> (a page) or ?curiosity=<topic>: prefill an Exploration.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(currentSearch());
     const url = params.get('explore'); const topic = params.get('curiosity');
     if (!url && !topic) return;
     const title = params.get('title') ?? topic ?? '';
     setTab('start'); setCuriosity(title);
     if (url) { setCaptureUrl(url); setCaptureTitle(title); }
     params.delete('explore'); params.delete('title'); params.delete('curiosity');
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+    replaceSearch(params.size ? `?${params}` : '');
   }, []);
   const [captureNote, setCaptureNote] = useState('');
   const [captureSaved, setCaptureSaved] = useState(false);
@@ -274,13 +275,13 @@ export function NoesisIntakeView() {
   useEffect(() => {
     if (openedLive.current || !liveExploration) return;
     openedLive.current = true;
-    if (!new URLSearchParams(window.location.search).has('explore') && !new URLSearchParams(window.location.search).has('curiosity')) setTab('session');
+    if (!new URLSearchParams(currentSearch()).has('explore') && !new URLSearchParams(currentSearch()).has('curiosity')) setTab('session');
   }, [liveExploration]);
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search); const requested = params.get('session');
+    const params = new URLSearchParams(currentSearch()); const requested = params.get('session');
     if (!requested || !preferences.ready) return;
     params.delete('session');
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+    replaceSearch(params.size ? `?${params}` : '');
     if (requested !== preferences.value.lastSessionId) void preferences.set({ namespace, lastSessionId: requested }).catch(cause => setError(String(cause)));
     setTab('session');
     // Only on arrival.

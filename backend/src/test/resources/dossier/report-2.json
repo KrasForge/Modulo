@@ -1,0 +1,77 @@
+{
+ "contract": "noesis-report-export-v1",
+ "report": {
+  "contract": "noesis-authored-report-v1",
+  "report_id": "report:11111111111111111111111111111111",
+  "namespace": "public",
+  "owner": "u1",
+  "revision": 2,
+  "content": {
+   "bibliography": [
+    {
+     "id": "c1",
+     "text": "Register extract, 2024"
+    }
+   ],
+   "limitations": [
+    "Only public filings."
+   ],
+   "sections": [
+    {
+     "assertions": [
+      {
+       "citations": [
+        "c1"
+       ],
+       "dependencies": [
+        {
+         "id": "doc1",
+         "kind": "source",
+         "locator": {
+          "document_id": "doc1",
+          "end": 30,
+          "start": 4
+         },
+         "namespace": "public",
+         "revision": "1"
+        }
+       ],
+       "id": "a-1",
+       "kind": "sourced",
+       "text": "Acme acquired Beta in March 2024."
+      },
+      {
+       "citations": [],
+       "dependencies": [],
+       "id": "a-2",
+       "kind": "commentary",
+       "text": "This matters for the group."
+      }
+     ],
+     "id": "s-1",
+     "title": "Findings"
+    }
+   ],
+   "snapshot": {
+    "generations": {
+     "public": 3
+    },
+    "id": "s1"
+   },
+   "title": "Übernahmen 2024 🚀"
+  },
+  "updated_at_ms": 1767322985125
+ },
+ "sha256": "bec77ea2e1277bef3138831e55f7c5ad01cd2daf93d1cc137c37c7f6ef99b776",
+ "markdown": "# Übernahmen 2024 🚀\n\n## Findings\n\n[Source-linked; support not independently verified] Acme acquired Beta in March 2024. [c1]\n\n[Author commentary] This matters for the group.\n\n## Known limitations\n\n- Only public filings.\n\n## Bibliography\n\n[c1] Register extract, 2024",
+ "bibliography": [
+  {
+   "id": "c1",
+   "text": "Register extract, 2024"
+  }
+ ],
+ "limitations": [
+  "Integrity hash is not signer authentication",
+  "Source support and snapshot availability are not certified"
+ ]
+}

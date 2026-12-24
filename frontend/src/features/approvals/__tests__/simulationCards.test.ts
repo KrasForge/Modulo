@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { frameOf, isPendingCard, still, type StoredCard } from '../simulationCards';
 import failure from '../../../../tests/fixtures/simulation-card.json';
 
-const record = (value: object): StoredCard => ({ key: 'k', version: 1, schemaId: 's', schemaVersion: 1, value: value as StoredCard['value'] });
+const record = (value: object): StoredCard => ({ key: 'k', artifactSha256: 'a'.repeat(64), value: value as StoredCard['value'] });
 
 test('only complete pending cards are shown', () => {
   expect(isPendingCard(record(failure))).toBe(true);

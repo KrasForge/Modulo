@@ -96,10 +96,15 @@ export interface Transaction {
   taxCategory?: TaxCategory;
   /** Paperless document ids of receipts. */
   receiptIds: number[];
+  /** Notes with a photographed receipt, filed from the inbox. */
+  receiptNoteIds?: number[];
   note?: string;
   /** Set once the transaction was booked into the EÜR expense ledger. */
   euerExpenseId?: string;
 }
+
+const positiveIds = (value: unknown): number[] => Array.isArray(value) ? [...new Set(value.filter((id): id is number => Number.isInteger(id) && id > 0))] : [];
+export const receiptCount = (tx: Transaction): number => tx.receiptIds.length + (tx.receiptNoteIds?.length ?? 0);
 
 export const RULE_FIELDS = ['any', 'counterparty', 'purpose'] as const;
 export type RuleField = typeof RULE_FIELDS[number];
@@ -317,7 +322,8 @@ export function parseFinance(value: unknown): FinanceData {
         categoryId, categorySource: categoryId ? (item.categorySource === 'manual' ? 'manual' : 'rule') : undefined,
         hash: text(item.hash), batchId: optionalText(item.batchId), business: item.business === true,
         taxCategory: optionalOneOf(TAX_CATEGORIES, item.taxCategory),
-        receiptIds: Array.isArray(item.receiptIds) ? [...new Set(item.receiptIds.filter((id): id is number => Number.isInteger(id) && id > 0))] : [],
+        receiptIds: positiveIds(item.receiptIds),
+        ...(positiveIds(item.receiptNoteIds).length ? { receiptNoteIds: positiveIds(item.receiptNoteIds) } : {}),
         note: optionalText(item.note), euerExpenseId: optionalText(item.euerExpenseId),
       };
     }),
@@ -1041,7 +1047,7 @@ export function taxSummary(data: FinanceData, year: number): TaxLine[] {
   const inYear = data.transactions.filter((tx) => tx.taxCategory && tx.date.startsWith(`${year}-`));
   return TAX_CATEGORIES.map((category) => {
     const transactions = inYear.filter((tx) => tx.taxCategory === category).sort((a, b) => a.date.localeCompare(b.date));
-    return { category, total: round2(transactions.reduce((sum, tx) => sum - tx.amount, 0)), count: transactions.length, missingReceipts: transactions.filter((tx) => !tx.receiptIds.length).length, transactions };
+    return { category, total: round2(transactions.reduce((sum, tx) => sum - tx.amount, 0)), count: transactions.length, missingReceipts: transactions.filter((tx) => !receiptCount(tx)).length, transactions };
   }).filter((line) => line.count > 0);
 }
 
@@ -1052,7 +1058,7 @@ const germanNumber = (value: number): string => value.toFixed(2).replace('.', ',
 export function taxCsv(data: FinanceData, year: number): string {
   const lines = ['Kategorie;Datum;Empfänger;Verwendungszweck;Betrag;Belege'];
   for (const line of taxSummary(data, year)) {
-    for (const tx of line.transactions) lines.push([line.category, tx.date, tx.counterparty, tx.purpose, germanNumber(-tx.amount), tx.receiptIds.map((id) => `#${id}`).join(' ')].map(csvCell).join(';'));
+    for (const tx of line.transactions) lines.push([line.category, tx.date, tx.counterparty, tx.purpose, germanNumber(-tx.amount), [...tx.receiptIds.map((id) => `#${id}`), ...(tx.receiptNoteIds ?? []).map((id) => `note ${id}`)].join(' ')].map(csvCell).join(';'));
     lines.push([line.category, '', 'Summe', '', germanNumber(line.total), ''].map(csvCell).join(';'));
   }
   return `${lines.join('\n')}\n`;

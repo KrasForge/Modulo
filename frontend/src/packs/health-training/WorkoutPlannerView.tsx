@@ -12,6 +12,7 @@ import {
   type PlannedWorkout,
   type WorkoutType,
 } from '../../features/workspace/workoutPlanner';
+import { TrainingLoadPanel } from './TrainingLoadPanel';
 import { PopoverEditor } from '../../features/workspace/EntryPopover';
 
 interface ExerciseDraft { name: string; prescription: string; }
@@ -90,6 +91,7 @@ export function WorkoutPlannerView() {
         </PopoverEditor></div>
       </header>
 
+      <div className="p-4 empty:hidden"><TrainingLoadPanel data={data} today={today} /></div>
       {visibleWorkouts.length === 0 ? (
         <div className="flex flex-1 items-center justify-center p-8"><EmptyState icon={<Dumbbell className="size-5" />} title="No workouts this week" description="Schedule a session, then add its exercises and prescriptions." /></div>
       ) : (

@@ -1,15 +1,12 @@
-import { useContext } from 'react';
-import { WorkspaceEntityContext } from './WorkspaceEntityContext';
+import { useWorkspaceEntities } from './WorkspaceEntityContext';
 import { entityPath } from './entityNavigation';
 import { Link2 } from 'lucide-react';
 import { Badge } from '@/ui';
 import { relationsFor } from './lifeOs';
 import { useLifeOsStore } from './useLifeOsStore';
-import { useWorkspaceIndex } from './useWorkspaceIndex';
 
 export function CrossPluginLinks({ uid }: { uid: string }) {
-  const fallbackEntities = useWorkspaceIndex();
-  const entities = useContext(WorkspaceEntityContext) ?? fallbackEntities;
+  const entities = useWorkspaceEntities();
   const byUid = new Map(entities.map((entity) => [entity.uid, entity]));
   const [lifeOs] = useLifeOsStore();
   const links = relationsFor(uid, lifeOs);

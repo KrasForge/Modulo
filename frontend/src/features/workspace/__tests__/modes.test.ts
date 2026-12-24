@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FileText } from 'lucide-react';
 import {
-  activeModes,
+  firstOfSection,
   hubTabs,
   isHubMode,
   modeInfo,
@@ -9,6 +9,10 @@ import {
   modeSectionLabel,
   viewSectionLabel,
   resolveHubTab,
+  sectionOfAddress,
+  subTabOf,
+  throughLens,
+  workspaceKind,
   sidebarViews,
 } from '../plugins/modes';
 import type { ViewContribution } from '../plugins/types';
@@ -54,22 +58,26 @@ describe('mode partition', () => {
     expect(hubTabs(VIEWS, 'knowledge').map((v) => v.id)).toEqual([
       'notes',
       'graph',
+      'writing-dashboard',
       'information-intake',
       'evidence-dashboard',
-      'writing-dashboard',
       'education-dashboard',
     ]);
   });
 
-  it('keeps Home as a sectioned hub, with PARA under Planning and Life OS under Tools', () => {
-    expect(hubTabs(VIEWS, 'life').map((v) => v.id)).toEqual(['health']);
-    expect(hubTabs(VIEWS, 'life-os')).toEqual(hubTabs(VIEWS, 'tools'));
-    expect(hubTabs(VIEWS, 'tools').map((v) => v.id)).toEqual(['life-os-dashboard']);
-    expect(hubTabs(VIEWS, 'para')).toEqual(hubTabs(VIEWS, 'productivity'));
-    expect(hubTabs(VIEWS, 'productivity').map((v) => v.id)).toEqual(['planner', 'para-dashboard']);
+  it('opens an old hub at the part that took its place', () => {
+    const at = (address: string) => [modeInfo(address)?.id, sectionOfAddress(address)];
+    expect(at('productivity')).toEqual(['time-tasks', 'planning']);
+    expect(at('health')).toEqual(['life', 'health']);
+    expect(at('money')).toEqual(['life', 'wealth']);
+    expect(at('hobbies')).toEqual(['work', 'hobbies']);
+    expect(at('tools')).toEqual(['settings', 'integrations']);
+    // These are hubs still, so they open where they were left.
+    for (const hub of ['life', 'media', 'work', 'knowledge']) expect(at(hub)).toEqual([hub, undefined]);
+    expect(firstOfSection(hubTabs(VIEWS, 'life'), 'journal')).toBeUndefined();
   });
 
-  it('places the former Life tabs into Health, Money, Home, Planning, Tools, and hides the duplicate tabs', () => {
+  it('places the former Life tabs and hides the duplicate tabs', () => {
     const views = [
       view('journal-reflection', 130, 'life', undefined, 'People & Leisure'),
       view('finance-subscriptions', 70, 'life', undefined, 'Finance & Wealth'),
@@ -77,32 +85,32 @@ describe('mode partition', () => {
       view('home-maintenance', 50, 'life', undefined, 'Home & Wellbeing'),
       view('personal-crm', 80, 'life', undefined, 'People & Leisure'),
       view('meal-planner', 20, 'life', undefined, 'Home & Wellbeing'),
-      view('wealth-dashboard', 10, 'wealth'),
-      view('security-dashboard', 10, 'security'),
-      view('life-os-review', 40, 'life-os'),
       view('hobby-studio', 100, 'life', undefined, 'People & Leisure'),
     ];
-    expect(hubTabs(views, 'health').map((tab) => tab.id)).toEqual(['routines-habits', 'meal-planner']);
-    expect(hubTabs(views, 'money').map((tab) => tab.id)).toEqual(['wealth-dashboard', 'finance-subscriptions']);
-    expect(hubTabs(views, 'life').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([['home-maintenance', 'Home']]);
-    expect(hubTabs(views, 'productivity').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
-      ['journal-reflection', 'Planning'], ['personal-crm', 'People & Places']]);
-    expect(hubTabs(views, 'tools').map((tab) => [tab.id, viewSectionLabel(tab)])).toEqual([
-      ['security-dashboard', 'Security & Identity']]);
-    expect(modeOfView(views, 'routines-habits')).toBe('health');
+    const tabs = (hub: string) => hubTabs(views, hub).map((tab) => [subTabOf(tab)?.id, tab.id]);
+    expect(tabs('life')).toEqual([['fitness-food', 'meal-planner'], ['finance', 'finance-subscriptions'], ['inventory', 'home-maintenance'], ['journal', 'journal-reflection']]);
+    expect(tabs('time-tasks')).toEqual([['calendar', 'personal-crm'], ['routines', 'routines-habits']]);
+    expect(modeOfView(views, 'routines-habits')).toBe('time-tasks');
     expect(modeOfView(views, 'hobby-studio')).toBe('life');
-    expect(activeModes(views).map((mode) => mode.id)).toEqual(['productivity', 'health', 'money', 'life', 'tools']);
   });
 
-  it('activeModes emits only umbrella hubs, in nav order', () => {
-    expect(activeModes(VIEWS).map((m) => m.id)).toEqual(['knowledge', 'productivity', 'life', 'media', 'hobbies', 'work', 'tools']);
-    expect(activeModes([view('notes', 40)])).toEqual([]);
+  it('Off-Hours hides engineering work and the gates, and nothing else', () => {
+    const views = [
+      view('findings', 40, 'audit'), view('electronics-lab', 10, 'electronics'), view('praxis-tasks', 1, 'automation'), view('approvals', 1, 'builtin'),
+      view('hobby-drawing', 1, 'hobby-stack-visual'), view('contexts', 1, 'builtin'), view('para-capture', 1, 'para'),
+      view('media-library', 1, 'media'), view('workout-planner', 1, 'life'), view('notes', 1, 'knowledge-tools'), view('standalone', 5),
+    ];
+    expect(throughLens(views, 'standard')).toBe(views);
+    expect(throughLens(views, 'off-hours').map((one) => one.id)).toEqual(
+      ['hobby-drawing', 'contexts', 'para-capture', 'media-library', 'workout-planner', 'notes', 'standalone']);
+    expect(workspaceKind(views[0])).toBe('engineering');
+    expect(workspaceKind(views[4])).toBe('creative');
   });
 
   it('modeOfView resolves a tab to its mode and sidebar/unknown views to undefined', () => {
-    expect(modeOfView(VIEWS, 'calendar')).toBe('productivity');
-    expect(modeOfView(VIEWS, 'para-dashboard')).toBe('productivity');
-    expect(modeOfView(VIEWS, 'life-os-dashboard')).toBe('tools');
+    expect(modeOfView(VIEWS, 'calendar')).toBe('time-tasks');
+    expect(modeOfView(VIEWS, 'para-dashboard')).toBe('time-tasks');
+    expect(modeOfView(VIEWS, 'life-os-dashboard')).toBe('settings');
     expect(modeOfView(VIEWS, 'notes')).toBe('knowledge');
     expect(modeOfView(VIEWS, 'findings')).toBe('work');
     expect(modeOfView(VIEWS, 'standalone')).toBeUndefined();
@@ -136,10 +144,10 @@ describe('mode partition', () => {
   });
 
   it('keeps all legacy domain routes pointed at their umbrella hubs', () => {
-    expect(modeInfo('para')?.id).toBe('productivity');
-    expect(modeInfo('life-os')?.id).toBe('tools');
-    expect(modeInfo('productivity')?.id).toBe('productivity');
-    expect(modeInfo('music')?.id).toBe('hobbies');
+    expect(modeInfo('para')?.id).toBe('time-tasks');
+    expect(modeInfo('life-os')?.id).toBe('settings');
+    expect(modeInfo('productivity')?.id).toBe('time-tasks');
+    expect(modeInfo('music')?.id).toBe('work');
     expect(modeInfo('education')?.id).toBe('knowledge');
     expect(modeInfo('research')?.id).toBe('knowledge');
     expect(modeInfo('evidence')?.id).toBe('knowledge');

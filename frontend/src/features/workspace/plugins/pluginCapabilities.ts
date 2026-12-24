@@ -48,7 +48,7 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'executable-runbooks': WORKSPACE_TOOL,
   'living-documents': WORKSPACE_TOOL,
   'project-workspaces': WORKSPACE_TOOL,
-  'universal-inbox': WORKSPACE_TOOL,
+  'universal-inbox': [...WORKSPACE_TOOL, 'microphone.record'],
   'workspace-briefings': WORKSPACE_TOOL,
   'workspace-capsules': WORKSPACE_TOOL,
   'workspace-time-machine': WORKSPACE_TOOL,

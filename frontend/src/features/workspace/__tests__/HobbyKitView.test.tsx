@@ -79,12 +79,16 @@ describe('hobby plugin catalog', () => {
       await plugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     }
     expect(views).toHaveLength(HOBBY_KITS.length);
-    const tabs = hubTabs(views, 'hobbies');
-    expect(tabs).toHaveLength(HOBBY_KITS.length);
-    const sections = [...new Set(tabs.map((view) => viewSectionLabel(view)))];
-    expect(sections).toEqual(['Tech & Making', 'Music', 'Body & Outdoors', 'Arts & Crafts', 'Mind & Culture', 'Games']);
+    // Producing is work, studying is knowledge, consuming is media, and the body and the kitchen are life.
+    const tabs = hubTabs(views, 'work');
+    const sections = (hub: string) => [...new Set(hubTabs(views, hub).map((view) => viewSectionLabel(view)))];
+    expect(sections('work')).toEqual(['Creative', 'Tech & Making']);
+    expect(sections('knowledge')).toEqual(['Theory Reading', 'Practice']);
+    expect(sections('media')).toEqual(['Music & Audio', 'Films & Series', 'Games']);
+    expect(sections('life')).toEqual(['Body & Outdoors', 'Kitchen', 'Wardrobe & Style']);
+    expect(['work', 'knowledge', 'media', 'life'].flatMap((hub) => hubTabs(views, hub))).toHaveLength(HOBBY_KITS.length);
     // Audio DSP benchmarking sits with Electronics, ahead of the Deep-Tech hobbies.
-    expect(tabs.slice(0, 3).map((view) => view.id)).toEqual(['hobby-audio-dsp', 'hobby-low-level', 'hobby-hardware-design']);
-    expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Arts & Crafts');
+    expect(tabs.filter((view) => viewSectionLabel(view) === 'Tech & Making').slice(0, 3).map((view) => view.id)).toEqual(['hobby-audio-dsp', 'hobby-low-level', 'hobby-hardware-design']);
+    expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Kitchen');
   }, 30_000);
 });

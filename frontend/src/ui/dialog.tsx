@@ -74,7 +74,7 @@ const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
       'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-2',
       // Full-width, thumb-sized confirm/cancel instead of two small buttons
       // squeezed into a corner.
-      'phone:[&>*]:w-full phone:[&>button]:h-11',
+      'phone:[&>*]:w-full phone:[&>button]:h-12',
       className,
     )}
     {...props}

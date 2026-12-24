@@ -1,82 +1,24 @@
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CalendarCheck, Heart, LayoutDashboard, Store, Wrench, type LucideIcon } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PhoneBottomNav } from '../mobile/PhoneChrome';
-import { phoneDestinations, type PhoneNavEntry } from '../mobile/phoneNav';
+import { PHONE_HUBS } from '../mobile/phoneNav';
 import { startMobileViewport } from '../../../services/mobileViewport';
 
-const entry = (id: string, label: string, icon: LucideIcon): PhoneNavEntry => ({ id, label, icon });
-
-const NAV: PhoneNavEntry[] = [
-  entry('dashboard', 'Dashboard', LayoutDashboard),
-  entry('notes', 'Notes', CalendarCheck),
-  entry('life', 'Life', Heart),
-  entry('tools', 'Tools', Wrench),
-  entry('marketplace', 'Marketplace', Store),
-];
-
-describe('phoneDestinations', () => {
-  it('keeps the workspace nav order when the open view already has a slot', () => {
-    expect(phoneDestinations(NAV, 'life').map((item) => item.id)).toEqual([
-      'dashboard',
-      'notes',
-      'life',
-      'tools',
-    ]);
-  });
-
-  it('surfaces the open view without losing the home destination', () => {
-    // Marketplace sits past the four slots; the bar must still show where you
-    // are, or the only "current" indicator left is the More button.
-    expect(phoneDestinations(NAV, 'marketplace').map((item) => item.id)).toEqual([
-      'dashboard',
-      'notes',
-      'life',
-      'marketplace',
-    ]);
-  });
-
-  it('leaves the slots alone for a view that is not a destination at all', () => {
-    expect(phoneDestinations(NAV, 'pack-studio').map((item) => item.id)).toEqual([
-      'dashboard',
-      'notes',
-      'life',
-      'tools',
-    ]);
-  });
-
-  it('does not invent slots for a small workspace', () => {
-    expect(phoneDestinations(NAV.slice(0, 2), 'notes')).toHaveLength(2);
-  });
-});
-
 describe('PhoneBottomNav', () => {
-  it('labels every destination and marks the open one', async () => {
+  it('holds five of the six hubs with the inbox in the middle, and marks the open one', async () => {
     const onSelect = vi.fn();
-    render(
-      <PhoneBottomNav
-        items={phoneDestinations(NAV, 'notes')}
-        activeId="notes"
-        onSelect={onSelect}
-        onOpenMore={vi.fn()}
-        moreActive={false}
-      />,
-    );
-
+    render(<PhoneBottomNav items={PHONE_HUBS} activeId="knowledge" onSelect={onSelect} counts={{ inbox: 3 }} />);
     // Icons alone are unreadable without hover to explain them.
-    expect(screen.getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Notes' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Dashboard' }));
-    expect(onSelect).toHaveBeenCalledWith('dashboard');
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent))
+      .toEqual(['Time & Tasks', 'Knowledge', 'Inbox, 3 waiting', 'Media', 'Life']);
+    expect(screen.getByRole('button', { name: 'Knowledge' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(screen.getByRole('button', { name: 'Life' }));
+    expect(onSelect).toHaveBeenCalledWith('life');
   });
 
   it('is hidden while the soft keyboard is up', () => {
-    render(
-      <PhoneBottomNav items={NAV.slice(0, 2)} activeId="notes" onSelect={vi.fn()} onOpenMore={vi.fn()} moreActive />,
-    );
+    render(<PhoneBottomNav items={PHONE_HUBS} activeId="work" onSelect={vi.fn()} />);
     // The CSS rule keys off this attribute; losing it silently parks the bar
     // on top of the keyboard.
     expect(screen.getByRole('navigation', { name: 'Primary' })).toHaveAttribute('data-hide-on-keyboard');

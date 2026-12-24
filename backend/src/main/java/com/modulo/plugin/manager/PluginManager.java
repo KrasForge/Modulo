@@ -546,6 +546,15 @@ public class PluginManager {
         if (blueprintNodeRegistry != null) blueprintNodeRegistry.unregisterOwner(pluginId);
     }
     
+    /** A plugin whose v2 manifest is wrong, or that asks for more than the manifest says, is not installed. */
+    private static void checkManifest(ExternalPluginProxy plugin) throws PluginException {
+        var manifest = plugin.getManifest();
+        if (manifest.isEmpty()) return; // v1
+        List<String> problems = manifest.get().problems(plugin.getInfo().getName(),
+            plugin.getRequiredPermissions() == null ? List.of() : plugin.getRequiredPermissions(), plugin instanceof IsolatedPlugin);
+        if (!problems.isEmpty()) throw new PluginException("The plugin's manifest was refused: " + String.join(" ", problems));
+    }
+
     /**
      * Validate plugin before installation
      */
@@ -564,6 +573,8 @@ public class PluginManager {
             throw new PluginException("Plugin already installed: " + info.getName());
         }
         
+        if (plugin instanceof ExternalPluginProxy proxy) checkManifest(proxy);
+
         // Validate capabilities
         List<String> capabilities = plugin.getCapabilities();
         if (capabilities == null || capabilities.isEmpty()) {

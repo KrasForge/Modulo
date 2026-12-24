@@ -177,7 +177,7 @@ function TableView({ api }: { api: DatabaseApi }) {
                     onClick={() => api.deleteRow(row.id)}
                     aria-label="Delete row"
                     title="Delete row"
-                    className="flex h-full w-full items-center justify-center py-1.5 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover/row:opacity-100 coarse:min-h-11 coarse:opacity-100"
+                    className="flex h-full w-full items-center justify-center py-1.5 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover/row:opacity-100 coarse:min-h-12 coarse:opacity-100"
                   >
                     <Trash2 className="size-3" aria-hidden="true" />
                   </button>
@@ -548,7 +548,7 @@ function BoardCard({ api, row, titleCol, groupCol, dragging, onDragStart }: Boar
           type="button"
           onClick={() => api.deleteRow(row.id)}
           aria-label="Delete card"
-          className="mt-1.5 flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover/card:opacity-100 coarse:mt-0 coarse:size-11 coarse:opacity-100"
+          className="mt-1.5 flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover/card:opacity-100 coarse:mt-0 coarse:size-12 coarse:opacity-100"
         >
           <Trash2 className="size-3" aria-hidden="true" />
         </button>

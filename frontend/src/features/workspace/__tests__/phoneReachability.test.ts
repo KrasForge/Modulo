@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../plugins/catalog';
-import { activeModes, canonicalMode, hubTabs, placedMode, sidebarViews } from '../plugins/modes';
+import { canonicalMode, HUB_MODES, hubTabs, placedMode, sidebarViews } from '../plugins/modes';
 import { PluginRuntime } from '../plugins/runtime';
 import type { ViewContribution } from '../plugins/types';
 
@@ -17,7 +17,7 @@ function tapPath(views: ViewContribution[], view: ViewContribution, seen = new S
   const placed = placedMode(view);
   if (placed) {
     const mode = canonicalMode(placed);
-    const hubListed = activeModes(views).some(entry => entry.id === mode);
+    const hubListed = HUB_MODES.some(entry => entry.id === mode);
     if (hubListed && hubTabs(views, mode).includes(view)) return ['drawer', mode, 'hub picker', view.id];
   }
   const parent = view.parentViewId ? views.find(candidate => candidate.id === view.parentViewId) : undefined;

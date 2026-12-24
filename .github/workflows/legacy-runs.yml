@@ -1,0 +1,18 @@
+name: Runs of Blueprints
+on:
+  pull_request:
+    paths:
+      - 'tools/legacy_runs/**'
+      - 'tests/legacy_runs/**'
+      - 'scripts/legacy-runs-it.sh'
+      - 'backend/src/main/resources/db/postgresql/**'
+      - '.github/workflows/legacy-runs.yml'
+permissions:
+  contents: read
+jobs:
+  export-parity-removal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: scripts/legacy-runs-it.sh

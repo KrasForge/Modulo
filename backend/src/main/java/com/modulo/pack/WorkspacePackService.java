@@ -1,7 +1,7 @@
 package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.*;
-import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.approval.ApprovalService;
 import com.modulo.blueprint.BlueprintNodeRegistry;
 import java.util.*;
 import org.springframework.http.HttpStatus;

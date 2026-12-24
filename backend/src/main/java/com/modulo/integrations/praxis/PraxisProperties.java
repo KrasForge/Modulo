@@ -43,7 +43,8 @@ public class PraxisProperties {
       "codex", List.of("cancel", "streaming"),
       "claude", List.of(),
       "deepseek", List.of(),
-      "remote", List.of("streaming")));
+      "remote", List.of("streaming"),
+      "harness", List.of("cancel", "streaming")));
 
   public boolean isEnabled() { return enabled; }
   public void setEnabled(boolean enabled) { this.enabled = enabled; }

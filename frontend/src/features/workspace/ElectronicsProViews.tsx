@@ -4,6 +4,8 @@ import { Badge, Button, Checkbox, Input, Textarea, cn } from '@/ui';
 import { Choice, ConfirmDelete, EmptyPanel, Fact, FactGrid, Field, FieldGroup, LinkOut, Panel, RecordSheet, Toolbar, ViewShell } from './viewkit';
 import { PopoverEditor } from './EntryPopover';
 import { isoDate } from './planner';
+import { useSearchParams } from 'react-router-dom';
+import { StockPanel } from './stock/StockPanel';
 import { useElectronicsStore } from './useElectronicsStore';
 import { TrendChart } from './KitWidgets';
 import {
@@ -235,6 +237,7 @@ export function PcbRevisionsView() {
 // ── BOM & orders ───────────────────────────────────────────────────────────
 
 export function BomOrdersView() {
+  const [query] = useSearchParams();
   const [data, persist] = useElectronicsStore();
   const [projectId, setProjectId] = useState('');
   const [boards, setBoards] = useState('1');
@@ -278,6 +281,8 @@ export function BomOrdersView() {
             </div>
           )}
         </Panel>
+
+        <StockPanel data={data} wanted={query.get('check') ?? ''} />
 
         {projectsWithBom.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">

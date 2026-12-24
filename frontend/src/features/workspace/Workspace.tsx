@@ -2,6 +2,7 @@ import { movedViewPath } from './movedViews';
 import { OfflineNotesNotice } from './OfflineNotesNotice';
 import { SessionOfflineNotice } from '../auth/SessionOfflineNotice';
 import { WorkspaceEntityContext } from './WorkspaceEntityContext';
+import { JournalVaultDialog } from './journal/JournalVaultDialog';
 import { WorkspaceCommandPalette } from './WorkspaceCommandPalette';
 import { WorkspaceRecoveryView } from './WorkspaceRecoveryView';
 import { WorkspaceRecordView } from './WorkspaceRecordView';
@@ -10,35 +11,22 @@ import { flushNoteDrafts, hasUnsavedNotes } from './noteDrafts';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import {
-  Bookmark,
   Plus,
   Search,
-  Undo2,
   CalendarDays,
   FileText,
   FolderSearch,
   Frame,
   History,
-  LayoutDashboard,
-  LogOut,
   Store,
   Tags,
   Waypoints,
-  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import {
-  Avatar,
-  AvatarFallback,
   Button,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   EmptyState,
   Spinner,
   Tooltip,
@@ -53,7 +41,11 @@ import { AndroidDownloadNotices } from './AndroidDownloadNotices';
 import { nativeShareBridge } from '../../services/androidShare';
 import { nativeReminders } from '../../services/nativeReminders';
 import { REMINDERS_PLUGIN_ID } from './foundationTools';
-import { phoneDestinations } from './mobile/phoneNav';
+import { PHONE_HUBS, type PhoneNavEntry } from './mobile/phoneNav';
+import { QuickCapture } from './mobile/QuickCapture';
+import { PhoneWorkPill, WorkSheet } from './mobile/WorkSheet';
+import { useSendCaptures } from './inbox/useWaitingCaptures';
+import type { Place } from './contexts/focusContexts';
 import { useEdgeSwipe } from './mobile/useEdgeSwipe';
 import { usePullToRefresh } from './mobile/usePullToRefresh';
 import { PullIndicator } from './mobile/PullIndicator';
@@ -68,7 +60,16 @@ import { AuditPack } from '../packs/AuditPack';
 import { PackStudio } from '../packs/PackStudio';
 import { WorkspacePacks } from '../packs/WorkspacePacks';
 import { ApprovalInbox } from '../approvals/ApprovalInbox';
+import { TriageView } from './inbox/TriageView';
 import { ContextsView } from './contexts/ContextsView';
+import { CapsuleNotice } from './contexts/CapsuleNotice';
+import { ParkFirst } from './contexts/ParkFirst';
+import { WorkspacesView } from './kits/WorkspacesView';
+import { readRange } from './drills/passage';
+import { DossiersView } from './dossiers/DossiersView';
+import { MissionsView } from './missions/MissionsView';
+import { ScheduledRunsView } from './triggers/ScheduledRunsView';
+import { TriggersView } from './triggers/TriggersView';
 import { CONTEXTS_VIEW, useFocusContexts } from './contexts/useFocusContexts';
 import { ExecutionCenter } from '../executions/ExecutionCenter';
 import { PropertyQueries } from '../knowledge/PropertyQueryView';
@@ -86,15 +87,32 @@ import { usePlugins } from './plugins/pluginsContext';
 import { PluginErrorBoundary } from './plugins/PluginErrorBoundary';
 import { HubView } from './plugins/HubView';
 import {
-  activeModes,
+  firstOfSection,
+  HUBS,
   hubTabs,
   isHubMode,
+  isLens,
   modeInfo,
   modeOfView,
   placedMode,
   resolveHubTab,
+  sectionOfAddress,
+  SETTINGS_MODE,
   sidebarViews,
+  throughLens,
+  type Lens,
+  type ModeInfo,
 } from './plugins/modes';
+import { BUILTIN_IDS, BUILTIN_VIEWS } from './shell/builtinViews';
+import { useHubNavigation } from './shell/hubNavigation';
+import { useHostStatus } from './shell/hostStatus';
+import { useInboxCount } from './shell/inboxCount';
+import { commandsOf } from './shell/omnibar';
+import { RAIL_TARGET } from './shell/railTarget';
+import { IdentityPill, LensSwitch, WorkPill } from './shell/RailStatus';
+import { useSlashCommands } from './shell/slashCommands';
+import { useSyncState } from './shell/syncState';
+import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { withTabGroups } from './plugins/tabGroups';
 import type { WorkspaceViewProps } from './plugins/types';
 import { useCoreWorkspace } from './useCoreWorkspace';
@@ -102,26 +120,6 @@ import { useCoreWorkspace } from './useCoreWorkspace';
 // Heavy React Flow editor loads on demand when the Blueprints view is opened.
 const BlueprintEditor = lazy(() => import('../blueprint/editor/BlueprintEditor'));
 import { mergeWithWikiLinks } from './deriveWikiLinks';
-
-// Views the shell always provides. Notes and Graph are no longer here — they
-// are contributed by installed plugins and merged into the nav at render time.
-interface NavEntry {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  order: number;
-}
-const BUILTIN_VIEWS: NavEntry[] = [
-  { id: 'recovery', label: 'Recovery', icon: Undo2, order: 95 },
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, order: 10 },
-  { id: CONTEXTS_VIEW, label: 'Contexts', icon: Bookmark, order: 15 },
-  { id: 'blueprints', label: 'Blueprints', icon: Workflow, order: 80 },
-  { id: 'marketplace', label: 'Marketplace', icon: Store, order: 90 },
-];
-const BUILTIN_IDS = new Set([
-  ...BUILTIN_VIEWS.map((v) => v.id),
-  'executions', 'approvals', 'audit-pack', 'property-queries', 'packs', 'pack-studio',
-]);
 
 // Which plugin backs a given view id, so a not-installed view can offer to
 // install the plugin that provides it. Icons for the "not installed" prompts.
@@ -146,28 +144,24 @@ function ModuloMark({ className }: { className?: string }) {
   );
 }
 
-/** Icon-only nav button on the md+ rail; label lives in a right-side tooltip. */
-function RailItem({ active, label, icon: Icon, onClick }: { active: boolean; label: string; icon: LucideIcon; onClick: () => void }) {
+/** Icon-only hub button on the md+ rail; the name lives in a right-side tooltip. */
+function RailItem({ active, label, icon: Icon, shortcut, count, onClick }: { active: boolean; label: string; icon: LucideIcon; shortcut?: number; count?: number; onClick: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
           onClick={onClick}
-          aria-label={label}
+          aria-label={count ? `${label}, ${count} waiting` : label}
           aria-current={active ? 'page' : undefined}
-          className={cn(
-            'relative flex h-10 w-full items-center justify-center transition-colors',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            active
-              ? 'text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-primary'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
+          aria-keyshortcuts={shortcut ? `Alt+${shortcut}` : undefined}
+          className={cn(RAIL_TARGET, active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground')}
         >
           <Icon className="size-5" aria-hidden="true" />
+          {Boolean(count) && <span aria-hidden="true" className="absolute right-1 top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground">{count! > 99 ? '99+' : count}</span>}
         </button>
       </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipContent side="right">{label}{shortcut ? ` (Alt+${shortcut})` : ''}</TooltipContent>
     </Tooltip>
   );
 }
@@ -208,6 +202,15 @@ function NotInstalledView({
   );
 }
 
+/** A hub none of whose plugins is installed. It keeps its place and its key. */
+function EmptyHub({ hub, onOpenMarketplace }: { hub: ModeInfo; onOpenMarketplace: () => void }) {
+  const Icon = hub.icon;
+  return <div className="flex min-w-0 flex-1 items-center justify-center p-4 md:p-8">
+    <EmptyState icon={<Icon className="size-5" />} title={`Nothing in ${hub.label} yet`} description="Its views come with plugins."
+      action={<Button onClick={onOpenMarketplace}>Open marketplace</Button>} />
+  </div>;
+}
+
 export default function Workspace() {
   // The plugin runtime lives above the shell so every surface (nav, views,
   // marketplace) reads one source of truth for what is installed and active.
@@ -226,6 +229,7 @@ function WorkspaceShell() {
   const params = new URLSearchParams(location.search);
   const recordUid = params.get('record');
   const noteParam = params.get('note');
+  const passageParam = params.get('passage');
   const { view: viewParam } = useParams<{ view: string }>();
 
   const { user, logout } = useAuth();
@@ -238,6 +242,8 @@ function WorkspaceShell() {
   const linkedNote=searchParams.get("note");
   useEffect(()=>{if(linkedNote&&/^[1-9][0-9]*$/.test(linkedNote)&&data.notes.some(note=>note.id===Number(linkedNote)))setSelectedId(Number(linkedNote));},[linkedNote,data.notes]);
   const [editMode, setEditMode] = useState(false);
+  // A link to a passage shows it in the text as it is read, not in the editor.
+  useEffect(() => { if (noteParam && readRange(passageParam)) setEditMode(false); }, [noteParam, passageParam]);
   const [searchQuery, setSearchQuery] = useState('');
   const [navOpen, setNavOpen] = useState(false);
 
@@ -312,6 +318,9 @@ function WorkspaceShell() {
   const goTo = (target: string) => {
     setNavOpen(false);
     if (target === CONTEXTS_VIEW && view !== CONTEXTS_VIEW) contexts.beforeOverview();
+    // Another hub: remember where this one was left.
+    const id = target.split('?')[0];
+    if ((modeOfView(contributedViews, id) ?? id) !== activeNavId) hubs.leaving();
     navigate(`/app/${target}`);
   };
 
@@ -328,7 +337,7 @@ function WorkspaceShell() {
       (scroller ?? contentRef.current)?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    goTo(target);
+    hubs.goToHub(target);
   };
 
   const openNote = (id: number) => {
@@ -345,15 +354,14 @@ function WorkspaceShell() {
     }
   };
 
-  // Nav = built-in views + exceptional mode-less views + one entry per active
-  // umbrella hub. Fine-grained plugin modes remain sections inside those hubs,
-  // so installing a large pack never floods the main rail.
-  const contributedViews = useMemo(() => withTabGroups(plugins.contributions.views), [plugins.contributions.views]);
-  const navItems = useMemo<NavEntry[]>(() => {
-    const contributed = sidebarViews(contributedViews).map((v) => ({ id: v.id, label: v.label, icon: v.icon, order: v.order }));
-    const modes = activeModes(contributedViews).map((m) => ({ id: m.id, label: m.label, icon: m.icon, order: m.order }));
-    return [...BUILTIN_VIEWS, ...contributed, ...modes].sort((a, b) => a.order - b.order);
-  }, [contributedViews]);
+  // The rail always holds the six hubs, so that their keys never change. Views without a mode follow them.
+  const contributedViews = useMemo(() => [...BUILTIN_VIEWS, ...withTabGroups(plugins.contributions.views)], [plugins.contributions.views]);
+  const [lens, setLens] = useServerWorkspaceStore<Lens>('navigation', 'lens', 'modulo.workspace.lens', 'standard', (value) => {
+    if (!isLens(value)) throw new Error('Invalid lens');
+    return value;
+  });
+  const shownViews = useMemo(() => throughLens(contributedViews, lens), [contributedViews, lens]);
+  const navItems = useMemo<PhoneNavEntry[]>(() => [...HUBS, ...sidebarViews(contributedViews), SETTINGS_MODE], [contributedViews]);
 
   // Views that were merged into another one: old links and bookmarks still land there.
   useEffect(() => {
@@ -377,13 +385,15 @@ function WorkspaceShell() {
 
   // Hub resolution (#369): `/app/<mode>` opens the mode's remembered (or first)
   // tab; `/app/<tabView>` deep links open the tab's hub with that tab active.
-  const hubModeId = isHubMode(view) ? view : (activeView ? placedMode(activeView) ?? activeView.mode : undefined);
+  const hubModeId = !activeView && isHubMode(view) ? view : (activeView ? placedMode(activeView) ?? activeView.mode : undefined);
   const hubMode = hubModeId ? modeInfo(hubModeId) : undefined;
-  const hubViewTabs = hubModeId ? hubTabs(contributedViews, hubModeId) : [];
+  const hubViewTabs = hubModeId ? hubTabs(shownViews, hubModeId) : [];
+  const allHubTabs = hubModeId ? hubTabs(contributedViews, hubModeId) : [];
+  const section = hubModeId && !activeView ? sectionOfAddress(hubModeId) : undefined;
   const activeHubTab = hubMode
     ? (activeView?.parentViewId
-      ? hubViewTabs.find((tab) => tab.id === activeView.parentViewId) ?? activeView
-      : activeView?.mode ? activeView : resolveHubTab(hubViewTabs, hubMode.id, typeof plugins.preferences?.get(`tab.${hubMode.id}`)?.value === 'string'
+      ? allHubTabs.find((tab) => tab.id === activeView.parentViewId) ?? activeView
+      : activeView?.mode ? activeView : (section && firstOfSection(allHubTabs, section)) || resolveHubTab(hubViewTabs, hubMode.id, typeof plugins.preferences?.get(`tab.${hubMode.id}`)?.value === 'string'
         ? plugins.preferences.get(`tab.${hubMode.id}`)!.value as string : null))
     : undefined;
 
@@ -414,27 +424,37 @@ function WorkspaceShell() {
     navItems.find((item) => item.id === view)?.label ??
     view.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-  const contexts = useFocusContexts({
-    root: contentRef,
-    where: {
+  const place = {
       path: location.pathname + location.search,
       label: (activeHubTab?.id ?? view) === 'notes' ? data.notes.find((note) => note.id === selectedId)?.title || screenTitle : activeHubTab?.label ?? screenTitle,
       noteId: selectedId, editMode, search: searchQuery,
-    },
-    open: (place) => {
-      setNavOpen(false);
-      setCommandOpen(false);
-      setSelectedId(place.noteId);
-      setEditMode(place.editMode);
-      setSearchQuery(place.search);
-      navigate(place.path);
-    },
+  };
+  const openPlace = (target: Place) => {
+    setNavOpen(false);
+    setCommandOpen(false);
+    setSelectedId(target.noteId);
+    setEditMode(target.editMode);
+    setSearchQuery(target.search);
+    navigate(target.path);
+  };
+  const hubs = useHubNavigation({ root: contentRef, hub: activeNavId, where: place, open: openPlace, openHub: (hub) => { setNavOpen(false); navigate(`/app/${hub}`); } });
+  const contexts = useFocusContexts({
+    root: contentRef,
+    where: place,
+    open: openPlace,
     openOverview: () => navigate(`/app/${CONTEXTS_VIEW}`),
-    notify: (title, description) => toast({ title, description }),
+    notify: (title, description, failed) => toast({ title, description, ...(failed ? { variant: 'destructive' as const } : {}) }),
   });
 
-  const phoneNav = phoneDestinations(navItems, activeNavId);
-  const phoneNavHasActive = phoneNav.some((item) => item.id === activeNavId);
+  const host = useHostStatus();
+  const sync = useSyncState(plugins.waiting);
+  const inboxCount = useInboxCount(lens);
+  const commands = useMemo(() => commandsOf(shownViews), [shownViews]);
+  const slash = useSlashCommands({ open: commandOpen, contexts, lens, navigate: goTo, notify: (title, description) => toast({ title, description }) });
+
+  useSendCaptures(() => void data.refresh());
+  const [capturing, setCapturing] = useState(false);
+  const [workOpen, setWorkOpen] = useState(false);
 
   const userLabel = user?.name || user?.email || 'Account';
   const userSub = user?.name && user?.email ? user.email : undefined;
@@ -446,98 +466,9 @@ function WorkspaceShell() {
     .map((s) => s[0]!.toUpperCase())
     .join('');
 
-  return (
-    <WorkspaceEntityContext.Provider value={entities}><div className="flex h-app flex-col overflow-hidden bg-background font-sans text-[13.5px] text-foreground md:flex-row">
-      {/* <md: phone app bar, drawer and bottom navigation (mobile/PhoneChrome) */}
-      {!immersive && <PhoneTopBar
-        title={screenTitle}
-        onOpenNav={() => setNavOpen(true)}
-        onOpenSearch={() => setCommandOpen(true)}
-        userLabel={userLabel}
-        userSub={userSub}
-        initials={initials}
-        onLogout={() => void logout()}
-      />}
-      <PhoneNavDrawer
-        open={navOpen}
-        onOpenChange={setNavOpen}
-        items={navItems}
-        activeId={activeNavId}
-        onSelect={goTo}
-        userLabel={userLabel}
-        userSub={userSub}
-        initials={initials}
-        onLogout={() => void logout()}
-      />
-
-      {/* md+: icon-only rail */}
-      <aside className="hidden w-14 shrink-0 flex-col border-r border-border md:flex">
-        <div className="flex h-12 shrink-0 items-center justify-center">
-          <ModuloMark />
-        </div>
-        <Button className="mx-auto" variant="ghost" size="icon-sm" onClick={() => setCommandOpen(true)} aria-label="Search and commands" title="Search and commands (Ctrl/Cmd+K)"><Search /></Button>
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto py-2" aria-label="Workspace">
-          {navItems.map((item) => (
-            <RailItem
-              key={item.id}
-              active={item.id === activeNavId}
-              label={item.label}
-              icon={item.icon}
-              onClick={() => goTo(item.id)}
-            />
-          ))}
-        </nav>
-        <div className="flex shrink-0 justify-center pb-3">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Account: ${userLabel}`}
-                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Avatar className="size-7">
-                  <AvatarFallback className="text-xxs">{initials || '?'}</AvatarFallback>
-                </Avatar>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="end" className="min-w-44">
-              <DropdownMenuLabel>
-                <span className="block truncate text-xs">{userLabel}</span>
-                {userSub && <span className="block truncate text-xxs font-normal text-muted-foreground">{userSub}</span>}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => void logout()}>
-                <LogOut className="size-4" aria-hidden="true" />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </aside>
-
-      {/* Main */}
-      {nativeShareBridge() && <ShareIntake data={data} onOpenNote={openNote} />}
-      {nativeReminders() && plugins.isEnabled(REMINDERS_PLUGIN_ID) && <AndroidReminderSync />}
-      {nativeShareBridge() && <AndroidDownloadNotices />}
-      <WorkspaceCommandPalette open={commandOpen} onOpenChange={setCommandOpen} data={data} views={[...navItems, ...contributedViews.filter((item) => !navItems.some((nav) => nav.id === item.id))]} entities={entities} navigate={goTo} />
-      {recordUid && <WorkspaceRecordView uid={recordUid} entities={entities} onClose={() => goTo(view)} navigate={goTo} /> }
-      {/* `pb-app-bottom` is the bottom navigation plus the action button, each
-          0 unless it is mounted (and both 0 above `md` or while the keyboard is
-          open), so the view's own scroll container always ends where the phone
-          chrome begins instead of underneath it. */}
-      {/* data-view names the view actually rendered (an unknown id falls back to the dashboard); phone parity checks read it. */}
-      <div ref={contentRef} data-view={hubMode && activeHubTab ? activeHubTab.id : view} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-app-bottom">
-        {/* Session banners land here — under the app bar, above the view —
-            instead of above the shell, where they pushed the app bar off the
-            top of a phone screen. */}
-        <BannerSlot />
-        <PullIndicator {...pull} />
-        <SessionOfflineNotice />
-        <OfflineNotesNotice refresh={data.refresh} />
-        {/* One home screen per shape, chosen at runtime rather than rendered
-            twice and hidden with `md:`, so neither version fetches the other's
-            workflow list. */}
-        {view === 'dashboard' && (phoneLayout ? (
+  const builtinId = activeHubTab?.id ?? view;
+  const builtin = <>
+        {builtinId === 'dashboard' && (phoneLayout ? (
           <PhoneHome
             notes={data.firstNotes ?? data.notes}
             loading={data.loading && data.notes.length === 0}
@@ -554,32 +485,114 @@ function WorkspaceShell() {
         ) : (
           <DashboardView notes={data.firstNotes ?? data.notes} loading={data.loading && data.notes.length === 0} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('blueprints')} onOpenMarketplace={() => goTo('marketplace')} />
         ))}
-        {view === 'recovery' && <WorkspaceRecoveryView data={data} />}
-        {view === 'executions' && <ExecutionCenter />}
-        {view === 'approvals' && <ApprovalInbox />}
-        {view === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
-        {view === 'audit-pack' && <AuditPack />}
-        {view === 'property-queries' && <PropertyQueries />}
-        {view === 'packs' && <WorkspacePacks />}
-        {view === 'pack-studio' && <PackStudio />}
-        {view === 'marketplace' && <MarketplaceView />}
-        {view === 'blueprints' && (
+        {builtinId === 'recovery' && <WorkspaceRecoveryView data={data} />}
+        {builtinId === 'executions' && <ExecutionCenter />}
+        {builtinId === 'triage' && <TriageView data={data} openNote={openNote} />}
+        {builtinId === 'approvals' && <ApprovalInbox />}
+        {builtinId === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
+        {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} />}
+        {builtinId === 'triggers' && <TriggersView navigate={goTo} />}
+        {builtinId === 'scheduled-runs' && <ScheduledRunsView navigate={goTo} />}
+        {builtinId === 'dossiers' && <DossiersView navigate={goTo} query={params} />}
+        {builtinId === 'missions' && <MissionsView contexts={contexts} navigate={goTo} query={params} />}
+        {builtinId === 'audit-pack' && <AuditPack />}
+        {builtinId === 'property-queries' && <PropertyQueries />}
+        {builtinId === 'packs' && <WorkspacePacks />}
+        {builtinId === 'pack-studio' && <PackStudio />}
+        {builtinId === 'marketplace' && <MarketplaceView />}
+        {builtinId === 'blueprints' && (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted-foreground">Loading editor…</div>}>
             <BlueprintEditor extraNodes={plugins.contributions.blueprintNodes} />
           </Suspense>
         )}
+  </>;
 
+  return (
+    <WorkspaceEntityContext.Provider value={entities}><div className="flex h-app flex-col overflow-hidden bg-background font-sans text-[13.5px] text-foreground md:flex-row">
+      {/* <md: phone app bar, drawer and bottom navigation (mobile/PhoneChrome) */}
+      {!immersive && <PhoneTopBar
+        title={screenTitle}
+        onOpenNav={() => setNavOpen(true)}
+        onOpenSearch={() => setCommandOpen(true)}
+        userLabel={userLabel}
+        userSub={userSub}
+        initials={initials}
+        onLogout={() => void logout()}
+      >
+        <PhoneWorkPill contexts={contexts} host={host} active={activeNavId === 'work'} onOpen={() => setWorkOpen(true)} />
+      </PhoneTopBar>}
+      <WorkSheet open={workOpen} onOpenChange={setWorkOpen} contexts={contexts} host={host} lens={lens} onLens={setLens} navigate={goTo} />
+      <QuickCapture open={capturing} onOpenChange={setCapturing} onOpenInbox={() => goTo('triage')} />
+      <PhoneNavDrawer
+        open={navOpen}
+        onOpenChange={setNavOpen}
+        items={navItems}
+        activeId={activeNavId}
+        onSelect={goTo}
+        userLabel={userLabel}
+        userSub={userSub}
+        initials={initials}
+        onLogout={() => void logout()}
+      />
+
+      {/* md+: icon-only rail */}
+      <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-border py-2 md:flex">
+        <button type="button" className={RAIL_TARGET} aria-label="Overview" onClick={() => goTo('dashboard')}><ModuloMark /></button>
+        <button type="button" className={cn(RAIL_TARGET, 'text-muted-foreground hover:text-foreground')} onClick={() => setCommandOpen(true)} aria-label="Search and commands" title="Search and commands (Ctrl/Cmd+K)"><Search className="size-5" aria-hidden="true" /></button>
+        <nav className="flex flex-col gap-2" aria-label="Workspace">
+          {navItems.filter((item) => item.id !== SETTINGS_MODE.id).map((item, index) => (
+            <RailItem
+              key={item.id}
+              active={item.id === activeNavId}
+              label={item.label}
+              icon={item.icon}
+              shortcut={index < HUBS.length ? index + 1 : undefined}
+              count={item.id === 'inbox' ? inboxCount : undefined}
+              onClick={() => goToOrTop(item.id)}
+            />
+          ))}
+        </nav>
+        <div role="group" aria-label="Status" className="mt-auto flex shrink-0 flex-col gap-2">
+          <WorkPill contexts={contexts} host={host} onOpen={() => goTo(CONTEXTS_VIEW)} />
+          <LensSwitch lens={lens} onChange={setLens} />
+          <IdentityPill identity={{ label: userLabel, sub: userSub, initials }} profile={host?.profile} sync={sync} onSettings={() => goTo(SETTINGS_MODE.id)} onLogout={() => void logout()} />
+        </div>
+      </aside>
+
+      {/* Main */}
+      {nativeShareBridge() && <ShareIntake data={data} onOpenNote={openNote} />}
+      {nativeReminders() && plugins.isEnabled(REMINDERS_PLUGIN_ID) && <AndroidReminderSync />}
+      {nativeShareBridge() && <AndroidDownloadNotices />}
+      <WorkspaceCommandPalette open={commandOpen} onOpenChange={setCommandOpen} data={data} views={[...navItems, ...shownViews.filter((item) => !navItems.some((nav) => nav.id === item.id))]} entities={entities} commands={commands} slash={slash} navigate={goTo}
+        notify={(title, description) => toast({ title, description })} />
+      <JournalVaultDialog />
+      {contexts.waiting && <ParkFirst what={contexts.waiting.what} state={contexts.state} onPark={(slot) => contexts.parkContext(slot)} onCancel={contexts.waiting.cancel} />}
+      {recordUid && <WorkspaceRecordView uid={recordUid} entities={entities} onClose={() => goTo(view)} navigate={goTo} /> }
+      {/* `pb-app-bottom` is the bottom navigation plus the action button, each
+          0 unless it is mounted (and both 0 above `md` or while the keyboard is
+          open), so the view's own scroll container always ends where the phone
+          chrome begins instead of underneath it. */}
+      {/* data-view names the view actually rendered (an unknown id falls back to the dashboard); phone parity checks read it. */}
+      <div ref={contentRef} data-view={hubMode && activeHubTab ? activeHubTab.id : view} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-app-bottom">
+        {/* Session banners land here — under the app bar, above the view —
+            instead of above the shell, where they pushed the app bar off the
+            top of a phone screen. */}
+        <BannerSlot />
+        {contexts.resumed && <CapsuleNotice resumed={contexts.resumed} onRetry={contexts.compareAgain} onClose={contexts.closeResumed} />}
+        <PullIndicator {...pull} />
+        <SessionOfflineNotice />
+        <OfflineNotesNotice refresh={data.refresh} />
         {/* Mode hubs (#369) and plugin-contributed views (Notes, Graph, …). */}
-        {!BUILTIN_IDS.has(view) &&
-          (hubMode && activeHubTab ? (
+        {/* A phone's home screen has the whole screen; everywhere else built-in views stand in their hub. */}
+        {phoneLayout && view === 'dashboard' ? builtin : (hubMode && activeHubTab ? (
             <HubView
-              key={plugins.stateSessionKey}
+              key={`${plugins.stateSessionKey}:${hubMode.id}`}
               mode={hubMode}
               tabs={hubViewTabs}
               activeTab={activeHubTab}
               viewProps={viewProps}
               onSelectTab={goTo}
-            />
+            >{BUILTIN_IDS.has(activeHubTab.id) ? builtin : undefined}</HubView>
           ) : ActiveViewComponent ? (
             <PluginErrorBoundary key={`${plugins.stateSessionKey}:${view}`} name={activeView?.label ?? view}>
               <ActiveViewComponent {...viewProps} />
@@ -589,27 +602,26 @@ function WorkspaceShell() {
               <Spinner className="size-5 text-muted-foreground" />
             </div>
           ) : (
-            <NotInstalledView viewId={view} onInstall={plugins.install} onOpenMarketplace={() => goTo('marketplace')} />
+            hubMode ? <EmptyHub hub={hubMode} onOpenMarketplace={() => goTo('marketplace')} /> : <NotInstalledView viewId={view} onInstall={plugins.install} onOpenMarketplace={() => goTo('marketplace')} />
           ))}
       </div>
 
       <PhoneBottomNav
-        items={phoneNav}
+        items={PHONE_HUBS}
         activeId={activeNavId}
         onSelect={goToOrTop}
-        onOpenMore={() => setNavOpen(true)}
-        moreActive={!phoneNavHasActive}
+        counts={{ inbox: inboxCount }}
       />
       {/* Capture is the one action worth a permanent, thumb-reachable button;
-          it is offered only where a new note is what "add" means here. Notes
+          on Notes a new note is what "add" means. Notes
           usually renders as a tab inside the Knowledge hub, so the route id
           alone would miss the one screen that needs it most. */}
       {/* …and not while a view owns the screen: a note you have opened offers
           Edit in its own bar, so a "New note" button docked over it is an
           invitation to lose your place. */}
-      {!immersive && (view === 'dashboard' || view === 'notes' || activeHubTab?.id === 'notes') && (
-        <PhoneFab label="New note" icon={Plus} onClick={() => void handleNewNote()} />
-      )}
+      {!immersive && (view === 'notes' || activeHubTab?.id === 'notes'
+        ? <PhoneFab label="New note" icon={Plus} onClick={() => void handleNewNote()} />
+        : <PhoneFab centre label="Capture" icon={Plus} onClick={() => setCapturing(true)} />)}
     </div></WorkspaceEntityContext.Provider>
   );
 }

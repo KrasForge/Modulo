@@ -20,6 +20,7 @@
  *  - MODULO_OIDC_ORIGIN    sign-in provider allowed for in-window
  *                          navigation, default http://localhost:8180
  *  - MODULO_DESKTOP_PORT   port of the embedded server, default 3000
+ *  - MODULO_DIST_DIR       another frontend build, only from a checkout
  *  - MODULO_SMOKE_TEST     path to write a screenshot to, then exit
  *                          (used by automated verification)
  */
@@ -40,6 +41,11 @@ const OIDC_ORIGIN = process.env.MODULO_OIDC_ORIGIN || 'http://localhost:8180';
 const DESKTOP_PORT = Number(process.env.MODULO_DESKTOP_PORT || 3000);
 const SMOKE_TEST_PATH = process.env.MODULO_SMOKE_TEST || '';
 
+// A process for every frame of a plugin (docs/architecture/decisions.md, 0014): one that hangs, crashes or fills its
+// memory takes neither Modulo nor another plugin with it.
+app.commandLine.appendSwitch('enable-features', 'IsolateSandboxedIframes:grouping/per-document');
+app.commandLine.appendSwitch('site-per-process');
+
 let mainWindow = null;
 let appServer = null;
 let tray = null;
@@ -49,6 +55,8 @@ let quitting = false;
 // resources/app-dist (see "extraResources" in package.json). In a repo
 // checkout we use frontend/dist directly.
 function distDir() {
+  // For tests, as in serve.js.
+  if (!app.isPackaged && process.env.MODULO_DIST_DIR) return process.env.MODULO_DIST_DIR;
   return app.isPackaged
     ? path.join(process.resourcesPath, 'app-dist')
     : path.join(__dirname, '..', 'frontend', 'dist');

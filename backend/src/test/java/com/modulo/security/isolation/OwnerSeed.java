@@ -44,10 +44,14 @@ final class OwnerSeed {
     VALUES.put("public.cti_objects.kind", "actor");
     VALUES.put("public.cti_relationships.target_id", UUID.fromString("b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1"));
     VALUES.put("public.cti_taxii_feeds.poll_minutes", 60);
+    VALUES.put("public.dossiers.body", "{}");
+    VALUES.put("public.dossiers.integrity", "digest");
+    VALUES.put("public.dossiers.sha256", "b".repeat(64));
     VALUES.put("public.evidence_bundles.bundle", "{}");
     VALUES.put("public.evidence_bundles.bundle_sha256", "b".repeat(64));
     VALUES.put("public.evidence_bundles.publications", "[]");
     VALUES.put("public.evidence_bundles.verdict", "SUPPORTED");
+    VALUES.put("public.stock_bookings.lines", "[]");
     VALUES.put("public.inbox_cards.artifact_sha256", "b".repeat(64));
     VALUES.put("public.inbox_cards.kind", "entity_match");
     VALUES.put("public.inbox_cards.source", "noesis");
@@ -68,6 +72,8 @@ final class OwnerSeed {
     VALUES.put("public.offline_notes.sync_status", "SYNCED");
     VALUES.put("public.plugin_submissions.developer_email", "user-" + B + "@example.test");
     VALUES.put("public.plugin_submissions.status", "PENDING_REVIEW");
+    VALUES.put("public.domain_events.state", "PENDING");
+    VALUES.put("public.praxis_trigger_runs.state", "running");
     VALUES.put("public.workflow_ops_policies.route", "INBOX");
     VALUES.put("public.workflow_runs.state", "SUCCEEDED");
     VALUES.put("public.workflow_steps.state", "SUCCEEDED");

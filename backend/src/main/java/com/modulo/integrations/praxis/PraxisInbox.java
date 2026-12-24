@@ -20,9 +20,11 @@ public class PraxisInbox implements InboxConnector {
   private static final Set<Integer> TEMPORARY = Set.of(401, 408, 425, 429);
   private final ObjectProvider<PraxisClient> clients;
   private final PraxisApprovals approvals;
+  private final PraxisSubmissions submissions;
   private final ObjectMapper json;
 
-  public PraxisInbox(ObjectProvider<PraxisClient> clients, PraxisApprovals approvals, ObjectMapper json) {
+  public PraxisInbox(ObjectProvider<PraxisClient> clients, PraxisApprovals approvals, PraxisSubmissions submissions, ObjectMapper json) {
+    this.submissions = submissions;
     this.clients = clients;
     this.approvals = approvals;
     this.json = json;
@@ -39,6 +41,15 @@ public class PraxisInbox implements InboxConnector {
       else cards.withdraw(owner, "praxis", event.path("payload").path("effect_id").asText(effect.path("effect_id").asText()));
     } catch (JsonProcessingException | com.modulo.inbox.InboxException | IllegalArgumentException unusable) {
       org.slf4j.LoggerFactory.getLogger(PraxisInbox.class).warn("No inbox card for {} of process {}: {}", type, processId, unusable.toString());
+    }
+  }
+
+  /** The card of an effect that waits, unless there is one. */
+  static void offer(InboxCards cards, ObjectMapper json, long owner, String processId, JsonNode effect) {
+    try {
+      cards.put(owner, card(json, processId, effect));
+    } catch (com.modulo.inbox.InboxException | IllegalArgumentException unusable) {
+      org.slf4j.LoggerFactory.getLogger(PraxisInbox.class).warn("No inbox card for an effect of process {}: {}", processId, unusable.toString());
     }
   }
 
@@ -61,6 +72,16 @@ public class PraxisInbox implements InboxConnector {
   @Override public Optional<NewCard> current(InboxCard card) {
     PraxisClient client = clients.getIfAvailable();
     if (client == null) throw new IllegalStateException("Praxis is not configured");
+    if (card.kind().equals("workflow_gate")) {
+      for (JsonNode gate : client.gates(principal(card).onBehalfOf()).path("gates")) {
+        NewCard now = PraxisTriggerRuns.gate(json, gate);
+        if (now.externalId().equals(card.externalId())) return Optional.of(now);
+      }
+      return Optional.empty();
+    }
+    // A run that ended stays as it is.
+    if (card.kind().equals("run_failed")) return Optional.of(new NewCard(card.source(), card.externalId(), card.kind(), card.title(),
+        card.summary(), card.artifactRef(), card.artifactSha256(), card.payload()));
     String process = card.payload().path("processId").asText();
     try {
       for (JsonNode effect : client.approvals(process, principal(card).onBehalfOf()).path("approvals")) {
@@ -77,9 +98,21 @@ public class PraxisInbox implements InboxConnector {
     return !outcome.equals("WAIVED");
   }
 
+  @Override public String cause(InboxCard card) {
+    JsonNode graph = card.payload().path("graphId");
+    return graph.isTextual() ? graph.asText() : submissions.graph(card.ownerId(), card.payload().path("processId").asText()).orElse(null);
+  }
+
   @Override public void deliver(InboxCard card, Receipt receipt) {
     JsonNode effect = card.payload().path("effect");
     try {
+      if (card.kind().equals("workflow_gate")) {
+        PraxisClient client = clients.getIfAvailable();
+        if (client == null) throw new IllegalStateException("Praxis is not configured");
+        client.decideGate(card.payload().path("graphId").asText(), card.payload().path("node").asText(), card.artifactSha256(),
+            receipt.outcome().equals("APPROVED"), receipt.rationale(), principal(card).onBehalfOf());
+        return;
+      }
       approvals.decide(principal(card), card.payload().path("processId").asText(), card.externalId(), effect.path("version").asLong(),
           effect.path("attempt_id").asText(), receipt.outcome().equals("APPROVED"), receipt.rationale());
     } catch (PraxisException refused) {

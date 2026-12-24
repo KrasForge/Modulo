@@ -33,6 +33,8 @@ public class BlockchainController {
     private static final Logger log = LoggerFactory.getLogger(BlockchainController.class);
 
     private final BlockchainService blockchainService;
+    private final com.modulo.note.NoteRepository notes;
+    private final com.modulo.security.AuthenticatedUserService users;
 
     @PostMapping("/notes/register")
     @Operation(summary = "Register a note on blockchain", description = "Registers a note on the blockchain for integrity verification")
@@ -198,6 +200,10 @@ public class BlockchainController {
             Authentication authentication) {
         
         log.info("Updating note {} for user: {}", LogSanitizer.sanitizeId(id), LogSanitizer.sanitize(authentication.getName()));
+
+        // The server signs the transaction, so the chain cannot tell whose note it is.
+        if (!notes.existsByBlockchainNoteIdAndUserId(id, users.requireUserId()))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found");
 
         return blockchainService.updateNote(id, request.getNewContent(), authentication.getName())
             .thenApply(result -> {

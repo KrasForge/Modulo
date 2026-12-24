@@ -1,35 +1,44 @@
 // Hub container for a workspace mode (#369): a secondary sidebar beside the
 // content area, one item per view contributed to the mode. The active item id
 // is the route's view id, so `/app/:view` URLs keep working unchanged.
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
-import { viewSectionLabel, type ModeInfo } from './modes';
+import { SUB_TABS, subTabOf, viewSectionLabel, type ModeInfo } from './modes';
 import { STAGE_GUIDES, stageGuideText, type StageGuide } from './stageGuides';
 import { StageRhythmButton } from './StageRhythmButton';
 import { IncomingButton } from '../FlowControls';
 import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
 import { AwarenessAutoFlag } from '../AwarenessAutoFlag';
 import { DecisionReviewDue } from '../DecisionReviewDue';
+import { MetronAge } from '../ledger/MetronAge';
 import { CitationWatch } from '../CitationWatch';
 import { isStage } from '../knowledgeFlow';
 import { HubViewPicker } from '../mobile/HubViewPicker';
 import { usePhoneScreen } from '../mobile/phoneScreen';
 import type { ViewContribution, WorkspaceViewProps } from './types';
 
+/** More views than this in a sub-tab, and only the section on screen lists its views. */
+const FOLD_ABOVE = 12;
+/** Where each sub-tab was left, until the page is closed. */
+const lastOfSubTab = new Map<string, string>();
+
 export function HubView({
   mode,
-  tabs,
+  tabs: allTabs,
   activeTab,
   viewProps,
   onSelectTab,
+  children,
 }: {
   mode: ModeInfo;
   tabs: ViewContribution[];
   activeTab: ViewContribution;
   viewProps: WorkspaceViewProps;
   onSelectTab: (viewId: string) => void;
+  /** Content of a view that the shell renders itself. */
+  children?: ReactNode;
 }) {
   const { preferences } = usePlugins();
   const [syncError, setSyncError] = useState<string>();
@@ -48,6 +57,16 @@ export function HubView({
   }, [mode.id, activeTab.id, preferences]);
 
   const ActiveComponent = activeTab.component;
+  const activeSubTab = subTabOf(activeTab);
+  const subTabs = (SUB_TABS[mode.id] ?? []).map((one) => ({ ...one, views: allTabs.filter((tab) => subTabOf(tab)?.id === one.id) })).filter((one) => one.views.length > 0);
+  const tabs = activeSubTab ? allTabs.filter((tab) => subTabOf(tab)?.id === activeSubTab.id) : allTabs;
+  const folds = tabs.length > FOLD_ABOVE;
+  const openSection = viewSectionLabel(activeTab);
+  if (activeSubTab) lastOfSubTab.set(`${mode.id}/${activeSubTab.id}`, activeTab.id);
+  const openSubTab = (id: string, views: ViewContribution[]) => {
+    const last = lastOfSubTab.get(`${mode.id}/${id}`);
+    onSelectTab((views.find((tab) => tab.id === last) ?? views[0]).id);
+  };
   // Knowledge stages carry the information-mode guide (question, cadence, done when) above their views.
   const stage = mode.id === 'knowledge' ? viewSectionLabel(activeTab) : undefined;
   const guide = stage ? STAGE_GUIDES[stage] : undefined;
@@ -67,17 +86,22 @@ export function HubView({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-row">
       {syncError && <span role="alert">{syncError}</span>}
-      {!immersive && <HubViewPicker mode={mode} tabs={tabs} activeTab={activeTab} onSelectTab={onSelectTab} />}
+      {!immersive && <HubViewPicker mode={mode} tabs={allTabs} activeTab={activeTab} onSelectTab={onSelectTab} />}
       <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-surface/40 sm:flex">
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 text-sm font-semibold">
           <ModeIcon className="size-3.5" aria-hidden="true" />
           {mode.label}
         </div>
+        {subTabs.length > 1 && <nav aria-label={`Parts of ${mode.label}`} className="flex shrink-0 flex-col gap-2 border-b border-border p-2">
+          {subTabs.map((one) => <button key={one.id} type="button" aria-current={one.id === activeSubTab?.id ? 'page' : undefined} onClick={() => openSubTab(one.id, one.views)}
+            className={cn('flex min-h-12 w-full items-center rounded-md px-3 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              one.id === activeSubTab?.id ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>{one.label}</button>)}
+        </nav>}
         <nav
           role="tablist"
           aria-label={`${mode.label} views`}
           aria-orientation="vertical"
-          className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2"
+          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2"
         >
           {tabs.map((tab, index) => {
             const Icon = tab.icon;
@@ -89,6 +113,8 @@ export function HubView({
             const DashboardIcon = dashboard?.icon;
             const startsSection = Boolean(section && section !== previousSection);
             const showSection = Boolean(section && anyHeading);
+            if (folds && section !== openSection) return startsSection && section ? <button key={tab.id} type="button" onClick={() => onSelectTab(tab.id)}
+              className={cn('flex min-h-12 w-full shrink-0 items-center px-2 text-left text-xxs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground', index > 0 && 'border-t border-border')}>{section}</button> : null;
             const startsSubsection = Boolean(tab.subsection && (startsSection || tab.subsection !== previous?.subsection));
             return (
               <Fragment key={tab.id}>
@@ -123,7 +149,7 @@ export function HubView({
                     aria-selected={active}
                     onClick={() => onSelectTab(tab.id)}
                     className={cn(
-                      'flex h-8 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors',
+                      'flex h-12 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors',
                       // Subsection tabs hang off a guide line under their subheading.
                       tab.subsection && 'ml-2 w-[calc(100%-0.5rem)] rounded-l-none border-l border-border pl-3',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -143,10 +169,11 @@ export function HubView({
       </aside>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {mode.id === 'knowledge' && <><FlowCaptureProcessor /><AwarenessAutoFlag /><DecisionReviewDue /><CitationWatch /></>}
+        {mode.id === 'life' && <MetronAge part={activeSubTab?.id} />}
         {stage && guide && <StageStrip stage={stage} guide={guide} onOpen={onSelectTab} />}
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           <PluginErrorBoundary name={activeTab.label}>
-            <ActiveComponent {...viewProps} />
+            {children ?? <ActiveComponent {...viewProps} />}
           </PluginErrorBoundary>
         </div>
       </div>

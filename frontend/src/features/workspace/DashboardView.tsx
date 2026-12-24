@@ -157,7 +157,7 @@ export function DashboardView({ notes, loading, installedPlugins, walletAddress,
                 <span className="text-primary">$</span> create your first workflow
               </span>
               <span className="max-w-md text-xs text-muted-foreground">
-                Automate your workspace — summarize notes on save, tag them, anchor them on-chain.
+                Automate your workspace — tag notes on save, summarize them, anchor them on-chain.
               </span>
               <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-primary-hover group-hover:underline">
                 Open the editor <ArrowRight className="size-3.5" />

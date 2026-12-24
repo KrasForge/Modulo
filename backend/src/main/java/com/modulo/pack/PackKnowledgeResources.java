@@ -24,7 +24,7 @@ public class PackKnowledgeResources {
 
   public static String key(String pack, String schema, String field) {
     return "pack."
-        + com.modulo.blueprint.approval.ApprovalService.hash(pack + ":" + schema).substring(0, 16)
+        + com.modulo.approval.ApprovalService.hash(pack + ":" + schema).substring(0, 16)
         + "."
         + field;
   }

@@ -2,31 +2,32 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../../../services/authenticatedRequest', () => ({ authenticatedRequest: request }));
-import { layoutReviews, measure, type StoredReview } from '../layoutReviews';
+import { localReviews } from '../localReviews';
+import { measure } from '../layoutReviews';
 
 const side = { approved: true, scene_sha256: 'a', receipt_sha256: 'b', renders: {} };
-const review = {
-  key: 'review-1', version: 3, schemaId: 'chora.layout-review', schemaVersion: 1,
-  value: { title: 'Lobby', status: 'pending', createdAt: '2026-12-20T10:00:00Z', pictures: { p: 'data:' }, card: { schema: 'chora.review-card-v1', baseline: side, proposal: side, metrics: [], citations: [], scope: '' } },
-} as StoredReview;
+const value = { title: 'Lobby', status: 'pending', createdAt: '2026-12-20T10:00:00Z', card: { schema: 'chora.review-card-v1', baseline: side, proposal: side, metrics: [], citations: [], scope: '' } };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 beforeEach(() => { request.mockReset(); });
 
-test('reads every page and leaves out decided, deleted and foreign records', async () => {
-  request.mockResolvedValueOnce(reply({ records: [review, { ...review, value: { ...review.value, status: 'accepted' } }, { ...review, value: null }], nextCursor: 'next' }))
-    .mockResolvedValueOnce(reply({ records: [{ ...review, deleted: true }, { ...review, value: { status: 'pending' } }, { ...review, key: 'review-2' }] }));
-  expect((await layoutReviews.pending()).map(found => found.key)).toEqual(['review-1', 'review-2']);
-  expect(request.mock.calls[1][0]).toContain('cursor=next');
+test('sorts what waits by kind and leaves out what cannot be shown', async () => {
+  request.mockResolvedValueOnce(reply({ reviews: [
+    { kind: 'agent_proposal', id: 'p-1', artifactSha256: 'd', value: { id: 'p-1', summary: 'Add' } },
+    { kind: 'layout_review', id: 'r-1', artifactSha256: 'e', value },
+    { kind: 'layout_review', id: 'r-2', artifactSha256: 'e', value: { status: 'pending', card: { schema: 'chora.review-card-v1' } } },
+  ] }));
+  const found = await localReviews.open();
+  expect(found.proposals).toEqual([{ id: 'p-1', summary: 'Add', artifactSha256: 'd' }]);
+  expect(found.layouts.map((one) => one.key)).toEqual(['r-1']);
 });
 
-test('a decision is bound to the version that was shown and drops the pictures', async () => {
-  request.mockResolvedValueOnce(reply(review));
-  await layoutReviews.decide(review, false, 'Too narrow');
-  const body = JSON.parse(request.mock.calls[0][1].body);
-  expect(body).toMatchObject({ expectedVersion: 3, schemaId: 'chora.layout-review', value: { status: 'rejected', reason: 'Too narrow', card: review.value.card } });
-  expect(body.value).not.toHaveProperty('pictures');
-  request.mockResolvedValueOnce(reply({}, 409));
-  await expect(layoutReviews.decide(review, true, 'x')).rejects.toThrow('decided elsewhere');
+test('a decision names the digest that was shown', async () => {
+  request.mockResolvedValueOnce(reply({ value: {}, receipt: null }));
+  await localReviews.resolve('layout_review', 'r 1', 'e', false, 'Too narrow');
+  expect(request.mock.calls[0][0]).toBe('/api/inbox/reviews/layout_review/r%201/resolution');
+  expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({ outcome: 'REJECTED', artifactSha256: 'e', rationale: 'Too narrow' });
+  request.mockResolvedValueOnce(reply({ code: 'ArtifactDrift' }, 409));
+  await expect(localReviews.resolve('layout_review', 'r-1', 'e', true, 'x')).rejects.toThrow('nothing was decided');
 });
 
 test('measurements are shown in metres, seconds and per cent, without rounding', () => {

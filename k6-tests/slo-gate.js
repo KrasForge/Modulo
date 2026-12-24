@@ -5,15 +5,17 @@ import { check } from 'k6';
 import exec from 'k6/execution';
 import { SharedArray } from 'k6/data';
 
-const BASE = __ENV.BASE_URL, NOTES = Number(__ENV.NOTES), SECONDS = Number(__ENV.SECONDS || 60);
+const BASE = __ENV.BASE_URL, NOTES = Number(__ENV.NOTES), PLUGINS = Number(__ENV.PLUGINS), RECORDS = Number(__ENV.RECORDS), SECONDS = Number(__ENV.SECONDS || 60);
 // [id, digest] of open cards, each decided once. Shared: with a copy per virtual user, k6 took 4 GB.
 const cards = new SharedArray('cards', () => JSON.parse(open(__ENV.CARDS)));
 // The four searches: a text of 20 notes, one of every note, one of two letters that no note has (too short for
 // the index), one that no note has.
 const READS = { note: 25, list: 5, search: 3, 'search-common': 2, 'search-short': 2, 'search-none': 2, links: 5, inbox: 10, card: 5,
   // What the workspace asks for when it opens: the newest notes at once, then all notes and links in pages.
-  'open-first': 3, 'open-notes': 1, 'open-links': 1 }; // requests per second
-const WRITES = { 'create-note': 4, 'edit-note': 4, decide: 2 };
+  'open-first': 3, 'open-notes': 1, 'open-links': 1,
+  // What a plugin asks for: one record, the first page of all, and what has changed since.
+  'state-get': 5, 'state-list': 3, 'state-changes': 3 }; // requests per second
+const WRITES = { 'create-note': 4, 'edit-note': 4, decide: 2, 'state-put': 4 };
 const LIMIT = { read: 180, write: 450 };
 // Only a text of three letters or more can use the index. A shorter one reads the text of all notes, unless
 // the last notes have enough of it.
@@ -40,6 +42,7 @@ for (const [group, operations] of [['read', READS], ['write', WRITES]]) {
 export const options = { scenarios, thresholds, summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max', 'count'] };
 
 const any = (count) => 1 + Math.floor(Math.random() * count);
+const state = () => `${BASE}/api/workspaces/personal/plugin-state/plugin-${any(PLUGINS)}`;
 const params = { headers: { Authorization: `Bearer ${__ENV.TOKEN}`, 'Content-Type': 'application/json' } };
 const ok = (response, status = 200) => check(response, { answered: (r) => r.status === status })
   || console.error(`${exec.scenario.name}: ${response.status} ${String(response.body).slice(0, 200)}`);
@@ -57,6 +60,15 @@ const operations = {
   links: () => ok(http.get(`${BASE}/api/note-links/note/${any(NOTES)}`, params)),
   inbox: () => ok(http.get(`${BASE}/api/inbox/cards`, params)),
   card: () => ok(http.get(`${BASE}/api/inbox/cards/${cards[cards.length - any(1000)][0]}`, params)),
+  'state-get': () => ok(http.get(`${state()}/item-${any(RECORDS)}`, params)),
+  'state-list': () => ok(http.get(`${state()}?limit=200`, params)),
+  'state-changes': () => ok(http.get(`${state()}?changesAfter=0&limit=200`, params)),
+  'state-put': () => {
+    // A record of its own each time, as above: all of them still have their first version.
+    const n = exec.scenario.iterationInTest * 2 + (exec.scenario.name.startsWith('warmup') ? 1 : 0) + 4 * Number(__ENV.FIRST_CARD || 0);
+    ok(http.put(`${BASE}/api/workspaces/personal/plugin-state/plugin-${1 + n % PLUGINS}/item-${1 + Math.floor(n / PLUGINS) % RECORDS}`,
+      JSON.stringify({ expectedVersion: 1, schemaId: 'load-item', schemaVersion: 1, value: { title: `Changed ${n}`, text: 'z'.repeat(600), field7: 'x' } }), params));
+  },
   'create-note': () => ok(http.post(`${BASE}/api/notes`, JSON.stringify({ title: 'Load', content: 'x'.repeat(1500), markdownContent: 'x'.repeat(1500), tagNames: ['load'] }), params), 201),
   'edit-note': () => {
     // Each iteration has a note of its own, so that no edit is a conflict.

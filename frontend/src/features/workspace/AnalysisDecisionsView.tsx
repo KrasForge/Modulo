@@ -1,6 +1,7 @@
 // Decision Support for research: method choices logged as they are made (exclusions, the test, outlier
 // handling, deviations from the preregistration, the venue), each with its reason and date, exported as
 // the paper's "deviations from the protocol" and researcher-choices section.
+import { currentSearch } from '../../services/address';
 import { useState } from 'react';
 import { FileText, FlaskConical, Plus, Trash2 } from 'lucide-react';
 import { createCoreAPI } from '@modulo/core';
@@ -17,7 +18,7 @@ const PREREG_CLASS: Record<string, string> = { 'Deviation from preregistration':
 export function AnalysisDecisionsView({ navigateView }: WorkspaceViewProps) {
   const [projects] = useLifeCollection('research-projects');
   const [data, persist] = useLifeCollection('analysis-decisions');
-  const [projectId, setProjectId] = useState(() => new URLSearchParams(window.location.search).get('topic') ?? projects.records[0]?.id ?? '');
+  const [projectId, setProjectId] = useState(() => new URLSearchParams(currentSearch()).get('topic') ?? projects.records[0]?.id ?? '');
   const project = projects.records.find((item) => item.id === projectId) ?? projects.records[0];
   const [draft, setDraft] = useState(blank);
   const [filter, setFilter] = useState('All');

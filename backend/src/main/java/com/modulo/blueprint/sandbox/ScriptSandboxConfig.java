@@ -23,6 +23,7 @@ import org.springframework.context.annotation.Configuration;
  * local engine — zero configuration on the Pi/minimal path.
  */
 @Configuration
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = com.modulo.blueprint.LegacyBlueprints.PROPERTY, havingValue = "true", matchIfMissing = true)
 public class ScriptSandboxConfig {
 
     private static final Logger logger = LoggerFactory.getLogger(ScriptSandboxConfig.class);

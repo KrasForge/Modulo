@@ -1,0 +1,2567 @@
+{
+ "ai-summary": {
+  "db_scope": [
+   "api:/api/note-summaries"
+  ]
+ },
+ "audit-core-browser": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-core-findings": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-core-overview": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-core-remediation": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-core-report": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-core-scope": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ],
+  "supported_views": {
+   "audit-core-scope": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
+ },
+ "audit-core-tests": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-core-threats": {
+  "db_scope": [
+   "session:audit-core-bundle"
+  ]
+ },
+ "audit-reports": {
+  "db_scope": [
+   "notes.write"
+  ]
+ },
+ "auto-linker": {
+  "db_scope": [
+   "api:/api/knowledge/notes",
+   "api:/api/knowledge/suggestions"
+  ]
+ },
+ "bookmark-read-later": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "business-contracts": {
+  "db_scope": [
+   "notes.read",
+   "workspace:business"
+  ]
+ },
+ "business-dashboard": {
+  "db_scope": [
+   "notes.read",
+   "state:euer-datev",
+   "state:zeiterfassung",
+   "workspace:business"
+  ]
+ },
+ "business-directory": {
+  "db_scope": [
+   "workspace:business"
+  ]
+ },
+ "business-obligations": {
+  "db_scope": [
+   "workspace:business"
+  ]
+ },
+ "business-operations": {
+  "db_scope": [
+   "workspace:business"
+  ]
+ },
+ "business-reconciliation": {
+  "db_scope": [
+   "notes.read",
+   "state:euer-datev",
+   "workspace:business"
+  ]
+ },
+ "caldav-sync": {
+  "db_scope": [
+   "api:/api/remote",
+   "api:/api/remote/pdf",
+   "notes.write",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:self-hosted-settings"
+  ]
+ },
+ "calendar-view": {
+  "db_scope": [
+   "api:/api/remote",
+   "notes.write",
+   "state:focus",
+   "workspace:business",
+   "workspace:career-applications",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:health-tracker",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:household",
+   "workspace:life-collections",
+   "workspace:meal-planner",
+   "workspace:music",
+   "workspace:para",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "canvas-board": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "career-dashboard": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "career-opportunities": {
+  "db_scope": [
+   "workspace:career-applications"
+  ]
+ },
+ "career-portfolio": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:career-cv",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "career-profiles": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "career-projects": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "cti-actors": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-campaigns": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-dashboard": {
+  "db_scope": [
+   "api:/api/cti",
+   "notes.write"
+  ]
+ },
+ "cti-disclosures": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-enrichment": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-findings": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-identities": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-indicators": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-infrastructure": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-leads": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-malware": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-tasks": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-transactions": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-victims": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "cti-watches": {
+  "db_scope": [
+   "api:/api/cti"
+  ]
+ },
+ "daily-briefing": {
+  "db_scope": [
+   "api:/api/remote",
+   "state:knowledge-flow",
+   "state:newsletter-inbox",
+   "state:topic-watchlists",
+   "workspace:life-collections"
+  ]
+ },
+ "daily-notes": {
+  "db_scope": [
+   "session:journal-key",
+   "workspace:journal-vault",
+   "api:/api/remote",
+   "notes.write",
+   "state:focus",
+   "workspace:business",
+   "workspace:career-applications",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:health-tracker",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:household",
+   "workspace:life-collections",
+   "workspace:meal-planner",
+   "workspace:music",
+   "workspace:para",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "decision-journal": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:life-os"
+  ]
+ },
+ "education-assignments": {
+  "db_scope": [
+   "workspace:education"
+  ]
+ },
+ "education-core": {
+  "db_scope": [
+   "workspace:education",
+   "workspace:para"
+  ]
+ },
+ "education-curriculum": {
+  "db_scope": [
+   "workspace:education"
+  ]
+ },
+ "education-dashboard": {
+  "db_scope": [
+   "workspace:education"
+  ]
+ },
+ "education-study": {
+  "db_scope": [
+   "workspace:education"
+  ]
+ },
+ "electronics-dashboard": {
+  "db_scope": [
+   "workspace:electronics"
+  ]
+ },
+ "electronics-lab": {
+  "db_scope": [
+   "workspace:electronics"
+  ]
+ },
+ "electronics-parts": {
+  "db_scope": [
+   "api:/api/stock",
+   "workspace:electronics"
+  ],
+  "supported_views": {
+   "electronics-parts": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
+ },
+ "electronics-projects": {
+  "db_scope": [
+   "workspace:electronics"
+  ]
+ },
+ "euer-datev": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "evidence-claims": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "evidence-dashboard": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "evidence-library": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "evidence-reproducibility": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "executable-runbooks": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "api:/api/workflow-runs",
+   "notes.write",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "feeds-reading-inbox": {
+  "db_scope": [
+   "api:/api/remote",
+   "api:/api/remote/pdf",
+   "notes.write",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:self-hosted-settings"
+  ]
+ },
+ "finance-subscriptions": {
+  "db_scope": [
+   "workspace:finance"
+  ]
+ },
+ "findings-tracker": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "flashcards-spaced-repetition": {
+  "db_scope": [
+   "api:/api/dossiers",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "focus": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "github-sync": {
+  "db_scope": [
+   "notes.read"
+  ],
+  "net_egress": [
+   "api.github.com"
+  ]
+ },
+ "gobd-vault": {
+  "db_scope": [
+   "notes.write"
+  ]
+ },
+ "graph-stats": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "health-tracker": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:health-tracker",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "hobby-alt-fashion": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-among-us": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-applied-math": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-art-appreciation": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-arthouse": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-audio-dsp": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-charta": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-cooking": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-critical-theory": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-darkroom": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-dashboard": {
+  "db_scope": [
+   "workspace:hobbies"
+  ]
+ },
+ "hobby-debating": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-design": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-drawing": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-fermentation": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-film-photography": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-film-theory": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-french": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-full-stack": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-fun": {
+  "db_scope": [
+   "workspace:hobbies"
+  ]
+ },
+ "hobby-go": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-gongfu-tea": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-guitar": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-hardware-design": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-jazz-piano": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-league": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-lets-plays": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-low-level": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-mandarin": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-minecraft": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-music-theory": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-native-languages": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-pokemon": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-practice": {
+  "db_scope": [
+   "workspace:hobbies"
+  ]
+ },
+ "hobby-production": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-psychoanalysis": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-rock-bands": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-rpg-maker": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-running": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-security-research": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-social-science": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-stack": {
+  "db_scope": [
+   "workspace:hobbies"
+  ]
+ },
+ "hobby-studio": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "hobby-urbex": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-video-essays": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-weightlifting": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-yugioh": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "hobby-zines": {
+  "db_scope": [
+   "workspace:hobbies",
+   "workspace:hobby-kits"
+  ]
+ },
+ "home-inventory": {
+  "db_scope": [
+   "state:paperless",
+   "workspace:household"
+  ],
+  "supported_views": {
+   "home-inventory": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
+ },
+ "home-maintenance": {
+  "db_scope": [
+   "state:paperless",
+   "workspace:finance",
+   "workspace:household",
+   "workspace:meal-planner"
+  ]
+ },
+ "homelab-assets": {
+  "db_scope": [
+   "workspace:homelab"
+  ]
+ },
+ "homelab-dashboard": {
+  "db_scope": [
+   "state:paperless",
+   "workspace:homelab"
+  ]
+ },
+ "homelab-operations": {
+  "db_scope": [
+   "workspace:homelab"
+  ]
+ },
+ "information-intake": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/remote",
+   "api:/api/tags",
+   "api:/api/workspaces/personal/files",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:personal-sops"
+  ]
+ },
+ "ipfs-attach": {
+  "db_scope": [
+   "api:/api/ipfs/notes"
+  ]
+ },
+ "journal-reflection": {
+  "db_scope": [
+   "session:journal-key",
+   "workspace:journal-vault",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "kanban": {
+  "db_scope": [
+   "notes.write"
+  ]
+ },
+ "knowledge-flow": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/plugin-state/grants",
+   "api:/api/plugin-state/workloads",
+   "api:/api/remote",
+   "api:/api/tags",
+   "workspace:life-collections"
+  ]
+ },
+ "life-os-dashboard": {
+  "db_scope": [
+   "notes.read",
+   "state:euer-datev",
+   "state:gobd-vault",
+   "state:kanban",
+   "state:rechnung",
+   "state:todo-lists",
+   "state:zeiterfassung",
+   "workspace:audit-pack",
+   "workspace:business",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:foundation-settings",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:meal-planner",
+   "workspace:media-library",
+   "workspace:music",
+   "workspace:note-tree",
+   "workspace:para",
+   "workspace:personal-sops",
+   "workspace:quick-capture",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "life-os-explorer": {
+  "db_scope": [
+   "notes.read",
+   "state:euer-datev",
+   "state:gobd-vault",
+   "state:kanban",
+   "state:rechnung",
+   "state:todo-lists",
+   "state:zeiterfassung",
+   "workspace:audit-pack",
+   "workspace:business",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:foundation-settings",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:meal-planner",
+   "workspace:media-library",
+   "workspace:music",
+   "workspace:note-tree",
+   "workspace:para",
+   "workspace:personal-sops",
+   "workspace:quick-capture",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "life-os-portability": {
+  "db_scope": [
+   "notes.write",
+   "state:euer-datev",
+   "state:gobd-vault",
+   "state:kanban",
+   "state:rechnung",
+   "state:todo-lists",
+   "state:zeiterfassung",
+   "workspace:audit-pack",
+   "workspace:business",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:foundation-settings",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:meal-planner",
+   "workspace:media-library",
+   "workspace:music",
+   "workspace:note-tree",
+   "workspace:para",
+   "workspace:personal-sops",
+   "workspace:quick-capture",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "life-os-relations": {
+  "db_scope": [
+   "notes.read",
+   "state:euer-datev",
+   "state:gobd-vault",
+   "state:kanban",
+   "state:rechnung",
+   "state:todo-lists",
+   "state:zeiterfassung",
+   "workspace:audit-pack",
+   "workspace:business",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:foundation-settings",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:meal-planner",
+   "workspace:media-library",
+   "workspace:music",
+   "workspace:note-tree",
+   "workspace:para",
+   "workspace:personal-sops",
+   "workspace:quick-capture",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "life-os-review": {
+  "db_scope": [
+   "notes.read",
+   "state:euer-datev",
+   "state:gobd-vault",
+   "state:kanban",
+   "state:rechnung",
+   "state:todo-lists",
+   "state:zeiterfassung",
+   "workspace:audit-pack",
+   "workspace:business",
+   "workspace:education",
+   "workspace:electronics",
+   "workspace:foundation-settings",
+   "workspace:hobbies",
+   "workspace:homelab",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:meal-planner",
+   "workspace:media-library",
+   "workspace:music",
+   "workspace:note-tree",
+   "workspace:para",
+   "workspace:personal-sops",
+   "workspace:quick-capture",
+   "workspace:routines",
+   "workspace:self-hosted-settings",
+   "workspace:ttrpg",
+   "workspace:wardrobe",
+   "workspace:workout-planner"
+  ]
+ },
+ "lists-rankings": {
+  "db_scope": [
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "living-documents": {
+  "db_scope": [
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "notes.write",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "local-folder-bridge": {
+  "db_scope": [
+   "api:/api/attachments",
+   "api:/api/attachments/note",
+   "api:/api/attachments/upload",
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "notes.write",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "managed-files": {
+  "db_scope": [
+   "api:/api/remote",
+   "api:/api/remote/pdf",
+   "notes.write",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:self-hosted-settings"
+  ]
+ },
+ "meal-planner": {
+  "db_scope": [
+   "workspace:meal-planner"
+  ]
+ },
+ "media-albums": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-animation": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-architecture": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-args": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-articles": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-audiobooks": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-board-games": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-books": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-card-games": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-circus": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-comics-graphic-novels": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-commercials-titles": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-concerts": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-courses": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-dance": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-debates": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-diary-reviews": {
+  "db_scope": [
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "media-dj-mixes": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-documentaries": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-ebooks": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-essays": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-experimental-film": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-graphic-design": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-illustration": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-interviews": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-library": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-live-performances": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-live-recordings": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-magazines-zines": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-magic": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-manga": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-movies": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-music-videos": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-musicals": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-novellas": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-opera": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-oral-histories": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-performance-art": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-photography": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-podcasts": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-poetry": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-product-design": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-puzzles": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-radio-documentaries": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-radio-drama": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-readings": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-short-films": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-short-stories": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-songs": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-speeches-lectures": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-standup": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-theatre": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-ttrpgs": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-tv-series": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-video-games": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-visual-art": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-web-series": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "media-youtube-videos": {
+  "db_scope": [
+   "entities.read",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "metadata-artwork-resolver": {
+  "db_scope": [
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "music-dashboard": {
+  "db_scope": [
+   "workspace:music"
+  ]
+ },
+ "music-practice": {
+  "db_scope": [
+   "workspace:music"
+  ]
+ },
+ "music-studio-library": {
+  "db_scope": [
+   "workspace:music"
+  ]
+ },
+ "music-track-lab": {
+  "db_scope": [
+   "workspace:music"
+  ]
+ },
+ "newsletter-inbox": {
+  "db_scope": [
+   "api:/api/newsletters/gmail",
+   "api:/api/newsletters/gmail/connect",
+   "api:/api/newsletters/gmail/sync",
+   "state:knowledge-flow",
+   "workspace:life-collections"
+  ]
+ },
+ "notes-editor": {
+  "db_scope": [
+   "api:/api/attachments",
+   "api:/api/attachments/note",
+   "api:/api/evidence",
+   "api:/api/knowledge/extract",
+   "api:/api/note-properties",
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/property-queries",
+   "entities.read",
+   "notes.write",
+   "workspace:note-tree"
+  ],
+  "supported_views": {
+   "notes": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
+ },
+ "notion-database": {
+  "db_scope": [
+   "api:/api/property-queries"
+  ]
+ },
+ "paperless": {
+  "db_scope": [
+   "state:paperless-actions",
+   "workspace:para"
+  ]
+ },
+ "para-capture": {
+  "db_scope": [
+   "workspace:para"
+  ]
+ },
+ "para-core": {
+  "db_scope": [
+   "state:focus",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "images"
+  ]
+ },
+ "para-dashboard": {
+  "db_scope": [
+   "workspace:life-collections",
+   "workspace:meal-planner",
+   "workspace:media-library",
+   "workspace:para",
+   "workspace:routines",
+   "workspace:workout-planner"
+  ]
+ },
+ "para-goals": {
+  "db_scope": [
+   "workspace:para"
+  ]
+ },
+ "para-notion-migration": {
+  "db_scope": [
+   "notes.write",
+   "workspace:para"
+  ]
+ },
+ "para-review": {
+  "db_scope": [
+   "workspace:para"
+  ]
+ },
+ "para-tasks": {
+  "db_scope": [
+   "state:focus",
+   "workspace:para"
+  ]
+ },
+ "pdf-export": {
+  "db_scope": [
+   "api:/api/notes",
+   "api:/api/notes/export/zip"
+  ]
+ },
+ "pdf-toolkit": {
+  "db_scope": [
+   "api:/api/remote",
+   "api:/api/remote/pdf",
+   "notes.write",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:self-hosted-settings"
+  ]
+ },
+ "personal-crm": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "personal-sops": {
+  "db_scope": [
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:personal-sops"
+  ]
+ },
+ "places-library": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "praxis-tasks": {
+  "db_scope": [
+   "api:/api/praxis",
+   "api:/api/praxis/processes"
+  ],
+  "supported_views": {
+   "praxis-tasks": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
+ },
+ "project-workspaces": {
+  "db_scope": [
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "notes.write",
+   "state:decision-journal",
+   "state:executable-runbooks",
+   "state:knowledge-flow",
+   "workspace:life-collections"
+  ]
+ },
+ "reading-annotations": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "rechnung": {
+  "db_scope": [
+   "notes.write"
+  ]
+ },
+ "reminders-notifications": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "remote-notification-gateway": {
+  "db_scope": [
+   "api:/api/remote",
+   "api:/api/remote/pdf",
+   "notes.write",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:self-hosted-settings"
+  ]
+ },
+ "routines-habits": {
+  "db_scope": [
+   "workspace:routines"
+  ]
+ },
+ "saved-searches": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "security-dashboard": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security-incidents": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "security-inventory": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "security-resilience": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "semantic-search": {
+  "db_scope": [
+   "api:/api/knowledge",
+   "api:/api/knowledge/ask",
+   "api:/api/knowledge/preferences",
+   "api:/api/knowledge/search",
+   "api:/api/knowledge/workspace-search",
+   "entities.read"
+  ]
+ },
+ "skill-tree": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "notes.read",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "workspace:life-collections",
+   "workspace:life-os"
+  ]
+ },
+ "style-studio": {
+  "db_scope": [
+   "workspace:wardrobe"
+  ]
+ },
+ "tag-explorer": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "timeline-view": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "todo-lists": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "topic-watchlists": {
+  "db_scope": [
+   "state:knowledge-flow",
+   "state:newsletter-inbox",
+   "workspace:life-collections",
+   "workspace:para"
+  ]
+ },
+ "travel-mobility": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "ttrpg-campaigns": {
+  "db_scope": [
+   "workspace:ttrpg"
+  ]
+ },
+ "ttrpg-dashboard": {
+  "db_scope": [
+   "workspace:ttrpg"
+  ]
+ },
+ "ttrpg-sessions": {
+  "db_scope": [
+   "workspace:ttrpg"
+  ]
+ },
+ "ttrpg-world": {
+  "db_scope": [
+   "workspace:ttrpg"
+  ]
+ },
+ "universal-attachments": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/remote",
+   "entities.read",
+   "notes.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:foundation-settings",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para",
+   "workspace:self-hosted-settings"
+  ],
+  "net_egress": [
+   "api.themoviedb.org",
+   "images",
+   "musicbrainz.org",
+   "openlibrary.org",
+   "www.googleapis.com"
+  ]
+ },
+ "universal-inbox": {
+  "db_scope": [
+   "api:/api/attachments/upload",
+   "api:/api/knowledge/extract",
+   "api:/api/note-properties",
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "notes.write",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "vuln-kb": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "notes.read"
+  ]
+ },
+ "wardrobe-closet": {
+  "db_scope": [
+   "workspace:wardrobe"
+  ]
+ },
+ "wardrobe-dashboard": {
+  "db_scope": [
+   "workspace:wardrobe"
+  ]
+ },
+ "wealth-balance-sheet": {
+  "db_scope": [
+   "api:/api/banking",
+   "workspace:finance"
+  ]
+ },
+ "wealth-cashflow": {
+  "db_scope": [
+   "api:/api/banking",
+   "api:/api/ledger",
+   "state:euer-datev",
+   "state:paperless",
+   "workspace:finance"
+  ],
+  "supported_views": {
+   "wealth-cashflow": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
+ },
+ "wealth-dashboard": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "wealth-investments-goals": {
+  "db_scope": [
+   "workspace:finance",
+   "workspace:life-collections"
+  ]
+ },
+ "wishlist-purchases": {
+  "db_scope": [
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ]
+ },
+ "workout-planner": {
+  "db_scope": [
+   "api:/api/ledger/training-load",
+   "workspace:workout-planner"
+  ]
+ },
+ "workspace-briefings": {
+  "db_scope": [
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "api:/api/workflow-runs",
+   "notes.write",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "workspace-capsules": {
+  "db_scope": [
+   "api:/api/attachments",
+   "api:/api/attachments/note",
+   "api:/api/attachments/upload",
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/note-properties/read",
+   "api:/api/note-properties/write",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "notes.write",
+   "state:decision-journal",
+   "state:executable-runbooks",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "workspace-time-machine": {
+  "db_scope": [
+   "api:/api/note-properties/definitions",
+   "api:/api/note-properties/document",
+   "api:/api/notes",
+   "api:/api/property-queries",
+   "api:/api/remote",
+   "notes.write",
+   "state:decision-journal",
+   "state:knowledge-flow",
+   "state:project-workspaces",
+   "workspace:life-collections"
+  ]
+ },
+ "writing-dashboard": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "writing-editorial": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "writing-manuscripts": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "writing-publishing": {
+  "db_scope": [
+   "api:/api/blueprints",
+   "api:/api/integrations/noesis/intake/call",
+   "api:/api/integrations/noesis/intake/preflight",
+   "api:/api/note-links",
+   "api:/api/note-links/note",
+   "api:/api/notes",
+   "api:/api/notes/search",
+   "api:/api/tags",
+   "entities.read",
+   "state:knowledge-flow",
+   "workspace:education",
+   "workspace:life-collections",
+   "workspace:life-os",
+   "workspace:media-library",
+   "workspace:noesis-links",
+   "workspace:para"
+  ],
+  "net_egress": [
+   "api.crossref.org"
+  ]
+ },
+ "zeiterfassung": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
+ "chora-simulations": {
+  "supported_views": {
+   "simulations": [
+    "chora_canvas"
+   ]
+  }
+ }
+}

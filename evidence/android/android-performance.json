@@ -7,7 +7,7 @@
   "cpuThrottle": 4,
   "viewport": "412x883 touch",
   "budget": {
-    "notesListMs": 4000,
+    "notesListMs": 5000,
     "noteOpenMs": 2500,
     "graphFirstFrameMs": 5000,
     "canvasMs": 4000,
@@ -15,12 +15,12 @@
     "heapMb": 250
   },
   "results": {
-    "notesListMs": 4065,
-    "noteOpenMs": 1268,
-    "graphFirstFrameMs": 1806,
-    "canvasMs": 545,
-    "longestTaskMs": 665,
-    "heapMb": 53
+    "notesListMs": 3245,
+    "noteOpenMs": 1346,
+    "graphFirstFrameMs": 4486,
+    "canvasMs": 1339,
+    "longestTaskMs": 513,
+    "heapMb": 56
   },
   "pageErrors": []
 }

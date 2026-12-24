@@ -34,6 +34,9 @@ public class EvidenceService {
   public record Change(String at, String recordedAt, String verdict, Integer effectiveOrigins, List<String> gone, int added, String problem) {}
 
   public record Affected(long noteId, String title, String claim, String area, Change change) {}
+  /** A claim that Noesis neither supports nor refutes, and the notes that have it. */
+  public record Unanswered(String claim, String area, String reason, List<String> missing, String recordedAt, Change change, List<NoteRef> notes) {}
+  public record NoteRef(long noteId, String title) {}
   public record DocumentDiff(String sourceKey, String title, String change, Integer fromRevision, Integer toRevision, List<String> diff) {}
   public record Vintages(String fromRecordedAt, String toRecordedAt, String fromVerdict, String toVerdict, int fromOrigins,
       Integer toOrigins, int added, List<DocumentDiff> documents) {}
@@ -103,6 +106,14 @@ public class EvidenceService {
         .stream().findFirst().orElseThrow(() -> refused(HttpStatus.NOT_FOUND, "EvidenceNotFound"));
   }
 
+  /** A passage of a document that some stored bundle has, for an address such as {@code noesis://span/pub1#25-52}. */
+  public EvidenceBundle.Citation span(long owner, String pubId, int start, int end) {
+    String quoted = json.valueToTree(pubId).toString();
+    return jdbc.queryForList("select bundle from evidence_bundles where owner_id = ? and position(? in bundle) > 0 order by id desc limit 20",
+        String.class, owner, quoted).stream().map(this::read).map(bundle -> EvidenceBundle.span(bundle, pubId, start, end))
+        .filter(Objects::nonNull).findFirst().orElseThrow(() -> refused(HttpStatus.NOT_FOUND, "SpanNotFound"));
+  }
+
   /** Notes with a claim whose newest bundle is no longer what Noesis finds. */
   public List<Affected> affected(long owner) {
     var changed = new HashMap<EvidenceFence, Change>();
@@ -112,15 +123,34 @@ public class EvidenceService {
     }, owner);
     if (changed.isEmpty()) return List.of();
     var found = new ArrayList<Affected>();
+    eachClaim(owner, (fence, note) -> {
+      if (changed.containsKey(fence)) found.add(new Affected(note.noteId(), note.title(), fence.claim(), fence.area(), changed.get(fence)));
+    });
+    return found;
+  }
+
+  /** The claims whose newest answer is ABSTAIN: what is missing in Noesis before somebody can rely on them. */
+  public List<Unanswered> unanswered(long owner) {
+    var open = new LinkedHashMap<EvidenceFence, Unanswered>();
+    jdbc.query("select * from (select distinct on (claim, area) * from evidence_bundles where owner_id = ? order by claim, area, id desc) newest "
+        + "where verdict = 'ABSTAIN' order by id desc", row -> {
+      Card card = card(owner, row);
+      open.put(new EvidenceFence(card.claim(), card.area()),
+          new Unanswered(card.claim(), card.area(), card.reason(), card.missing(), card.recordedAt(), card.change(), new ArrayList<>()));
+    }, owner);
+    if (!open.isEmpty()) eachClaim(owner, (fence, note) -> {
+      if (open.containsKey(fence)) open.get(fence).notes().add(note);
+    });
+    return List.copyOf(open.values());
+  }
+
+  /** Every claim of every note, once per note. */
+  private void eachClaim(long owner, java.util.function.BiConsumer<EvidenceFence, NoteRef> use) {
     jdbc.query("select note_id, title, coalesce(markdown_content, content) as body from application.notes where user_id = ? "
         + "and position(? in coalesce(markdown_content, content)) > 0 order by updated_at desc nulls last, note_id", row -> {
-      for (var fence : new LinkedHashSet<>(EvidenceFence.in(row.getString("body")))) {
-        if (changed.containsKey(fence)) {
-          found.add(new Affected(row.getLong("note_id"), row.getString("title"), fence.claim(), fence.area(), changed.get(fence)));
-        }
-      }
+      var note = new NoteRef(row.getLong("note_id"), row.getString("title"));
+      new LinkedHashSet<>(EvidenceFence.in(row.getString("body"))).forEach(fence -> use.accept(fence, note));
     }, owner, "```" + EvidenceFence.LANGUAGE);
-    return found;
   }
 
   /** What the cited documents said when the bundle was made, and what they said when the monitor reported. */

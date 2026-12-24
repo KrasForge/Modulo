@@ -99,4 +99,48 @@ class KnowledgeIndexIntegrationTest {
     assertThatThrownBy(()->service.search("Berlin ".repeat(300),20))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  private static String vector(float... values){
+    var bytes=java.nio.ByteBuffer.allocate(values.length*4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    for(float value:values) bytes.putFloat(value);
+    return Base64.getEncoder().encodeToString(bytes.array());
+  }
+  @Test void noesisGetsTextOnlyWithConsentAndSearchGoesOnWithoutIt(){
+    var noesis=mock(NoesisEmbeddings.class);
+    var up=new java.util.concurrent.atomic.AtomicBoolean(true);
+    when(noesis.configured()).thenReturn(true);when(noesis.reachable()).thenAnswer(call->up.get());
+    when(noesis.embed(any())).thenAnswer(call->{
+      String text=call.<List<String>>getArgument(0).get(0);
+      return new NoesisEmbeddings.Vectors("m1",2,List.of(text.contains("Zug")||text.equals("train")?vector(1,0):vector(0,1)));
+    });
+    service.useNoesis(noesis,4);
+    Note first=note(1,7,"Der Zug kommt"),second=note(2,7,"Brot");
+    when(notes.findAll()).thenReturn(List.of(first,second));
+    due();while(service.processNextQueuedNote()){}
+    service.search("train",20);
+    verify(noesis,never()).embed(any());
+    assertThatThrownBy(()->service.preferences("REMOTE",false,0)).isInstanceOf(IllegalArgumentException.class);
+
+    assertThat(service.preferences("REMOTE",true,0)).containsEntry("provider_mode","REMOTE");
+    due();while(service.processNextQueuedNote()){}
+    var hits=service.search("train",20);
+    assertThat(hits).extracting(SemanticKnowledgeService.SearchHit::noteId).containsExactly(1L); // only the meaning is alike
+    assertThat(hits.get(0).provider()).isEqualTo("noesis");
+    assertThat(service.preferences()).containsEntry("noesis_texts_today",3);
+
+    // Away: the words and the calculation in this process, and the changed note waits for its vector.
+    up.set(false);
+    first.setContent("Der Zug faehrt");
+    jdbc.update("UPDATE application.notes SET content='Der Zug faehrt' WHERE note_id=1");
+    due();assertThat(service.processNextQueuedNote()).isTrue();
+    assertThat(service.search("Zug",20).get(0).provider()).isEqualTo("local");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM application.knowledge_index_queue WHERE available_at>now()",Integer.class)).isEqualTo(1);
+
+    // Back, with one text left for today: the note gets it, the search after it does not.
+    up.set(true);due();while(service.processNextQueuedNote()){}
+    assertThat(service.search("train",20).stream().map(SemanticKnowledgeService.SearchHit::provider)).doesNotContain("noesis");
+
+    service.preferences("LOCAL",false,0);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM application.note_embeddings WHERE provider='noesis'",Integer.class)).isZero();
+  }
 }

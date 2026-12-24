@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, CircuitBoard, FlaskConical, Minus, PackagePlus, Plus, Wrench } from 'lucide-react';
 import { Badge, Button, Input, Progress, Textarea, cn } from '@/ui';
 import {
@@ -27,6 +27,7 @@ import {
   Toolbar,
   ViewShell,
 } from '../../features/workspace/viewkit';
+import { ViewSwitch } from '../../features/chora/ViewSwitch';
 import { PopoverEditor } from '../../features/workspace/EntryPopover';
 import { DAY_BLOCKS } from '../../features/workspace/dayBlocks';
 import {
@@ -491,6 +492,7 @@ function BomFields({
   );
 }
 
+const PlacesCanvas = lazy(() => import('../../features/chora/PlacesCanvas'));
 export function ElectronicsPartsView() {
   const [data, setData] = useElectronicsStore();
   const [part, setPart] = useState(blankPart);
@@ -500,6 +502,7 @@ export function ElectronicsPartsView() {
   const [bomQuery, setBomQuery] = useState('');
   const [bomStatus, setBomStatus] = useState<string>('all');
   const [openPartId, setOpenPartId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [openBomId, setOpenBomId] = useState<string | null>(null);
 
   const addPart = () => {
@@ -628,6 +631,7 @@ export function ElectronicsPartsView() {
             ]}
           />
         </div>
+        <ViewSwitch label="Components" list={<>
         {parts.length === 0 ? (
           <EmptyPanel
             icon={PackagePlus}
@@ -646,7 +650,8 @@ export function ElectronicsPartsView() {
                 <ListRow
                   key={item.id}
                   title={item.name}
-                  onOpen={() => setOpenPartId(item.id)}
+                  current={item.id === chosen}
+                  onOpen={() => { setChosen(item.id); setOpenPartId(item.id); }}
                   detail={
                     <>
                       {[item.category, item.manufacturerPart, item.footprint, item.location].filter(Boolean).join(' · ')}
@@ -702,6 +707,8 @@ export function ElectronicsPartsView() {
             })}
           </ListRows>
         )}
+        </>} canvas={() => <PlacesCanvas things={data.parts.map((item) => ({ id: item.id, name: item.name, path: item.location.split(/\s*[/>]\s*/) }))}
+          shown={parts.map((item) => item.id)} selected={chosen} onSelect={setChosen} onOpen={setOpenPartId} />} />
       </Panel>
 
       <Panel

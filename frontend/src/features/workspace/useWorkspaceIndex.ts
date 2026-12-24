@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CoreNote } from '@modulo/core';
 import { collectLifeOsEntities, type LifeOsEntity } from './lifeOs';
 import { usePlugins } from './plugins/pluginsContext';
@@ -28,9 +28,21 @@ export function useWorkspaceIndex(notes: CoreNote[] = []) {
     // Session and enabled namespace identity determine subscription lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plugins.stateSessionKey, key]);
-  return useMemo(() => {
-    const legacy = collectLifeOsEntities(notes, stores);
+  const [before, after] = useSame(useMemo(() => {
     const current = snapshot.session === plugins.stateSessionKey && snapshot.key === key ? snapshot.entities : [];
-    return [...legacy.filter(entity => !(entity.route === 'decision-journal' && key.split(',').includes('decision-journal'))), ...current];
-  }, [notes, stores, snapshot, plugins.stateSessionKey, key]);
+    return [collectLifeOsEntities([], stores).filter(entity => !(entity.route === 'decision-journal' && key.split(',').includes('decision-journal'))), current];
+  }, [stores, snapshot, plugins.stateSessionKey, key]));
+  const ofNotes = useMemo(() => collectLifeOsEntities(notes), [notes]);
+  return useMemo(() => [...before, ...ofNotes, ...after], [before, ofNotes, after]);
+}
+
+/**
+ * The last value as long as the content is the same. The stores of twenty plugins arrive one after the other, most of them
+ * empty, and each new list goes to the frames of the plugins with every note in it.
+ */
+function useSame<T>(value: T): T {
+  const text = useMemo(() => JSON.stringify(value), [value]);
+  const kept = useRef({ text, value });
+  if (kept.current.text !== text) kept.current = { text, value };
+  return kept.current.value;
 }

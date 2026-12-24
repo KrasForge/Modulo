@@ -163,6 +163,14 @@ async function loadRecoverable(persistence: StatePersistence, partition: string)
   }
 }
 
+/** What somebody sees of a record: their own change if it still waits, else the server's copy. */
+export function viewOfEntry(entry: StateEntry): StateView {
+  const current = entry.pending ?? entry.remote;
+  return copy({ key: entry.key, value: current?.value, deleted: current?.deleted ?? true,
+    schemaId: current?.schemaId, schemaVersion: current?.schemaVersion,
+    pending: !!entry.pending, conflict: entry.conflict });
+}
+
 /** A single replica's durable queue. The host supplies authenticated transport and closes it on logout. */
 export class PluginStateClient {
   readonly partition: string;
@@ -207,16 +215,14 @@ export class PluginStateClient {
   }
 
   get status(): StateSyncStatus { return this._status; }
+  /** Records with a change that the server has not confirmed. */
+  get pendingCount(): number { return this.snapshot.entries.filter(entry => entry.pending).length; }
   get error(): string | undefined { return this._error; }
 
   get(key: string): StateView | undefined {
     this.ensureOpen();
     const entry = this.snapshot.entries.find(item => item.key === key);
-    if (!entry) return undefined;
-    const current = entry.pending ?? entry.remote;
-    return copy({ key, value: current?.value, deleted: current?.deleted ?? true,
-      schemaId: current?.schemaId, schemaVersion: current?.schemaVersion,
-      pending: !!entry.pending, conflict: entry.conflict });
+    return entry && viewOfEntry(entry);
   }
 
   /** Cached records, including pending local writes. Remote discovery belongs to the host's paginated refresh. */

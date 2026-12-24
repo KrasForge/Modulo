@@ -72,6 +72,11 @@ export class WorkspaceStateHost {
     this.revoked.set(namespace, (this.revoked.get(namespace) ?? 0) + 1);
     this.opening.delete(namespace); this.emit();
   }
+  /** Changes that the server does not have yet, and records that changed on both sides. */
+  waiting(): { pending: number; conflicts: number } {
+    const views = [...this.clients.values()].filter(client => client.status !== 'closed');
+    return { pending: views.reduce((sum, client) => sum + client.pendingCount, 0), conflicts: views.reduce((sum, client) => sum + client.conflicts().length, 0) };
+  }
   async synchronize(): Promise<void> {
     this.sessionChanged();
     await Promise.allSettled([...this.clients.values()].map(async client => {

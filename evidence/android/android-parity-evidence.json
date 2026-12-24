@@ -12,7 +12,7 @@
       "view": "audit-core-browser",
       "plugin": "audit-core-browser",
       "rendered": true,
-      "title": "Dashboard",
+      "title": "Core Browser",
       "shown": "audit-core-browser",
       "interactive": true,
       "errors": [],
@@ -718,15 +718,13 @@
       "plugin": "focus",
       "rendered": true,
       "title": "Focus",
-      "shown": "planner",
+      "shown": "focus",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "persisted",
-      "control": "Capture",
-      "namespaces": [
-        "workspace-para"
-      ]
+      "create": "no-write",
+      "control": "Start",
+      "namespaces": []
     },
     {
       "view": "github-sync",
@@ -1423,9 +1421,10 @@
       "errors": [],
       "overflow": [],
       "create": "persisted",
-      "control": "Add to Planner (weekly)",
+      "control": "Start Exploration",
       "namespaces": [
-        "workspace-life-collections"
+        "/api/integrations/noesis/intake/call",
+        "information-intake"
       ]
     },
     {
@@ -1452,7 +1451,11 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "persisted",
+      "control": "Add to Planner (weekly)",
+      "namespaces": [
+        "workspace-life-collections"
+      ]
     },
     {
       "view": "deep-research-projects",

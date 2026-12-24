@@ -1,12 +1,13 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { DecisionForm } from './DecisionForm';
-import { frameOf, simulationCards, still, type StoredCard } from './simulationCards';
+import { localReviews } from './localReviews';
+import { frameOf, still, type StoredCard } from './simulationCards';
 
 // The engine and the pictures are loaded only when somebody asks for them.
 const RunPlayer = lazy(() => import('../chora/RunPlayer').then(m => ({ default: m.RunPlayer })));
 const ChoraCanvas = lazy(() => import('../chora/ChoraCanvas').then(m => ({ default: m.ChoraCanvas })));
 const KINDS: Record<string, string> = { model: 'Model', workers: 'Worker pool', market: 'Lending market', board: 'Circuit board' };
-const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
+const field = 'border border-border bg-background px-3 py-2 text-sm rounded coarse:min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
 /** A simulation that failed: why, a still picture, and the run itself, which this browser repeats and rewinds. */
 export function SimulationCardItem({ review, onDecided }: { review: StoredCard; onDecided: (text: string) => void }) {
@@ -30,8 +31,8 @@ export function SimulationCardItem({ review, onDecided }: { review: StoredCard; 
     {(run || frame) && <button className={`${field} mt-2`} aria-pressed={live} onClick={() => setLive(on => !on)}>{live ? 'Show the still picture' : run ? 'Repeat and rewind the run' : 'Explore the field'}</button>}
     <p className="mt-3 text-sm text-muted-foreground">{card.scope}</p>
     <DecisionForm id={review.key} accept="Accept the risk" reject="Reject the change" decide={async (accepted, reason) => {
-      await simulationCards.decide(review, accepted, reason);
-      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}`);
+      const { receipt } = await localReviews.resolve('simulation_card', review.key, review.artifactSha256, accepted, reason);
+      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}${receipt ? ' (signed)' : ''}`);
     }} />
   </li>;
 }

@@ -10,6 +10,8 @@ export interface PluginsApi {
   /** Any of the account's namespaces by its server name, for full-workspace backup and restore (#496). */
   backupState: (namespace: string) => Promise<PluginStateClient>;
   stateSessionKey: string;
+  /** Changes that wait for the server, over all open namespaces. */
+  waiting?: { pending: number; conflicts: number };
   preferences?: PluginStateClient;
   /** True once the initial activation of installed plugins has finished. */
   ready: boolean;

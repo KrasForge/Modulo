@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { lazy, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -37,6 +37,7 @@ import {
   SearchInput,
   Toolbar,
 } from './viewkit';
+import { ViewSwitch } from '../chora/ViewSwitch';
 import { PopoverEditor } from './EntryPopover';
 import { addDays } from './planner';
 import { useLifeCollections } from './useLifeCollection';
@@ -102,6 +103,7 @@ import {
   type TaxAllowance,
   type TaxCategory,
   type Transaction,
+  receiptCount,
 } from './finance';
 import { cashFlowForecast, safeToSpend, type Forecast } from './financeForecast';
 import { IncomePanel } from './FinanceReview';
@@ -337,6 +339,7 @@ function NetWorthTab({ data, persist, today }: TabProps) {
 
 export const TransactionsView = () => <FinancePage title="Transactions" icon={ArrowLeftRight} subtitle="Import bank statements (CSV or CAMT.053), categorize with rules, flag business and tax-relevant payments." render={(props) => <TransactionsTab {...props} />} />;
 
+const CashCanvas = lazy(() => import('../chora/CashCanvas'));
 type TxFilter = 'all' | 'uncategorized' | 'business' | 'tax';
 const PAGE = 150;
 
@@ -351,6 +354,7 @@ function TransactionsTab({ data, persist, today }: TabProps) {
   const [filter, setFilter] = useState<TxFilter>('all');
   const [limit, setLimit] = useState(PAGE);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const accountName = (id: string) => data.accounts.find((account) => account.id === id)?.name ?? 'Unknown account';
   const accountCurrency = (id: string) => data.accounts.find((account) => account.id === id)?.currency ?? data.settings.currency;
@@ -375,6 +379,12 @@ function TransactionsTab({ data, persist, today }: TabProps) {
     tax: data.transactions.filter((tx) => tx.taxCategory).length,
   };
 
+  // Amounts in other currencies cannot be added to a sum, so the canvas leaves them out, as the totals do.
+  const payments = useMemo(() => filtered.filter((tx) => accountCurrency(tx.accountId) === data.settings.currency)
+    .map((tx) => ({ id: tx.id, date: tx.date, amount: tx.amount, lane: categoryName(tx.categoryId) ?? 'Uncategorized', label: `${tx.counterparty || tx.purpose || 'No description'}: ${tx.amount}` })),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [filtered, data.accounts, data.categories, data.settings.currency]);
+
   return (
     <div className="flex flex-col gap-4">
       <Toolbar>
@@ -394,6 +404,7 @@ function TransactionsTab({ data, persist, today }: TabProps) {
       {bankSync.summary && <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{bankSync.summary}</p>}
 
       <Panel title="Ledger" icon={ArrowLeftRight} description={filtered.length !== data.transactions.length ? `${filtered.length} of ${data.transactions.length}` : undefined} bodyClassName="p-0">
+        <ViewSwitch label="Transactions" list={<>
         {filtered.length === 0 ? (
           <EmptyPanel title={data.transactions.length ? 'No transactions match' : 'No transactions yet'} description={data.transactions.length ? 'Try another search or filter.' : data.accounts.length ? 'Import a CSV or CAMT.053 statement from your bank.' : 'Add an account on the Net worth tab, then import a statement here.'} />
         ) : (
@@ -403,7 +414,8 @@ function TransactionsTab({ data, persist, today }: TabProps) {
                 <ListRow
                   key={tx.id}
                   title={tx.counterparty || tx.purpose || 'No description'}
-                  onOpen={() => setOpenId(tx.id)}
+                  current={tx.id === chosen}
+                  onOpen={() => { setChosen(tx.id); setOpenId(tx.id); }}
                   detail={[tx.date, tx.counterparty ? tx.purpose : '', data.accounts.length > 1 ? accountName(tx.accountId) : ''].filter(Boolean).join(' · ')}
                   meta={
                     <>
@@ -419,6 +431,7 @@ function TransactionsTab({ data, persist, today }: TabProps) {
             {filtered.length > limit && <div className="p-3"><Button type="button" variant="outline" size="sm" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, filtered.length - limit)} more</Button></div>}
           </>
         )}
+        </>} canvas={() => <CashCanvas payments={payments} unit={data.settings.currency} selected={chosen} onSelect={setChosen} />} />
       </Panel>
 
       <RulesPanel data={data} persist={persist} />
@@ -1345,7 +1358,7 @@ function BusinessRow({ tx, persist }: { tx: Transaction; persist: Persist }) {
   return (
     <ListRow
       title={tx.counterparty || tx.purpose || 'Payment'}
-      detail={[tx.date, tx.purpose, tx.receiptIds.length ? `${plural(tx.receiptIds.length, 'receipt')}` : 'no receipt'].filter(Boolean).join(' · ')}
+      detail={[tx.date, tx.purpose, receiptCount(tx) ? `${plural(receiptCount(tx), 'receipt')}` : 'no receipt'].filter(Boolean).join(' · ')}
       meta={<Money value={tx.amount} signed className="w-28 text-right font-medium" />}
       actions={tx.amount >= 0 ? <Badge variant="outline">Income</Badge> : booked ? <Badge variant="success">In EÜR</Badge> : (
         <div className="flex items-center gap-1">

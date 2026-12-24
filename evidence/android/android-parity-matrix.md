@@ -15,7 +15,7 @@ server (`online`).
 
 | Plugin | Surfaces | Records | Actions | Device | Sync | Offline | Storage issue | Android issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ai-summary` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
+| `ai-summary` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `audit-checklists` | 1 note panel | CRUD (notes/state) | 4 editor | — | server state | queue | P07 | P13 |
 | `audit-core-browser` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
 | `audit-core-findings` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
@@ -25,8 +25,8 @@ server (`online`).
 | `audit-core-scope` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
 | `audit-core-tests` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
 | `audit-core-threats` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
-| `audit-reports` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
-| `auto-linker` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
+| `audit-reports` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `auto-linker` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `bookmark-read-later` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
 | `business-contracts` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `business-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
@@ -80,11 +80,11 @@ server (`online`).
 | `finance-subscriptions` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P06 | P15 |
 | `findings-tracker` | 1 view, 1 fence | CRUD (notes/state) | 1 editor, render | — | server state | queue | P07 | P13 |
 | `flashcards-spaced-repetition` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | foundation-settings | online | P07 | P17 |
-| `focus` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | focus | online | P05 | P13 |
-| `github-sync` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | github-sync | online | P07 | P13 |
+| `focus` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | focus | online | P05 | P13 |
+| `github-sync` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | github-sync | online | P07 | P13 |
 | `gobd-vault` | 1 view, 1 note panel | CRUD | 1 editor | — | gobd-vault | queue | P07 | P13 |
-| `graph-stats` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
-| `graph-view` | 1 view | CRUD | — | — | graph-views | queue | P07 | P14 |
+| `graph-stats` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
+| `graph-view` | none | CRUD | — | — | graph-views | queue | P07 | P14 |
 | `health-tracker` | 6 views | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `hobby-alt-fashion` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `hobby-among-us` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
@@ -140,11 +140,11 @@ server (`online`).
 | `homelab-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `homelab-operations` | 1 view | CRUD | — | — | homelab | queue | P07 | P13 |
 | `information-intake` | 12 views, 1 note panel | CRUD | — | — | information-intake | online | P07 | P13 |
-| `ipfs-attach` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
+| `ipfs-attach` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `journal-reflection` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `kanban` | 1 view | CRUD | — | — | kanban | queue | P07 | P14 |
 | `knowledge-flow` | 9 views, 2 note panels | CRUD (notes/state) | — | clipboard (clipboard), desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/plugin-state/grants, /api/plugin-state/workloads, /api/workspaces/personal | online | P07 | P17 |
-| `latex` | 2 fences | read | 1 editor, render | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
+| `latex` | 2 fences | read | 1 editor, render | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
 | `life-os-dashboard` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | life-os | online | P06 | P17 |
 | `life-os-explorer` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `life-os-portability` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
@@ -213,7 +213,7 @@ server (`online`).
 | `media-visual-art` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-web-series` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-youtube-videos` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `mermaid` | 1 fence | read | 1 editor, render | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
+| `mermaid` | 1 fence | read | 1 editor, render | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
 | `metadata-artwork-resolver` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
 | `music-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `music-practice` | 1 view | CRUD | — | — | music | queue | P06 | P13 |
@@ -233,7 +233,7 @@ server (`online`).
 | `para-notion-migration` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | queue | P05 | P15 |
 | `para-review` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `para-tasks` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
-| `pdf-export` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
+| `pdf-export` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
 | `pdf-toolkit` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
 | `personal-crm` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `personal-sops` | 1 view | CRUD | — | — | personal-sops | queue | P05 | P13 |
@@ -251,13 +251,13 @@ server (`online`).
 | `security-incidents` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `security-inventory` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `security-resilience` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `semantic-search` | 1 view, 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
+| `semantic-search` | 1 view, 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `skill-tree` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `style-studio` | 1 view | CRUD | — | — | wardrobe | queue | P06 | P13 |
 | `tag-explorer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `tax-automation` | none | read | 3 workflow | — | server state | queue | P07 | P13 |
 | `timeline-view` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P14 |
-| `timestamp-proofs` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
+| `timestamp-proofs` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `todo-lists` | 1 view, 1 note panel | CRUD | — | file-download (share sheet / SAF create) | todo-lists | queue | P05 | P13 |
 | `topic-watchlists` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |
 | `travel-mobility` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
@@ -274,7 +274,7 @@ server (`online`).
 | `wealth-cashflow` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
 | `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `wealth-investments-goals` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
-| `web3-id` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |
+| `web3-id` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |
 | `webhook-trigger` | none | read | 2 workflow | — | server state | queue | P07 | P13 |
 | `wishlist-purchases` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `workout-planner` | 1 view | CRUD | — | — | workout-planner | queue | P05 | P13 |

@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.audit.AuditEventService;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalSigningService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -113,7 +113,7 @@ class PraxisSignedDecisionHostIntegrationTest {
       }
       UUID id = jdbc.queryForObject(open, UUID.class, processId);
       // No request is under way here, so the identity must come from the card.
-      List<com.modulo.inbox.InboxConnector> connectors = List.of(new PraxisInbox(clients, approvals(mock(PraxisIdentity.class)), JSON));
+      List<com.modulo.inbox.InboxConnector> connectors = List.of(new PraxisInbox(clients, approvals(mock(PraxisIdentity.class)), new PraxisSubmissions(jdbc), JSON));
       var self = new java.util.concurrent.atomic.AtomicReference<com.modulo.inbox.InboxService>();
       var lazy = mock(com.modulo.inbox.InboxService.class, call -> {
         call.getMethod().setAccessible(true);

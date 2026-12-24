@@ -5,8 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.audit.AuditEventService;
-import com.modulo.blueprint.approval.ApprovalService;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalService;
+import com.modulo.approval.ApprovalSigningService;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.UUID;
 import java.time.Instant;
@@ -46,6 +46,13 @@ public class PraxisApprovals {
   private final ObjectMapper json;
   private final ApprovalSigningService signing;
   private final PraxisEffectDecisions decisions;
+
+  private com.modulo.inbox.InboxCards cards;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setCards(com.modulo.inbox.InboxCards cards) {
+    this.cards = cards;
+  }
 
   public PraxisApprovals(ObjectProvider<PraxisClient> clients, PraxisIdentity identity, PraxisSubmissions submissions,
       AuditEventService audit, ObjectMapper json, ApprovalSigningService signing, PraxisEffectDecisions decisions) {
@@ -218,6 +225,8 @@ public class PraxisApprovals {
         Map<String, Object> item = normalize(processId, submission, approval);
         item.put("verification", verification);
         item.put("signed", signing != null && signing.configured());
+        // Usually an event has brought the card already. It is where a signed decision is made.
+        if (cards != null) PraxisInbox.offer(cards, json, user.ownerId(), processId, approval);
         approvals.add(item);
       }
     }

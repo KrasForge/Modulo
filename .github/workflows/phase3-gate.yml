@@ -6,7 +6,7 @@ on:
       - 'backend/src/main/java/com/modulo/integrations/praxis/**'
       - 'backend/src/main/java/com/modulo/security/OwnedSocketInterceptor.java'
       - 'backend/src/main/java/com/modulo/config/WebSocketConfig.java'
-      - 'backend/src/main/java/com/modulo/blueprint/approval/ApprovalSigningService.java'
+      - 'backend/src/main/java/com/modulo/approval/ApprovalSigningService.java'
       - 'backend/src/main/resources/db/postgresql/**'
       - 'scripts/phase3-gate/**'
       - 'desktop/*'

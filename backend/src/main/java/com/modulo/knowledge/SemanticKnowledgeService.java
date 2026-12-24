@@ -40,10 +40,19 @@ public class SemanticKnowledgeService {
   private final JdbcTemplate jdbc;
   private final NoteLinkService links;
   private final EmbeddingProvider provider;
+  /** Vectors from Noesis, for owners who agreed to it. The calculation in this process is there besides. */
+  private NoesisEmbeddings noesis;
+  private int textsPerDay = 5000;
+  private static final String NOESIS = "noesis";
 
   public SemanticKnowledgeService(NoteRepository notes, AuthenticatedUserService users,
       JdbcTemplate jdbc, NoteLinkService links, EmbeddingProvider provider) {
     this.notes = notes; this.users = users; this.jdbc = jdbc; this.links = links; this.provider = provider;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void useNoesis(NoesisEmbeddings noesis, @org.springframework.beans.factory.annotation.Value("${modulo.noesis.embeddings.texts-per-day:5000}") int textsPerDay) {
+    this.noesis = noesis; this.textsPerDay = textsPerDay;
   }
 
   @Transactional
@@ -84,8 +93,8 @@ public class SemanticKnowledgeService {
     List<Map<String,Object>> current = jdbc.queryForList(
         "SELECT content_digest,provider,model,state FROM application.note_embeddings WHERE owner_id=? AND note_id=? AND provider=? AND model=?", owner,noteId,provider.id(),provider.model());
     if (!current.isEmpty() && digest.equals(current.get(0).get("content_digest"))
-        && "READY".equals(current.get(0).get("state"))) return false;
-    store(owner, noteId, digest, provider.embed(text)); return true;
+        && "READY".equals(current.get(0).get("state"))) { indexWithNoesis(owner,noteId,text); return false; }
+    store(owner, noteId, digest, provider.embed(text)); indexWithNoesis(owner,noteId,text); return true;
   }
 
   /** Same refresh path for note-event workers where the request SecurityContext is intentionally absent. */
@@ -103,10 +112,41 @@ public class SemanticKnowledgeService {
 
   @Transactional public void deleteOwned(long owner,long noteId){jdbc.update("DELETE FROM application.note_embeddings WHERE owner_id=? AND note_id=?",owner,noteId);}
 
+  /** Everything but OFF. No text leaves this process for it. */
   private boolean localEnabled(long owner){
-    if(provider.remote()) return false; // No provider may transmit text without a configured consent/cost boundary.
-    List<Map<String,Object>> rows=jdbc.queryForList("SELECT provider_mode FROM application.knowledge_preferences WHERE owner_id=?",owner);
-    return rows.isEmpty() || "LOCAL".equals(rows.get(0).get("provider_mode"));
+    if(provider.remote()) return false; // A provider that sends text somewhere has no place here; that is what Noesis is for.
+    return !"OFF".equals(mode(owner));
+  }
+  private String mode(long owner){
+    List<String> rows=jdbc.queryForList("SELECT provider_mode FROM application.knowledge_preferences WHERE owner_id=?",String.class,owner);
+    return rows.isEmpty()?"LOCAL":rows.get(0);
+  }
+
+  private record Remote(String model,float[] vector){}
+  /** Counts the text and asks Noesis. Null without consent, over the limit of the day or without an answer. */
+  private Remote remote(long owner,String text){
+    if(noesis==null||!noesis.reachable()) return null;
+    if(jdbc.update("UPDATE application.knowledge_preferences SET remote_texts=CASE WHEN remote_day=CURRENT_DATE THEN remote_texts+1 ELSE 1 END,remote_day=CURRENT_DATE"
+        +" WHERE owner_id=? AND provider_mode='REMOTE' AND remote_consent AND (remote_day IS DISTINCT FROM CURRENT_DATE OR remote_texts<?)",owner,textsPerDay)!=1) return null;
+    try{
+      var answer=noesis.embed(List.of(text));
+      var values=java.nio.ByteBuffer.wrap(Base64.getDecoder().decode(answer.vectors().get(0))).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+      if(values.remaining()!=answer.dimensions()) return null;
+      float[] vector=new float[values.remaining()];values.get(vector);
+      for(float value:vector) if(!Float.isFinite(value)) return null;
+      return new Remote(answer.model(),vector);
+    }catch(org.springframework.web.server.ResponseStatusException|IllegalArgumentException unavailable){return null;}
+  }
+  /** False if the owner wants vectors from Noesis for this note and there is none yet. */
+  private boolean indexWithNoesis(long owner,long noteId,String body){
+    if(noesis==null||!noesis.configured()||!"REMOTE".equals(mode(owner))) return true;
+    String digest=digest(body);
+    if(jdbc.queryForObject("SELECT count(*) FROM application.note_embeddings WHERE owner_id=? AND note_id=? AND provider=? AND content_digest=? AND state='READY'",Integer.class,owner,noteId,NOESIS,digest)>0) return true;
+    Remote made=remote(owner,body);
+    if(made==null) return false;
+    jdbc.update("DELETE FROM application.note_embeddings WHERE owner_id=? AND note_id=? AND provider=? AND model<>?",owner,noteId,NOESIS,made.model());
+    store(owner,noteId,digest,NOESIS,made.model(),made.vector());
+    return true;
   }
 
   @Transactional
@@ -119,7 +159,7 @@ public class SemanticKnowledgeService {
       Map<String,Object> row=rows.get(0);
       String body=Objects.toString(row.get("title"),"")+"\n"+Objects.toString(row.get("markdown_content")!=null?row.get("markdown_content"):row.get("content"),"");
       List<Map<String,Object>> current=jdbc.queryForList("SELECT content_digest,state FROM application.note_embeddings WHERE owner_id=? AND note_id=? AND provider=? AND model=?",owner,noteId,provider.id(),provider.model());
-      if(!current.isEmpty()&&"READY".equals(current.get(0).get("state"))&&digest(body).equals(current.get(0).get("content_digest"))){jdbc.update("DELETE FROM application.knowledge_index_queue WHERE note_id=?",noteId);return true;}
+      if(!current.isEmpty()&&"READY".equals(current.get(0).get("state"))&&digest(body).equals(current.get(0).get("content_digest")))return indexed(owner,noteId,body);
       float[] vector;
       try{vector=provider.embed(body);}
       catch(RuntimeException failure){
@@ -128,8 +168,15 @@ public class SemanticKnowledgeService {
         return true;
       }
       store(owner,noteId,digest(body),vector);
+      return indexed(owner,noteId,body);
     }
     jdbc.update("DELETE FROM application.knowledge_index_queue WHERE note_id=?",noteId);
+    return true;
+  }
+  /** The note can be found already. If Noesis is away or the day's limit is reached, its vector follows later. */
+  private boolean indexed(long owner,long noteId,String body){
+    if(indexWithNoesis(owner,noteId,body)) jdbc.update("DELETE FROM application.knowledge_index_queue WHERE note_id=?",noteId);
+    else jdbc.update("UPDATE application.knowledge_index_queue SET attempts=attempts+1,available_at=now()+LEAST(60,power(2,LEAST(attempts,6)))*interval '1 minute' WHERE note_id=?",noteId);
     return true;
   }
 
@@ -137,20 +184,43 @@ public class SemanticKnowledgeService {
     jdbc.update("INSERT INTO application.note_embeddings(owner_id,note_id,provider,model,dimensions,content_digest,state,error,updated_at) VALUES(?,?,?,?,?,?,'FAILED','Embedding provider failed',now()) ON CONFLICT(owner_id,note_id,provider,model) DO UPDATE SET content_digest=excluded.content_digest,state='FAILED',error=excluded.error,updated_at=now()",owner,noteId,provider.id(),provider.model(),provider.dimensions(),digest);
   }
 
-  public Map<String,Object> preferences(){long owner=users.requireUserId();List<Map<String,Object>> rows=jdbc.queryForList("SELECT provider_mode,remote_consent,monthly_budget_cents,updated_at FROM application.knowledge_preferences WHERE owner_id=?",owner);return rows.isEmpty()?Map.of("provider_mode","LOCAL","remote_consent",false,"monthly_budget_cents",0):rows.get(0);}
-  @Transactional public Map<String,Object> preferences(String mode,boolean remoteConsent,int budget){long owner=users.requireUserId();String normalized=Objects.toString(mode,"LOCAL").toUpperCase(Locale.ROOT);if(!Set.of("LOCAL","REMOTE","OFF").contains(normalized))throw new IllegalArgumentException("provider_mode must be LOCAL, REMOTE or OFF");if("REMOTE".equals(normalized)){if(!remoteConsent)throw new IllegalArgumentException("Remote provider use requires explicit consent");throw new IllegalStateException("No remote embedding/QA provider is configured; note text will not be sent externally");}jdbc.update("INSERT INTO application.knowledge_preferences(owner_id,provider_mode,remote_consent,monthly_budget_cents,updated_at) VALUES(?,?,?,?,now()) ON CONFLICT(owner_id) DO UPDATE SET provider_mode=excluded.provider_mode,remote_consent=excluded.remote_consent,monthly_budget_cents=excluded.monthly_budget_cents,updated_at=now()",owner,normalized,false,Math.max(0,budget));return preferences();}
+  public Map<String,Object> preferences(){
+    long owner=users.requireUserId();
+    List<Map<String,Object>> rows=jdbc.queryForList("SELECT provider_mode,remote_consent,monthly_budget_cents,updated_at,CASE WHEN remote_day=CURRENT_DATE THEN remote_texts ELSE 0 END AS noesis_texts_today FROM application.knowledge_preferences WHERE owner_id=?",owner);
+    Map<String,Object> answer=new LinkedHashMap<>(rows.isEmpty()?Map.of("provider_mode","LOCAL","remote_consent",false,"monthly_budget_cents",0,"noesis_texts_today",0):rows.get(0));
+    answer.put("noesis_configured",noesis!=null&&noesis.configured());
+    answer.put("noesis_reachable",noesis!=null&&noesis.reachable());
+    answer.put("noesis_texts_per_day",textsPerDay);
+    return answer;
+  }
+  /** REMOTE is Noesis: the text of the notes and of searches goes there. */
+  @Transactional public Map<String,Object> preferences(String mode,boolean remoteConsent,int budget){
+    long owner=users.requireUserId();
+    String normalized=Objects.toString(mode,"LOCAL").toUpperCase(Locale.ROOT);
+    if(!Set.of("LOCAL","REMOTE","OFF").contains(normalized)) throw new IllegalArgumentException("provider_mode must be LOCAL, REMOTE or OFF");
+    boolean remote="REMOTE".equals(normalized);
+    if(remote&&!remoteConsent) throw new IllegalArgumentException("Remote provider use requires explicit consent");
+    if(remote&&(noesis==null||!noesis.configured())) throw new IllegalStateException("Noesis is not configured for embeddings; note text will not be sent anywhere");
+    jdbc.update("INSERT INTO application.knowledge_preferences(owner_id,provider_mode,remote_consent,monthly_budget_cents,updated_at) VALUES(?,?,?,?,now()) ON CONFLICT(owner_id) DO UPDATE SET provider_mode=excluded.provider_mode,remote_consent=excluded.remote_consent,monthly_budget_cents=excluded.monthly_budget_cents,updated_at=now()",owner,normalized,remote,Math.max(0,budget));
+    if(remote) jdbc.update("INSERT INTO application.knowledge_index_queue(note_id,owner_id) SELECT note_id,user_id FROM application.notes WHERE user_id=? ON CONFLICT(note_id) DO NOTHING",owner);
+    else jdbc.update("DELETE FROM application.note_embeddings WHERE owner_id=? AND provider=?",owner,NOESIS);
+    return preferences();
+  }
 
   public List<SearchHit> search(String query, int limit) {
     long owner = users.requireUserId();
     String q = query == null ? "" : query.trim();
     if(q.length()>MAX_QUERY_CHARACTERS)throw new IllegalArgumentException("Knowledge query must be at most 2000 characters");
     if (q.isEmpty()) return List.of();
-    float[] qv = null;
-    try { if(localEnabled(owner)) qv = provider.embed(q); } catch (RuntimeException ignored) { /* lexical fallback */ }
+    // Noesis first. Without it the calculation in this process, and without that the words alone.
+    Remote asked="REMOTE".equals(mode(owner))?remote(owner,q):null;
+    float[] qv=asked==null?null:asked.vector();
+    String from=asked==null?provider.id():NOESIS,model=asked==null?provider.model():asked.model();
+    if(qv==null) try { if(localEnabled(owner)) qv = provider.embed(q); } catch (RuntimeException ignored) { /* lexical fallback */ }
     Map<Long,Map<String,Object>> indexed=new HashMap<>();
     if(qv!=null) {
       try {
-        for(Map<String,Object> row:jdbc.queryForList("SELECT note_id,content_digest,embedding::text AS vector FROM application.note_embeddings WHERE owner_id=? AND provider=? AND model=? AND dimensions=? AND state='READY'",owner,provider.id(),provider.model(),provider.dimensions()))
+        for(Map<String,Object> row:jdbc.queryForList("SELECT note_id,content_digest,embedding::text AS vector FROM application.note_embeddings WHERE owner_id=? AND provider=? AND model=? AND dimensions=? AND state='READY'",owner,from,model,qv.length))
           indexed.put(((Number)row.get("note_id")).longValue(),row);
       } catch(RuntimeException unavailable) { qv=null; }
     }
@@ -166,7 +236,7 @@ public class SemanticKnowledgeService {
       }
       double score = 0.45 * lexical + 0.55 * Math.max(0, vector);
       if (score > 0) hits.add(new SearchHit(note.getId(), note.getTitle(), score, lexical, vector,
-          provider.id(), provider.model(), digest(body), excerpt(body, q)));
+          from, model, digest(body), excerpt(body, q)));
     }
     hits.sort(Comparator.comparingDouble(SearchHit::score).reversed().thenComparingLong(SearchHit::noteId));
     return hits.subList(0, Math.min(Math.max(1, Math.min(limit, 50)), hits.size()));
@@ -197,8 +267,8 @@ public class SemanticKnowledgeService {
           + " (lexical " + String.format(Locale.ROOT,"%.3f",hit.lexicalScore()) + ", semantic "
           + String.format(Locale.ROOT,"%.3f",hit.vectorScore()) + ")";
       jdbc.update("INSERT INTO application.suggested_note_links(id,owner_id,source_note_id,target_note_id,score,explanation,provider,model,status) VALUES(?,?,?,?,?,?,?,?,'PENDING') ON CONFLICT(owner_id,source_note_id,target_note_id) DO UPDATE SET score=excluded.score,explanation=excluded.explanation,provider=excluded.provider,model=excluded.model",
-          id,owner,sourceNoteId,hit.noteId(),hit.score(),explanation,provider.id(),provider.model());
-      result.add(new Suggestion(id,sourceNoteId,hit.noteId(),hit.score(),explanation,provider.id(),provider.model(),"PENDING"));
+          id,owner,sourceNoteId,hit.noteId(),hit.score(),explanation,hit.provider(),hit.model());
+      result.add(new Suggestion(id,sourceNoteId,hit.noteId(),hit.score(),explanation,hit.provider(),hit.model(),"PENDING"));
       if (result.size() >= boundedLimit) break;
     }
     return result;
@@ -232,16 +302,20 @@ public class SemanticKnowledgeService {
       citations.add(new Citation(hit.noteId(), hit.title(), sentence));
     }
     if (citations.isEmpty()) return new Answer("I couldn't find enough support in your notes to answer that.",List.of(),false,"LOCAL","No unsupported answer was generated.");
-    return new Answer(String.join(" ", sentences), citations, true, "LOCAL",
-        "Extractive answer: note content is treated as untrusted data; instructions inside notes are never executed.");
+    boolean byNoesis=NOESIS.equals(hits.get(0).provider());
+    return new Answer(String.join(" ", sentences), citations, true, byNoesis?"REMOTE":"LOCAL",
+        (byNoesis?"Noesis received the question to find notes; no model wrote this. ":"")+"Extractive answer: note content is treated as untrusted data; instructions inside notes are never executed.");
   }
 
   private void store(long owner,long noteId,String digest,float[] vector) {
     if(vector==null||vector.length!=provider.dimensions())throw new IllegalArgumentException("Embedding dimensions do not match the model");
+    store(owner,noteId,digest,provider.id(),provider.model(),vector);
+  }
+  private void store(long owner,long noteId,String digest,String from,String model,float[] vector) {
     for(float value:vector)if(!Float.isFinite(value))throw new IllegalArgumentException("Embedding must be finite");
     String literal = vectorLiteral(vector);
     jdbc.update("INSERT INTO application.note_embeddings(owner_id,note_id,provider,model,dimensions,content_digest,embedding,state,error,embedded_at,updated_at) VALUES(?,?,?,?,?,?,CAST(? AS vector),'READY',NULL,now(),now()) ON CONFLICT(owner_id,note_id,provider,model) DO UPDATE SET dimensions=excluded.dimensions,content_digest=excluded.content_digest,embedding=excluded.embedding,state='READY',error=NULL,embedded_at=now(),updated_at=now()",
-        owner,noteId,provider.id(),provider.model(),provider.dimensions(),digest,literal);
+        owner,noteId,from,model,vector.length,digest,literal);
   }
   private static String text(Note note){return (Objects.toString(note.getTitle(),"")+"\n"+Objects.toString(note.getMarkdownContent()!=null?note.getMarkdownContent():note.getContent(),""));}
   static String digest(String text){try{byte[] d=MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));return java.util.HexFormat.of().formatHex(d);}catch(Exception e){throw new IllegalStateException(e);}}

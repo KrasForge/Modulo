@@ -115,7 +115,7 @@ test('the overview starts, limits, resumes with a digit and finishes', async () 
   fireEvent.click(await screen.findByRole('button', { name: 'Start a context where I was' }));
   expect((saved.value as FocusContexts).contexts[0].place.path).toBe('/app/notes?note=5');
   fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
-  expect(screen.getByRole('button', { name: /Finish one before/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /finish one before/ })).toBeDisabled();
   const name = screen.getByLabelText('Name of context 1');
   fireEvent.change(name, { target: { value: 'Acme' } });
   fireEvent.keyDown(name, { key: '1' }); // typed, not a command
@@ -124,7 +124,7 @@ test('the overview starts, limits, resumes with a digit and finishes', async () 
   fireEvent.keyDown(screen.getByRole('button', { name: /^1\s*Acme/ }), { key: '1' });
   expect(screen.getByRole('status').textContent).toMatch(/^notes/);
   chord('KeyS');
-  expect(notify).toHaveBeenLastCalledWith('No room for another context', 'Finish one of the 1 first.');
+  expect(notify).toHaveBeenLastCalledWith('No room for another context', 'Park or finish one of the 1 in progress first.');
   chord('Digit0');
   fireEvent.click(await screen.findByRole('button', { name: 'Finish Acme' }));
   expect((saved.value as FocusContexts).contexts).toHaveLength(1);

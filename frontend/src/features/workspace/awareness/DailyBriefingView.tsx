@@ -36,7 +36,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   // Same story from several feeds within 48 hours: one entry listing the other coverage. The server's
   // event clusters join first; multilingual embeddings join the same story in another language.
   const baseStories = useMemo(() => groupStories(signals), [signals]);
-  const storyEmbeddings = useStoryEmbeddings(baseStories);
+  const { vectors: storyEmbeddings, unavailable: noesisAway } = useStoryEmbeddings(baseStories);
   const grouped = useMemo(() => collapseStories(baseStories, storyEmbeddings), [baseStories, storyEmbeddings]);
   const lanes = useMemo(() => new Map(grouped.map((story) => [story.key, storyLane(story)])), [grouped]);
   const watching = useMemo(() => new Map(grouped.map((story) => [story.key,
@@ -128,7 +128,8 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
 
   // Internalization in the daily rhythm: flashcards due today, one click away.
   const [flashcards] = useLifeCollection('flashcards-spaced-repetition');
-  const dueReviews = dueCards(flashcards.records).length;
+  const [annotations] = useLifeCollection('reading-annotations');
+  const dueReviews = dueCards(flashcards.records, undefined, annotations.records).length;
 
   // "Slow feed" is the usual reason to be on the radar, so only the others are worth a label.
   const reasonFor = (story: DedupedStory) => { const reason = lanes.get(story.key) === 'radar' ? storyReason(story) : undefined; return reason === 'Slow feed' ? undefined : reason; };
@@ -139,7 +140,7 @@ export default function DailyBriefingView({ navigateView }: WorkspaceViewProps) 
   return <ToolPage wide title="Daily Briefing" icon={Newspaper}
     description={[unreviewed.length ? `${plural(unreviewed.length)} left` : briefing.length ? 'All done' : 'No stories',
       synced > 0 && `feeds synced ${new Date(synced).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`].filter(Boolean).join(' · ')}
-    notice={<>{store.notice}{topics.notice}{newsletters.notice}{action.alert}</>}
+    notice={<>{noesisAway && <p role="status" className="text-sm text-muted-foreground">Noesis does not answer. The same story in two languages may appear twice until it is back.</p>}{store.notice}{topics.notice}{newsletters.notice}{action.alert}</>}
     actions={<ScanTimer day={store.value.day} deadline={store.value.deadline} disabled={disabled} onStart={(day, deadline) => void action.run(() => store.save((previous) => ({ ...previous, day, deadline })))} />}
     toolbar={<FilterTabs label="Briefing lanes" value={scope} onChange={setScope}
       options={[...LANES.map((lane) => ({ value: lane as Scope, label: LANE_NAME[lane], count: counts[lane] })),

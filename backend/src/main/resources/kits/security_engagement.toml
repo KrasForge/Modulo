@@ -1,0 +1,21 @@
+kit_api = "v1"
+name = "security_engagement"
+version = "1"
+title = "Security engagement"
+description = "An authorized review of code or contracts, from the scope to the signed report."
+workspace_kind = "engineering"
+default_view = "audit-core-overview"
+plugins = ["audit-core-overview", "audit-core-scope", "audit-core-threats", "audit-core-findings", "audit-core-tests", "audit-core-report"]
+areas = ["security"]
+missions = ["security-auditor", "root-cause-debugger"]
+inbox_queue = "gates"
+folders = ["Scope", "Threats", "Findings", "Evidence", "Report"]
+
+[[note_schemas]]
+name = "finding"
+title = "Finding"
+fields = [
+  { key = "severity", title = "Severity", type = "select", options = ["Critical", "High", "Medium", "Low", "Informational"] },
+  { key = "affected-code", title = "Affected code", type = "text" },
+  { key = "reproduced", title = "Reproduced", type = "boolean" },
+]

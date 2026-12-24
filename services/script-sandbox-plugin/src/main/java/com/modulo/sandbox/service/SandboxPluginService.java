@@ -55,6 +55,17 @@ public class SandboxPluginService extends PluginServiceGrpc.PluginServiceImplBas
         mirrorHealth(false);
     }
 
+    /** The v2 manifest: it computes, reads nothing of Modulo and needs no network. */
+    public static io.grpc.BindableService manifest() {
+        return new PluginServiceV2Grpc.PluginServiceV2ImplBase() {
+            @Override public void getManifest(ManifestRequest request, StreamObserver<ManifestResponse> observer) {
+                observer.onNext(ManifestResponse.newBuilder().setManifestJson("""
+                    {"plugin_api": "v2", "id": "script-sandbox", "capabilities": {"db_scope": [], "metron_read_views": [], "net_egress": "none"}}""").build());
+                observer.onCompleted();
+            }
+        };
+    }
+
     private void mirrorHealth(boolean serving) {
         if (healthManager != null) {
             healthManager.setStatus("", serving

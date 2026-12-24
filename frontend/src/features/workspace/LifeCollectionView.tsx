@@ -221,6 +221,7 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
         setStatusFilter={setStatusFilter}
         open={open}
         create={create}
+        band={band}
       />
       )}
       <EntryPopover
@@ -261,6 +262,7 @@ function LifeCollectionOverview({
   setStatusFilter,
   open,
   create,
+  band,
 }: {
   config: LifePluginConfig;
   records: LifeRecord[];
@@ -271,6 +273,7 @@ function LifeCollectionOverview({
   setStatusFilter: (value: string) => void;
   open: (id: string) => void;
   create: () => void;
+  band?: React.ReactNode;
 }) {
   const Icon = config.icon;
   const today = isoDate(new Date());
@@ -324,6 +327,7 @@ function LifeCollectionOverview({
       </header>
       <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto max-w-7xl space-y-5 p-5">
+          {band}
           <section className="flex flex-wrap border-y border-border py-2">
             <SummaryTile
               label="Total"
@@ -1094,7 +1098,7 @@ function ChecklistSection({
             <button
               type="button"
               aria-label={`Delete ${item.title}`}
-              className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-11 coarse:place-items-center coarse:opacity-100"
+              className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-12 coarse:place-items-center coarse:opacity-100"
               onClick={() =>
                 patch(record.id, {
                   checklist: record.checklist.filter(
@@ -1206,7 +1210,7 @@ function LogSection({
               <button
                 type="button"
                 aria-label={`Delete ${entry.title}`}
-                className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-11 coarse:place-items-center coarse:opacity-100"
+                className="opacity-0 text-muted-foreground transition hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:grid coarse:size-12 coarse:place-items-center coarse:opacity-100"
                 onClick={() =>
                   patch(record.id, {
                     log: record.log.filter((item) => item.id !== entry.id),

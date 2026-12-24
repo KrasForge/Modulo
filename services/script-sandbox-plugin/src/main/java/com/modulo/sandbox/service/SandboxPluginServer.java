@@ -26,6 +26,7 @@ public final class SandboxPluginServer {
             new io.grpc.protobuf.services.HealthStatusManager();
         Server server = NettyServerBuilder.forPort(port)
             .addService(new SandboxPluginService(engine, health))
+            .addService(SandboxPluginService.manifest())
             .addService(health.getHealthService()) // grpc.health.v1 for K8s probes (#394)
             .build()
             .start();

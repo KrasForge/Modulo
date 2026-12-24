@@ -7,6 +7,7 @@ import { Anchor, FileDown, FilePlus2, Printer, ScrollText } from 'lucide-react';
 import { Button, EmptyState, useToast } from '@/ui';
 import type { WorkspaceViewProps } from './plugins/types';
 import { buildReport, engagementsIn, reportDocument } from './auditReport';
+import { printDocument } from '../../services/printDocument';
 
 function downloadText(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
@@ -15,15 +16,6 @@ function downloadText(filename: string, text: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function printReport(markdown: string, title: string) {
-  const win = window.open('', '_blank', 'noopener,width=800,height=900');
-  if (!win) return;
-  win.document.write(reportDocument(markdown, title));
-  win.document.close();
-  win.focus();
-  win.print();
 }
 
 export function ReportView({ data, onOpenNote }: WorkspaceViewProps) {
@@ -108,7 +100,7 @@ export function ReportView({ data, onOpenNote }: WorkspaceViewProps) {
               <FilePlus2 className="size-4" aria-hidden="true" />
               Create report note
             </Button>
-            <Button size="sm" variant="outline" onClick={() => printReport(report.markdown, report.title)}>
+            <Button size="sm" variant="outline" onClick={() => void printDocument(reportDocument(report.markdown, report.title))}>
               <Printer className="size-4" aria-hidden="true" />
               Export PDF
             </Button>

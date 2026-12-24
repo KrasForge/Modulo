@@ -34,6 +34,7 @@ export interface ProcessView {
   children: string[];
   spec: { objective: string; executor: string };
   blocking_reason: string | null;
+  result?: { outcome?: { stdout?: string } | null } | null;
   summary: ProcessSummary;
   controls: Record<ControlOperation, ControlAvailability>;
 }
@@ -153,7 +154,7 @@ export const PRAXIS_MESSAGES: Record<string, string> = {
   process_not_found: 'That task no longer exists.',
 };
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await authenticatedRequest(`/api/praxis${path}`, {
     ...init,
     headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },

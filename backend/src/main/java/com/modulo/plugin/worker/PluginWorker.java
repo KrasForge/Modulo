@@ -29,6 +29,8 @@ import java.util.concurrent.Executors;
 public final class PluginWorker extends PluginServiceGrpc.PluginServiceImplBase {
   /** Operation of {@code Execute} that delivers an event. */
   public static final String EVENT = "modulo.event";
+  /** Where a JAR has its manifest. */
+  public static final String MANIFEST = "META-INF/modulo-plugin.json";
   private final Plugin plugin;
 
   private PluginWorker(Plugin plugin) { this.plugin = plugin; }
@@ -38,8 +40,21 @@ public final class PluginWorker extends PluginServiceGrpc.PluginServiceImplBase 
     var group = new NioEventLoopGroup(1);
     Server server = NettyServerBuilder.forAddress(UnixDomainSocketAddress.of(args[1]))
         .channelType(NioServerDomainSocketChannel.class).bossEventLoopGroup(group).workerEventLoopGroup(group)
-        .executor(Executors.newFixedThreadPool(4)).addService(worker).build().start();
+        .executor(Executors.newFixedThreadPool(4)).addService(worker).addService(worker.new Second()).build().start();
     server.awaitTermination();
+  }
+
+  /** What a plugin with {@code plugin_api = "v2"} says in addition. */
+  private final class Second extends PluginServiceV2Grpc.PluginServiceV2ImplBase {
+    @Override public void getManifest(ManifestRequest request, StreamObserver<ManifestResponse> observer) {
+      URL file = ((URLClassLoader) plugin.getClass().getClassLoader()).findResource(MANIFEST);
+      if (file == null) observer.onError(Status.UNIMPLEMENTED.withDescription("a v1 plugin").asRuntimeException());
+      else answer(observer, () -> {
+        try (var text = file.openStream()) {
+          return ManifestResponse.newBuilder().setManifestJson(new String(text.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).build();
+        }
+      });
+    }
   }
 
   static Plugin load(Path path) throws Exception {

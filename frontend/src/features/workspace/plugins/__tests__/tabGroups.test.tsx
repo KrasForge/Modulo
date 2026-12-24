@@ -16,7 +16,7 @@ describe('tab groups', () => {
       // A group with one installed member stays a plain tab.
       view('hobby-cooking', 120, 'hobby-stack-visual'),
     ]);
-    const tabs = hubTabs(views, 'hobbies');
+    const tabs = ['work', 'life', 'media', 'knowledge'].flatMap((hub) => hubTabs(views, hub));
     expect(tabs.map((tab) => tab.id)).toEqual(['hobby-cooking', 'hobby-league', 'group-ttrpg']);
     expect(viewSectionLabel(tabs[2])).toBe('Games');
     expect(views.find((item) => item.id === 'ttrpg-world')?.parentViewId).toBe('group-ttrpg');

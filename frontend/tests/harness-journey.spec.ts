@@ -20,9 +20,9 @@ test('share to inbox → triage → cited follow-up cards → apply', async ({pa
   });
   await page.route(/\/api\/approvals/, route => route.fulfill({json:[]}));
   await page.route(/\/api\/praxis\/approvals/, route => route.fulfill({json:{configured:false, complete:true, approvals:[]}}));
-  await page.route(/\/api\/agent-proposals\?status=pending/, route => route.fulfill({json:{proposals:
-    saved?.tagNames?.includes('inbox') ? [proposal('p-1', 1), proposal('p-2', 2)].filter(p => applied === 0 || p.id !== 'p-1') : []}}));
-  await page.route(/\/api\/agent-proposals\/p-1\/apply/, async route => { applied++; await route.fulfill({json:{...proposal('p-1', 1, 'applied'), outcome:{noteId:77}}}); });
+  await page.route(/\/api\/inbox\/reviews$/, route => route.fulfill({json:{reviews:
+    (saved?.tagNames?.includes('inbox') ? [proposal('p-1', 1), proposal('p-2', 2)].filter(p => applied === 0 || p.id !== 'p-1') : []).map(value => ({kind:'agent_proposal', id:value.id, artifactSha256:'a'.repeat(64), value}))}}));
+  await page.route(/\/api\/inbox\/reviews\/agent_proposal\/p-1\/resolution/, async route => { applied++; await route.fulfill({json:{value:{...proposal('p-1', 1, 'applied'), outcome:{noteId:77}}, receipt:null}}); });
 
   await page.goto('/tests/fixtures/harness.html', {waitUntil:'domcontentloaded'});
   await expect(page.getByText('Save shared item')).toBeVisible();
@@ -39,6 +39,7 @@ test('share to inbox → triage → cited follow-up cards → apply', async ({pa
   await expect(first).toContainText('From personal-harness');
   await first.getByText('Proposed change').click();
   await expect(first).toContainText('[1] Source 1 https://source.test/1');            // the cited summary
+  await first.getByLabel(/Reason/).fill('Cited');
   await first.getByRole('button', {name:'Apply'}).click();
   await expect(page.getByRole('status').filter({hasText:'Applied: Follow up on'})).toBeVisible();
   await expect(cards).toHaveCount(1);

@@ -6,7 +6,7 @@
 # Without a path, krasforge/praxis is fetched at PRAXIS_REF. Needs Docker, uv, openssl, Java 21, Maven.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-PRAXIS_REF="${PRAXIS_REF:-22fdcee27fd7e05da178633a1a2c49c246189284}"
+PRAXIS_REF="${PRAXIS_REF:-67300de7d835fd252e8d5adb549ebb5f29319979}"
 DESKTOP=()
 if [ "${1:-}" = "--desktop" ]; then DESKTOP=(--desktop); shift; fi
 PRAXIS="${1:-}"

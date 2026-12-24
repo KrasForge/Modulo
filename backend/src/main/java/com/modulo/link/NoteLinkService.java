@@ -25,6 +25,8 @@ public class NoteLinkService {
     private final NoteRepository noteRepository;
     private final PluginEventBus eventBus;
 
+    @Autowired(required = false) private com.modulo.events.DomainEvents events;
+
     @Autowired
     public NoteLinkService(NoteLinkRepository noteLinkRepository, NoteRepository noteRepository,
                            PluginEventBus eventBus) {
@@ -50,6 +52,7 @@ public class NoteLinkService {
 
         NoteLink noteLink = new NoteLink(sourceNote.get(), targetNote.get(), linkType);
         NoteLink saved = noteLinkRepository.save(noteLink);
+        if (events != null) events.linkCreated(sourceNote.get().getUserId(), String.valueOf(saved.getId()), sourceNoteId, targetNoteId);
         eventBus.publishAsync(new LinkEvent.LinkCreated(saved));
         return saved;
     }

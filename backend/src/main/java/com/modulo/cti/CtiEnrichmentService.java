@@ -90,7 +90,7 @@ public class CtiEnrichmentService {
   }
 
   public Map<String, Object> enrich(long owner, UUID id, String provider, boolean force) {
-    if (!PROVIDERS.contains(provider)) throw bad("CTI_UNKNOWN_PROVIDER");
+    if (provider == null || !PROVIDERS.contains(provider)) throw bad("CTI_UNKNOWN_PROVIDER");
     Map<String, Object> object = cti.object(owner, id);
     Observable observable = observable(object);
     if (observable == null || !applies(provider, observable)) throw bad("CTI_PROVIDER_NOT_APPLICABLE");

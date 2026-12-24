@@ -2,23 +2,15 @@ package com.modulo.integrations.mcp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.integrations.praxis.PraxisCredentials;
-import com.modulo.observability.HttpTracing;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
-import javax.net.ssl.SSLParameters;
 
 /** Calls tools of one MCP server over streamable HTTP, with Modulo's own credentials for it. */
 public class McpClient {
@@ -35,9 +27,7 @@ public class McpClient {
   private static final String PROTOCOL = "2025-03-26";
   private static final int MOST_BYTES = 16 * 1024 * 1024;
   private final ObjectMapper json;
-  private final URI endpoint;
-  private final Path token;
-  private final HttpClient http;
+  private final Upstream upstream;
   private final AtomicLong ids = new AtomicLong();
 
   /** A client, or null if no address is set. A wrong setting stops the start. */
@@ -47,23 +37,7 @@ public class McpClient {
 
   private McpClient(ObjectMapper json, String name, Settings settings) {
     this.json = json;
-    this.endpoint = URI.create(settings.url().strip());
-    boolean local = endpoint.getHost() != null && Set.of("localhost", "127.0.0.1", "[::1]").contains(endpoint.getHost());
-    if (endpoint.getHost() == null || endpoint.getUserInfo() != null
-        || !("https".equals(endpoint.getScheme()) || local && "http".equals(endpoint.getScheme()))) {
-      throw new IllegalStateException(name + ": the URL must be https, or http on this machine");
-    }
-    if (settings.tokenFile().isBlank()) throw new IllegalStateException(name + ": a token file is needed");
-    this.token = Path.of(settings.tokenFile());
-    var builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
-        .followRedirects(HttpClient.Redirect.NEVER).version(HttpClient.Version.HTTP_1_1);
-    if (!settings.caFile().isBlank()) {
-      var parameters = new SSLParameters();
-      parameters.setEndpointIdentificationAlgorithm("HTTPS");
-      builder.sslContext(PraxisCredentials.sslContext(name, settings.caFile(), settings.clientCertFile(), settings.clientKeyFile()))
-          .sslParameters(parameters);
-    }
-    this.http = builder.build();
+    this.upstream = new Upstream(name, settings);
   }
 
   /** The answer of the tool. One that the server keeps as a resource because of its size is fetched. */
@@ -103,16 +77,15 @@ public class McpClient {
   }
 
   private HttpResponse<InputStream> send(String session, Object body) throws IOException, InterruptedException {
-    var request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(30))
-        .header("Authorization", "Bearer " + Files.readString(token).strip())
+    var request = upstream.request("").timeout(Duration.ofSeconds(30))
         .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream")
         .header("MCP-Protocol-Version", PROTOCOL);
     if (session != null) request.header("Mcp-Session-Id", session);
-    var response = HttpTracing.send(http, request.POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(),
+    var response = upstream.send(request.POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(),
         HttpResponse.BodyHandlers.ofInputStream());
     if (response.statusCode() / 100 != 2) {
       response.body().close();
-      throw new IOException(endpoint.getHost() + " answered " + response.statusCode());
+      throw new IOException(upstream.host() + " answered " + response.statusCode());
     }
     return response;
   }

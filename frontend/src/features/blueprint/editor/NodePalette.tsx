@@ -22,10 +22,10 @@ export function NodePalette({ catalog, onAdd, className }: NodePaletteProps) {
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = (d: NodeDescriptor) =>
-      !q ||
+      !d.retired && (!q ||
       d.title.toLowerCase().includes(q) ||
       d.type.toLowerCase().includes(q) ||
-      d.description.toLowerCase().includes(q);
+      d.description.toLowerCase().includes(q));
 
     return CATEGORY_ORDER.map((category) => ({
       category,
@@ -50,7 +50,7 @@ export function NodePalette({ catalog, onAdd, className }: NodePaletteProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search nodes"
-            className="h-8 pl-8 text-xs coarse:h-11 coarse:pl-10 coarse:text-[15px]"
+            className="h-8 pl-8 text-xs coarse:h-12 coarse:pl-10 coarse:text-[15px]"
           />
         </div>
       </div>

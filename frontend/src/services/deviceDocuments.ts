@@ -62,6 +62,7 @@ export class IndexedDbDeviceDocuments implements DeviceDocuments {
 /** Android stores each document as its own partition in the native SQLite cache. */
 export class AndroidDeviceDocuments implements DeviceDocuments {
   constructor(private readonly cache: Pick<NativeStateCacheBridge, 'load' | 'save'> = nativeStateCache) {}
+  /** The native cache accepts only text that names its partition. */
   private partition(key: string) { return JSON.stringify(['device-document', key]); }
 
   async get<T>(key: string): Promise<T | undefined> {
@@ -71,10 +72,10 @@ export class AndroidDeviceDocuments implements DeviceDocuments {
     return envelope.deleted ? undefined : envelope.value;
   }
   set(key: string, value: unknown): Promise<void> {
-    return this.cache.save({ partition: this.partition(key), snapshot: JSON.stringify({ format: 1, value }) });
+    return this.cache.save({ partition: this.partition(key), snapshot: JSON.stringify({ format: 1, partition: this.partition(key), value }) });
   }
   remove(key: string): Promise<void> {
-    return this.cache.save({ partition: this.partition(key), snapshot: JSON.stringify({ format: 1, deleted: true }) });
+    return this.cache.save({ partition: this.partition(key), snapshot: JSON.stringify({ format: 1, partition: this.partition(key), deleted: true }) });
   }
   async removeIfEqual(key: string, expected: unknown): Promise<boolean> {
     // One WebView owns this store, so a read followed by a write cannot interleave with another writer.

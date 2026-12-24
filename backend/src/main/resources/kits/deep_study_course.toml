@@ -1,0 +1,21 @@
+kit_api = "v1"
+name = "deep_study_course"
+version = "1"
+title = "Deep study course"
+description = "A subject studied over weeks: reading, own notes, exercises and drills."
+workspace_kind = "creative"
+default_view = "education-curriculum"
+plugins = ["education-core", "education-curriculum", "education-study", "education-assignments", "flashcards-spaced-repetition"]
+areas = ["learning"]
+missions = ["epistemic-researcher"]
+inbox_queue = "triage"
+folders = ["Reading", "Notes", "Exercises", "Questions"]
+
+[[note_schemas]]
+name = "lesson"
+title = "Lesson"
+fields = [
+  { key = "source", title = "Source", type = "link" },
+  { key = "studied-on", title = "Studied on", type = "date" },
+  { key = "understood", title = "Understood", type = "select", options = ["Not yet", "Partly", "Yes"] },
+]

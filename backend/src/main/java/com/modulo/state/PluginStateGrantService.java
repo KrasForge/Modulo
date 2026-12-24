@@ -200,6 +200,13 @@ public class PluginStateGrantService {
         });
   }
 
+  /** Whose program this is, if the owner made a workload token for exactly this program that may do it. */
+  public long workloadOwner(String token, String program, boolean write) {
+    WorkloadAccess workload = persistentWorkload(token);
+    if (workload == null || !workload.pluginId().equals(program) || !(write ? workload.canWrite() : workload.canRead())) throw denied();
+    return workload.owner();
+  }
+
   PluginStateStore delegate(PluginStateStore store, String workloadToken, String grantToken) {
     return store.delegated(
         (workspace, namespace, write) ->

@@ -550,7 +550,7 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
                       e.stopPropagation();
                       mutateActive((b) => removeCard(b, c.noteId));
                     }}
-                    className="-mr-1 -mt-1 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 coarse:grid coarse:size-11 coarse:place-items-center coarse:opacity-100"
+                    className="-mr-1 -mt-1 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 coarse:grid coarse:size-12 coarse:place-items-center coarse:opacity-100"
                   >
                     <X className="size-3.5" aria-hidden="true" />
                   </button>

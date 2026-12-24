@@ -23,6 +23,16 @@ public class LedgerController {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ledger.read(users.requireUser().getOidcSubject()));
   }
 
+  @GetMapping("/ages")
+  public ResponseEntity<Map<String, Object>> ages() {
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("tables", ledger.ages(users.requireUser().getOidcSubject())));
+  }
+
+  @GetMapping("/training-load")
+  public ResponseEntity<LedgerService.TrainingLoad> trainingLoad() {
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ledger.trainingLoad(users.requireUser().getOidcSubject()));
+  }
+
   @ExceptionHandler(ResponseStatusException.class)
   ResponseEntity<Map<String, String>> refused(ResponseStatusException refusal) {
     return ResponseEntity.status(refusal.getStatusCode()).body(Map.of("code", String.valueOf(refusal.getReason())));

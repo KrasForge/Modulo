@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {authenticatedRequest} from '../../services/authenticatedRequest';
 import {readPropertyFrontmatter,writePropertyFrontmatter,validateProperty,type PropertyDefinition,type PropertyValue} from './propertyFrontmatter';
-const field='min-w-0 max-w-full rounded border border-border bg-background px-2 py-1 text-sm phone:min-h-11';
+const field='min-w-0 max-w-full rounded border border-border bg-background px-2 py-1 text-sm phone:min-h-12';
 interface Snapshot {noteId:number;version:number;values:Record<string,PropertyValue>}
 async function request<T>(path:string,body?:unknown,method='POST'):Promise<T>{const response=await authenticatedRequest(`/api/note-properties/${path}`,body===undefined?undefined:{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!response.ok)throw new Error(response.status===409?'This note changed elsewhere. Your input is retained. Load the current version before retrying.':`Property request failed (${response.status}). Your input is retained.`);return response.json();}
 export function NotePropertyPanel({noteId,content,onSaved,notes,contentBusy=false}:{noteId:number;content:string;onSaved:(content:string)=>void;notes:{id:number;title:string}[];contentBusy?:boolean}){

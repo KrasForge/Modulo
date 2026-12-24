@@ -1,15 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import type { StateRecord } from '../../src/services/pluginStateClient';
 
-/** Bounded browser fixture, not a live-authentication or database integration test.
- * Only the identity provider and HTTP responses are substituted. The real
- * workspace, installation validation, state client and persistence still run.
- */
-export async function installWorkspaceFixture(page: Page, installed: string[]) {
-  const token = 'smoke-test-token';
-  await page.route('**/src/features/auth/authService.ts*', route => route.fulfill({
-    contentType: 'application/javascript',
-    body: `
+/** Replaces the module authService.ts: somebody is signed in. */
+export const signedInService = (token: string) => `
       const session = {issuer:'https://identity.example.test',subject:'smoke-owner',accessToken:'${token}'};
       export const authService = {
         stateSession: () => session,
@@ -21,7 +14,18 @@ export async function installWorkspaceFixture(page: Page, installed: string[]) {
         hasRole: () => true,
         hasAnyRole: () => true
       };
-    `,
+`;
+
+/** Bounded browser fixture, not a live-authentication or database integration test.
+ * Only the identity provider and HTTP responses are substituted. The real
+ * workspace, installation validation, state client and persistence still run.
+ */
+export async function installWorkspaceFixture(page: Page, installed: string[]) {
+  const token = 'smoke-test-token';
+  // Without a server, SockJS would load the app itself in hidden frames, again and again.
+  await page.route('**/ws/**', route => route.abort());
+  await page.route('**/src/features/auth/authService.ts*', route => route.fulfill({
+    contentType: 'application/javascript', body: signedInService(token),
   }));
 
   const time = '2026-09-07T00:00:00Z';
@@ -58,7 +62,7 @@ export async function installWorkspaceFixture(page: Page, installed: string[]) {
     if (!key) {
       expect(request.method()).toBe('GET');
       await route.fulfill({ json: {
-        records: [...records].filter(([id]) => id.startsWith(`${namespace}/`)).map(([, value]) => value),
+        records: [...records].filter(([id, record]) => id.startsWith(`${namespace}/`) && !record.deleted).map(([, value]) => value),
         nextCursor: null,
       } });
       return;
@@ -80,6 +84,12 @@ export async function installWorkspaceFixture(page: Page, installed: string[]) {
         value: body.value, version: body.expectedVersion + 1, deleted: false,
         createdAt: current?.createdAt ?? time, updatedAt: time,
       };
+      records.set(id, next);
+      await route.fulfill({ json: next });
+      return;
+    }
+    if (request.method() === 'DELETE' && current) {
+      const next: StateRecord = { ...current, value: null, deleted: true, version: current.version + 1 };
       records.set(id, next);
       await route.fulfill({ json: next });
       return;

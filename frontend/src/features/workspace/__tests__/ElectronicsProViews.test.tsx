@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BomOrdersView, FpgaBuildsView, PcbRevisionsView } from '../ElectronicsProViews';
@@ -47,7 +48,7 @@ describe('Electronics tabs', () => {
   it('imports a KiCad BOM and builds the vendor cart', async () => {
     seed({ parts: [{ id: 'dac', name: 'PCM5102A', category: 'IC', manufacturerPart: 'PCM5102APWR', quantity: 1, reorderAt: 0, location: '', notes: '', unitCost: 3.2 }], vendors: [{ name: 'Mouser', freeShippingAt: 50 }] });
     const user = userEvent.setup();
-    render(<BomOrdersView />);
+    render(<MemoryRouter><BomOrdersView /></MemoryRouter>);
     await settle();
     await user.click(screen.getByRole('combobox', { name: 'Project' }));
     await user.click(await screen.findByRole('option', { name: 'Courant front-end' }));
@@ -81,11 +82,11 @@ describe('Electronics tabs', () => {
     expect(screen.getByText(/Fmax down 21.6% · LUTs up 30%/)).toBeInTheDocument();
   });
 
-  it('registers the new tabs in Tech & Making, next to the moved Audio DSP plugin', () => {
+  it('puts projects next to the moved Audio DSP plugin in Work, and parts into the Inventory', () => {
     const views: ViewContribution[] = [];
     for (const plugin of [electronicsProjectsPlugin, electronicsPartsPlugin, electronicsLabPlugin]) void plugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     expect(views.map((view) => view.id)).toEqual(['electronics-projects', 'electronics-boards', 'electronics-parts', 'electronics-orders', 'electronics-lab', 'electronics-fpga']);
-    expect(views.every((view) => placedMode(view) === 'hobby-tech')).toBe(true);
+    expect(views.map((view) => placedMode(view))).toEqual(['hobby-tech', 'hobby-tech', 'stock', 'stock', 'hobby-tech', 'hobby-tech']);
     expect(placedMode({ id: 'hobby-audio-dsp', mode: 'hobby-stack-audio' } as ViewContribution)).toBe('hobby-tech');
   });
 });

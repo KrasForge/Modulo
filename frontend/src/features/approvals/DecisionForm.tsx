@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
+const field = 'border border-border bg-background px-3 py-2 text-sm rounded coarse:min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
 /** Two answers and the reason that both of them need. */
 export function DecisionForm({ id, accept, reject, decide }: { id: string; accept: string; reject: string; decide: (accepted: boolean, reason: string) => Promise<void> }) {

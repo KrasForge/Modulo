@@ -34,7 +34,7 @@ class AttachmentControllerTest {
     void uploadAttachment() throws Exception {
         AttachmentUploadResponse resp = AttachmentUploadResponse.builder()
                 .attachmentId(1L).originalFilename("f.pdf").success(true).build();
-        when(attachmentService.uploadAttachment(any(), eq(5L), anyString())).thenReturn(resp);
+        when(attachmentService.uploadAttachment(any(), eq(5L), anyString(), isNull())).thenReturn(resp);
 
         MockMultipartFile file = new MockMultipartFile("file", "f.pdf",
                 "application/pdf", "data".getBytes());

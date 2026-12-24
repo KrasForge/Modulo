@@ -1,0 +1,38 @@
+{
+ "contract": "logos.receipt-v1",
+ "subject": {
+  "id": "policy/RetryBudget",
+  "kind": "policy",
+  "files": {
+   "a.tla": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "digest": "sha256:bd491ec83ddbb9d9d915bc96c71038fa15d735e3a07d8beb80db9fa75ed28ead"
+ },
+ "backend": {
+  "name": "z3",
+  "version": "4.13",
+  "digest": null,
+  "sandbox": "in-process"
+ },
+ "status": "VERIFIED_BOUNDED",
+ "bounds": {
+  "retries": 5
+ },
+ "claims": [
+  {
+   "name": "never retries twice",
+   "status": "VERIFIED_BOUNDED",
+   "detail": "all 5 cases"
+  }
+ ],
+ "statistics": {
+  "seconds": 0.25,
+  "tiny": 1e-07
+ },
+ "result": null,
+ "counterexample": null,
+ "error": null,
+ "issued_at": "2026-12-24T04:26:48+00:00",
+ "duration_ms": 0,
+ "receipt_id": "sha256:5b2264bb4fcd5d1749587f8667e2c2bb54b14fd278ebb30af4203c5b0b3ce130"
+}

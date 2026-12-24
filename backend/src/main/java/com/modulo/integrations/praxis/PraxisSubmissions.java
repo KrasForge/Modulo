@@ -12,6 +12,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class PraxisSubmissions {
   static final int LIST_LIMIT = 200;
+  /** A process of a run that a trigger started has the key {@code graph:<graph>:<node>}. */
+  static final String GRAPH = "graph:";
   private final JdbcTemplate jdbc;
 
   public PraxisSubmissions(JdbcTemplate jdbc) {
@@ -26,11 +28,31 @@ public class PraxisSubmissions {
         ownerId, processId, idempotencyKey, objective, executor, publishRequested);
   }
 
+  /** The most time that the depth of a mission gives it. */
+  public void limit(long ownerId, String processId, int seconds) {
+    jdbc.update("UPDATE praxis_submissions SET at_most_seconds=? WHERE owner_id=? AND process_id=?", seconds, ownerId, processId);
+  }
+
+  /** Missions that still run, with the moment at which their time is up. */
+  public List<Map<String, Object>> expected(long ownerId) {
+    return jdbc.query("SELECT s.process_id, s.objective, s.created_at, s.created_at + s.at_most_seconds * interval '1 second' AS ends "
+        + "FROM praxis_submissions s JOIN praxis_stream_cursors c ON c.owner_id=s.owner_id AND c.process_id=s.process_id "
+        + "WHERE s.owner_id=? AND s.at_most_seconds IS NOT NULL AND c.state='active' ORDER BY ends LIMIT " + LIST_LIMIT,
+        (row, index) -> Map.of("processId", row.getString("process_id"), "objective", row.getString("objective"),
+            "startedAt", row.getTimestamp("created_at").toInstant().toString(), "endsBy", row.getTimestamp("ends").toInstant().toString()), ownerId);
+  }
+
   /** Whether this owner submitted the process through Modulo: the boundary of every Praxis action here. */
   public boolean owns(long ownerId, String processId) {
     Integer found = jdbc.queryForObject("SELECT count(*) FROM praxis_submissions WHERE owner_id=? AND process_id=?",
         Integer.class, ownerId, processId);
     return found != null && found > 0;
+  }
+
+  /** The run of a workflow that the process belongs to. */
+  public Optional<String> graph(long ownerId, String processId) {
+    return jdbc.queryForList("SELECT split_part(idempotency_key, ':', 2) FROM praxis_submissions WHERE owner_id=? AND process_id=? AND idempotency_key LIKE '"
+        + GRAPH + "%'", String.class, ownerId, processId).stream().findFirst();
   }
 
   public Optional<String> objective(long ownerId, String processId) {

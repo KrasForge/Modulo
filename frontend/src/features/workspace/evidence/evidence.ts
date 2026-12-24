@@ -63,6 +63,9 @@ export interface AffectedNote {
   change: EvidenceChange;
 }
 
+/** A claim that Noesis neither supports nor refutes (ABSTAIN), and the notes that have it. */
+export interface Unanswered { claim: string; area: string; reason: string; missing: string[]; recordedAt: string; change: EvidenceChange | null; notes: { noteId: number; title: string | null }[] }
+
 const MESSAGES: Record<string, string> = {
   EvidenceNotAvailable: 'Only the account that is set up as reviewer can ask Noesis.',
   EvidenceMoved: 'The evidence changed during the check. Check again.',
@@ -70,6 +73,7 @@ const MESSAGES: Record<string, string> = {
   EvidenceTooLarge: 'The cited documents are too large to be saved.',
   EvidenceRefused: 'Noesis did not accept the claim. Write it as one plain sentence, and check the area.',
   EvidenceUnavailable: 'Noesis cannot be reached. Try again later.',
+  SpanNotFound: 'None of your checked claims has this document, or it has no such passage.',
   InvalidClaim: 'A claim has 1 to 2000 characters.',
 };
 
@@ -91,6 +95,9 @@ export const evidenceApi = {
     const answer = await (await request('/affected-notes')).json();
     return Array.isArray(answer?.notes) ? answer.notes : []; // the panel is in every note, and must not break it
   },
+  unanswered: async (): Promise<Unanswered[]> => (await (await request('/unanswered')).json()).claims ?? [],
+  span: async (publication: string, start: number, end: number): Promise<Citation> =>
+    (await request(`/spans?${new URLSearchParams({ publication, start: String(start), end: String(end) })}`)).json(),
   compare: async (sha256: string): Promise<Vintages> => (await request(`/bundles/${sha256}/diff`)).json(),
   bundle: async (sha256: string): Promise<Blob> => (await request(`/bundles/${sha256}`)).blob(),
 };

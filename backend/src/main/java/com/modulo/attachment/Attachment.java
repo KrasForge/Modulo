@@ -51,6 +51,10 @@ public class Attachment {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    /** Set when the file was sent with an {@code Idempotency-Key}. */
+    @Column(name = "client_key", length = 64, updatable = false)
+    private String clientKey;
+
     // Constructors
     public Attachment() {}
 
@@ -99,6 +103,8 @@ public class Attachment {
     public void setUploadedBy(String uploadedBy) { this.uploadedBy = uploadedBy; }
     public Note getNote() { return note; }
     public void setNote(Note note) { this.note = note; }
+    public String getClientKey() { return clientKey; }
+    public void setClientKey(String clientKey) { this.clientKey = clientKey; }
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
 

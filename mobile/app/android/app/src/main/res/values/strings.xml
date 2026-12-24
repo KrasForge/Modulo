@@ -4,4 +4,7 @@
     <string name="title_activity_main">Modulo</string>
     <string name="package_name">com.modulo</string>
     <string name="custom_url_scheme">com.modulo</string>
+    <string name="not_responding">Modulo does not respond. A plugin may be stuck. Starting again closes what is open; saved data stays.</string>
+    <string name="start_again">Start again</string>
+    <string name="wait_longer">Wait</string>
 </resources>

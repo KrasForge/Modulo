@@ -27,6 +27,8 @@ export interface RemindersBridge {
 }
 
 let bridge: RemindersBridge | undefined;
+/** A frame of a plugin reaches the scheduler through Modulo's page. */
+export function lendReminders(lent: RemindersBridge): void { bridge = lent; }
 export function nativeReminders(): RemindersBridge | undefined {
   if (Capacitor.getPlatform() !== 'android') return undefined;
   bridge ??= registerPlugin<RemindersBridge>('ModuloReminders');

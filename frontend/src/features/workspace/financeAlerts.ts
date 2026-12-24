@@ -1,5 +1,5 @@
 import { addDays } from './planner';
-import { accountGroup, balanceState, recurringStatus, type Account, type FinanceData, type Transaction } from './finance';
+import { accountGroup, balanceState, receiptCount, recurringStatus, type Account, type FinanceData, type Transaction } from './finance';
 import { cashFlowForecast } from './financeForecast';
 import { openItems, returnedIds, unknownMerchant } from './financeOpen';
 
@@ -60,7 +60,7 @@ export function reviewQueue(data: FinanceData, today: string): ReviewQueue {
     const reasons: ReviewReason[] = [];
     if (!tx.categoryId) reasons.push('category');
     if (unknownMerchant(tx) && !tx.note) reasons.push('merchant');
-    if (tx.amount < 0 && (tx.business || tx.taxCategory) && !tx.receiptIds.length && !returned.has(tx.id)) reasons.push('receipt');
+    if (tx.amount < 0 && (tx.business || tx.taxCategory) && !receiptCount(tx) && !returned.has(tx.id)) reasons.push('receipt');
     return reasons.length ? [{ tx, reasons }] : [];
   }).sort((a, b) => b.tx.date.localeCompare(a.tx.date));
   const balances = data.accounts.flatMap((account) => {

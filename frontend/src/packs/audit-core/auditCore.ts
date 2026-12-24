@@ -1,3 +1,5 @@
+import { setSharedValue, sharedValue, subscribeShared } from '../../services/sharedSession';
+
 export const AUDIT_CORE_PHASES = [
   { id: 'p0_scoping', label: 'Scope' },
   { id: 'p1_fingerprinting', label: 'Architecture' },
@@ -59,8 +61,8 @@ export interface AuditCorePhaseSummary {
   errored: number;
 }
 
-const CHANGE_EVENT = 'modulo:audit-core-bundle-changed';
-let activeBundle: AuditCoreBundle | null = null;
+/** The views of the pack are separate plugins; the opened bundle is shared between them until the page is closed. */
+const BUNDLE = 'audit-core-bundle';
 
 export const asRecord = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -146,18 +148,15 @@ export async function loadAuditCoreFiles(files: File[]): Promise<AuditCoreBundle
 }
 
 export function setActiveAuditCoreBundle(bundle: AuditCoreBundle | null): void {
-  activeBundle = bundle;
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+  setSharedValue(BUNDLE, bundle);
 }
 
 export function getActiveAuditCoreBundle(): AuditCoreBundle | null {
-  return activeBundle;
+  return sharedValue<AuditCoreBundle | null>(BUNDLE) ?? null;
 }
 
 export function subscribeAuditCoreBundle(listener: () => void): () => void {
-  if (typeof window === 'undefined') return () => undefined;
-  window.addEventListener(CHANGE_EVENT, listener);
-  return () => window.removeEventListener(CHANGE_EVENT, listener);
+  return subscribeShared(BUNDLE, listener);
 }
 
 export function auditCoreArtifact(bundle: AuditCoreBundle, path: string): unknown {

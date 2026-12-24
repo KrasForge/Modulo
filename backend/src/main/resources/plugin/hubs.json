@@ -1,0 +1,43 @@
+{
+ "time-tasks": [
+  "calendar",
+  "tasks",
+  "routines",
+  "focus-timer"
+ ],
+ "inbox": [
+  "triage",
+  "gates"
+ ],
+ "work": [
+  "workspaces",
+  "missions",
+  "runs",
+  "parked"
+ ],
+ "knowledge": [
+  "notes-wiki",
+  "library",
+  "dossiers",
+  "drills"
+ ],
+ "media": [
+  "music",
+  "films",
+  "fiction",
+  "games",
+  "feeds"
+ ],
+ "life": [
+  "fitness-food",
+  "finance",
+  "inventory",
+  "journal"
+ ],
+ "settings": [
+  "plugins",
+  "integrations",
+  "workspace-admin",
+  "security"
+ ]
+}

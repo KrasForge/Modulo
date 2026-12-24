@@ -21,6 +21,10 @@ public class PraxisException extends RuntimeException {
     this.retryAfter = retryAfter;
   }
 
+  public PraxisException(int status, String code) {
+    this(status, code, null, null);
+  }
+
   public PraxisException(String code, Throwable cause) {
     super(code, cause);
     this.status = 0;

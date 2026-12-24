@@ -1,0 +1,21 @@
+kit_api = "v1"
+name = "music_production"
+version = "1"
+title = "Music production"
+description = "One piece of music, from the sketch to the master."
+workspace_kind = "creative"
+default_view = "music-track-lab"
+plugins = ["music-track-lab", "music-studio-library", "hobby-production"]
+areas = ["music"]
+missions = []
+inbox_queue = "triage"
+folders = ["Sketches", "Arrangement", "Mix", "Master", "References"]
+
+[[note_schemas]]
+name = "session"
+title = "Session"
+fields = [
+  { key = "recorded-on", title = "Recorded on", type = "date" },
+  { key = "tempo", title = "Tempo", type = "number" },
+  { key = "musical-key", title = "Key", type = "text" },
+]

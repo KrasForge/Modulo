@@ -4,13 +4,20 @@ import { RecordBacklinksPanel } from '../../RecordBacklinksPanel';
 // Markdown Notes — contributes the primary notes view. Lazy-loaded, so the
 // (large) NotesView tree only enters the bundle once this plugin is installed.
 import { BadgeCheck, FileText } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { readRange } from '../../drills/passage';
 import { AffectedNotesPanel } from '../../evidence/AffectedNotesPanel';
 import { EvidenceCard } from '../../evidence/EvidenceCard';
 import { NotesView } from '../../NotesView';
 import { NOTES_NODES } from '../../../blueprint/nodeCatalog';
+import { GRAPH_PLUGIN_ID } from '../../plugins';
+import { usePlugins } from '../pluginsContext';
 import type { PluginModule, WorkspaceViewProps } from '../types';
 
 function NotesSurface(p: WorkspaceViewProps) {
+  const [query] = useSearchParams();
+  const withGraph = usePlugins().isEnabled(GRAPH_PLUGIN_ID);
+  const wanted = query.get('show');
   return (
     <NotesView
       data={p.data}
@@ -21,6 +28,10 @@ function NotesSurface(p: WorkspaceViewProps) {
       searchQuery={p.searchQuery}
       onSearch={p.setSearchQuery}
       onNewNote={p.onNewNote}
+      passage={query.get('note') === String(p.selectedId) ? readRange(query.get('passage')) ?? undefined : undefined}
+      graphLinks={withGraph ? p.graphLinks : undefined}
+      onPick={p.setSelectedId}
+      start={wanted === 'canvas' || wanted === 'split' ? wanted : 'list'}
       onClearSelection={() => p.setSelectedId(null)}
       notePanels={p.contributions.notePanels}
       noteFences={p.contributions.noteFences}

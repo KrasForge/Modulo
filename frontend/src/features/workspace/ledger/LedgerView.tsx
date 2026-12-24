@@ -28,7 +28,7 @@ export function LedgerView() {
   if ('problem' in state) {
     return state.problem === 'none'
       ? <EmptyState icon={<NotebookText className="size-5" />} title="No ledger for this account" description="An operator can connect the Metron lakehouse with your bank statement. See “Bank ledger” in the workspace documentation." />
-      : <EmptyState icon={<NotebookText className="size-5" />} title="The ledger cannot be read" description="Metron did not answer, or not completely." action={<Button className="min-h-11" onClick={() => setRound((n) => n + 1)}>Try again</Button>} />;
+      : <EmptyState icon={<NotebookText className="size-5" />} title="The ledger cannot be read" description="Metron did not answer, or not completely." action={<Button className="min-h-12" onClick={() => setRound((n) => n + 1)}>Try again</Button>} />;
   }
   const { ledger } = state;
   return (

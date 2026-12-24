@@ -1,5 +1,6 @@
 import { DecisionForm } from './DecisionForm';
-import { layoutReviews, measure, picture, VIEWS, type StoredReview } from './layoutReviews';
+import { localReviews } from './localReviews';
+import { measure, picture, VIEWS, type StoredReview } from './layoutReviews';
 
 const SIDES = ['baseline', 'proposal'] as const;
 const NAMES = { baseline: 'Baseline', proposal: 'Proposal' };
@@ -38,8 +39,8 @@ export function LayoutReviewItem({ review, onDecided }: { review: StoredReview; 
     </section>}
     <p className="mt-3 text-sm text-muted-foreground">{card.scope}</p>
     <DecisionForm id={review.key} accept="Accept proposal" reject="Reject proposal" decide={async (accepted, reason) => {
-      await layoutReviews.decide(review, accepted, reason);
-      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}`);
+      const { receipt } = await localReviews.resolve('layout_review', review.key, review.artifactSha256, accepted, reason);
+      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}${receipt ? ' (signed)' : ''}`);
     }} />
   </li>;
 }

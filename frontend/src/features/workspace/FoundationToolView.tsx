@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import {
   BellRing,
   ArrowDown,
@@ -44,16 +44,19 @@ import {
   type MetadataResult,
 } from './foundationActions';
 import { lifeRecordOccursOn, newLifeId, type LifeRecord } from './lifeStore';
-import { useLifeCollection } from './useLifeCollection';
+import { useLifeCollection, useLifeCollections } from './useLifeCollection';
 import { isoDate } from './planner';
 import { ChoiceInline } from './viewkit';
 
 import { desktopServices as nativeDesktop, networkServices } from '@/platform';
 import type { WorkspaceViewProps } from './plugins/types';
+import { DrillSourceLink } from './drills/DrillSourceLink';
+import { drillCards, drillSource, isFromMedia, SOURCE_PLUGINS } from './drills/drillSources';
+import { useDossierSource } from './drills/useDossierSource';
 import { NoteFlashcardCapture } from './NoteFlashcardCapture';
 import { AndroidReminderDelivery } from './AndroidReminderDelivery';
 import { nativeReminders } from './androidReminders';
-import { SourceNoteLink } from './LearningPluginViews';
+import { useSearchParams } from 'react-router-dom';
 import { useLearningCollection } from './useLearningCollection';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { useMediaLibraryStore } from './usePluginDataStores';
@@ -156,7 +159,15 @@ function SessionSecret({ label, value, onChange, password = true }: { label: str
 export function FlashcardReview({ definition, workspace }: { definition: FoundationToolDefinition; workspace?: WorkspaceViewProps }) {
   const { data, commit, error, setError } = useLearningCollection(definition.pluginId);
   const [revealedId, setRevealedId] = useState<string | null>(null);
-  const [deck, setDeck] = useState('All');
+  const sources = useLifeCollections(SOURCE_PLUGINS);
+  const records = useMemo(() => Object.fromEntries(Object.entries(sources).map(([id, one]) => [id, one.records])), [sources]);
+  const cards = useMemo(() => drillCards(data.records, records[READING_ANNOTATIONS_PLUGIN_ID]), [data.records, records]);
+  const [query] = useSearchParams();
+  const asked = query.get('deck');
+  const [chosen, setDeck] = useState(asked ?? 'All');
+  useEffect(() => { if (asked !== null) { setDeck(asked); setRevealedId(null); } }, [asked]);
+  // `/drill mandarin` means the deck Mandarin.
+  const deck = cards.find((one) => one.values.deck?.toLowerCase() === chosen.toLowerCase())?.values.deck ?? chosen;
   const [deckLimits, setDeckLimits] = useServerWorkspaceStore<Record<string, number>>(
     'foundation-settings',
     'fsrs-deck-limits',
@@ -172,14 +183,17 @@ export function FlashcardReview({ definition, workspace }: { definition: Foundat
   );
   const dailyLimit = Math.max(1, Math.min(500, Number(deckLimits[deck]) || 20));
   const today = dayKey(new Date());
-  const reviewedToday = data.records.filter((record) => deck === 'All' || record.values.deck === deck)
+  const reviewedToday = cards.filter((record) => deck === 'All' || record.values.deck === deck)
     .reduce((count, record) => count + record.log.filter((entry) => entry.date === today && /FSRS/.test(entry.title)).length, 0);
   const remaining = Math.max(0, dailyLimit - reviewedToday);
-  const decks = ['All', ...new Set(data.records.map((record) => record.values.deck).filter((name) => name && name !== 'All'))];
-  const due = data.records.filter((record) => record.status !== 'Suspended' && (!record.date || record.date <= today) && (deck === 'All' || record.values.deck === deck))
+  const decks = ['All', ...new Set([...cards.map((record) => record.values.deck), deck].filter((name) => name && name !== 'All'))];
+  const due = cards.filter((record) => record.status !== 'Suspended' && (!record.date || record.date <= today) && (deck === 'All' || record.values.deck === deck))
     .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.values.lastReviewedAt || '').localeCompare(b.values.lastReviewedAt || ''))
     .slice(0, remaining);
   const card = due[0];
+  const dossier = useDossierSource(card);
+  const source = card ? dossier ?? drillSource(card, workspace?.data.notes ?? [], records) : null;
+  const changed = useMemo(() => cards.filter((one) => ['changed', 'gone'].includes(drillSource(one, workspace?.data.notes ?? [], records)?.state ?? '')).length, [cards, records, workspace?.data.notes]);
   const revealed = Boolean(card && revealedId === card.id);
   const grade = useCallback((value: FlashcardGrade) => {
     if (!card || !revealed) return;
@@ -209,6 +223,7 @@ export function FlashcardReview({ definition, workspace }: { definition: Foundat
       <span className="text-xs text-muted-foreground">Space to reveal · 1–4 to grade</span>
     </div>
     {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+    {changed > 0 && <p role="status" className="mb-2 text-sm text-warning">{changed === 1 ? 'The source of one card has changed.' : `The sources of ${changed} cards have changed.`}</p>}
     {!card ? <p className="text-sm text-muted-foreground">{remaining === 0 ? 'Daily limit reached.' : 'Nothing is due in this deck.'}</p> : <div className="space-y-3">
       <div className="max-h-64 overflow-y-auto border-y border-border py-3">
         <p className="text-xs text-muted-foreground">{card.values.deck || card.category}</p>
@@ -218,8 +233,8 @@ export function FlashcardReview({ definition, workspace }: { definition: Foundat
       <div className="flex flex-wrap items-center gap-2">
         {!revealed ? <Button size="sm" onClick={() => setRevealedId(card.id)}>Show answer</Button>
           : (['Again', 'Hard', 'Good', 'Easy'] as const).map((value) => <Button key={value} size="sm" variant={value === 'Good' ? 'primary' : 'outline'} onClick={() => grade(value)}>{value}</Button>)}
-        <SourceNoteLink record={card} workspace={workspace} />
       </div>
+      <DrillSourceLink card={card} source={source} onUpdate={(next) => { commit((current) => ({ ...current, records: current.records.map((item) => item.id === next.id ? next : item) })); }} />
     </div>}
   </ToolBand>;
 }
@@ -331,7 +346,7 @@ function AttachmentControl({ definition }: { definition: FoundationToolDefinitio
 function AnnotationActions({ definition }: { definition: FoundationToolDefinition }) {
   const [data, persist] = useLifeCollection(definition.pluginId);
   const [, persistFlashcards] = useLifeCollection(FLASHCARDS_PLUGIN_ID);
-  const candidates = data.records.filter((record) => record.status !== 'Promoted').slice(0, 4);
+  const candidates = data.records.filter((record) => record.status !== 'Promoted' && !isFromMedia(record)).slice(0, 4);
   const promote = (record: LifeRecord) => {
     const card = promoteAnnotationToFlashcard(record);
     persistFlashcards((current) => ({ ...current, records: [card, ...current.records] }));

@@ -137,6 +137,44 @@ class EvidenceServiceTest {
     verify(client, times(1)).call(eq("export_evidence_bundle"), any());
   }
 
+  @Test void claimsWithoutAnAnswerAreListedUntilThereIsOne() {
+    note(20, 1, "Deal", "```noesis-evidence\nclaim: " + CLAIM + "\n```");
+    note(21, 2, "Not mine", "```noesis-evidence\nclaim: " + CLAIM + "\n```");
+    JsonNode supported = bundle;
+    ObjectNode open = bundle.deepCopy();
+    ((ObjectNode) open.path("answer")).put("verdict", "ABSTAIN");
+    ((ObjectNode) open.path("answer").path("ledger")).putArray("missing").add("a second independent origin");
+    open.remove("bundle_sha256");
+    open.put("bundle_sha256", com.modulo.integrations.praxis.PraxisEvidence.digest(open));
+    bundleIs(open);
+    monitorSees("ABSTAIN", EvidenceBundle.publications(open));
+    evidence.check(1, CLAIM, "");
+    var found = evidence.unanswered(1);
+    assertEquals(1, found.size());
+    assertEquals(CLAIM, found.get(0).claim());
+    assertEquals(List.of("a second independent origin"), found.get(0).missing());
+    assertEquals(List.of(new EvidenceService.NoteRef(20, "Deal")), found.get(0).notes());
+    assertEquals(List.of(), evidence.unanswered(2));
+
+    bundleIs(supported);
+    monitorSees("SUPPORTED", EvidenceBundle.publications(supported));
+    evidence.check(1, CLAIM, "");
+    assertEquals(List.of(), evidence.unanswered(1));
+  }
+
+  @Test void aSpanIsReadFromTheBundlesOfTheOwner() {
+    evidence.check(1, CLAIM, "");
+    var quote = EvidenceBundle.verify(bundle).stream().filter(c -> c.sourceKey().equals("paper1")).findFirst().orElseThrow();
+    var span = evidence.span(1, quote.pubId(), quote.startChar(), quote.endChar());
+    assertEquals(List.of(quote.quote(), quote.before(), quote.after()), List.of(span.quote(), span.before(), span.after()));
+    assertEquals("Übernahme 🚀", evidence.span(1, quote.pubId(), 0, 11).quote());
+    assertEquals("SpanNotFound", refusal(() -> evidence.span(2, quote.pubId(), 0, 11)));
+    for (int[] wrong : new int[][] {{5, 5}, {-1, 3}, {0, 1_000_000}}) {
+      assertEquals("SpanNotFound", refusal(() -> evidence.span(1, quote.pubId(), wrong[0], wrong[1])));
+    }
+    assertEquals("SpanNotFound", refusal(() -> evidence.span(1, "other", 0, 3)));
+  }
+
   @Test void fencesAreReadAsTheyAreWritten() {
     assertEquals(List.of(new EvidenceFence("A b.", "firms"), new EvidenceFence("C.", "")),
         EvidenceFence.in("```noesis-evidence\r\nclaim:  A b. \r\narea: firms\r\n```\ntext\n```noesis-evidence\nclaim: C.\n```\n```noesis-evidence\n```"));

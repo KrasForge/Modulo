@@ -113,14 +113,14 @@ describe('Home views', () => {
 });
 
 describe('Home wiring', () => {
-  it('places every household tab, documents under Security & Identity', () => {
+  it('places every household tab, documents with them', () => {
     const views: ViewContribution[] = [];
     const context = { addView: (view: ViewContribution) => views.push(view) } as never;
     void homeMaintenancePlugin.activate(context);
     void homeInventoryPlugin.activate(context);
     expect(Object.fromEntries(views.map((view) => [view.id, placedMode(view)]))).toEqual({
       'home-maintenance': 'life-home', 'home-meters': 'life-home', 'home-housing': 'life-home', 'home-supplies': 'life-home',
-      'home-emergency': 'life-home', 'home-documents': 'security', 'home-inventory': 'life-home',
+      'home-emergency': 'life-home', 'home-documents': 'life-home', 'home-inventory': 'life-home',
     });
   });
 

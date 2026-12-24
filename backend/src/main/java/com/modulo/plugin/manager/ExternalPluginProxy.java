@@ -6,6 +6,7 @@ import com.modulo.plugin.api.PluginException;
 import com.modulo.plugin.api.PluginInfo;
 import com.modulo.plugin.api.PluginRuntime;
 import com.modulo.plugin.api.PluginType;
+import com.modulo.plugin.manifest.PluginManifestV2;
 import com.modulo.plugin.grpc.*;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -48,6 +49,7 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
     private volatile PluginInfo cachedInfo;
     private volatile List<String> requiredPermissions = new ArrayList<>();
     private volatile List<String> subscribedEvents = new ArrayList<>();
+    private volatile PluginManifestV2 manifest;
 
     public ExternalPluginProxy(String endpoint) {
         this(endpoint, ManagedChannelBuilder.forTarget(endpoint).usePlaintext().build());
@@ -68,6 +70,28 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
         return stub.withDeadlineAfter(CALL_DEADLINE_SECONDS, TimeUnit.SECONDS);
     }
 
+    /** What a v2 plugin may do; nothing for a v1 plugin, which can put no view into the workspace. */
+    public java.util.Optional<PluginManifestV2> getManifest() {
+        return java.util.Optional.ofNullable(manifest);
+    }
+
+    private PluginManifestV2 fetchManifest() throws PluginException {
+        String text = withRetry("GetManifest", () -> {
+            try {
+                return PluginServiceV2Grpc.newBlockingStub(channel).withDeadlineAfter(CALL_DEADLINE_SECONDS, TimeUnit.SECONDS)
+                    .getManifest(ManifestRequest.newBuilder().build()).getManifestJson();
+            } catch (StatusRuntimeException e) {
+                if (e.getStatus().getCode() == io.grpc.Status.Code.UNIMPLEMENTED) return null;
+                throw e;
+            }
+        });
+        try {
+            return text == null ? null : PluginManifestV2.parse(text);
+        } catch (IllegalArgumentException unreadable) {
+            throw new PluginException(unreadable.getMessage(), unreadable);
+        }
+    }
+
     /** Fetch identity + capability metadata from the workload. */
     public void attach() throws PluginException {
         InfoResponse info = withRetry("GetInfo", () ->
@@ -76,6 +100,7 @@ public class ExternalPluginProxy implements Plugin, AutoCloseable {
             info.getName(), info.getVersion(), info.getDescription(), info.getAuthor(),
             PluginType.EXTERNAL, PluginRuntime.GRPC);
         requiredPermissions = new ArrayList<>(info.getRequiredPermissionsList());
+        manifest = fetchManifest();
         try {
             CapabilitiesResponse capabilities =
                 timed().getCapabilities(CapabilitiesRequest.newBuilder().build());

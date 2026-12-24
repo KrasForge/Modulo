@@ -2,7 +2,9 @@ import {authenticatedRequest} from '../../../services/authenticatedRequest';
 import {packInstallations} from './packInstallations';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { PluginRuntime } from './runtime';
-import { CATALOG } from './catalog';
+import { CATALOG as BUNDLED } from './catalog';
+import { framedCatalog } from './frame/contributed';
+import { FrameHost } from './frame/FrameHost';
 import { authService } from '../../auth/authService';
 import { WorkspaceStateHost, acquireStateReplica } from '../../../services/workspaceStateHost';
 import { androidStateReplica, createStatePersistence } from '../../../services/androidStatePersistence';
@@ -18,6 +20,9 @@ import webSocketService from '../../../services/websocket';
 import { PluginsContext, type PluginsApi } from './pluginsContext';
 
 export type { PluginsApi } from './pluginsContext';
+
+/** Plugins run in frames of their own; this page knows only what they contribute. */
+const CATALOG = framedCatalog(BUNDLED);
 
 
 
@@ -135,6 +140,7 @@ export function PluginProvider({ children }: { children: ReactNode }) {
       },
       preferences: activePreferences,
       stateSessionKey: stateHost?.sessionKey ?? '',
+      waiting: stateHost?.waiting(),
       ready,
       catalog: runtime.getCatalog(),
       contributions: runtime.contributions(),
@@ -179,7 +185,7 @@ export function PluginProvider({ children }: { children: ReactNode }) {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }}>Export settings recovery data</button>
     </SystemBanner>}
-    {children}
+    <FrameHost>{children}</FrameHost>
   </PluginsContext.Provider>;
 }
 

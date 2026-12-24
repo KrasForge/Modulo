@@ -47,6 +47,7 @@ public class PraxisController {
   private final PraxisProperties properties;
   private final ObjectMapper json;
   private final PraxisApprovals approvals;
+  private final PraxisRuns runs;
   private final PraxisStreamStore streamStore;
   private final ThreadPoolExecutor streams = new ThreadPoolExecutor(0, MAX_STREAMS, 30, TimeUnit.SECONDS,
       new SynchronousQueue<>(), runnable -> {
@@ -58,6 +59,7 @@ public class PraxisController {
   public PraxisController(ObjectProvider<PraxisClient> clients, PraxisIdentity identity, PraxisSubmissions submissions,
       PraxisProperties properties, ObjectMapper json, PraxisApprovals approvals, PraxisStreamStore streamStore) {
     this.streamStore = streamStore;
+    this.runs = new PraxisRuns(clients, submissions, streamStore);
     this.clients = clients;
     this.identity = identity;
     this.submissions = submissions;
@@ -100,7 +102,7 @@ public class PraxisController {
   @PostMapping("/processes")
   public JsonNode submit(@RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
       @RequestBody JsonNode body) {
-    PraxisClient client = client();
+    client();
     PraxisIdentity.Principal user = identity.current();
     if (idempotencyKey == null || !PraxisClient.IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) {
       throw new IllegalArgumentException("idempotency_key_required");
@@ -136,12 +138,7 @@ public class PraxisController {
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
     if (publish) metadata.putObject("praxis_host").put("publish", true);
 
-    JsonNode receipt = client.submit(spec, idempotencyKey, user.onBehalfOf());
-    String processId = receipt.path("process_id").asText("");
-    if (!PraxisClient.PROCESS_ID.matcher(processId).matches()) throw new PraxisException(502, "praxis_invalid_response", null, null);
-    submissions.record(user.ownerId(), processId, idempotencyKey, objective, executor, publish);
-    streamStore.subscribe(user.ownerId(), processId, user.onBehalfOf());
-    return receipt;
+    return runs.start(spec, idempotencyKey, user);
   }
 
   /** Paths in the task's workspace: relative, without {@code ..} and outside Praxis' own {@code .praxis/}. */

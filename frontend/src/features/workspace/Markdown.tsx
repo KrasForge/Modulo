@@ -1,9 +1,11 @@
-import { isValidElement, useMemo, type ComponentType, type ReactNode } from 'react';
+import { isValidElement, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import type { CoreNote } from '@modulo/core';
+import type { Range } from './drills/passage';
+import { rehypePassage } from './drills/rehypePassage';
 import { MermaidFence } from './MermaidFence';
 import { nodeText, parseWikiRef, slugify } from './outline';
 import type { NoteFenceContribution, NoteFenceProps } from './plugins/types';
@@ -21,6 +23,8 @@ interface MarkdownProps {
   onCreateNote?: (title: string) => void;
   /** Fence renderers contributed by installed plugins (keyed by ```language). */
   fences?: NoteFenceContribution[];
+  /** A stretch of `content` to mark and to scroll to. */
+  passage?: Range;
 }
 
 const WIKI_PREFIX = '#wiki:';
@@ -48,24 +52,40 @@ const cleanLabel = (s: string) => s.replace(/[[\]]/g, '').trim();
 //   [[Note Title|Alias]]           → same, with custom display text
 //   [[Note Title#Heading]]         → link to a note (heading kept in the label)
 //   [[#Heading]]                   → jump to a heading in the current note
-function preprocess(content: string, notes: CoreNote[]): string {
-  return content.replace(/\[\[([^\]]+)\]\]/g, (_match, inner: string) => {
-    const { target, heading, alias } = parseWikiRef(inner);
-
-    // In-note heading link: [[#Heading]]
-    if (!target && heading) {
-      const label = cleanLabel(alias || heading);
-      return `[${label}](${HEAD_PREFIX}${slugify(heading)})`;
+function preprocess(content: string, notes: CoreNote[], passage?: Range): { text: string; passage?: Range } {
+  const moved = passage && { ...passage };
+  let grown = 0;
+  const text = content.replace(/\[\[([^\]]+)\]\]/g, (match, inner: string, at: number) => {
+    const link = rewritten(inner, notes);
+    // The place in the text that is rendered: a link that the passage cuts through belongs to it as a whole.
+    if (passage && moved) {
+      if (at + match.length <= passage.start) moved.start += link.length - match.length;
+      else if (at < passage.start) moved.start = at + grown;
+      if (at + match.length <= passage.end) moved.end += link.length - match.length;
+      else if (at < passage.end) moved.end = at + grown + link.length;
     }
-    const note = notes.find((n) => n.title === target);
-    if (!note) {
-      const label = cleanLabel(alias || (heading ? `${target}#${heading}` : target));
-      // Encode the real target title so a click can create that note.
-      return `[${label}](${NEW_PREFIX}${encodeURIComponent(target)})`;
-    }
-    const label = cleanLabel(alias || (heading ? `${target} › ${heading}` : target));
-    return `[${label}](${WIKI_PREFIX}${note.id})`;
+    grown += link.length - match.length;
+    return link;
   });
+  return { text, passage: moved };
+}
+
+function rewritten(inner: string, notes: CoreNote[]): string {
+  const { target, heading, alias } = parseWikiRef(inner);
+
+  // In-note heading link: [[#Heading]]
+  if (!target && heading) {
+    const label = cleanLabel(alias || heading);
+    return `[${label}](${HEAD_PREFIX}${slugify(heading)})`;
+  }
+  const note = notes.find((n) => n.title === target);
+  if (!note) {
+    const label = cleanLabel(alias || (heading ? `${target}#${heading}` : target));
+    // Encode the real target title so a click can create that note.
+    return `[${label}](${NEW_PREFIX}${encodeURIComponent(target)})`;
+  }
+  const label = cleanLabel(alias || (heading ? `${target} › ${heading}` : target));
+  return `[${label}](${WIKI_PREFIX}${note.id})`;
 }
 
 /** Drops react-markdown's hast `node` prop so the rest can spread onto DOM elements. */
@@ -81,8 +101,14 @@ const LINK_CLASSES =
 const NEW_LINK_CLASSES =
   'rounded-sm border-b border-dashed border-warning/50 text-warning transition-colors hover:border-warning hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-export function Markdown({ content, notes, onSelectNote, onCreateNote, fences }: MarkdownProps) {
-  const processed = useMemo(() => preprocess(content || '', notes), [content, notes]);
+export function Markdown({ content, notes, onSelectNote, onCreateNote, fences, passage }: MarkdownProps) {
+  const { start, end } = passage ?? {};
+  const { text: processed, passage: marked } = useMemo(
+    () => preprocess(content || '', notes, start === undefined || end === undefined ? undefined : { start, end }), [content, notes, start, end]);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (start !== undefined) root.current?.querySelector('[data-passage]')?.scrollIntoView?.({ block: 'center' });
+  }, [start, end]);
   const fenceMap = useMemo(() => {
     const map = new Map<string, ComponentType<NoteFenceProps>>();
     for (const f of fences ?? []) map.set(f.language, f.component);
@@ -91,10 +117,10 @@ export function Markdown({ content, notes, onSelectNote, onCreateNote, fences }:
   const mathEnabled = fenceMap.has('math') || fenceMap.has('latex');
 
   return (
-    <div className="text-[13.5px]">
+    <div ref={root} className="text-[13.5px] [&_[data-passage]]:rounded-sm [&_[data-passage]]:bg-warning/30 [&_[data-passage]]:text-foreground">
       <ReactMarkdown
         remarkPlugins={mathEnabled ? [remarkGfm, remarkMath] : [remarkGfm]}
-        rehypePlugins={mathEnabled ? [rehypeKatex] : []}
+        rehypePlugins={[...(marked ? [[rehypePassage, marked] as [typeof rehypePassage, Range]] : []), ...(mathEnabled ? [rehypeKatex] : [])]}
         components={{
           h1: (props) => (
             <h1 id={headingId(props.children)} className="mb-4 mt-2 scroll-mt-6 text-[30px] font-bold leading-[1.15] tracking-tight text-foreground first:mt-0" {...strip(props)} />
@@ -121,7 +147,8 @@ export function Markdown({ content, notes, onSelectNote, onCreateNote, fences }:
             const lang = languageOf((props as { className?: string }).className);
             const Fence = lang ? fenceMap.get(lang) ?? (lang === 'mermaid' ? MermaidFence : undefined) : undefined;
             if (Fence) {
-              return <Fence source={nodeText(props.children)} />;
+              const fence = <Fence source={nodeText(props.children)} />;
+              return 'data-passage' in props ? <div data-passage="">{fence}</div> : fence;
             }
             return (
               <code className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[12.5px] text-primary-hover" {...strip(props)} />

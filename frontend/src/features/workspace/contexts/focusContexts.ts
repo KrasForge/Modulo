@@ -3,6 +3,9 @@
  * is plain data and DOM access; useFocusContexts.ts keeps the list and moves between them.
  */
 
+import type { Kit } from '../kits/kitsApi';
+import type { WorktreeState } from './capsule';
+
 /** Where somebody was in the workspace. */
 export interface Place {
   /** Route below the app's base, with its query. */
@@ -16,7 +19,15 @@ export interface Place {
   focus: { at: string; start: number | null; end: number | null } | null;
   /** Text typed but not sent, for example the reason for a decision in the inbox. */
   drafts: [string, string][];
+  /** The same inside the frame of a plugin, by the name of its view. */
+  inner?: InnerPlace & { view: string };
 }
+export type InnerPlace = Pick<Place, 'scroll' | 'focus' | 'drafts'>;
+/** The frame of a plugin, which only the frame itself can read. It reports where somebody is whenever that changes. */
+export interface PlaceKeeper { place?: InnerPlace; ready: boolean; restore: (place: InnerPlace) => void }
+let keeperOf: (element: Element) => PlaceKeeper | undefined = () => undefined;
+export function setPlaceKeepers(find: typeof keeperOf): void { keeperOf = find; }
+const frameIn = (root: Element) => root.querySelector<HTMLIFrameElement>('iframe[data-surface]');
 
 export interface FocusContext {
   /** 1 to 9: its key. It never changes, so the hand can learn it. */
@@ -25,11 +36,22 @@ export interface FocusContext {
   nextStep: string;
   place: Place;
   leftAt: string;
+  /** When it was parked. Parked work keeps its key and place, but takes no slot of the limit. */
+  parked?: string;
+  /** The kit it began with. `id` is what its notes carry in the property `workspace`. */
+  workspace?: { id: string; kit: Kit };
+  /** The name of its git working copy at Techne, and the check that comes next. */
+  repository?: string;
+  nextVerification?: string;
+  /** The working copy as it was when this was parked last. */
+  worktree?: WorktreeState;
 }
+
+export type ContextExtras = Pick<FocusContext, 'workspace'>;
 
 export interface FocusContexts {
   active: number | null;
-  /** At most so many at a time; null is no limit but the nine keys. */
+  /** At most so many in progress at a time; null is no limit but the nine keys. */
   limit: number | null;
   contexts: FocusContext[];
 }
@@ -46,7 +68,8 @@ export function validateContexts(value: unknown): FocusContexts {
     || (raw.active !== null && !isSlot(raw.active)) || (raw.limit !== null && !isSlot(raw.limit))
     || new Set(raw.contexts.map((one) => one?.slot)).size !== raw.contexts.length
     || raw.contexts.some((one) => !isSlot(one?.slot) || typeof one.name !== 'string' || typeof one.nextStep !== 'string'
-      || typeof one.leftAt !== 'string' || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
+      || typeof one.leftAt !== 'string' || (one.parked !== undefined && typeof one.parked !== 'string')
+      || (one.workspace !== undefined && (typeof one.workspace?.id !== 'string' || typeof one.workspace.kit?.name !== 'string')) || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
       || !Array.isArray(one.place.scroll) || !Array.isArray(one.place.drafts));
   if (wrong) throw new Error('Invalid contexts');
   return raw;
@@ -57,11 +80,20 @@ export function leave(state: FocusContexts, place: Place, now: string): FocusCon
   return { ...state, contexts: state.contexts.map((one) => (one.slot === state.active ? { ...one, place, leftAt: now } : one)) };
 }
 
+export const inProgress = (state: FocusContexts): FocusContext[] => state.contexts.filter((one) => !one.parked);
+export const isFull = (state: FocusContexts): boolean => inProgress(state).length >= (state.limit ?? SLOTS);
+
+/** Puts one aside. With `place`, that is where it was left. */
+export function park(state: FocusContexts, slot: number, place: Place | null, now: string): FocusContexts {
+  return { ...state, active: state.active === slot ? null : state.active,
+    contexts: state.contexts.map((one) => (one.slot === slot ? { ...one, ...(place ? { place, leftAt: now } : {}), parked: now, worktree: undefined } : one)) };
+}
+
 /** A new context in the first free slot, or null if there is no room. */
-export function start(state: FocusContexts, name: string, place: Place, now: string): FocusContexts | null {
+export function start(state: FocusContexts, name: string, place: Place, now: string, extras: ContextExtras = {}): FocusContexts | null {
   const slot = Array.from({ length: SLOTS }, (_, n) => n + 1).find((n) => !state.contexts.some((one) => one.slot === n));
-  if (!slot || state.contexts.length >= (state.limit ?? SLOTS)) return null;
-  return { ...state, active: slot, contexts: [...state.contexts, { slot, name, nextStep: '', place, leftAt: now }].sort((a, b) => a.slot - b.slot) };
+  if (!slot || isFull(state)) return null;
+  return { ...state, active: slot, contexts: [...state.contexts, { slot, name, nextStep: '', place, leftAt: now, ...extras }].sort((a, b) => a.slot - b.slot) };
 }
 
 export type Chord = { kind: 'switch'; slot: number } | { kind: 'start' } | { kind: 'overview' };
@@ -106,9 +138,11 @@ const isText = (element: Element | null): element is HTMLTextAreaElement | HTMLI
 /** What the content area shows now. */
 export function capture(root: Element, where: Pick<Place, 'path' | 'label' | 'noteId' | 'editMode' | 'search'>): Place {
   const active = document.activeElement;
-  const focused = active && active !== root && root.contains(active) ? active : null;
+  const focused = active && active !== root && root.contains(active) && !(active instanceof HTMLIFrameElement) ? active : null;
+  const frame = frameIn(root), inner = frame && keeperOf(frame)?.place;
   return {
     ...where,
+    ...(inner ? { inner: { ...inner, view: frame.dataset.surface! } } : {}),
     scroll: [...root.querySelectorAll('*')].filter((one) => one.scrollTop > 0).slice(0, MOST_SCROLLED)
       .map((one) => [locate(root, one), Math.round(one.scrollTop)]),
     focus: focused && {
@@ -117,15 +151,15 @@ export function capture(root: Element, where: Pick<Place, 'path' | 'label' | 'no
       end: isText(focused) ? focused.selectionEnd : null,
     },
     // Only fields with a name of their own: a note saves itself, and a position could mean another card next time.
-    drafts: [...root.querySelectorAll<HTMLTextAreaElement>('textarea[id]')]
-      .filter((one) => isStable(one.id) && one.value.trim() !== '').slice(0, MOST_DRAFTS)
+    drafts: [...root.querySelectorAll('textarea[id], input[id]')]
+      .filter((one): one is HTMLTextAreaElement | HTMLInputElement => isText(one) && isStable(one.id) && one.value.trim() !== '').slice(0, MOST_DRAFTS)
       .map((one) => [one.id, one.value.slice(0, MOST_DRAFT_CHARS)]),
   };
 }
 
 /** Sets a field that React controls, as if it had been typed. */
-function type(field: HTMLTextAreaElement, value: string): void {
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+function type(field: HTMLTextAreaElement | HTMLInputElement, value: string): void {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(field, value);
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -134,7 +168,7 @@ function type(field: HTMLTextAreaElement, value: string): void {
  * `patience` ms, or as soon as somebody does something. Returns a function that stops it.
  */
 export function restore(root: Element, place: Place, patience = 5000): () => void {
-  let drafts = [...place.drafts], scroll = [...place.scroll], focus = place.focus;
+  let drafts = [...place.drafts], scroll = [...place.scroll], focus = place.focus, inner = place.inner;
   const end = performance.now() + patience;
   let timer = 0;
   const stop = () => {
@@ -142,9 +176,13 @@ export function restore(root: Element, place: Place, patience = 5000): () => voi
     for (const event of ['pointerdown', 'wheel', 'keydown']) window.removeEventListener(event, stop, true);
   };
   const step = () => {
+    if (inner) {
+      const frame = frameIn(root), keeper = frame?.dataset.surface === inner.view ? keeperOf(frame) : undefined;
+      if (keeper?.ready) { frame!.focus({ preventScroll: true }); keeper.restore(inner); inner = undefined; }
+    }
     drafts = drafts.filter(([id, value]) => {
-      const field = root.querySelector<HTMLTextAreaElement>(`textarea[id="${CSS.escape(id)}"]`);
-      if (field && field.value === '') type(field, value);
+      const field = root.querySelector(`[id="${CSS.escape(id)}"]`);
+      if (isText(field) && field.value === '') type(field, value);
       return !field;
     });
     if (focus && !drafts.length) {
@@ -165,7 +203,7 @@ export function restore(root: Element, place: Place, patience = 5000): () => voi
       if (element) element.scrollTop = top;
       return !element || Math.abs(element.scrollTop - top) > 1;
     });
-    if ((drafts.length || scroll.length || focus) && performance.now() < end) timer = window.setTimeout(step, 50);
+    if ((drafts.length || scroll.length || focus || inner) && performance.now() < end) timer = window.setTimeout(step, 50);
     else stop();
   };
   for (const event of ['pointerdown', 'wheel', 'keydown']) window.addEventListener(event, stop, true);

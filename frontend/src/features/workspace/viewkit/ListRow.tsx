@@ -22,6 +22,8 @@ export interface ListRowProps {
   /** Accessible name for the activating button. Defaults to the title text. */
   openLabel?: string;
   muted?: boolean;
+  /** The record that is selected here and on the canvas. */
+  current?: boolean;
   className?: string;
 }
 
@@ -39,6 +41,7 @@ export function ListRow({
   onOpen,
   openLabel,
   muted = false,
+  current = false,
   className,
 }: ListRowProps) {
   const body = (
@@ -51,11 +54,13 @@ export function ListRow({
   );
   return (
     <li
+      aria-current={current ? 'true' : undefined}
       className={cn(
         'flex min-w-0 items-center gap-2 px-3 py-2 transition-colors hover:bg-muted/20',
         // A record row is the primary tap target in most of these screens, so
         // on touch it is at least a finger tall and flashes on press.
         'coarse:min-h-touch coarse:gap-3 coarse:py-2.5 coarse:active:bg-muted/40',
+        current && 'bg-primary/10',
         className,
       )}
     >

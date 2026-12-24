@@ -1,11 +1,15 @@
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
 import { request } from './shared';
 export interface AttachmentInfo { id: number; originalFilename: string; contentType: string; fileSize: number }
-export async function uploadFile(noteId: number, file: File) {
+/** The request that adds a file to a note. */
+export function uploadForm(noteId: number, file: File): FormData {
   if (file.size > 10 * 1024 * 1024) throw new Error('Choose a file smaller than 10 MB.');
   const mime = file.type.split(';')[0].trim() || (/\.eml$/i.test(file.name) ? 'message/rfc822' : /\.md$/i.test(file.name) ? 'text/markdown' : /\.txt$/i.test(file.name) ? 'text/plain' : 'application/octet-stream');
   const form = new FormData(); form.set('noteId', String(noteId)); form.set('file', new File([file], file.name, { type: mime }));
-  const response = await authenticatedRequest('/api/attachments/upload', { method: 'POST', body: form });
+  return form;
+}
+export async function uploadFile(noteId: number, file: File) {
+  const response = await authenticatedRequest('/api/attachments/upload', { method: 'POST', body: uploadForm(noteId, file) });
   if (!response.ok) throw new Error('Attachment upload failed. The draft note is retained; retry its attachment below.');
 }
 export async function attachments(noteId: number) { return request<AttachmentInfo[]>(`/api/attachments/note/${noteId}`); }

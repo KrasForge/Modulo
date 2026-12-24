@@ -1,5 +1,3 @@
-import { PNG, reviewStore, type StoredRecord } from './reviewStore';
-
 /**
  * Baseline/proposal pairs of a building layout, checked by Chora and sent by
  * tools/modulo_mcp/send_layout_review.py. They are records in the owner's layout-reviews
@@ -7,6 +5,7 @@ import { PNG, reviewStore, type StoredRecord } from './reviewStore';
  */
 export const LAYOUT_REVIEW_NAMESPACE = 'layout-reviews';
 export const VIEWS = ['plan', 'isometric', 'heatmap'] as const;
+const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 export interface ReviewSide { approved: boolean; scene_sha256: string; receipt_sha256: string; renders: Record<string, string> }
 export interface ReviewMetric { name: string; unit: string; limit: number | null; before: number | null; after: number | null; status: [string, string] }
@@ -24,7 +23,7 @@ export interface LayoutReview {
   reason?: string;
   decidedAt?: string;
 }
-export type StoredReview = StoredRecord<LayoutReview>;
+export interface StoredReview { key: string; /** Digest of the pair; the decision is bound to it. */ artifactSha256: string; value: LayoutReview }
 
 const side = (value: unknown): boolean => {
   const it = value as ReviewSide | null;
@@ -33,11 +32,9 @@ const side = (value: unknown): boolean => {
 /** A record that another program wrote into the namespace must not break the inbox. */
 export function isPendingReview(record: StoredReview): boolean {
   const value = record.value as LayoutReview | null;
-  return !record.deleted && value?.status === 'pending' && value.card?.schema === 'chora.review-card-v1'
+  return value?.status === 'pending' && value.card?.schema === 'chora.review-card-v1'
     && side(value.card.baseline) && side(value.card.proposal) && Array.isArray(value.card.metrics) && Array.isArray(value.card.citations);
 }
-
-export const layoutReviews = reviewStore<LayoutReview>(LAYOUT_REVIEW_NAMESPACE, isPendingReview, ['pictures']);
 
 /** The picture of a view, if it is an embedded PNG; never an address that the browser would fetch. */
 export function picture(review: LayoutReview, which: 'baseline' | 'proposal', view: string): string | undefined {
