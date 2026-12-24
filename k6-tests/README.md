@@ -211,4 +211,4 @@ modulo.chaos.opa-failure-rate=0.1
 modulo.chaos.oidc-failure-rate=0.05
 ```
 
-See `docs/reference/generated/authz-benchmark.md` for detailed results and analysis.
+See `k6-tests/authz-benchmark.md` for detailed results and analysis.

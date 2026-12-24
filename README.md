@@ -12,7 +12,7 @@
 
 ## See It
 
-![Security Audit Pack guided journey](docs/reference/images/security-audit-guided-journey.png)
+![Security Audit Pack guided journey](frontend/tests/images/security-audit-guided-journey.png)
 
 *Installing the Security Audit Pack from **Marketplace → Packs** walks through a guided journey; the pack installs its plugins and Blueprints in one transaction and can be rolled back.*
 
@@ -123,7 +123,7 @@ python3 tools/modulo_mcp/server.py   # launch from your MCP client's config
 | `npm run build:desktop` | root | Frontend build, then the Electron distributables |
 | `mise run check` | root | Full acceptance gate (see [Testing](#testing)) |
 | `npm run test:load`, `test:load:all` | root | k6 load suites in `k6-tests/` |
-| `npm run inventory:android` | `frontend/` | Regenerate the Android parity inventory in `docs/reference/generated/android/` |
+| `npm run inventory:android` | `frontend/` | Regenerate the Android parity inventory in `evidence/android/` |
 | `npm run lint:boundary:ci` | `frontend/` | Strict `@modulo/core` and pack boundary check |
 
 Every backend and frontend configuration key and environment variable is listed in
@@ -218,13 +218,13 @@ the binding [decision log](docs/architecture/decisions.md).
 | WASM node ABI | `ci.yml` → `wasm-node-examples`; `mise run check-wasm` | Rebuilds the AssemblyScript and Rust examples and byte-compares them with the test fixtures |
 | Script sandbox containment | `ScriptSandboxContractTest` | Loops, busy spins, deep recursion, memory balloons, host globals, prototype pollution, output limit |
 | Praxis client against a real host | `ci.yml` → `praxis-host` | `scripts/praxis-host-it.sh` |
-| Android parity and accessibility | `android-debug`, `android-emulator`; `android-release.yml` | Generated evidence in `docs/reference/generated/android/` |
+| Android parity and accessibility | `android-debug`, `android-emulator`; `android-release.yml` | Generated evidence in `evidence/android/` |
 | Approval signatures and accessibility | `approval-signatures.yml`, `approval-accessibility.yml` | |
 | Plugin state acceptance | `state-acceptance.yml` | |
 | Edge authorization policy | `policy-ci.yml` | Rego policies for the optional Envoy + OPA overlay |
 | Pack assets | `pack-assets.yml` | |
 | Builds, secrets and scanning | `docker-build.yml`, `multiarch-build.yml`, `secret-scanning.yml`, `owasp-zap.yml` | See [releases and supply chain](docs/operations/releases-and-supply-chain.md) |
-| Incident-response docs | `scripts/verify-*.py` | Required headings in `docs/security/incident-response.md` |
+| Incident-response docs | `scripts/verify-*.py` | Required headings in `INCIDENT-RESPONSE.md` |
 
 A single `Required checks` job in `ci.yml` fails unless every validation job
 succeeds.
@@ -255,7 +255,7 @@ inbox cards: p95 below 180 ms for reads and 450 ms for writes.
 | Authorization overhead (Envoy + OPA vs. direct), p95 | < 20 ms | `k6-tests/authz-performance.js` |
 | OAuth login, p95 | < 1000 ms | `k6-tests/authz-performance.js` |
 
-Scenario design and failure-injection cases: [`docs/reference/generated/authz-benchmark.md`](docs/reference/generated/authz-benchmark.md)
+Scenario design and failure-injection cases: [`k6-tests/authz-benchmark.md`](k6-tests/authz-benchmark.md)
 and [`k6-tests/README.md`](k6-tests/README.md).
 
 ---

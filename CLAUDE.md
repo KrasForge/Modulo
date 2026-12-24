@@ -36,7 +36,7 @@ backend/src/main/java/com/modulo/   one package per feature (controller, service
   knowledge/     embeddings, semantic search, Ask Modulo
   cti/           threat-intelligence knowledge base (STIX/MISP, ingest, graph projection)
 shared/          pack manifests and approval canonicalization shared by both sides
-docs/            see docs/README.md; docs/reference/generated/ is machine-written
+docs/            see docs/README.md; evidence/ is machine-written
 ```
 
 ## Rules that fail builds
@@ -54,11 +54,11 @@ docs/            see docs/README.md; docs/reference/generated/ is machine-writte
   Plugin data uses plugin state. Device-only documents use
   `services/deviceDocuments`.
 - **Android inventory.** Adding or changing a plugin can make
-  `docs/reference/generated/android/*` stale. Regenerate with
+  `evidence/android/*` stale. Regenerate with
   `npm run inventory:android --workspace=frontend`. CI runs the `:check` variant.
 - **Migrations are additive.** Add a new `V<n>__*.sql`. Never edit a shipped one.
 - **Docs verifiers.** `scripts/verify-*.py` check required headings in
-  `docs/security/incident-response.md`.
+  `INCIDENT-RESPONSE.md`.
 - **This repository is public.** Never commit real addresses, host inventories,
   account or recovery details. Personal infrastructure docs are kept outside Git.
 

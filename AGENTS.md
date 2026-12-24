@@ -33,7 +33,7 @@ repository.
 - Edit source files, migrations, deployment definitions and tests.
 - Treat these as generated unless a release procedure explicitly says otherwise:
   `frontend/dist`, Maven output, coverage output, caches, virtual environments,
-  test results, and everything under `docs/reference/generated/`. Regenerate
+  test results, and everything under `evidence/`. Regenerate
   generated files with their scripts. Don't edit them by hand.
 
 ## Invariants
