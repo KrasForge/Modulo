@@ -34,15 +34,16 @@ try {
   // The inbox is behind the sign-in, which leads back to it.
   await page.goto(`${origin}/app/approvals`);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  const item = page.getByRole('listitem').filter({ hasText: 'Praxis task approval' });
+  const item = page.getByRole('listitem').filter({ hasText: 'Effect release · praxis' });
   await item.waitFor();
   if (await item.count() !== 1) throw new Error(`${await item.count()} pending approvals, not one`);
-  await item.getByText('Payload').click();
+  await item.getByText('Details', { exact: true }).click();
   await item.getByText('Phase 3 gate: release is out').waitFor();
   await item.getByLabel(/^Reason/).fill(process.env.GATE_REASON);
   await shot('before');
-  await item.getByRole('button', { name: 'Approve' }).click();
-  await page.getByRole('status').filter({ hasText: 'Approved in Praxis. The signed decision is kept' }).waitFor();
+  await item.getByRole('button', { name: 'Approve', exact: true }).click();
+  // Only this text means that Praxis took the signed decision; if it is late or refuses, more follows.
+  await page.getByRole('status').filter({ hasText: /decision signed \(approved\)\.$/ }).waitFor();
   await item.waitFor({ state: 'detached' });
   await shot('approved');
   console.log('approved in the desktop app');
