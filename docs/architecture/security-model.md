@@ -99,6 +99,6 @@ The secrets in `application.properties` and `docker-compose.yml` are public exam
 
 ## Other limits
 
-- At most 100 requests a minute from one address, with a burst of 20.
+- At most 300 requests a minute from one address, with a burst of 100. Opening the app takes about 55 requests at once.
 - Requests to addresses that a user entered go through `SafeHttpFetcher`. It refuses private and local addresses.
 - The rules in `policy/` are for an optional Envoy and OPA in front of the backend. The backend does not call them.

@@ -46,7 +46,7 @@ Every setting can be an environment variable: write it in capitals and turn `.` 
 
 | Setting | Default |
 | --- | --- |
-| `modulo.security.rate-limit.requests-per-minute`, `.burst-capacity` | `100`, `20` |
+| `modulo.security.rate-limit.requests-per-minute`, `.burst-capacity` | `300`, `100` |
 | `modulo.attachments.max-file-size` | `10485760` |
 | `modulo.attachments.allowed-content-types` | Pictures, PDF, text, Word |
 | `modulo.workflow.scheduler.poll-ms` | `1000` |

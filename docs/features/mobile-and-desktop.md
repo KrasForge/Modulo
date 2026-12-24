@@ -57,7 +57,14 @@ npm --prefix mobile/app run smoke:android     # on an emulator
 
 ### Signed release
 
-The key exists once. Keep two encrypted copies offline: without it no update can be installed over the app.
+The key exists once. Without it no update can be installed over the app. To set it up:
+
+1. In GitHub, create the environment `android-release` with yourself as required reviewer and `main` as its only branch.
+2. On a trusted machine, never in CI, run `mobile/app/scripts/create-signing-key.sh ~/modulo-signing --github OWNER/REPO`. It makes the
+   key and fills the four `MODULO_ANDROID_*` secrets of the environment. It needs `keytool`, `openssl` and `gh`, and never replaces a key.
+3. Keep two encrypted copies of that directory offline, then delete it.
+
+For each release:
 
 1. Run **Android release** with a `version_name` and a `version_code` that is higher than every earlier one. The environment
    `android-release` needs an approval and holds the key.
@@ -66,7 +73,7 @@ The key exists once. Keep two encrypted copies offline: without it no update can
    sharing, a reminder after a restart, and the start time.
 4. Publish the draft by hand.
 
-To install, check the file first with `sha256sum -c SHA256SUMS` and `gh attestation verify`. An update keeps all data. An older version
+To install, check the file first with `sha256sum -c SHA256SUMS` and `gh attestation verify modulo-<version>.apk --repo KrasForge/Modulo`. An update keeps all data. An older version
 cannot be installed over a newer one.
 
 The server must keep routes that an app uses for at least one more app release.
