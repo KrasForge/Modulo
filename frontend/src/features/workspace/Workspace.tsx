@@ -56,6 +56,7 @@ import { AuditPack } from '../packs/AuditPack';
 import { PackStudio } from '../packs/PackStudio';
 import { WorkspacePacks } from '../packs/WorkspacePacks';
 import { ApprovalInbox } from '../approvals/ApprovalInbox';
+import { TriageView } from './inbox/TriageView';
 import { ContextsView } from './contexts/ContextsView';
 import { CapsuleNotice } from './contexts/CapsuleNotice';
 import { ParkFirst } from './contexts/ParkFirst';
@@ -476,6 +477,7 @@ function WorkspaceShell() {
         ))}
         {builtinId === 'recovery' && <WorkspaceRecoveryView data={data} />}
         {builtinId === 'executions' && <ExecutionCenter />}
+        {builtinId === 'triage' && <TriageView data={data} openNote={openNote} />}
         {builtinId === 'approvals' && <ApprovalInbox />}
         {builtinId === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
         {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} />}

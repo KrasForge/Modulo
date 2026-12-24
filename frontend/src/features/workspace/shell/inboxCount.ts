@@ -1,31 +1,29 @@
 import { useEffect, useState } from 'react';
-import { listApprovals } from '../../approvals/approvalService';
-import { inboxCards } from '../../approvals/inboxCards';
+import { INBOX_DECIDED, inboxCards } from '../../approvals/inboxCards';
 import { webSocketService } from '../../../services/websocket';
 import type { Lens } from '../plugins/modes';
-import { useParaStore } from '../useParaStore';
+import { useCaptures } from '../inbox/useCaptures';
 
 const EVERY_MS = 60_000;
 
-/** What waits in the inbox: captures, and with the standard lens the open gates. A source that fails counts nothing. */
+/** The one number at the inbox: the captures, and with the standard lens everything that waits for a decision. */
 export function useInboxCount(lens: Lens): number {
-  const [para] = useParaStore();
+  const { captures } = useCaptures();
   const [gates, setGates] = useState(0);
   useEffect(() => {
     if (lens === 'off-hours') return setGates(0);
     const controller = new AbortController();
     const count = () => {
       if (document.visibilityState === 'hidden') return;
-      void Promise.allSettled([listApprovals('PENDING', 0, controller.signal), inboxCards.open(controller.signal)]).then(([approvals, cards]) => {
-        if (controller.signal.aborted) return;
-        setGates((approvals.status === 'fulfilled' ? approvals.value.length : 0) + (cards.status === 'fulfilled' ? cards.value.cards?.length ?? 0 : 0));
-      });
+      // Without an answer the last number stays.
+      void inboxCards.waiting(controller.signal).then((waiting) => { if (!controller.signal.aborted) setGates(waiting); }).catch(() => undefined);
     };
     count();
     const timer = window.setInterval(count, EVERY_MS);
     const stop = webSocketService.subscribePraxis((event) => { if (event.type.startsWith('effect.')) count(); });
+    window.addEventListener(INBOX_DECIDED, count);
     document.addEventListener('visibilitychange', count);
-    return () => { controller.abort(); clearInterval(timer); stop(); document.removeEventListener('visibilitychange', count); };
+    return () => { controller.abort(); clearInterval(timer); stop(); window.removeEventListener(INBOX_DECIDED, count); document.removeEventListener('visibilitychange', count); };
   }, [lens]);
-  return para.inbox.length + gates;
+  return captures.length + gates;
 }

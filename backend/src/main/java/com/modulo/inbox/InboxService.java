@@ -3,7 +3,6 @@ package com.modulo.inbox;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.approval.ApprovalService;
 import com.modulo.blueprint.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.events.DomainEvents;
@@ -110,8 +109,7 @@ public class InboxService {
    * system cannot be asked. Repeating a resolution returns its receipt.
    */
   public Receipt resolve(long owner, String actor, UUID id, Resolution wanted) {
-    String rationale = wanted.rationale() == null ? "" : Normalizer.normalize(wanted.rationale(), Normalizer.Form.NFC).strip();
-    if (rationale.isEmpty() || rationale.length() > 2000) throw new InboxException(HttpStatus.BAD_REQUEST, "RationaleRequired");
+    String rationale = rationale(wanted.rationale());
     if (wanted.artifactSha256() == null) throw new InboxException(HttpStatus.BAD_REQUEST, "ArtifactDigestRequired");
     InboxCard seen = get(owner, id);
     if (!outcomes(seen).contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
@@ -127,21 +125,9 @@ public class InboxService {
       if (concurrent.isPresent()) return concurrent.get();
       requireSame(card, wanted.artifactSha256());
       if (card.revision() != seen.revision()) throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
-      UUID receipt = UUID.randomUUID();
-      String checked = asked ? "upstream" : "card";
-      var envelope = signing.signStatement(statement(receipt, card, actor, wanted.outcome(), rationale, checked));
-      jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
-          + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, id, card.revision(), wanted.outcome(), rationale,
-          card.artifactSha256(), checked, write(envelope));
+      UUID receipt = sign(owner, card, actor, wanted.outcome(), rationale, asked ? "upstream" : "card");
       if (asked && connectors.get(card.source()).takes(card.kind(), wanted.outcome())) {
         jdbc.update("insert into inbox_deliveries (receipt_id, owner_id) values (?, ?)", receipt, owner);
-      }
-      jdbc.update("update inbox_cards set state = 'RESOLVED', updated_at = clock_timestamp() where id = ? and owner_id = ?", id, owner);
-      if (events != null) {
-        var connector = connectors.get(card.source());
-        events.emit(owner, DomainEvents.GATE_RESOLVED, "receipt:" + receipt, Instant.now(), connector == null ? null : connector.cause(card),
-            json.createObjectNode().put("receipt_id", receipt.toString()).put("source", card.source()).put("kind", card.kind())
-                .put("external_id", card.externalId()).put("outcome", wanted.outcome()).put("artifact_sha256", card.artifactSha256()));
       }
       return receiptOf(owner, id, card.revision()).orElseThrow();
     });
@@ -149,6 +135,57 @@ public class InboxService {
     // Tried at once so that the reviewer sees the result; InboxDeliveries repeats what fails.
     deliveries.deliver(signed.id());
     return receipt(owner, signed.id());
+  }
+
+  /**
+   * The receipt of a decision about something Modulo holds itself, for {@link LocalReviews}. The caller has compared
+   * the digest and carries the decision out in the same transaction. Empty without a signing key.
+   */
+  Optional<Receipt> record(long owner, String actor, NewCard decided, String outcome, String rationale) {
+    if (!signing.configured()) return Optional.empty();
+    return transaction.execute(status -> {
+      InboxCard card = find(owner, put(owner, decided).id(), " for update");
+      if (!card.state().equals("OPEN")) throw new InboxException(HttpStatus.CONFLICT, "CardAlreadyResolved");
+      sign(owner, card, actor, outcome, rationale, "upstream");
+      return receiptOf(owner, card.id(), card.revision());
+    });
+  }
+
+  /** Within a transaction that holds the card. */
+  private UUID sign(long owner, InboxCard card, String actor, String outcome, String rationale, String checked) {
+    UUID receipt = UUID.randomUUID();
+    var envelope = signing.signoff(statement(receipt, card, actor, outcome, rationale, checked));
+    jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
+        + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, card.id(), card.revision(), outcome, rationale,
+        card.artifactSha256(), checked, write(envelope));
+    jdbc.update("update inbox_cards set state = 'RESOLVED', updated_at = clock_timestamp() where id = ? and owner_id = ?", card.id(), owner);
+    if (events != null) {
+      var connector = connectors.get(card.source());
+      events.emit(owner, DomainEvents.GATE_RESOLVED, "receipt:" + receipt, Instant.now(), connector == null ? null : connector.cause(card),
+          json.createObjectNode().put("receipt_id", receipt.toString()).put("source", card.source()).put("kind", card.kind())
+              .put("external_id", card.externalId()).put("outcome", outcome).put("artifact_sha256", card.artifactSha256()));
+    }
+    return receipt;
+  }
+
+  /** What a person has to say about a decision, or a refusal. */
+  static String rationale(String text) {
+    String rationale = text == null ? "" : Normalizer.normalize(text, Normalizer.Form.NFC).strip();
+    if (rationale.isEmpty() || rationale.length() > 2000) throw new InboxException(HttpStatus.BAD_REQUEST, "RationaleRequired");
+    return rationale;
+  }
+
+  /** Everything that waits for a decision: cards, workflow approvals, proposals of agents and layout reviews. */
+  public long waiting(long owner) {
+    return jdbc.queryForObject("""
+        select (select count(*) from inbox_cards where owner_id = ? and state = 'OPEN')
+          + (select count(*) from approval_requests a where a.state = 'PENDING' and (a.owner_id = ? or (a.approver_id = ?
+              and exists (select 1 from approval_grants g where g.blueprint_id = a.blueprint_id and g.owner_id = a.owner_id
+                and g.approver_id = a.approver_id and g.enabled))))
+          + (select count(*) from plugin_state where owner_id = ? and workspace_id = 'personal' and not deleted
+              and value->>'status' = 'pending' and (namespace = 'agent-proposals'
+                or namespace = 'layout-reviews' and value->'card'->>'schema' = 'chora.review-card-v1'))""",
+        Long.class, owner, owner, owner, owner);
   }
 
   /** What may be decided about this card. */
@@ -190,26 +227,20 @@ public class InboxService {
     throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
   }
 
-  /** The statement format of all approval decisions, so the existing offline verifier reads it. */
   private static Map<String, String> statement(UUID receipt, InboxCard card, String actor, String outcome, String rationale, String checked) {
     var fields = new LinkedHashMap<String, String>();
-    fields.put("decisionId", receipt.toString());
-    fields.put("requestId", card.id().toString());
-    fields.put("requestRevision", Long.toString(card.revision()));
-    fields.put("runId", card.source());
-    fields.put("runAttempt", card.externalId());
-    fields.put("nodeId", "inbox:" + card.kind());
-    fields.put("blueprintDigest", ApprovalService.hash("inbox-card:" + card.source() + ":" + card.externalId()));
-    fields.put("evidenceDigest", card.artifactSha256());
-    fields.put("policyDigest", ApprovalService.hash("inbox-policy:" + card.kind()));
-    fields.put("nonceDigest", ApprovalService.hash(UUID.randomUUID().toString()));
-    fields.put("checkpoint", "artifact-checked:" + checked);
-    fields.put("actor", actor);
+    fields.put("receipt_id", receipt.toString());
+    fields.put("card_id", card.id().toString());
+    fields.put("card_revision", Long.toString(card.revision()));
+    fields.put("source", card.source());
+    fields.put("kind", card.kind());
+    fields.put("external_id", card.externalId());
+    fields.put("artifact_sha256", card.artifactSha256());
+    fields.put("artifact_checked", checked);
     fields.put("outcome", outcome);
-    fields.put("comment", rationale);
-    fields.put("commentDigest", ApprovalService.hash(rationale));
-    fields.put("decidedAt", new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now()));
-    fields.put("idempotencyKey", "inbox-" + card.id() + "-" + card.revision());
+    fields.put("principal", actor);
+    fields.put("rationale", rationale);
+    fields.put("decided_at", new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now()));
     return fields;
   }
 

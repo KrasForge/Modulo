@@ -43,7 +43,12 @@ export const KIND_LABELS: Record<string, string> = {
   effect_release: 'Effect release',
   workflow_gate: 'Workflow question',
   run_failed: 'Failed run',
+  agent_proposal: 'Agent proposal',
+  layout_review: 'Layout review',
 };
+
+/** Sent to the window after a decision, so that the number at the inbox follows. */
+export const INBOX_DECIDED = 'modulo:inbox-decided';
 
 const MESSAGES: Record<string, string> = {
   ArtifactDrift: 'It changed after this page was loaded, so nothing was decided. Review the current version.',
@@ -59,8 +64,8 @@ export class InboxCardError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await authenticatedRequest(`/api/inbox/cards${path}`, init);
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await authenticatedRequest(`/api/inbox${path}`, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { code?: string };
     throw new InboxCardError(response.status, body.code ?? '');
@@ -69,15 +74,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const inboxCards = {
+  waiting: (signal?: AbortSignal) => request<{ waiting: number }>('/count', { signal }).then((found) => (Number.isFinite(found?.waiting) ? found.waiting : 0)),
   open: async (signal?: AbortSignal) => {
-    const found = await request<{ cards: InboxCard[]; outcomes: Record<string, CardOutcome[]> }>('?state=OPEN&limit=100', { signal });
+    const found = await request<{ cards: InboxCard[]; outcomes: Record<string, CardOutcome[]> }>('/cards?state=OPEN&limit=100', { signal });
     if (!Array.isArray(found?.cards)) throw new InboxCardError(502, '');
     return { cards: found.cards, outcomes: found.outcomes ?? {} };
   },
   resolve: (card: InboxCard, outcome: CardOutcome, rationale: string) =>
-    request<CardReceipt>(`/${encodeURIComponent(card.id)}/resolution`, {
+    request<CardReceipt>(`/cards/${encodeURIComponent(card.id)}/resolution`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ outcome, artifactSha256: card.artifactSha256, rationale }),
     }),
 };
+
+/** `audit://…` or another address of an artifact: is this card about it? */
+export function isAbout(card: InboxCard, address: string): boolean {
+  const what = address.replace(/^[a-z-]+:\/\//, '');
+  const last = what.split(/[/#]/).pop();
+  return [card.artifactRef, card.externalId, card.artifactSha256, `sha256:${card.artifactSha256}`].includes(what)
+    || (card.source === 'audit-core' && Boolean(last) && card.artifactRef.endsWith(`#${last}`));
+}

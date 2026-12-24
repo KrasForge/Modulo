@@ -95,13 +95,53 @@ class InboxServiceTest {
         Base64.getDecoder().decode(receipt.envelope().path("signature").asText())));
     assertEquals("RESOLVED", inbox.get(1, card.id()).state());
     assertThrows(DataAccessException.class, () -> jdbc.update("update inbox_receipts set outcome = 'REJECTED'"));
-    // The verifier that people already use for approvals reads it.
+    assertTrue(statement.startsWith("[\"modulo.signoff-v1\","), statement);
+    verifies(receipt);
+  }
+
+  /** Outside Modulo, with nothing but the receipt and the key somebody trusts. */
+  private static void verifies(InboxService.Receipt receipt) throws Exception {
     Path envelope = Files.writeString(keys.resolve("receipt.json"), receipt.envelope().toString());
     var verifier = new ProcessBuilder("node", "../scripts/verify-approval.mjs", envelope.toString(),
         receipt.envelope().path("keyId").asText()).redirectErrorStream(true).start();
     String output = new String(verifier.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
     assertEquals(0, verifier.waitFor(), output);
     assertTrue(output.contains("TRUSTED_KEY"), output);
+  }
+
+  @Test void everyKindAndEveryWayToDecideItGivesAReceiptThatVerifies() throws Exception {
+    metron = Optional::empty;
+    for (var kind : InboxCards.OUTCOMES.entrySet()) for (String outcome : kind.getValue()) {
+      var decided = new NewCard("noesis", kind.getKey() + outcome, kind.getKey(), "Title", "", "", SEEN, null);
+      var receipt = inbox.resolve(1, "person", inbox.put(1, decided).id(), new Resolution(outcome, SEEN, "Because"));
+      assertEquals(outcome, receipt.outcome());
+      verifies(receipt);
+    }
+  }
+
+  @Test void whatModuloDecidesItselfIsRecordedOnce() throws Exception {
+    var proposal = new NewCard("modulo", "p-1", "agent_proposal", "Add a note", "", "", SEEN, null);
+    verifies(inbox.record(1, "person", proposal, "APPROVED", "Fine").orElseThrow());
+    assertEquals("CardAlreadyResolved", assertThrows(InboxException.class, () -> inbox.record(1, "person", proposal, "REJECTED", "No")).getReason());
+    var unsigned = service(new ApprovalSigningService(jdbc, json, "", "", false));
+    assertTrue(unsigned.record(1, "person", proposal, "APPROVED", "Fine").isEmpty());
+  }
+
+  @Test void theNumberCountsEverythingThatWaitsForThisPerson() {
+    long before = inbox.waiting(1);
+    put("noesis", "claim_conflict", SEEN);
+    state("agent-proposals", "p", "{\"status\":\"pending\"}");
+    state("agent-proposals", "done", "{\"status\":\"applied\"}");
+    state("layout-reviews", "l", "{\"status\":\"pending\",\"card\":{\"schema\":\"chora.review-card-v1\"}}");
+    state("other", "x", "{\"status\":\"pending\"}");
+    assertEquals(before + 3, inbox.waiting(1));
+    assertEquals(0, inbox.waiting(2));
+    jdbc.update("delete from plugin_state");
+  }
+
+  private void state(String namespace, String key, String value) {
+    jdbc.update("insert into plugin_state (owner_id, workspace_id, namespace, state_key, schema_id, schema_version, version, value, payload_bytes) "
+        + "values (1, 'personal', ?, ?, 's', 1, 1, ?::jsonb, 1)", namespace, key, value);
   }
 
   @Test void aCardThatChangedSinceItWasShownIsArtifactDrift() {

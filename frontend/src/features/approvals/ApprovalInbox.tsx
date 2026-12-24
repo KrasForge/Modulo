@@ -5,10 +5,11 @@ import { ApprovalError, decideApproval, getApproval, getApprovalEvidence, getDec
 const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 import { signatureLabel } from './signatureLabel';
 import { praxisApi, PraxisError, type PendingPraxisApproval } from '../praxis/praxisApi';
-import { agentProposals, describeTarget, PROPOSAL_NAMESPACE, type AgentProposal } from './agentProposals';
-import { inboxCards, type CardOutcome, type InboxCard } from './inboxCards';
+import { localReviews } from './localReviews';
+import { describeTarget, PROPOSAL_NAMESPACE, type AgentProposal } from './agentProposals';
+import { INBOX_DECIDED, InboxCardError, inboxCards, isAbout, type CardOutcome, type InboxCard } from './inboxCards';
 import { InboxCardItem } from './InboxCardItem';
-import { layoutReviews, LAYOUT_REVIEW_NAMESPACE, type StoredReview } from './layoutReviews';
+import { LAYOUT_REVIEW_NAMESPACE, type StoredReview } from './layoutReviews';
 import { LayoutReviewItem } from './LayoutReviewItem';
 import { webSocketService } from '../../services/websocket';
 const date = (value: string) => new Date(value).toLocaleString();
@@ -20,6 +21,7 @@ const newestFirst = (a: InboxItem, b: InboxItem) => (Date.parse(b.at) || 0) - (D
 export function ApprovalInbox() {
   const [params, setParams] = useSearchParams();
   const id = params.get('request');
+  const artifact = params.get('artifact');
   const [state, setState] = useState('PENDING');
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<Approval[]>([]);
@@ -47,17 +49,14 @@ export function ApprovalInbox() {
       setPraxis(result.approvals);
       if (!result.complete) setPraxisNotice('Some Praxis tasks could not be checked for approvals. Refresh to try again.');
     }).catch(e => {if (!controller.signal.aborted) setPraxisNotice(`Praxis approvals could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}`);});
-    // Agent proposals are pending too; a failure to load them never hides the other approvals.
-    const drafts = !withPraxis ? Promise.resolve() : agentProposals.pending()
-      .then(found => {if (!controller.signal.aborted) setProposals(found);}).catch(() => undefined);
     const typed = !withPraxis ? Promise.resolve() : inboxCards.open(controller.signal)
       .then(found => {if (!controller.signal.aborted) {setCards(found.cards); setCardOutcomes(found.outcomes);}})
       .catch(() => {if (!controller.signal.aborted) setCardNotice('Cards of other systems could not be loaded. Refresh to try again.');});
-    // A review that could not be loaded must not look like no review.
-    const pairs = !withPraxis ? Promise.resolve() : layoutReviews.pending()
-      .then(found => {if (!controller.signal.aborted) setLayouts(found);})
-      .catch(e => {if (!controller.signal.aborted) setLayoutNotice(`Layout reviews could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}. Refresh to try again.`);});
-    void Promise.all([workflow, tasks, drafts, typed, pairs]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
+    // What could not be loaded must not look like nothing waiting.
+    const local = !withPraxis ? Promise.resolve() : localReviews.open(controller.signal)
+      .then(found => {if (!controller.signal.aborted) {setProposals(found.proposals); setLayouts(found.layouts);}})
+      .catch(() => {if (!controller.signal.aborted) setLayoutNotice('Agent proposals and layout reviews could not be loaded. Refresh to try again.');});
+    void Promise.all([workflow, tasks, typed, local]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
     return () => controller.abort();
   }, [state, page, refresh, withPraxis]);
   // A proposal made or decided elsewhere (another device, the agent) arrives over the state queue.
@@ -68,17 +67,21 @@ export function ApprovalInbox() {
   useEffect(() => webSocketService.subscribePraxis(event => {
     if (event.type.startsWith('effect.')) setRefresh(n => n + 1);
   }), []);
-  const merged: InboxItem[] = [
+  // A signed decision about an effect is made on its card, which also shows the checks of its task. Without a
+  // signing key only Praxis itself can record the decision.
+  const effectOf = (card: InboxCard) => card.source === 'praxis' ? praxis.find(approval => approval.effectId === card.externalId) : undefined;
+  const live = praxis.filter(approval => !approval.signed || !cards.some(card => effectOf(card) === approval));
+  const everything: InboxItem[] = [
     ...items.map(approval => ({source: 'workflow' as const, at: approval.createdAt, approval})),
-    ...praxis.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
-    // A staged effect is in both lists; the live entry also shows the checks of its task.
-    ...cards.filter(card => card.source !== 'praxis' || !praxis.some(approval => approval.effectId === card.externalId)).map(card => ({source: 'card' as const, at: card.updatedAt, card})),
+    ...live.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
+    ...cards.filter(card => !live.some(approval => effectOf(card) === approval)).map(card => ({source: 'card' as const, at: card.updatedAt, card})),
     ...proposals.map(proposal => ({source: 'agent' as const, at: proposal.createdAt, proposal})),
     ...layouts.map(review => ({source: 'layout' as const, at: review.value.createdAt, review})),
   ].sort(newestFirst);
-  const decided = (text: string, conflict?: boolean) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1);};
+  const merged = artifact ? everything.filter(entry => entry.source === 'card' && isAbout(entry.card, artifact)) : everything;
+  const decided = (text: string, conflict?: boolean) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1); window.dispatchEvent(new Event(INBOX_DECIDED));};
   return <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-    <h1 className="text-xl font-semibold">Approvals</h1>
+    <h1 className="text-xl font-semibold">Decisions</h1>
     {id ? <ApprovalDetail key={id} id={id} onBack={() => {setParams({}); setRefresh(n => n + 1);}} /> : <>
       <div className="my-5 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">Status<select className={field} value={state} onChange={e => {setState(e.target.value); setPage(0); setOutcome(undefined);}}>
@@ -86,20 +89,21 @@ export function ApprovalInbox() {
         </select></label>
         <button className={field} onClick={() => setRefresh(n => n + 1)}>Refresh</button>
       </div>
+      {artifact && <p className="my-2 flex flex-wrap items-center gap-3 text-sm"><span className="break-all">Only what is about {artifact}</span><button className={field} onClick={() => setParams({})}>Show everything</button></p>}
       {error && <p role="alert">{error}</p>}
       {outcome && <p role={outcome.conflict ? 'alert' : 'status'} className="my-2">{outcome.text}</p>}
       {praxisNotice && <p role="status" className="my-2 text-sm">{praxisNotice}</p>}
       {cardNotice && <p role="status" className="my-2 text-sm">{cardNotice}</p>}
       {layoutNotice && <p role="status" className="my-2 text-sm">{layoutNotice}</p>}
-      {loading ? <p role="status">Loading approvals…</p> : !merged.length ? <p role="status">No approvals match this filter.</p> : <ul className="divide-y divide-border border-y border-border">
+      {loading ? <p role="status">Loading approvals…</p> : !merged.length ? <p role="status">{artifact ? 'No open decision about this artifact.' : 'No approvals match this filter.'}</p> : <ul className="divide-y divide-border border-y border-border">
         {merged.map(entry => entry.source === 'card'
-          ? <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
+          ? <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
           : entry.source === 'layout'
           ? <LayoutReviewItem key={`layout-${entry.review.key}`} review={entry.review} onDecided={decided} />
           : entry.source === 'agent'
           ? <AgentProposalItem key={`agent-${entry.proposal.id}`} proposal={entry.proposal} onDecided={decided} />
           : entry.source === 'praxis'
-          ? <PraxisApprovalItem key={`praxis-${entry.approval.processId}-${entry.approval.effectId}-${entry.approval.version}-${entry.approval.attemptId}`} approval={entry.approval} onDecided={(text, conflict) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1);}} />
+          ? <PraxisApprovalItem key={`praxis-${entry.approval.processId}-${entry.approval.effectId}-${entry.approval.version}-${entry.approval.attemptId}`} approval={entry.approval} onDecided={decided} />
           : <li key={entry.approval.id} className="py-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Workflow approval</p>
             <Link className="font-medium underline" to={`?request=${encodeURIComponent(entry.approval.id)}`}>{entry.approval.blueprintName || 'Blueprint approval'}</Link>
             <p className="mt-1 text-sm">{entry.approval.state} · Requested by user {entry.approval.requester}</p>
@@ -141,8 +145,7 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
       {approval.requestedAt && <> · Requested <time dateTime={approval.requestedAt}>{date(approval.requestedAt)}</time></>}
       {approval.signed && <> · Decision signed by Modulo</>}</p>
     {approval.capability && <p className="mt-1 text-sm">Grants: one <code>{approval.capability.kind}</code> to <code>{approval.capability.target}</code>{approval.capability.irreversible ? ' (cannot be undone)' : ''}</p>}
-    {approval.verification && <p className="mt-1 text-sm">Result verification: {verificationLabel(approval.verification)}</p>}
-    {Boolean(approval.verification?.proofs?.length) && <ProofFreshness proofs={approval.verification!.proofs!} />}
+    <PraxisChecks approval={approval} />
     {approval.payloadPreview !== undefined && <details className="mt-2 max-w-xl">
       <summary className="cursor-pointer text-sm">Payload{approval.payloadTruncated ? ' (shortened)' : ''}</summary>
       <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border p-2 text-xs">{approval.payloadPreview}</pre>
@@ -155,6 +158,13 @@ function PraxisApprovalItem({approval, onDecided}: {approval: PendingPraxisAppro
       <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Reject</button>
     </div>
   </li>;
+}
+/** What a reviewer has to know about the task behind an effect. */
+function PraxisChecks({approval}: {approval: PendingPraxisApproval}) {
+  return <>
+    {approval.verification && <p className="mt-1 text-sm">Result verification: {verificationLabel(approval.verification)}</p>}
+    {Boolean(approval.verification?.proofs?.length) && <ProofFreshness proofs={approval.verification!.proofs!} />}
+  </>;
 }
 type Proof = NonNullable<NonNullable<PendingPraxisApproval['verification']>['proofs']>[number];
 const FRESHNESS: Record<string, string> = {FRESH:'Fresh', STALE:'Stale: the code changed since this proof', UNCHECKED:'Not confirmed for this code'};
@@ -182,18 +192,21 @@ function verificationLabel(verification: NonNullable<PendingPraxisApproval['veri
  * at the version the agent read; otherwise the server records a conflict and nothing is overwritten.
  */
 function AgentProposalItem({proposal, onDecided}: {proposal: AgentProposal; onDecided: (text: string, conflict?: boolean) => void}) {
+  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const reasonId = `proposal-reason-${proposal.id}`;
   async function decide(apply: boolean) {
-    if (busy) return;
+    if (busy || !reason.trim()) return;
     setBusy(true); setError('');
     try {
-      const result = apply ? await agentProposals.apply(proposal.id) : await agentProposals.reject(proposal.id, 'Rejected in the inbox');
+      const {value: result, receipt} = await localReviews.resolve<AgentProposal>('agent_proposal', proposal.id, proposal.artifactSha256, apply, reason.trim());
       if (result.status === 'conflict') {
         onDecided(`Not applied: "${proposal.summary}" was proposed for an older version and the target has changed since (${result.outcome?.reason ?? 'conflict'}). Nothing was overwritten.`, true);
-      } else onDecided(apply ? `Applied: ${proposal.summary}` : `Rejected: ${proposal.summary}`);
+      } else onDecided(`${apply ? 'Applied' : 'Rejected'}: ${proposal.summary}${receipt ? ' (signed)' : ''}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to decide the proposal.');
+      if (e instanceof InboxCardError && e.status === 409) onDecided(`${proposal.summary}: ${e.message}`, true);
+      else setError(e instanceof Error ? e.message : 'Unable to decide the proposal.');
     } finally {setBusy(false);}
   }
   return <li className="py-4">
@@ -206,9 +219,11 @@ function AgentProposalItem({proposal, onDecided}: {proposal: AgentProposal; onDe
       <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border p-2 text-xs">{JSON.stringify(proposal.payload, null, 2)}</pre>
     </details>
     {error && <p role="alert" className="my-2">{error}</p>}
+    <label htmlFor={reasonId} className="mt-2 block text-sm">Reason (required, part of the signed decision)</label>
+    <textarea id={reasonId} className={`${field} min-h-16 w-full max-w-xl`} value={reason} maxLength={2000} disabled={busy} onChange={e => setReason(e.target.value)} />
     <div className="mt-2 flex gap-2">
-      <button className={field} disabled={busy} onClick={() => void decide(true)}>Apply</button>
-      <button className={field} disabled={busy} onClick={() => void decide(false)}>Reject</button>
+      <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(true)}>Apply</button>
+      <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Reject</button>
     </div>
   </li>;
 }

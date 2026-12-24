@@ -7,17 +7,15 @@ import * as api from '../approvalService';
 const { praxis } = vi.hoisted(() => ({ praxis: { pendingApprovals: vi.fn(), decide: vi.fn() } }));
 vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../praxis/praxisApi'), praxisApi: praxis}));
 import { PraxisError, type PendingPraxisApproval } from '../../praxis/praxisApi';
-const { drafts } = vi.hoisted(() => ({ drafts: { pending: vi.fn(), apply: vi.fn(), reject: vi.fn() } }));
-vi.mock('../agentProposals', async () => ({...await vi.importActual('../agentProposals'), agentProposals: drafts}));
-const { layouts } = vi.hoisted(() => ({ layouts: { pending: vi.fn(), decide: vi.fn() } }));
-vi.mock('../layoutReviews', async () => ({...await vi.importActual('../layoutReviews'), layoutReviews: layouts}));
+const { local } = vi.hoisted(() => ({ local: { open: vi.fn(), resolve: vi.fn() } }));
+vi.mock('../localReviews', () => ({localReviews: local}));
 const { cards } = vi.hoisted(() => ({ cards: { open: vi.fn(), resolve: vi.fn() } }));
 vi.mock('../inboxCards', async () => ({...await vi.importActual('../inboxCards'), inboxCards: cards}));
 import { InboxCardError, type InboxCard } from '../inboxCards';
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();layouts.pending.mockReset().mockResolvedValue([]);layouts.decide.mockReset();});
+beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();local.open.mockReset().mockResolvedValue({proposals:[],layouts:[]});local.resolve.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
@@ -146,24 +144,28 @@ test('a stale-attempt conflict (409) is shown clearly and the inbox reloads', as
 });
 
 const proposal = {id:'p-1',kind:'record_append' as const,target:{namespace:'reading-list',key:'records'},baseVersion:4,
-  payload:{arrayPath:'/data/records',entry:{title:'B'}},summary:'Add B to the reading list',agent:'claude',status:'pending' as const,createdAt:'2026-12-01T10:00:00Z'};
+  payload:{arrayPath:'/data/records',entry:{title:'B'}},summary:'Add B to the reading list',agent:'claude',status:'pending' as const,createdAt:'2026-12-01T10:00:00Z',artifactSha256:'d'.repeat(64)};
 test('an agent proposal is listed with its target and change, and applying reports success', async () => {
-  drafts.pending.mockResolvedValue([proposal]);
-  drafts.apply.mockResolvedValue({...proposal,status:'applied',outcome:{version:5}});
+  local.open.mockResolvedValue({proposals:[proposal],layouts:[]});
+  local.resolve.mockResolvedValue({value:{...proposal,status:'applied',outcome:{version:5}},receipt:{id:'r-1',delivery:null}});
   inbox();
   const item = (await screen.findByText('Agent proposal')).closest('li')!;
   expect(item).toHaveTextContent('Add B to the reading list');
   expect(item).toHaveTextContent('Record entry: reading-list/records (version 4)');
   expect(item).toHaveTextContent('From claude');
+  expect(within(item).getByRole('button',{name:'Apply'})).toBeDisabled();
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Fits'}});
   fireEvent.click(within(item).getByRole('button',{name:'Apply'}));
-  expect(await screen.findByRole('status')).toHaveTextContent('Applied: Add B to the reading list');
-  expect(drafts.apply).toHaveBeenCalledWith('p-1');
+  expect(await screen.findByRole('status')).toHaveTextContent('Applied: Add B to the reading list (signed)');
+  expect(local.resolve).toHaveBeenCalledWith('agent_proposal','p-1','d'.repeat(64),true,'Fits');
 });
 test('a proposal whose target changed is reported as a conflict, never applied silently', async () => {
-  drafts.pending.mockResolvedValue([proposal]);
-  drafts.apply.mockResolvedValue({...proposal,status:'conflict',outcome:{reason:'record_changed_since_proposal'}});
+  local.open.mockResolvedValue({proposals:[proposal],layouts:[]});
+  local.resolve.mockResolvedValue({value:{...proposal,status:'conflict',outcome:{reason:'record_changed_since_proposal'}},receipt:null});
   inbox();
   const item = (await screen.findByText('Agent proposal')).closest('li')!;
+  expect(within(item).getByRole('button',{name:'Apply'})).toBeDisabled();
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Fits'}});
   fireEvent.click(within(item).getByRole('button',{name:'Apply'}));
   const alert = await screen.findByRole('alert');
   expect(alert).toHaveTextContent('record_changed_since_proposal');
@@ -208,13 +210,13 @@ test('an effect is listed once, and a card can offer less than its kind', async 
   expect(within(item).queryByRole('button',{name:'Approve'})).toBeNull();expect(within(item).getByRole('button',{name:'Reject'})).toBeTruthy();
 });
 const side = (approved: boolean, name: string) => ({approved,scene_sha256:name.repeat(64),receipt_sha256:name.repeat(64),renders:{plan:`renders/${name}.png`,heatmap:'https://elsewhere.example/x.png'}});
-const layout = {key:'review-1',version:1,schemaId:'chora.layout-review',schemaVersion:1,value:{title:'Lobby, cabinet moved',status:'pending' as const,createdAt:'2026-12-20T10:00:00Z',
+const layout = {key:'review-1',artifactSha256:'e'.repeat(64),value:{title:'Lobby, cabinet moved',status:'pending' as const,createdAt:'2026-12-20T10:00:00Z',
   card:{schema:'chora.review-card-v1' as const,baseline:side(false,'a'),proposal:side(true,'b'),scope:'Not a certification.',
     metrics:[{name:'min_clearance',unit:'0.1mm',limit:9144,before:9143,after:12000,status:['fail','pass'] as [string,string]}],
     citations:[{check:'min_clearance',value:'36',unit:'in',quote:'36 inches (915 mm) minimum',document_id:'ecfr:36-1191',doc_sha256:'c'.repeat(64),char_start:5,char_end:31,jurisdiction:'US',edition:'2026-12-01'}]},
   pictures:{'renders/a.png':'data:image/png;base64,AAAA','renders/b.png':'data:image/png;base64,BBBB','https://elsewhere.example/x.png':'https://elsewhere.example/x.png'}}};
 test('a layout pair is one card with both pictures, the measurements and the cited rule', async () => {
-  layouts.pending.mockResolvedValue([layout]);layouts.decide.mockResolvedValue({});inbox();
+  local.open.mockResolvedValue({proposals:[],layouts:[layout]});local.resolve.mockResolvedValue({value:{},receipt:null});inbox();
   const item = (await screen.findByText('Layout review')).closest('li')!;
   expect(within(item).getByAltText('Baseline, plan')).toHaveAttribute('src','data:image/png;base64,AAAA');
   expect(within(item).getByAltText('Proposal, plan')).toHaveAttribute('src','data:image/png;base64,BBBB');
@@ -224,9 +226,25 @@ test('a layout pair is one card with both pictures, the measurements and the cit
   const accept = within(item).getByRole('button',{name:'Accept proposal'});expect(accept).toBeDisabled();
   fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Wide enough'}});fireEvent.click(accept);
   expect(await screen.findByRole('status')).toHaveTextContent('Accepted: Lobby, cabinet moved');
-  expect(layouts.decide).toHaveBeenCalledWith(layout,true,'Wide enough');
+  expect(local.resolve).toHaveBeenCalledWith('layout_review','review-1','e'.repeat(64),true,'Wide enough');
 });
-test('layout reviews that cannot be loaded are announced, not left out silently', async () => {
-  layouts.pending.mockRejectedValue(new Error('Request failed (429)'));inbox();
-  expect(await screen.findByText('Layout reviews could not be loaded: Request failed (429). Refresh to try again.')).toBeInTheDocument();
+test('proposals and reviews that cannot be loaded are announced, not left out silently', async () => {
+  local.open.mockRejectedValue(new Error('down'));inbox();
+  expect(await screen.findByText('Agent proposals and layout reviews could not be loaded. Refresh to try again.')).toBeInTheDocument();
+});
+
+test('a signed effect is decided on its card, which shows the checks of the task', async () => {
+  praxis.pendingApprovals.mockResolvedValue({configured:true,complete:true,approvals:[{...effect,signed:true,verification:{available:true,approved:false,requiredFailures:['tests']}}]});
+  cards.open.mockResolvedValue({cards:[{...card,source:'praxis',externalId:'e-1',kind:'effect_release',title:'the same effect'}],outcomes:{effect_release:['APPROVED','REJECTED','WAIVED']}});
+  inbox();const item = (await screen.findByText('the same effect')).closest('li')!;
+  expect(item).toHaveTextContent('Result verification: not approved (tests)');
+  expect(screen.queryByText('Praxis task approval')).toBeNull();
+});
+test('an address of an artifact opens the decision about it', async () => {
+  cards.open.mockResolvedValue({cards:[card,{...card,id:'c-9',source:'audit-core',externalId:'demo:F-1',title:'Reentrancy',artifactRef:'findings.json#F-1'}],outcomes:{}});
+  render(<MemoryRouter initialEntries={['/app/approvals?artifact=audit%3A%2F%2Fdemo%2FF-1']}><ApprovalInbox /></MemoryRouter>);
+  expect(await screen.findByText('Reentrancy')).toBeTruthy();
+  expect(screen.queryByText('Backfill prices')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Show everything'}));
+  expect(await screen.findByText('Backfill prices')).toBeTruthy();
 });

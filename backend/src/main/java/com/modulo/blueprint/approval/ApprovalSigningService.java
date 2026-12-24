@@ -68,8 +68,21 @@ public class ApprovalSigningService {
   public Map<String, Object> signStatement(Map<String, String> statementFields) {
     if (privateKey == null) throw new IllegalStateException("approval signing is not configured");
     var fields = new LinkedHashMap<>(statementFields);
-    fields.put("format", "modulo.approval.decision.v1");
+    fields.put("format", DecisionStatement.FORMAT);
     fields.put("keyId", keyId);
+    return envelope(fields, fields.get("decisionId"));
+  }
+
+  /** Signs a decision in the inbox as {@code modulo.signoff-v1}. {@code format} and {@code key_id} are filled in here. */
+  public Map<String, Object> signoff(Map<String, String> statementFields) {
+    if (privateKey == null) throw new IllegalStateException("approval signing is not configured");
+    var fields = new LinkedHashMap<>(statementFields);
+    fields.put("format", DecisionStatement.SIGNOFF);
+    fields.put("key_id", keyId);
+    return envelope(fields, fields.get("receipt_id"));
+  }
+
+  private Map<String, Object> envelope(Map<String, String> fields, String decision) {
     String statement = DecisionStatement.canonical(fields);
     String encoded = Base64.getEncoder().encodeToString(publicKey.getEncoded());
     try {
@@ -79,7 +92,7 @@ public class ApprovalSigningService {
           keyId,
           encoded);
       var envelope = new LinkedHashMap<String, Object>();
-      envelope.put("decisionId", fields.get("decisionId"));
+      envelope.put("decisionId", decision);
       envelope.put("signatureState", "SERVER_SIGNED");
       envelope.put("formatVersion", 1);
       envelope.put("algorithm", "Ed25519");

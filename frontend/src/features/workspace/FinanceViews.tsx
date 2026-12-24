@@ -102,6 +102,7 @@ import {
   type TaxAllowance,
   type TaxCategory,
   type Transaction,
+  receiptCount,
 } from './finance';
 import { cashFlowForecast, safeToSpend, type Forecast } from './financeForecast';
 import { IncomePanel } from './FinanceReview';
@@ -1345,7 +1346,7 @@ function BusinessRow({ tx, persist }: { tx: Transaction; persist: Persist }) {
   return (
     <ListRow
       title={tx.counterparty || tx.purpose || 'Payment'}
-      detail={[tx.date, tx.purpose, tx.receiptIds.length ? `${plural(tx.receiptIds.length, 'receipt')}` : 'no receipt'].filter(Boolean).join(' · ')}
+      detail={[tx.date, tx.purpose, receiptCount(tx) ? `${plural(receiptCount(tx), 'receipt')}` : 'no receipt'].filter(Boolean).join(' · ')}
       meta={<Money value={tx.amount} signed className="w-28 text-right font-medium" />}
       actions={tx.amount >= 0 ? <Badge variant="outline">Income</Badge> : booked ? <Badge variant="success">In EÜR</Badge> : (
         <div className="flex items-center gap-1">

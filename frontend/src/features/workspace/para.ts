@@ -20,7 +20,8 @@ export type Priority = 'P1' | 'P2' | 'P3' | 'P4';
 export type Energy = 'Low' | 'Medium' | 'High';
 export type GoalStatus = 'Emerging' | 'Active' | 'Closing' | 'Archived';
 export type GoalLevel = 'Core Arc' | 'Goal' | 'Milestone';
-export type InboxKind = 'Thought' | 'Task' | 'Idea' | 'Link';
+export const INBOX_KINDS = ['Thought', 'Task', 'Idea', 'Link', 'Voice', 'Receipt', 'Part'] as const;
+export type InboxKind = typeof INBOX_KINDS[number];
 
 export const PROJECT_STATUSES: ProjectStatus[] = ['Idea', 'Planning', 'Active', 'On Hold', 'Done'];
 export const AREA_HEALTH: AreaHealth[] = ['On Fire', 'Rebuilding', 'Messy', 'Growing', 'Under Control', 'Optimal'];
@@ -109,7 +110,7 @@ export function parsePara(value: unknown): ParaData {
       delete legacyFree.projectIds;
       return keepUnknown(legacyFree, { id: str(v.id), title: str(v.title), level: pick(v.level, GOAL_LEVELS, 'Goal'), status: pick(v.status, GOAL_STATUSES, 'Emerging'), horizon: str(v.horizon) || undefined, progress: Math.max(0, Math.min(100, typeof v.progress === 'number' ? v.progress : Number(v.progress) || 0)), areaIds: strings(v.areaIds), archivedAt: str(v.archivedAt) || undefined, sourceId: str(v.sourceId) || undefined, externalRefs: arr(v.externalRefs) as ExternalRef[] });
     }),
-    inbox: arr(raw.inbox).filter((x) => valid(x, 'title')).map((x) => { const v = record(x); return keepUnknown(v, { id: str(v.id), title: str(v.title), kind: pick(v.kind, ['Thought', 'Task', 'Idea', 'Link'], 'Thought'), detail: str(v.detail) || undefined, capturedAt: str(v.capturedAt, new Date().toISOString()), sourceId: str(v.sourceId) || undefined }); }),
+    inbox: arr(raw.inbox).filter((x) => valid(x, 'title')).map((x) => { const v = record(x); return keepUnknown(v, { id: str(v.id), title: str(v.title), kind: pick(v.kind, [...INBOX_KINDS], 'Thought'), detail: str(v.detail) || undefined, capturedAt: str(v.capturedAt, new Date().toISOString()), sourceId: str(v.sourceId) || undefined }); }),
     reviews: arr(raw.reviews).filter((x) => valid(x, 'date')).map((x) => { const v = record(x); return keepUnknown(v, { id: str(v.id), date: str(v.date), wins: str(v.wins), friction: str(v.friction), nextFocus: str(v.nextFocus), checklist: arr(v.checklist).map(Boolean).slice(0, REVIEW_CHECKLIST.length), signals: strings(v.signals) }); }),
   });
 }

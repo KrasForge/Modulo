@@ -1,4 +1,4 @@
-import { Bookmark, CalendarClock, FolderOpen, Gavel, LayoutDashboard, Package, PackageOpen, Play, Rocket, SearchCheck, ShieldCheck, Store, Undo2, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { Bookmark, CalendarClock, FolderOpen, Gavel, Inbox, LayoutDashboard, Package, PackageOpen, Play, Rocket, SearchCheck, ShieldCheck, Store, Undo2, Workflow, Zap, type LucideIcon } from 'lucide-react';
 import type { ViewContribution } from '../plugins/types';
 
 /** The shell renders these itself (Workspace.tsx); here they only take their place in the hubs. */
@@ -6,6 +6,7 @@ const builtin = (id: string, label: string, icon: LucideIcon, order: number): Vi
 
 export const BUILTIN_VIEWS: readonly ViewContribution[] = [
   builtin('dashboard', 'Overview', LayoutDashboard, 35),
+  builtin('triage', 'Triage', Inbox, 1),
   builtin('approvals', 'Decisions', Gavel, 10),
   builtin('audit-pack', 'Audit pack', ShieldCheck, 90),
   builtin('executions', 'Workflow runs', Play, 20),

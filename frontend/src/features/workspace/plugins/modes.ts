@@ -155,7 +155,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Duplicates of PARA Tasks and of the Hobby Studio; their addresses stay.
   todo: null, 'hobby-studio': null,
   // Inbox
-  'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
+  triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
   workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', blueprints: 'automation', contexts: 'parked',
   'hobby-production': 'creative', 'music-track-lab': 'creative',

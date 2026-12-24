@@ -32,9 +32,10 @@ class DecisionStatementTest {
               key,
               canonical.getBytes(StandardCharsets.UTF_8),
               Base64.getDecoder().decode(envelope.get("signature").asText())));
-      fields.put("comment", "e\u0301");
+      String text = fields.containsKey("rationale") ? "rationale" : "comment";
+      fields.put(text, "e\u0301");
       assertThrows(IllegalArgumentException.class, () -> DecisionStatement.canonical(fields));
-      fields.put("comment", "\uD800");
+      fields.put(text, "\uD800");
       assertThrows(IllegalArgumentException.class, () -> DecisionStatement.canonical(fields));
     }
   }

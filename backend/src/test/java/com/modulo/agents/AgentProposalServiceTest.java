@@ -73,6 +73,10 @@ class AgentProposalServiceTest {
     return proposals.propose(json.readTree(body));
   }
 
+  JsonNode apply(String id) {
+    return proposals.carryOut(proposals.claim(id, true, "ok"));
+  }
+
   JsonNode reading() {
     return store.get("personal", "reading-list", "records").value();
   }
@@ -88,11 +92,11 @@ class AgentProposalServiceTest {
     assertThat(jdbc.queryForObject("SELECT count(*) FROM plugin_state_events WHERE namespace='agent-proposals'", Long.class))
         .isEqualTo(1L);
 
-    JsonNode applied = proposals.apply(proposal.path("id").asText());
+    JsonNode applied = apply(proposal.path("id").asText());
     assertThat(applied.path("status").asText()).isEqualTo("applied");
     assertThat(reading().path("data").path("records")).hasSize(2);
     assertThat(proposals.list("pending")).isEmpty();
-    assertThatThrownBy(() -> proposals.apply(proposal.path("id").asText()))
+    assertThatThrownBy(() -> apply(proposal.path("id").asText()))
         .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getReason()).isEqualTo("PROPOSAL_DECIDED"));
   }
 
@@ -102,7 +106,7 @@ class AgentProposalServiceTest {
         + "\"payload\":{\"value\":{\"version\":1,\"data\":{\"records\":[]}}},\"summary\":\"Clear the list\"}");
     store.put("personal", "reading-list", "records", 1, "modulo.workspace.reading", 1,
         "{\"version\":1,\"data\":{\"records\":[{\"title\":\"A\"},{\"title\":\"by hand\"}]}}");
-    JsonNode result = proposals.apply(proposal.path("id").asText());
+    JsonNode result = apply(proposal.path("id").asText());
     assertThat(result.path("status").asText()).isEqualTo("conflict");
     assertThat(result.path("outcome").path("reason").asText()).isEqualTo("record_changed_since_proposal");
     assertThat(reading().path("data").path("records")).hasSize(2);            // the user's edit survives
@@ -112,7 +116,7 @@ class AgentProposalServiceTest {
   void taskStatusIsAppliedToExactlyOneTaskAtTheProposedVersion() throws Exception {
     JsonNode proposal = propose("{\"kind\":\"task_status\",\"target\":{\"taskId\":\"t-1\"},\"payload\":{\"status\":\"Done\"},"
         + "\"summary\":\"Mark t-1 done\"}");
-    proposals.apply(proposal.path("id").asText());
+    apply(proposal.path("id").asText());
     JsonNode para = store.get("personal", "workspace-para", "data").value();
     assertThat(para.path("tasks").get(0).path("status").asText()).isEqualTo("Done");
     assertThat(para.path("projects").isArray()).isTrue();                    // the rest is preserved
@@ -126,7 +130,7 @@ class AgentProposalServiceTest {
     JsonNode create = propose("{\"kind\":\"note_create\",\"payload\":{\"title\":\"Weekly review\",\"content\":\"# Wins\",\"tags\":[\"inbox\"]},"
         + "\"summary\":\"Draft the weekly review\"}");
     verifyNoInteractions(noteApi);
-    assertThat(proposals.apply(create.path("id").asText()).path("outcome").path("noteId").asLong()).isEqualTo(41);
+    assertThat(apply(create.path("id").asText()).path("outcome").path("noteId").asLong()).isEqualTo(41);
 
     Note note = mock(Note.class);
     when(note.getVersion()).thenReturn(3L, 4L);                               // edited between proposal and apply
@@ -134,7 +138,7 @@ class AgentProposalServiceTest {
     JsonNode update = propose("{\"kind\":\"note_update\",\"target\":{\"noteId\":7},\"payload\":{\"content\":\"rewritten\"},"
         + "\"summary\":\"Tighten the intro\"}");
     assertThat(update.path("baseVersion").asLong()).isEqualTo(3);
-    JsonNode result = proposals.apply(update.path("id").asText());
+    JsonNode result = apply(update.path("id").asText());
     assertThat(result.path("status").asText()).isEqualTo("conflict");
     verify(noteApi, never()).updateNote(anyLong(), any());
   }
@@ -146,14 +150,14 @@ class AgentProposalServiceTest {
     owner.set(2L);
     try {
       assertThat(proposals.list(null)).isEmpty();
-      assertThatThrownBy(() -> proposals.apply(proposal.path("id").asText()))
+      assertThatThrownBy(() -> apply(proposal.path("id").asText()))
           .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(404));
-      assertThatThrownBy(() -> proposals.reject(proposal.path("id").asText(), "no"))
+      assertThatThrownBy(() -> proposals.claim(proposal.path("id").asText(), false, "no"))
           .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(404));
     } finally {
       owner.set(1L);
     }
-    assertThat(proposals.reject(proposal.path("id").asText(), "not now").path("status").asText()).isEqualTo("rejected");
+    assertThat(proposals.claim(proposal.path("id").asText(), false, "not now").value().path("status").asText()).isEqualTo("rejected");
   }
 
   @Test

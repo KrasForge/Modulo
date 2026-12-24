@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { inboxCards, InboxCardError, KIND_LABELS, offeredOutcomes, type CardOutcome, type InboxCard } from './inboxCards';
 
 const field =
@@ -8,11 +8,13 @@ const LABELS: Record<CardOutcome, string> = { APPROVED: 'Approve', REJECTED: 'Re
 interface Props {
   card: InboxCard;
   outcomes: CardOutcome[];
+  /** More that a reviewer has to know, from the system it came from. */
+  about?: ReactNode;
   onDecided: (text: string, conflict?: boolean) => void;
 }
 
 /** A card of another system, decided in place. The signed decision names the digest shown here. */
-export function InboxCardItem({ card, outcomes, onDecided }: Props) {
+export function InboxCardItem({ card, outcomes, about, onDecided }: Props) {
   const [rationale, setRationale] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +45,7 @@ export function InboxCardItem({ card, outcomes, onDecided }: Props) {
       </p>
       <p className="font-medium">{card.title}</p>
       {card.summary && <p className="mt-1 whitespace-pre-wrap text-sm">{card.summary}</p>}
+      {about}
       <p className="mt-1 text-sm text-muted-foreground">
         Version {card.revision} · <time dateTime={card.updatedAt}>{new Date(card.updatedAt).toLocaleString()}</time>
       </p>

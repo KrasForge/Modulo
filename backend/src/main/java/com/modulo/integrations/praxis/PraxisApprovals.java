@@ -47,6 +47,13 @@ public class PraxisApprovals {
   private final ApprovalSigningService signing;
   private final PraxisEffectDecisions decisions;
 
+  private com.modulo.inbox.InboxCards cards;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setCards(com.modulo.inbox.InboxCards cards) {
+    this.cards = cards;
+  }
+
   public PraxisApprovals(ObjectProvider<PraxisClient> clients, PraxisIdentity identity, PraxisSubmissions submissions,
       AuditEventService audit, ObjectMapper json, ApprovalSigningService signing, PraxisEffectDecisions decisions) {
     this.signing = signing;
@@ -218,6 +225,8 @@ public class PraxisApprovals {
         Map<String, Object> item = normalize(processId, submission, approval);
         item.put("verification", verification);
         item.put("signed", signing != null && signing.configured());
+        // Usually an event has brought the card already. It is where a signed decision is made.
+        if (cards != null) PraxisInbox.offer(cards, json, user.ownerId(), processId, approval);
         approvals.add(item);
       }
     }

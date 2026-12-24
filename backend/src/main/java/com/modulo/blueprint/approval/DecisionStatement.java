@@ -4,8 +4,17 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.*;
 
-/** Fixed-order string array: no floating-point, object ordering, or timestamp ambiguity. */
+/**
+ * Fixed-order string array: no floating-point, object ordering, or timestamp ambiguity. The first
+ * value names the format, which says what the others mean: {@link #FORMAT}, a decision of a workflow
+ * or for Praxis, or {@link #SIGNOFF}, a decision in the inbox. {@code shared/approval/canonical.mjs}
+ * is the same in JavaScript.
+ */
 public final class DecisionStatement {
+  public static final String FORMAT = "modulo.approval.decision.v1";
+  public static final String SIGNOFF = "modulo.signoff-v1";
+  public static final List<String> SIGNOFF_FIELDS = List.of("format", "key_id", "receipt_id", "card_id", "card_revision",
+      "source", "kind", "external_id", "artifact_sha256", "artifact_checked", "outcome", "principal", "rationale", "decided_at");
   public static final List<String> FIELDS =
       List.of(
           "format",
@@ -29,10 +38,13 @@ public final class DecisionStatement {
           "idempotencyKey");
 
   public static String canonical(Map<String, String> fields) {
-    if (!fields.keySet().equals(new HashSet<>(FIELDS)))
+    String format = fields.getOrDefault("format", "");
+    if (!format.equals(FORMAT) && !format.equals(SIGNOFF)) throw new IllegalArgumentException("Unsupported decision format");
+    var names = format.equals(SIGNOFF) ? SIGNOFF_FIELDS : FIELDS;
+    if (!fields.keySet().equals(new HashSet<>(names)))
       throw new IllegalArgumentException("Invalid decision statement fields");
     var values = new ArrayList<String>();
-    for (String field : FIELDS) {
+    for (String field : names) {
       String value = fields.get(field);
       if (value == null || !Normalizer.isNormalized(value, Normalizer.Form.NFC))
         throw new IllegalArgumentException("Invalid statement string");
@@ -46,8 +58,6 @@ public final class DecisionStatement {
       }
       values.add(value);
     }
-    if (!"modulo.approval.decision.v1".equals(fields.get("format")))
-      throw new IllegalArgumentException("Unsupported decision format");
     String result =
         "[" + String.join(",", values.stream().map(DecisionStatement::quote).toList()) + "]";
     if (result.getBytes(StandardCharsets.UTF_8).length > 32768)

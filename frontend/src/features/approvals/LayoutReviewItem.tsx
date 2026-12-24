@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { layoutReviews, measure, picture, VIEWS, type StoredReview } from './layoutReviews';
+import { localReviews } from './localReviews';
+import { measure, picture, VIEWS, type StoredReview } from './layoutReviews';
 
 const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const SIDES = ['baseline', 'proposal'] as const;
@@ -16,8 +17,8 @@ export function LayoutReviewItem({ review, onDecided }: { review: StoredReview; 
     if (busy || !reason.trim()) return;
     setBusy(true); setError('');
     try {
-      await layoutReviews.decide(review, accepted, reason.trim());
-      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}`);
+      const { receipt } = await localReviews.resolve('layout_review', review.key, review.artifactSha256, accepted, reason.trim());
+      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}${receipt ? ' (signed)' : ''}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to record the decision.');
     } finally { setBusy(false); }

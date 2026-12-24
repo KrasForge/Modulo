@@ -44,6 +44,15 @@ public class PraxisInbox implements InboxConnector {
     }
   }
 
+  /** The card of an effect that waits, unless there is one. */
+  static void offer(InboxCards cards, ObjectMapper json, long owner, String processId, JsonNode effect) {
+    try {
+      cards.put(owner, card(json, processId, effect));
+    } catch (com.modulo.inbox.InboxException | IllegalArgumentException unusable) {
+      org.slf4j.LoggerFactory.getLogger(PraxisInbox.class).warn("No inbox card for an effect of process {}: {}", processId, unusable.toString());
+    }
+  }
+
   private static NewCard card(ObjectMapper json, String processId, JsonNode effect) {
     String digest = PraxisEvidence.effectDigest(effect), target = effect.path("target").asText();
     ObjectNode payload = json.createObjectNode().put("processId", processId);

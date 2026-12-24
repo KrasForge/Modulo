@@ -15,14 +15,16 @@ import org.springframework.stereotype.Repository;
 /** Creates, updates and withdraws cards. Joins the transaction of whoever calls it. */
 @Repository
 public class InboxCards {
-  private static final Set<String> SOURCES = Set.of("noesis", "metron", "praxis", "morphe", "audit-core");
+  private static final Set<String> SOURCES = Set.of("noesis", "metron", "praxis", "morphe", "audit-core", "modulo", "chora");
   private static final List<String> ANY = List.of("APPROVED", "REJECTED", "WAIVED");
   private static final List<String> WITH_MERGE = List.of("APPROVED", "REJECTED", "MERGED", "WAIVED");
+  private static final List<String> YES_NO = List.of("APPROVED", "REJECTED");
   /** Every kind of card and the ways to resolve it. A card can allow fewer, in {@code payload.actions}. */
-  static final Map<String, List<String>> OUTCOMES = Map.of(
-      "entity_match", WITH_MERGE, "claim_conflict", WITH_MERGE, "security_finding_triage", WITH_MERGE,
-      "circuit_tripped", ANY, "large_backfill", ANY, "protocol_promotion", ANY, "fab_release", ANY, "effect_release", ANY,
-      "workflow_gate", List.of("APPROVED", "REJECTED"), "run_failed", List.of("WAIVED"));
+  static final Map<String, List<String>> OUTCOMES = Map.ofEntries(
+      Map.entry("entity_match", WITH_MERGE), Map.entry("claim_conflict", WITH_MERGE), Map.entry("security_finding_triage", WITH_MERGE),
+      Map.entry("circuit_tripped", ANY), Map.entry("large_backfill", ANY), Map.entry("protocol_promotion", ANY),
+      Map.entry("fab_release", ANY), Map.entry("effect_release", ANY), Map.entry("workflow_gate", YES_NO),
+      Map.entry("run_failed", List.of("WAIVED")), Map.entry("agent_proposal", YES_NO), Map.entry("layout_review", YES_NO));
 
   private final JdbcTemplate jdbc;
 

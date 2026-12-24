@@ -119,14 +119,25 @@ public class AgentProposalService {
     return result;
   }
 
-  /** Writes the proposal's change if its target is still at the proposal's base version. */
-  public JsonNode apply(String id) {
+  /** A proposal somebody has decided about, at the version this wrote. */
+  public record Claimed(ObjectNode value, long version) {}
+
+  /** Takes a pending proposal for one decision. A second one fails. A rejected proposal is finished with this. */
+  public Claimed claim(String id, boolean approved, String reason) {
     var record = state.get(WORKSPACE, NAMESPACE, segment(id));
     ObjectNode proposal = (ObjectNode) record.value().deepCopy();
     if (!"pending".equals(proposal.path("status").asText())) throw new ResponseStatusException(HttpStatus.CONFLICT, "PROPOSAL_DECIDED");
-    // Claim it first: a second apply of the same proposal fails on the proposal's own version.
-    proposal.put("status", "applying");
-    var claimed = state.put(WORKSPACE, NAMESPACE, id, record.version(), SCHEMA, 1, proposal.toString());
+    proposal.put("status", approved ? "applying" : "rejected");
+    if (!approved) {
+      proposal.put("decidedAt", Instant.now().toString());
+      proposal.putObject("outcome").put("reason", reason.substring(0, Math.min(500, reason.length())));
+    }
+    return new Claimed(proposal, state.put(WORKSPACE, NAMESPACE, id, record.version(), SCHEMA, 1, proposal.toString()).version());
+  }
+
+  /** Writes the change of an approved proposal if its target is still at the proposal's base version. */
+  public JsonNode carryOut(Claimed claimed) {
+    ObjectNode proposal = claimed.value();
     ObjectNode outcome = json.createObjectNode();
     String status;
     try {
@@ -138,17 +149,7 @@ public class AgentProposalService {
     }
     proposal.put("status", status).put("decidedAt", Instant.now().toString());
     proposal.set("outcome", outcome);
-    state.put(WORKSPACE, NAMESPACE, id, claimed.version(), SCHEMA, 1, proposal.toString());
-    return proposal;
-  }
-
-  public JsonNode reject(String id, String reason) {
-    var record = state.get(WORKSPACE, NAMESPACE, segment(id));
-    ObjectNode proposal = (ObjectNode) record.value().deepCopy();
-    if (!"pending".equals(proposal.path("status").asText())) throw new ResponseStatusException(HttpStatus.CONFLICT, "PROPOSAL_DECIDED");
-    proposal.put("status", "rejected").put("decidedAt", Instant.now().toString());
-    proposal.putObject("outcome").put("reason", reason == null ? "" : reason.substring(0, Math.min(500, reason.length())));
-    state.put(WORKSPACE, NAMESPACE, id, record.version(), SCHEMA, 1, proposal.toString());
+    state.put(WORKSPACE, NAMESPACE, proposal.path("id").asText(), claimed.version(), SCHEMA, 1, proposal.toString());
     return proposal;
   }
 

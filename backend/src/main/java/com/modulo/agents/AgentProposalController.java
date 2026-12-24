@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Reviewable agent writes for the signed-in owner (MODULO-03); see {@link AgentProposalService}. */
+/** Where agents leave their proposals (MODULO-03). They are decided in the inbox: {@code /api/inbox/reviews}. */
 @RestController
 @RequestMapping("/api/agent-proposals")
 public class AgentProposalController {
@@ -29,15 +29,5 @@ public class AgentProposalController {
   public Map<String, List<JsonNode>> list(@RequestParam(value = "status", required = false) String status) {
     if (status != null && !STATUSES.contains(status)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PROPOSAL_INVALID_STATUS");
     return Map.of("proposals", proposals.list(status));
-  }
-
-  @PostMapping("/{id}/apply")
-  public JsonNode apply(@PathVariable String id) {
-    return proposals.apply(id);
-  }
-
-  @PostMapping("/{id}/reject")
-  public JsonNode reject(@PathVariable String id, @RequestBody(required = false) JsonNode body) {
-    return proposals.reject(id, body == null ? "" : body.path("reason").asText(""));
   }
 }
