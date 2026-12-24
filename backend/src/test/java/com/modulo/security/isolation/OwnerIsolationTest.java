@@ -283,6 +283,57 @@ class OwnerIsolationTest {
       Map.entry("/api/plugin/ai-notes-summarization/", "reports 'not found' in its body"),
       Map.entry("/api/plugins/calendar-task-manager/google-calendar/sync-task/", "a placeholder without effect"));
 
+  /** What these endpoints check before they look whose object it is. With less, a refusal would prove nothing. */
+  private static final Map<String, String> BODIES = Map.ofEntries(
+      Map.entry("POST /api/access-control/notes/", "{'granteeAddress':'0x1','permission':'READ','granterAddress':'0x1','revokerAddress':'0x1','ownerAddress':'0x1','public':true}"),
+      Map.entry("PUT /api/blockchain/notes/{id}", "{'newContent':'x'}"),
+      Map.entry("PUT /api/cti/taxii/collections/", "{'title':'x','revision':0,'tlpCeiling':'amber','enabled':true}"),
+      Map.entry("POST /api/praxis/processes/{id}/control", "{'operation':'cancel'}"),
+      Map.entry("POST /api/praxis/triggers/{id}/enabled", "{'enabled':true}"),
+      Map.entry("PUT /api/cti/notes/", "{'revision':0,'kind':'note','body':'x'}"),
+      Map.entry("PUT /api/cti/objects/", "{'revision':0,'kind':'actor','name':'x'}"),
+      Map.entry("POST /api/cti/objects/{id}/enrich", "{'provider':'crt.sh'}"),
+      Map.entry("POST /api/cti/objects/{id}/merge", "{'into':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'}"),
+      Map.entry("PUT /api/plugin-state/callback/workspaces/", "{'expectedVersion':0,'schemaId':'x','schemaVersion':1,'value':{}}"),
+      Map.entry("PUT /api/workspaces/{workspace}/plugin-state/", "{'expectedVersion':0,'schemaId':'x','schemaVersion':1,'value':{}}"),
+      Map.entry("PUT /api/plugins/submissions/{submissionId}/status", "{'status':'APPROVED'}"),
+      Map.entry("PUT /api/tasks/{id}/google-calendar", "{'eventId':'x'}"),
+      Map.entry("PUT /api/tasks/{id}/progress", "{'progressPercentage':50}"),
+      Map.entry("PUT /api/workflow-ops/policies/{blueprint}", "{'retentionDays':30,'payloadHours':24,'failureThreshold':1,'windowMinutes':60,'route':'NONE'}"),
+      Map.entry("POST /api/approvals/{id}/decision", "{'expectedRevision':1,'idempotencyKey':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','outcome':'APPROVE','comment':'x'}"),
+      Map.entry("POST /api/blueprints/{name}/permissions", "{'capability':'NOTES_READ','granted':true}"),
+      Map.entry("POST /api/blueprints/{name}/run", "{'requestId':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','noteId':900202,'triggerId':'x','confirmed':true}"),
+      Map.entry("POST /api/inbox/cards/{id}/resolution", "{'outcome':'MERGE','artifactSha256':'" + "b".repeat(64) + "','rationale':'x'}"),
+      Map.entry("POST /api/knowledge/suggestions/{id}/decision", "{'decision':'ACCEPTED'}"),
+      Map.entry("POST /api/marketplace/trust/publishers/{id}/revoke", "{'reason':'x'}"),
+      Map.entry("POST /api/research/noesis/{id}/refresh", "{'requestId':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','expectedVersion':0}"),
+      Map.entry("POST /api/templates/{id}/apply", "{'title':'x'}"),
+      Map.entry("POST /api/workflow-runs/{id}/retry", "{'requestId':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','checkpoint':0,'confirmSideEffects':true}"));
+
+  /** Neither 403 nor 404, and why that is a refusal all the same. */
+  private static final Map<String, String> REFUSED_OTHERWISE = Map.ofEntries(
+      Map.entry("GET /api/marketplace/trust/", "the catalog is public, and B's row is no complete release"),
+      Map.entry("POST /api/marketplace/trust/", "the catalog is public, and B's row is no complete release"),
+      Map.entry("DELETE /api/packs/{packId}", "installed packs are shared; this one is not installed"),
+      Map.entry("POST /api/packs/{packId}/", "installed packs are shared; this one is not installed"),
+      Map.entry("GET /api/praxis/", "Praxis is not connected here; it is told the caller's name and answers for itself"),
+      Map.entry("POST /api/praxis/", "Praxis is not connected here; it is told the caller's name and answers for itself"),
+      Map.entry("DELETE /api/praxis/", "Praxis is not connected here; it is told the caller's name and answers for itself"),
+      Map.entry("DELETE /api/audit-pack/engagements/{id}/demo", "A has not installed the pack"),
+      Map.entry("POST /api/audit-pack/engagements/{id}/", "A has not installed the pack"),
+      Map.entry("DELETE /api/pack-studio/drafts/{id}", "409: changed or not there, without saying which"),
+      Map.entry("DELETE /api/property-queries/{id}", "409: changed or not there, without saying which"),
+      Map.entry("POST /api/workflow-runs/{id}/cancel", "409: finished or not there, without saying which"),
+      Map.entry("POST /api/workflow-runs/{id}/retry", "409: running or not there, without saying which"),
+      Map.entry("GET /api/plugins/calendar-task-manager/", "400 with 'not found'"),
+      Map.entry("POST /api/plugins/calendar-task-manager/notes/{noteId}/suggest-tasks", "400 with 'not found'"),
+      Map.entry("POST /api/plugin/ai-notes-summarization/notes/{noteId}/", "400 with 'not found'"),
+      Map.entry("POST /api/inbox/reviews/{kind}/{id}/resolution", "the identifier is no kind of review"),
+      Map.entry("PUT /api/plugins/submissions/{submissionId}/resubmit", "needs an upload in two parts"),
+      Map.entry("PUT /api/remote/credentials/{key}", "a key of A's own store"),
+      Map.entry("PUT /api/renderers/{rendererId}/enabled", "no owned data"),
+      Map.entry("PUT /api/research/noesis/{id}", "makes a new record in A's own store"));
+
   @Test void ownerASeesNothingOfOwnerBOnAnyEndpoint() throws Exception {
     var before = OwnerSeed.fingerprint(superuser, tables);
     var calls = sweep(OwnerSeed.A);
@@ -295,7 +346,10 @@ class OwnerIsolationTest {
     var answered = calls.stream().filter(c -> c.name().contains("{") && c.status() < 400)
         .filter(c -> ANSWERED.keySet().stream().noneMatch(path -> c.name().contains(" " + path)))
         .map(Call::toString).collect(Collectors.joining("\n"));
+    var unclear = calls.stream().filter(c -> c.name().contains("{") && c.status() >= 400 && !Set.of(401, 403, 404).contains(c.status()))
+        .filter(c -> REFUSED_OTHERWISE.keySet().stream().noneMatch(c.name()::startsWith)).map(Call::toString).collect(Collectors.joining("\n"));
     assertAll(
+        () -> assertEquals("", unclear, "A was stopped before it was asked whose object it is"),
         () -> assertEquals("", leaks, "content of B reached A"),
         () -> assertEquals("", answered, "A was not refused"),
         () -> assertEquals(List.of(), changed, "rows of B were changed or deleted"));
@@ -375,6 +429,7 @@ class OwnerIsolationTest {
     var targets = new ArrayList<Target>();
     mappings.getHandlerMethods().forEach((mapping, handler) -> {
       if (!handler.getBeanType().getName().startsWith("com.modulo")) return;
+      assertFalse(mapping.getMethodsCondition().getMethods().isEmpty(), handler + " answers every method, so none would be tried here");
       for (String pattern : mapping.getPatternValues())
         for (var method : mapping.getMethodsCondition().getMethods()) targets.add(new Target(method.asHttpMethod(), pattern, handler));
     });
@@ -412,7 +467,9 @@ class OwnerIsolationTest {
       String name = annotation.value().isBlank() ? parameter.getParameterName() : annotation.value();
       if (name != null) request.param(name, String.valueOf(identifier(parameter.getParameterType())));
     }
-    if (!upload && method != HttpMethod.GET) request.contentType(MediaType.APPLICATION_JSON).content(BODY);
+    if (!upload && method != HttpMethod.GET) request.contentType(MediaType.APPLICATION_JSON).content(BODIES.entrySet().stream()
+        .filter(e -> (method + " " + pattern).startsWith(e.getKey())).map(e -> e.getValue().replace('\'', '"')).findFirst().orElse(BODY));
+    if (pattern.contains("/callback/")) request.header("X-Modulo-Plugin-Token", OwnerSeed.B_KEY);
     var result = http.perform(request).andReturn();
     return result.getResponse();
   }

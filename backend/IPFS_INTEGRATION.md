@@ -194,35 +194,6 @@ services:
       - ipfs
 ```
 
-### Kubernetes Deployment
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: ipfs-node
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: ipfs-node
-  template:
-    metadata:
-      labels:
-        app: ipfs-node
-    spec:
-      containers:
-      - name: ipfs
-        image: ipfs/go-ipfs:latest
-        ports:
-        - containerPort: 4001
-        - containerPort: 5001
-        - containerPort: 8080
-        env:
-        - name: IPFS_PROFILE
-          value: "server"
-```
-
 ## Security Considerations
 
 1. **Access Control**: IPFS node should be secured and not publicly accessible

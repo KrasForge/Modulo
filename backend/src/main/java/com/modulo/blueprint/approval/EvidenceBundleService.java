@@ -8,8 +8,8 @@ import java.util.*;
 import java.util.zip.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -27,12 +27,12 @@ public class EvidenceBundleService {
   public EvidenceBundleService(
       JdbcTemplate jdbc,
       ObjectMapper json,
-      ApprovalSigningService signing,
-      PlatformTransactionManager manager) {
+      ApprovalSigningService signing) {
     this.jdbc = jdbc;
     this.json = json.copy().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
     this.signing = signing;
-    tx = new TransactionTemplate(manager);
+    // Not the manager of JPA: it returns connections early and therefore refuses an isolation level.
+    tx = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     tx.setReadOnly(true);
     tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
   }

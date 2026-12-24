@@ -21,6 +21,11 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    # What describes a cluster belongs to KrasForge/Oikos.
+    - name: No Kubernetes manifests
+      run: |
+        ! git grep -nE '^ *kind: +(Deployment|StatefulSet|DaemonSet|Service|Ingress|Job|CronJob|ConfigMap|Secret|Namespace|Kustomization|Application|HTTPRoute|NetworkPolicy)\b' -- ':!.github/workflows/ci.yml'
+
     - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:

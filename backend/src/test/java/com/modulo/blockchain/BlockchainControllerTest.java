@@ -39,6 +39,17 @@ class BlockchainControllerTest {
     @MockBean
     private BlockchainService blockchainService;
 
+    @MockBean
+    private com.modulo.note.NoteRepository notes;
+
+    @MockBean
+    private com.modulo.security.AuthenticatedUserService users;
+
+    @org.junit.jupiter.api.BeforeEach
+    void theNoteIsOurs() {
+        org.mockito.BDDMockito.given(notes.existsByBlockchainNoteIdAndUserId(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).willReturn(true);
+    }
+
     @Autowired
     private ObjectMapper objectMapper;
 

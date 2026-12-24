@@ -1,0 +1,40 @@
+# Sign-in with the Authelia image and settings of Oikos: password, a new passkey, the passkey alone (#62).
+name: Sign-in gate
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'backend/src/main/java/com/modulo/config/SecurityConfig.java'
+      - 'backend/src/main/java/com/modulo/security/**'
+      - 'frontend/src/features/auth/**'
+      - 'scripts/sign-in-gate/**'
+      - '.github/workflows/sign-in-gate.yml'
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: Password and passkey, one account
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace=frontend
+      - run: ./mvnw -B -q -pl backend -am package -DskipTests -Djacoco.skip=true
+      - run: SIGN_IN_SHOTS="$RUNNER_TEMP/sign-in" scripts/sign-in-gate/run.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: sign-in-gate
+          path: ${{ runner.temp }}/sign-in
+          if-no-files-found: ignore
+          retention-days: 7

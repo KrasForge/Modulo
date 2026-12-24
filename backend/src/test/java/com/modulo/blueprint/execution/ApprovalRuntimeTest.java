@@ -271,7 +271,7 @@ class ApprovalRuntimeTest {
     assertEquals(0, verifyReport.exitValue(), reportOutput);
     assertEquals("APPROVE", json.readTree(reportOutput).path("outcome").asText());
     var bundles =
-        new com.modulo.blueprint.approval.EvidenceBundleService(jdbc, json, signing, manager);
+        new com.modulo.blueprint.approval.EvidenceBundleService(jdbc, json, signing);
     var bundle =
         bundles.export(
             run,
@@ -329,7 +329,7 @@ class ApprovalRuntimeTest {
     UUID request = pending();
     var bundles =
         new com.modulo.blueprint.approval.EvidenceBundleService(
-            jdbc, json, signing, new DataSourceTransactionManager(source));
+            jdbc, json, signing);
     var options =
         new com.modulo.blueprint.approval.EvidenceBundleService.Options(false, false, false);
     assertThrows(ResponseStatusException.class, () -> bundles.export(run(), 1, options));
