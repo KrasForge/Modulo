@@ -46,6 +46,7 @@ export const KIND_LABELS: Record<string, string> = {
   agent_proposal: 'Agent proposal',
   layout_review: 'Layout review',
   simulation_card: 'Failed simulation',
+  operational_alert: 'Alert',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */

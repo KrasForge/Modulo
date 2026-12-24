@@ -14,7 +14,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Reads the queues of Noesis and Metron for the one account that is named as their reviewer. These
+ * Reads the queues of Noesis, Metron and Alertmanager for the one account that is named as their reviewer. These
  * queues belong to the whole installation, and Modulo answers them with its own credentials.
  */
 @Component
