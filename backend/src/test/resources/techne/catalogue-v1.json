@@ -186,6 +186,349 @@
    "version": "2"
   },
   {
+   "capabilities": [
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:chora/analyze_topology_and_clearance"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:chora/diff_scenarios"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:chora/import_scene"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:chora/render_snapshot"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:chora/rewind_and_inspect"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:chora/simulate_scenario"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:morphe/audit_bom"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:morphe/build_parametric_cad"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:morphe/check_assembly_interference"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:morphe/render_orthographic_views"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:morphe/run_eda_checks"
+    }
+   ],
+   "command": "/co-design",
+   "critic": false,
+   "depths": {
+    "campaign": {
+     "cost_usd": 15.0,
+     "input_tokens": 4000000,
+     "subagents": 4,
+     "wall_seconds": 7200
+    },
+    "deep": {
+     "cost_usd": 6.0,
+     "input_tokens": 2000000,
+     "subagents": 2,
+     "wall_seconds": 3600
+    },
+    "recon": {
+     "cost_usd": 1.0,
+     "input_tokens": 400000,
+     "subagents": 0,
+     "wall_seconds": 900
+    }
+   },
+   "description": "Changes a design until its Morphe checks pass, or a building layout until its Chora checks pass.",
+   "digest": "sha256:557573ae6dd2e7895729e60aaf379dd7ded22201269427e34e22df2d8849e585",
+   "inputs": [
+    {
+     "description": "The Morphe project or the Chora manifest to change",
+     "max_length": 65536,
+     "name": "project",
+     "required": true,
+     "type": "string"
+    },
+    {
+     "description": "What has to pass, and what must not change",
+     "max_length": 65536,
+     "name": "goal",
+     "required": true,
+     "type": "string"
+    }
+   ],
+   "name": "hardware-engineer",
+   "phases": [],
+   "result": {
+    "additionalProperties": false,
+    "properties": {
+     "approved": {
+      "type": "boolean"
+     },
+     "candidate": {
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+     },
+     "changes": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "after": {
+         "maxLength": 200,
+         "minLength": 1,
+         "type": "string"
+        },
+        "before": {
+         "maxLength": 200,
+         "minLength": 1,
+         "type": "string"
+        },
+        "what": {
+         "maxLength": 500,
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "required": [
+        "what",
+        "before",
+        "after"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "minItems": 0,
+      "type": "array"
+     },
+     "checks": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "maxLength": 200,
+         "minLength": 1,
+         "type": "string"
+        },
+        "status": {
+         "maxLength": 100,
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "status"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array"
+     },
+     "open": {
+      "items": {
+       "maxLength": 4000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "minItems": 0,
+      "type": "array"
+     }
+    },
+    "required": [
+     "approved",
+     "candidate",
+     "changes",
+     "checks",
+     "open"
+    ],
+    "type": "object"
+   },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "hardware-engineer",
+      "profile_sha256": "sha256:557573ae6dd2e7895729e60aaf379dd7ded22201269427e34e22df2d8849e585",
+      "task_class": "hardware-engineer"
+     }
+    }
+   },
+   "version": "3"
+  },
+  {
+   "capabilities": [],
+   "command": "/implement",
+   "critic": true,
+   "depths": {
+    "campaign": {
+     "cost_usd": 25.0,
+     "input_tokens": 8000000,
+     "subagents": 6,
+     "wall_seconds": 7200
+    },
+    "deep": {
+     "cost_usd": 9.0,
+     "input_tokens": 3000000,
+     "subagents": 2,
+     "wall_seconds": 3600
+    },
+    "recon": {
+     "cost_usd": 2.0,
+     "input_tokens": 600000,
+     "subagents": 0,
+     "wall_seconds": 900
+    }
+   },
+   "description": "Changes the code in its workspace until a verification command passes, and returns the patch.",
+   "digest": "sha256:ed139333b3c63c184b8e292bc8f3d2a281253b0d03f90b6f96411c7d73a375a1",
+   "inputs": [
+    {
+     "description": "What the code has to do afterwards",
+     "max_length": 65536,
+     "name": "goal",
+     "required": true,
+     "type": "string"
+    },
+    {
+     "description": "The command that proves it, such as pytest -q",
+     "max_length": 65536,
+     "name": "verify",
+     "required": true,
+     "type": "string"
+    }
+   ],
+   "name": "implementer",
+   "phases": [],
+   "result": {
+    "additionalProperties": false,
+    "properties": {
+     "files": {
+      "items": {
+       "maxLength": 500,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "type": "array"
+     },
+     "open": {
+      "items": {
+       "maxLength": 4000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "minItems": 0,
+      "type": "array"
+     },
+     "patch": {
+      "maxLength": 40000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "summary": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "verification": {
+      "additionalProperties": false,
+      "properties": {
+       "argv": {
+        "items": {
+         "maxLength": 1000,
+         "minLength": 1,
+         "type": "string"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+       },
+       "exit_code": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "argv",
+       "exit_code"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "summary",
+     "files",
+     "patch",
+     "verification",
+     "open"
+    ],
+    "type": "object"
+   },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "implementer",
+      "profile_sha256": "sha256:ed139333b3c63c184b8e292bc8f3d2a281253b0d03f90b6f96411c7d73a375a1",
+      "task_class": "implementer"
+     }
+    }
+   },
+   "version": "1"
+  },
+  {
    "capabilities": [],
    "command": null,
    "critic": false,
@@ -253,6 +596,542 @@
     }
    },
    "version": "1"
+  },
+  {
+   "capabilities": [
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/continue_reverse"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/evaluate"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/get_registers"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/inspect_backtrace"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/list_checkpoints"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/list_processes"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/load_bundle"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/read_memory"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/read_memory_and_regs"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/reverse_step"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/reverse_stepi"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/rewind_to"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/step_forward"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/stepi"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/verify_bundle_determinism"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/verify_replay"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/watch_last_write"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:laplace/where"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:logos/read_result"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:logos/run_model_check"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:logos/run_z3_check"
+    }
+   ],
+   "command": "/autopsy",
+   "critic": false,
+   "depths": {
+    "campaign": {
+     "cost_usd": 20.0,
+     "input_tokens": 6000000,
+     "subagents": 6,
+     "wall_seconds": 7200
+    },
+    "deep": {
+     "cost_usd": 9.0,
+     "input_tokens": 3000000,
+     "subagents": 2,
+     "wall_seconds": 3600
+    },
+    "recon": {
+     "cost_usd": 2.0,
+     "input_tokens": 600000,
+     "subagents": 0,
+     "wall_seconds": 900
+    }
+   },
+   "description": "Finds the first wrong write in a Laplace recording and checks the explanation with Logos.",
+   "digest": "sha256:3e0b6a064bae4aad05140a5275e55babe51e8f58149e0dcec82e04da9690ba0a",
+   "inputs": [
+    {
+     "description": "What went wrong, and where it was seen",
+     "max_length": 65536,
+     "name": "failure",
+     "required": true,
+     "type": "string"
+    },
+    {
+     "default": "",
+     "description": "The Laplace recording, if there is more than one",
+     "max_length": 65536,
+     "name": "recording",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "name": "root-cause-debugger",
+   "phases": [
+    "reproduce",
+    "prove"
+   ],
+   "result": {
+    "additionalProperties": false,
+    "properties": {
+     "chain": {
+      "items": {
+       "maxLength": 4000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "type": "array"
+     },
+     "check": {
+      "enum": [
+       "proved",
+       "refuted",
+       "unknown",
+       "timeout"
+      ]
+     },
+     "first_wrong_step": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "fix": {
+      "maxLength": 8000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "invariant": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "first_wrong_step",
+     "chain",
+     "invariant",
+     "check",
+     "fix"
+    ],
+    "type": "object"
+   },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "root-cause-debugger",
+      "profile_sha256": "sha256:3e0b6a064bae4aad05140a5275e55babe51e8f58149e0dcec82e04da9690ba0a",
+      "task_class": "root-cause-debugger"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/add_finding"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/add_suspicious_site"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/add_untested_invariant"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/apply_refutations"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/chora_sweep"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/coverage_dashboard"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/derive_invariants"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/graph_analysis"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/invariant_suite"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/phase_status"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/prepare_refutations"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/promote_to_exploit_candidate"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/scan_all"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/scope_recon"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/skeleton"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/surface_scan"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:audit-core/validated_findings"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:logos/read_result"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:logos/run_model_check"
+    },
+    {
+     "actions": [
+      "execute"
+     ],
+     "resource": "executor",
+     "scope": "mcp:logos/run_z3_check"
+    }
+   ],
+   "command": "/audit",
+   "critic": true,
+   "depths": {
+    "campaign": {
+     "cost_usd": 40.0,
+     "input_tokens": 12000000,
+     "subagents": 12,
+     "wall_seconds": 14400
+    },
+    "deep": {
+     "cost_usd": 15.0,
+     "input_tokens": 5000000,
+     "subagents": 6,
+     "wall_seconds": 7200
+    },
+    "recon": {
+     "cost_usd": 3.0,
+     "input_tokens": 1000000,
+     "subagents": 0,
+     "wall_seconds": 1800
+    }
+   },
+   "description": "Audits smart contracts with audit-core and proves findings with Logos.",
+   "digest": "sha256:4d23efeb8110ba9ee7724f403c53a60cde1e3e832a21c0d85c9a0df829430430",
+   "inputs": [
+    {
+     "description": "The project to audit, as audit-core knows it",
+     "max_length": 65536,
+     "name": "target",
+     "required": true,
+     "type": "string"
+    },
+    {
+     "default": "",
+     "description": "Contracts or areas to look at; empty for all",
+     "max_length": 65536,
+     "name": "scope",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "name": "security-auditor",
+   "phases": [
+    "orient",
+    "triage",
+    "review",
+    "prove",
+    "report"
+   ],
+   "result": {
+    "additionalProperties": false,
+    "properties": {
+     "findings": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "fix": {
+         "maxLength": 4000,
+         "minLength": 1,
+         "type": "string"
+        },
+        "impact": {
+         "maxLength": 4000,
+         "minLength": 1,
+         "type": "string"
+        },
+        "path": {
+         "maxLength": 4000,
+         "minLength": 1,
+         "type": "string"
+        },
+        "proof": {
+         "maxLength": 8000,
+         "minLength": 1,
+         "type": "string"
+        },
+        "severity": {
+         "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low"
+         ]
+        },
+        "title": {
+         "maxLength": 300,
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "required": [
+        "title",
+        "severity",
+        "path",
+        "impact",
+        "proof",
+        "fix"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "minItems": 0,
+      "type": "array"
+     },
+     "not_covered": {
+      "items": {
+       "maxLength": 4000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 0,
+      "type": "array"
+     },
+     "summary": {
+      "maxLength": 8000,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "summary",
+     "findings",
+     "not_covered"
+    ],
+    "type": "object"
+   },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "security-auditor",
+      "profile_sha256": "sha256:4d23efeb8110ba9ee7724f403c53a60cde1e3e832a21c0d85c9a0df829430430",
+      "task_class": "security-auditor"
+     }
+    }
+   },
+   "version": "2"
   }
  ],
  "schema": "techne.catalogue-v1"
