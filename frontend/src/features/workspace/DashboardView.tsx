@@ -10,6 +10,8 @@ import { listBlueprints, type BlueprintListItem } from '../blueprint/blueprintSe
 
 interface DashboardViewProps {
   notes: CoreNote[];
+  /** Not all notes are here yet, so there is nothing to count. */
+  loading?: boolean;
   installedPlugins: Set<string>;
   walletAddress?: string;
   onOpenNote: (id: number) => void;
@@ -35,7 +37,7 @@ interface ActivityEvent {
   onClick?: () => void;
 }
 
-export function DashboardView({ notes, installedPlugins, walletAddress, onOpenNote, onOpenBlueprints, onOpenMarketplace }: DashboardViewProps) {
+export function DashboardView({ notes, loading, installedPlugins, walletAddress, onOpenNote, onOpenBlueprints, onOpenMarketplace }: DashboardViewProps) {
   const navigate = useNavigate();
   const [runs,setRuns] = useState<WorkflowRun[]>([]);
   const [runCount,setRunCount] = useState<number | null>(null);
@@ -119,8 +121,8 @@ export function DashboardView({ notes, installedPlugins, walletAddress, onOpenNo
           <p className="mt-3 font-mono text-xs text-muted-foreground">
             <span className="text-primary-hover">{runCount ?? '–'}</span> retained workflow runs ·{' '}
             <span className="text-foreground">{installedPlugins.size}</span> plugins ·{' '}
-            <span className="text-foreground">{notes.length}</span> notes ·{' '}
-            <span className={anchoredCount > 0 ? 'text-success' : undefined}>{anchoredCount}</span> anchored on-chain
+            <span className="text-foreground">{loading ? '–' : notes.length}</span> notes ·{' '}
+            <span className={anchoredCount > 0 ? 'text-success' : undefined}>{loading ? '–' : anchoredCount}</span> anchored on-chain
           </p>
         </header>
 
@@ -258,7 +260,7 @@ export function DashboardView({ notes, installedPlugins, walletAddress, onOpenNo
             <section aria-label="Notes">
               <SectionRule label="Notes" />
               {notes.length === 0 ? (
-                <p className="px-2 text-xs text-muted-foreground">No notes yet.</p>
+                <p className="px-2 text-xs text-muted-foreground">{loading ? 'Loading notes…' : 'No notes yet.'}</p>
               ) : (
                 <ul className="flex flex-col gap-1 px-2">
                   {[...notes]

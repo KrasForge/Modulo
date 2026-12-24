@@ -3,12 +3,12 @@ package com.modulo.editor;
 import com.modulo.attachment.Attachment;
 import com.modulo.note.Note;
 import com.modulo.attachment.AttachmentRepository;
+import com.modulo.attachment.AttachmentStore;
 import com.modulo.note.NoteRepository;
 import com.modulo.util.LogSanitizer;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -21,16 +21,13 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Local-filesystem fallback for attachment uploads — no Azure required.
- * Files are stored under {@code modulo.upload.dir} and served back directly.
+ * Files of one note: upload, list, delete, and the owner-checked download of every attachment.
+ * The bytes are in {@link AttachmentStore}.
  */
 @RestController
 @CrossOrigin(originPatterns = "*")
@@ -57,8 +54,7 @@ public class LocalFileController {
     private final NoteRepository noteRepository;
     private final AttachmentRepository attachmentRepository;
 
-    @Value("${modulo.upload.dir:${java.io.tmpdir}/modulo-uploads}")
-    private String uploadDir;
+    private final AttachmentStore store;
 
     @PostMapping(value = "/api/notes/{noteId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AttachmentInfo> upload(
@@ -78,26 +74,19 @@ public class LocalFileController {
             return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).build();
 
         try {
-            Path dir = Paths.get(uploadDir, String.valueOf(noteId));
-            Files.createDirectories(dir);
-
-            String ext = "";
             String orig = file.getOriginalFilename();
-            if (orig != null && orig.contains("."))
-                ext = orig.substring(orig.lastIndexOf('.'));
-            if (!ext.matches("\\.[A-Za-z0-9]{1,10}")) ext = "";
-            String storedName = UUID.randomUUID() + ext;
-            Path dest = dir.resolve(storedName);
-            Files.copy(file.getInputStream(), dest, StandardCopyOption.REPLACE_EXISTING);
-
-            String localUrl = "/api/files/" + noteId + "/" + storedName;
+            String storedName;
+            try (var bytes = file.getInputStream()) {
+                storedName = store.save(noteId, orig, bytes);
+            }
+            String localUrl = AttachmentStore.url(noteId, storedName);
 
             Attachment att = Attachment.builder()
                 .originalFilename(orig)
                 .blobName(storedName)
                 .contentType(contentType)
                 .fileSize(file.getSize())
-                .containerName("local")
+                .containerName(AttachmentStore.CONTAINER)
                 .blobUrl(localUrl)
                 .uploadedAt(LocalDateTime.now())
                 .uploadedBy(users.actor())
@@ -125,13 +114,10 @@ public class LocalFileController {
 
     @GetMapping("/api/files/{noteId}/{filename:.+}")
     public ResponseEntity<Resource> serve(@PathVariable Long noteId, @PathVariable String filename) {
-        Path directory = Paths.get(uploadDir, String.valueOf(noteId)).toAbsolutePath().normalize();
-        Path file = directory.resolve(filename).normalize();
-        if (!file.startsWith(directory) || !file.getFileName().toString().equals(filename)) return ResponseEntity.notFound().build();
         if (attachmentRepository.findByBlobName(filename).filter(a -> Boolean.TRUE.equals(a.getIsActive()) && a.getNote().getId().equals(noteId)).isEmpty()) return ResponseEntity.notFound().build();
-        if (!Files.exists(file)) return ResponseEntity.notFound().build();
         try {
-            if (!file.toRealPath().startsWith(directory.toRealPath())) return ResponseEntity.notFound().build();
+            Path file = store.find(noteId, filename).orElse(null);
+            if (file == null) return ResponseEntity.notFound().build();
             Resource resource = new FileSystemResource(file);
             String contentType = Files.probeContentType(file);
             if (contentType == null) contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
@@ -157,7 +143,7 @@ public class LocalFileController {
         attachment.setIsActive(false);
         attachmentRepository.save(attachment);
         try {
-            Files.deleteIfExists(Paths.get(uploadDir, String.valueOf(noteId), attachment.getBlobName()));
+            store.delete(noteId, attachment.getBlobName());
         } catch (IOException ignored) {}
         return ResponseEntity.noContent().build();
     }

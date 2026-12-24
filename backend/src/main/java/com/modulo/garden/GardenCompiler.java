@@ -1,0 +1,345 @@
+package com.modulo.garden;
+
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.text.Normalizer;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.commonmark.ext.autolink.AutolinkExtension;
+import org.commonmark.ext.gfm.tables.TablesExtension;
+import org.commonmark.node.*;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.jsoup.Jsoup;
+
+/**
+ * Turns the notes marked {@code visibility: public_garden} into static pages (MODULO-INV-03).
+ * Everything else about the owner's notes is an input only so that it can be kept out: a page that
+ * still names a private note, or holds a credential, is withheld and becomes private itself.
+ * The same notes always give the same bytes.
+ */
+public final class GardenCompiler {
+  public static final String PUBLIC = "public_garden";
+  static final String PRIVATE_LINK = "(private note)";
+
+  /** @param visibility the note's typed {@code visibility} property, or null */
+  public record Source(long id, String title, String markdown, String visibility) {}
+
+  public record Page(long id, String title, String path) {}
+
+  /** For the owner only: it names notes that are not published. */
+  public record Finding(long id, String title, List<String> reasons) {}
+
+  public record Garden(SortedMap<String, byte[]> files, List<Page> pages, List<Finding> withheld,
+      List<Finding> warnings, String digest) {}
+
+  private static final Pattern FRONTMATTER = Pattern.compile("\\A\\uFEFF?---[ \\t]*\\r?\\n(.*?)^---[ \\t]*(?:\\r?\\n|\\z)", Pattern.DOTALL | Pattern.MULTILINE);
+  private static final Pattern VISIBILITY = Pattern.compile("(?m)^[ \\t]*[\"']?visibility[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern WIKI = Pattern.compile("!?\\[\\[(.+?)]]", Pattern.DOTALL);
+  private static final Pattern COMMENT = Pattern.compile("%%.*?%%", Pattern.DOTALL);
+  private static final Pattern OWN_FILE = Pattern.compile("/api/files/(\\d+)/([A-Za-z0-9._-]+)");
+
+  private static final Parser PARSER = Parser.builder()
+      .extensions(List.of(TablesExtension.create(), AutolinkExtension.create())).build();
+  private static final HtmlRenderer RENDERER = HtmlRenderer.builder()
+      .extensions(List.of(TablesExtension.create())).escapeHtml(true).sanitizeUrls(true).build();
+
+  /** Stored bytes of an attachment by note id and file name. */
+  private final BiFunction<Long, String, Optional<byte[]>> attachments;
+
+  public GardenCompiler(BiFunction<Long, String, Optional<byte[]>> attachments) {
+    this.attachments = attachments;
+  }
+
+  /** @param all every note of one owner, private ones included */
+  public Garden compile(Collection<Source> all) {
+    var open = all.stream().filter(GardenCompiler::isPublic).sorted(Comparator.comparingLong(Source::id))
+        .collect(Collectors.toCollection(ArrayList::new));
+    var withheld = new TreeMap<Long, Finding>();
+    while (true) {
+      var build = render(open);
+      var names = new PrivateNames(all, open);
+      var rejected = new ArrayList<Source>();
+      for (var note : open) {
+        var reasons = new ArrayList<>(names.in(build.visible.get(note.id())));
+        // The source too: a credential must not depend on how Markdown happens to render it.
+        String text = build.visible.get(note.id()) + "\n" + body(note);
+        GardenRedaction.secrets(text).forEach(kind -> reasons.add("contains credentials: " + kind));
+        if (GardenRedaction.hasContactData(build.visible.get(note.id()))) reasons.add("contains contact data that could not be blanked");
+        if (reasons.isEmpty()) continue;
+        withheld.put(note.id(), new Finding(note.id(), note.title(), List.copyOf(reasons)));
+        rejected.add(note);
+      }
+      // A withheld note is private now, so links to it and its title have to go as well.
+      if (!rejected.isEmpty()) {
+        open.removeAll(rejected);
+        continue;
+      }
+      var warnings = new ArrayList<Finding>();
+      for (var note : open) {
+        var reasons = new ArrayList<>(build.notes.getOrDefault(note.id(), List.of()));
+        reasons.addAll(names.ambiguousIn(build.visible.get(note.id())));
+        if (!reasons.isEmpty()) warnings.add(new Finding(note.id(), note.title(), reasons));
+      }
+      return finish(build, List.copyOf(withheld.values()), warnings);
+    }
+  }
+
+  /** Public only if a place says so and no place says otherwise. */
+  static boolean isPublic(Source note) {
+    var declared = new ArrayList<String>();
+    if (note.visibility() != null) declared.add(note.visibility());
+    var front = FRONTMATTER.matcher(text(note.markdown()));
+    if (front.find()) {
+      var line = VISIBILITY.matcher(front.group(1));
+      while (line.find()) declared.add(line.group(1).trim());
+    }
+    return !declared.isEmpty() && declared.stream().allMatch(PUBLIC::equals);
+  }
+
+  static String slug(String title) {
+    String ascii = Normalizer.normalize(text(title).replace("ß", "ss"), Normalizer.Form.NFKD).replaceAll("\\p{M}", "");
+    String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+    return slug.isEmpty() ? "note" : slug;
+  }
+
+  private static final class Build {
+    final Map<Long, String> paths = new LinkedHashMap<>();
+    final Map<Long, String> titles = new HashMap<>();
+    final Map<Long, String> bodies = new HashMap<>();
+    /** Text and attribute values of the page, as a reader or a crawler gets them. */
+    final Map<Long, String> visible = new HashMap<>();
+    final Map<Long, SortedSet<Long>> backlinks = new HashMap<>();
+    final Map<Long, List<String>> notes = new HashMap<>();
+    final Map<Long, SortedMap<String, byte[]>> images = new HashMap<>();
+  }
+
+  private Build render(List<Source> open) {
+    var build = new Build();
+    var byTitle = new HashMap<String, Long>();
+    var used = new HashSet<>(Set.of("index"));
+    for (var note : open) {
+      String title = GardenRedaction.blankContactData(text(note.title())).strip();
+      String base = slug(title), slug = base;
+      for (int i = 2; !used.add(slug); i++) slug = base + "-" + i;
+      build.paths.put(note.id(), slug + ".html");
+      build.titles.put(note.id(), title.isEmpty() ? "Untitled" : title);
+      byTitle.putIfAbsent(text(note.title()).trim(), note.id());
+    }
+    for (var note : open) {
+      String markdown = COMMENT.matcher(body(note)).replaceAll("");
+      markdown = WIKI.matcher(markdown).replaceAll(match -> Matcher.quoteReplacement(wikiLink(match.group(1), byTitle)));
+      var document = PARSER.parse(GardenRedaction.blankContactData(markdown));
+      document.accept(new Cleaner(note.id(), build));
+      String html = RENDERER.render(document);
+      build.bodies.put(note.id(), html);
+      build.visible.put(note.id(), visible(build.titles.get(note.id()), html));
+    }
+    return build;
+  }
+
+  /** The same {@code target#heading|alias} syntax as the client. */
+  private static String wikiLink(String inner, Map<String, Long> byTitle) {
+    int bar = inner.indexOf('|');
+    String alias = bar < 0 ? "" : inner.substring(bar + 1).trim();
+    String reference = bar < 0 ? inner : inner.substring(0, bar);
+    int hash = reference.indexOf('#');
+    String heading = hash < 0 ? "" : reference.substring(hash + 1).trim();
+    String target = (hash < 0 ? reference : reference.substring(0, hash)).trim();
+    if (target.isEmpty()) return label(alias.isEmpty() ? heading : alias);
+    Long id = byTitle.get(target);
+    if (id == null) return alias.isEmpty() ? PRIVATE_LINK : label(alias);
+    return "[" + label(!alias.isEmpty() ? alias : target) + "](garden:" + id + ")";
+  }
+
+  private static String label(String text) {
+    return text.replaceAll("[\\[\\]\\\\<>]", "").replaceAll("\\s+", " ").trim();
+  }
+
+  /** Leaves nothing in the document that points into the workspace or was not meant to be seen. */
+  private final class Cleaner extends AbstractVisitor {
+    private final long note;
+    private final Build build;
+
+    Cleaner(long note, Build build) {
+      this.note = note;
+      this.build = build;
+    }
+
+    @Override public void visit(HtmlBlock html) { html.unlink(); }
+
+    @Override public void visit(HtmlInline html) { html.unlink(); }
+
+    /** The info string of a fence would become an attribute; only a language name may. */
+    @Override public void visit(FencedCodeBlock code) {
+      String info = text(code.getInfo()).trim().split("\\s+")[0];
+      code.setInfo(info.matches("[A-Za-z0-9+#-]{1,20}") ? info : "");
+    }
+
+    @Override public void visit(Link link) {
+      visitChildren(link);
+      String destination = text(link.getDestination());
+      if (destination.matches("garden:\\d{1,18}")) {
+        long target = Long.parseLong(destination.substring(7));
+        if (build.paths.containsKey(target)) {
+          link.setDestination(build.paths.get(target));
+          link.setTitle(null);
+          if (target != note) build.backlinks.computeIfAbsent(target, key -> new TreeSet<>()).add(note);
+          return;
+        }
+      } else if (destination.matches("(?i)https?://[^/].*")) {
+        return;
+      }
+      unwrap(link);
+    }
+
+    @Override public void visit(Image image) {
+      visitChildren(image);
+      image.setTitle(null);
+      var file = OWN_FILE.matcher(text(image.getDestination()));
+      if (file.matches() && file.group(1).equals(Long.toString(note))) {
+        var clean = attachments.apply(note, file.group(2)).flatMap(GardenImages::clean);
+        if (clean.isPresent()) {
+          String path = "images/" + sha256(clean.get().bytes()).substring(0, 32) + "." + clean.get().extension();
+          build.images.computeIfAbsent(note, key -> new TreeMap<>()).put(path, clean.get().bytes());
+          image.setDestination(path);
+          return;
+        }
+      }
+      build.notes.computeIfAbsent(note, key -> new ArrayList<>())
+          .add("an image was left out: only JPEG, PNG and GIF files attached to this note are published");
+      unwrap(image);
+    }
+
+    private void unwrap(Node node) {
+      for (Node child = node.getFirstChild(); child != null; child = node.getFirstChild()) node.insertBefore(child);
+      node.unlink();
+    }
+  }
+
+  /** Titles and slugs of the notes that are not published. */
+  private static final class PrivateNames {
+    /** By first word, so a page is read once however many private notes there are. */
+    private final Map<String, Set<String>> distinctive = new HashMap<>();
+    private final Map<String, Set<String>> ambiguous = new HashMap<>();
+
+    PrivateNames(Collection<Source> all, List<Source> open) {
+      var ids = open.stream().map(Source::id).collect(Collectors.toSet());
+      var known = open.stream().map(note -> slug(note.title())).collect(Collectors.toSet());
+      for (var note : all) {
+        String slug = slug(note.title());
+        if (ids.contains(note.id()) || known.contains(slug) || slug.equals("note") || slug.length() < 3) continue;
+        // "Home" or "Ideas" is an ordinary word on somebody's page; "Acme merger" is not.
+        var names = slug.contains("-") || slug.length() >= 12 ? distinctive : ambiguous;
+        names.computeIfAbsent(slug.split("-", 2)[0], key -> new HashSet<>()).add(slug);
+      }
+    }
+
+    List<String> in(String page) {
+      return hits(distinctive, page) ? List.of("names a private note") : List.of();
+    }
+
+    List<String> ambiguousIn(String page) {
+      return hits(ambiguous, page) ? List.of("contains a word that is also the title of a private note") : List.of();
+    }
+
+    /** Compared as slugs, so case, accents, punctuation and line breaks make no difference. */
+    private static boolean hits(Map<String, Set<String>> names, String page) {
+      String text = slug(page) + "-";
+      for (int start = 0, end; (end = text.indexOf('-', start)) >= 0; start = end + 1) {
+        for (String name : names.getOrDefault(text.substring(start, end), Set.of())) {
+          if (text.startsWith(name + "-", start)) return true;
+        }
+      }
+      return false;
+    }
+  }
+
+  private Garden finish(Build build, List<Finding> withheld, List<Finding> warnings) {
+    var files = new TreeMap<String, byte[]>();
+    var pages = new ArrayList<Page>();
+    build.paths.forEach((id, path) -> {
+      String title = build.titles.get(id);
+      var links = build.backlinks.getOrDefault(id, Collections.emptySortedSet());
+      String footer = links.isEmpty() ? "" : "<section><h2>Linked from</h2>" + list(links, build) + "</section>\n";
+      files.put(path, page(title, "<p><a href=\"index.html\">Index</a></p>\n<article>\n<h1>" + escape(title) + "</h1>\n"
+          + build.bodies.get(id) + "</article>\n" + footer));
+      files.putAll(build.images.getOrDefault(id, Collections.emptySortedMap()));
+      pages.add(new Page(id, title, path));
+    });
+    var alphabetical = build.paths.keySet().stream()
+        .sorted(Comparator.comparing((Long id) -> build.titles.get(id).toLowerCase(Locale.ROOT)).thenComparing(id -> id)).toList();
+    files.put("index.html", page("Garden", "<h1>Garden</h1>\n" + list(alphabetical, build)));
+    files.put("style.css", STYLE.getBytes(StandardCharsets.UTF_8));
+    String manifest = files.entrySet().stream().map(file -> sha256(file.getValue()) + "  " + file.getKey() + "\n").collect(Collectors.joining());
+    byte[] sums = manifest.getBytes(StandardCharsets.UTF_8);
+    files.put("SHA256SUMS", sums);
+    return new Garden(Collections.unmodifiableSortedMap(files), List.copyOf(pages), withheld, List.copyOf(warnings), sha256(sums));
+  }
+
+  private static String list(Collection<Long> ids, Build build) {
+    return ids.stream().map(id -> "<li><a href=\"" + escape(build.paths.get(id)) + "\">" + escape(build.titles.get(id)) + "</a></li>")
+        .collect(Collectors.joining("\n", "<ul>\n", "\n</ul>\n"));
+  }
+
+  private static byte[] page(String title, String body) {
+    return ("""
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+        <meta name="referrer" content="no-referrer">
+        <title>""" + escape(title) + "</title>\n<link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n" + body + "</body>\n</html>\n")
+        .getBytes(StandardCharsets.UTF_8);
+  }
+
+  private static final String STYLE = """
+      body { font-family: Georgia, serif; line-height: 1.7; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+      img { max-width: 100%; }
+      pre { overflow-x: auto; padding: 1rem; background: #f4f4f4; }
+      table { border-collapse: collapse; }
+      th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; }
+      """;
+
+  private static String visible(String title, String html) {
+    var parsed = Jsoup.parseBodyFragment(html);
+    var text = new StringBuilder(title).append('\n').append(parsed.body().wholeText());
+    // Emphasis inside a word splits it in the source but not for the reader; blocks do separate words.
+    text.append('\n').append(parsed.body().text());
+    parsed.body().getAllElements().forEach(element -> element.attributes().forEach(attribute -> {
+      text.append('\n').append(attribute.getValue());
+      try {
+        text.append('\n').append(URLDecoder.decode(attribute.getValue(), StandardCharsets.UTF_8));
+      } catch (IllegalArgumentException notEncoded) {
+        // The value itself is already there.
+      }
+    }));
+    return Normalizer.normalize(text, Normalizer.Form.NFKC).replaceAll("\\p{Cf}", "");
+  }
+
+  private static String body(Source note) {
+    return FRONTMATTER.matcher(text(note.markdown())).replaceFirst("");
+  }
+
+  private static String text(String value) {
+    return value == null ? "" : value;
+  }
+
+  private static String escape(String text) {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+  }
+
+  static String sha256(byte[] bytes) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (java.security.NoSuchAlgorithmException impossible) {
+      throw new IllegalStateException(impossible);
+    }
+  }
+}

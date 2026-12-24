@@ -312,7 +312,9 @@ or RabbitMQ, and sidecar-per-plugin (couples plugin lifecycle to core rollouts).
 **Consequences.** The backend has its first outbound gRPC client and an
 optional broker dependency. Plugin authors depend on `plugin-contract` without
 the core. JAR submission is a policy violation for third-party code; submissions
-are image references. `Oikos/apps/modulo/plugin-chart-apps/` and the `Oikos/apps/modulo/plugin-chart` chart are the
+are image references. Since #45 the first-party JARs that administrators upload do not run
+in the core JVM either, but in a [sandboxed process](../features/plugins.md#jar-plugins-and-their-sandbox)
+that speaks the same contract. Only plugins that are part of Modulo's own code are in-process. `Oikos/apps/modulo/plugin-chart-apps/` and the `Oikos/apps/modulo/plugin-chart` chart are the
 standing pattern for plugin workloads.
 
 **Code.** [`plugin-contract/`](../../plugin-contract/) (generates from
@@ -585,7 +587,7 @@ the server control the app's origin.
 
 - Toolchain moves together: Capacitor 8.5.x (pinned exactly), `minSdk` 26 /
   `compileSdk` and `targetSdk` 36, Android Gradle Plugin 8.13.x, Gradle 8.14.3,
-  JDK 21 for the Android build (the backend stays on Java 17), WebView/Chrome 120+
+  JDK 21 for the Android build (the backend followed later, see 0010), WebView/Chrome 120+
   at runtime. Upgrade them in one dedicated change with the Android smoke run.
 - The server must allow the packaged origin in CORS, accept bearer tokens without
   cookies, keep the `X-Modulo-State-Generation` contract, and register
@@ -664,3 +666,50 @@ shown as omitted with their digest.
 [`V12__Human_approval_runtime.sql`](../../backend/src/main/resources/db/postgresql/V12__Human_approval_runtime.sql),
 [`V13__Approval_decision_signatures.sql`](../../backend/src/main/resources/db/postgresql/V13__Approval_decision_signatures.sql).
 Feature guide: [workflows-and-approvals.md](../features/workflows-and-approvals.md).
+
+<a id="adr-0010"></a>
+## 0010 — Java 21, virtual threads and filesystem attachments
+
+**Status:** Accepted (#37, #38).
+
+**Context.** Deployment moved to Oikos, but the backend still carried the Azure SDK
+for attachment binaries, and every request held a platform thread while it waited.
+
+**Decision.**
+
+- The backend, the plugin contract and the script sandbox build and run on Java 21.
+  Requests run on virtual threads (`spring.threads.virtual.enabled`).
+- `@Scheduled` work keeps a pool of platform threads. Spring's virtual-thread
+  scheduler runs all fixed-delay tasks on one thread, so one slow task would stop
+  the others.
+- Code that does I/O must not hold a monitor (`synchronized`) meanwhile: on Java 21
+  that pins the carrier thread. Use a `ReentrantLock`.
+- Attachment binaries are files under `modulo.upload.dir`. There is no
+  cloud-vendor SDK in this repository. Durability is the volume's job.
+
+**Consequences.** The number of requests at once is no longer bounded by a thread
+pool; the database connection pool is the limit. Attachments still in Azure Blob
+Storage answer `410 Gone`.
+
+<a id="adr-0011"></a>
+## 0011 — Row-level security behind the ownership checks
+
+**Status:** Accepted (#39).
+
+**Context.** Every query filters by owner in Java. One forgotten filter would show
+one person's rows to another, and nothing would notice.
+
+**Decision.**
+
+- PostgreSQL enforces ownership with forced policies (V38). The Java filters stay.
+- The caller is bound to the connection when it leaves the pool, not with
+  `SET LOCAL` per transaction: statements outside a transaction would otherwise run
+  without an identity.
+- The backend's own work runs as `*`. Tables that two accounts share have no
+  policy; `OwnerIsolationTest` lists them with reasons.
+- A login that bypasses policies runs requests as `modulo_request`, or the backend
+  does not start.
+
+**Consequences.** Each checkout costs one more statement. Direct SQL and backups by
+a login that is not a superuser must set `app.current_owner`. New tables with an
+owner need a policy in their migration.

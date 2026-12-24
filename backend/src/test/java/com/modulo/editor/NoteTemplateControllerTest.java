@@ -24,6 +24,9 @@ class NoteTemplateControllerTest {
     @Mock
     private NoteTemplateRepository repository;
 
+    @Mock
+    private com.modulo.security.AuthenticatedUserService users;
+
     @InjectMocks
     private NoteTemplateController controller;
 
@@ -31,6 +34,7 @@ class NoteTemplateControllerTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(users.actor()).thenReturn("alice");
         template = new NoteTemplate();
         template.setId(1L);
         template.setName("Meeting Notes");
@@ -45,7 +49,7 @@ class NoteTemplateControllerTest {
         when(repository.findByOwnerIdIsNullOrOwnerIdOrderByNameAsc("alice"))
             .thenReturn(List.of(template));
 
-        List<NoteTemplateDto> result = controller.list("alice");
+        List<NoteTemplateDto> result = controller.list();
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getName()).isEqualTo("Meeting Notes");
@@ -64,7 +68,7 @@ class NoteTemplateControllerTest {
     void createRejectsBlankName() {
         var req = new NoteTemplateController.CreateTemplateRequest();
         req.setName("  ");
-        ResponseEntity<NoteTemplateDto> resp = controller.create(req, "alice");
+        ResponseEntity<NoteTemplateDto> resp = controller.create(req);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
@@ -77,7 +81,7 @@ class NoteTemplateControllerTest {
         req.setContent("# {{title}}");
         req.setVariables(List.of("title"));
 
-        ResponseEntity<NoteTemplateDto> resp = controller.create(req, "alice");
+        ResponseEntity<NoteTemplateDto> resp = controller.create(req);
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         verify(repository).save(any(NoteTemplate.class));
@@ -102,7 +106,9 @@ class NoteTemplateControllerTest {
     @DisplayName("delete returns 404 when template belongs to another user")
     void deleteBlockedForOtherUser() {
         when(repository.findById(1L)).thenReturn(Optional.of(template));
-        ResponseEntity<Void> resp = controller.delete(1L, "bob");
+        when(users.actor()).thenReturn("bob");
+        ResponseEntity<Void> resp = controller.delete(1L);
+        assertThat(controller.get(1L).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(repository, never()).delete(any());
     }

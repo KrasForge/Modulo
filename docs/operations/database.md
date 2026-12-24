@@ -57,6 +57,18 @@ entity drift and checksum drift:
 mvn -f backend/pom.xml -Dtest=SchemaMigrationTest test
 ```
 
+### Row-level security and direct access
+
+Since V38 a login that is not a superuser sees no owned rows until it says for whom
+it acts. In `psql`, maintenance work needs `set app.current_owner = '*';`. The
+backup scripts in this repository set it. A `pg_dump` that does not, run by such a
+login, fails with a row-security error instead of writing a partial dump; use
+`PGOPTIONS='-c app.current_owner=*' pg_dump --enable-row-security`. Never use
+`--enable-row-security` without that setting: the dump would lack the owned rows.
+A superuser login needs neither.
+
+See [the security model](../architecture/security-model.md#row-level-security-is-the-second-line).
+
 ### New database
 
 Start the backend with a PostgreSQL profile. Flyway applies every migration,

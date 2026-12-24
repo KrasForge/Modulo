@@ -225,7 +225,7 @@ the probes (`API_BASE_URL`, `SECURITY_API_KEY`).
 
 | Control | Where |
 |---------|-------|
-| Per-IP rate limiting (100 requests/min, burst 20, HTTP 429) | [`RateLimitingFilter`](../../backend/src/main/java/com/modulo/security/RateLimitingFilter.java), `modulo.security.rate-limit.*` |
+| Per-IP rate limiting (300 requests/min, burst 100, HTTP 429) | [`RateLimitingFilter`](../../backend/src/main/java/com/modulo/security/RateLimitingFilter.java), `modulo.security.rate-limit.*` |
 | Stateless bearer-token chain, 401 for anonymous API calls, `ADMIN` method security, `Referrer-Policy` | [`SecurityConfig`](../../backend/src/main/java/com/modulo/config/SecurityConfig.java) |
 | Security headers at the edge | [`frontend/nginx.conf`](../../frontend/nginx.conf) (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, CSP, HSTS); [`Oikos/clusters/netcup-compose/Caddyfile`](https://github.com/KrasForge/Oikos/blob/main/clusters/netcup-compose/Caddyfile) (`X-Content-Type-Options`, `Referrer-Policy`, `Server` removed) |
 | Security audit log | [`SecurityAuditLogger`](../../backend/src/main/java/com/modulo/security/SecurityAuditLogger.java) |

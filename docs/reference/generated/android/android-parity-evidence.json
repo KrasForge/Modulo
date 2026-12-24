@@ -3082,6 +3082,16 @@
       "overflow": []
     },
     {
+      "view": "finance-ledger",
+      "plugin": "wealth-cashflow",
+      "rendered": true,
+      "title": "Bank ledger",
+      "shown": "finance-ledger",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "finance-budget",
       "plugin": "wealth-cashflow",
       "rendered": true,

@@ -20,7 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/attachments")
 @RequiredArgsConstructor
-@Tag(name = "Attachments", description = "File attachment management with Azure Blob Storage")
+@Tag(name = "Attachments", description = "File attachment management")
 public class AttachmentController {
 
     private static final Logger log = LoggerFactory.getLogger(AttachmentController.class);
@@ -86,7 +86,7 @@ public class AttachmentController {
     }
 
     @GetMapping("/{attachmentId}/download-url")
-    @Operation(summary = "Get download URL for attachment (CDN or direct blob URL)")
+    @Operation(summary = "Get the owner-checked download path of an attachment")
     public ResponseEntity<String> getDownloadUrl(
             @Parameter(description = "Attachment ID") @PathVariable Long attachmentId) {
         
@@ -147,20 +147,6 @@ public class AttachmentController {
             if (e instanceof org.springframework.web.server.ResponseStatusException) throw (org.springframework.web.server.ResponseStatusException) e;
             log.error("Error hard deleting attachment {}: {}", LogSanitizer.sanitizeId(attachmentId), LogSanitizer.sanitizeMessage(e.getMessage()), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-
-    @PostMapping("/container/ensure")
-    @Operation(summary = "Ensure blob container exists (admin operation)")
-    public ResponseEntity<String> ensureContainerExists() {
-        try {
-            attachmentService.ensureContainerExists();
-            return ResponseEntity.ok("Container ensured");
-        } catch (Exception e) {
-            if (e instanceof org.springframework.web.server.ResponseStatusException) throw (org.springframework.web.server.ResponseStatusException) e;
-            log.error("Error ensuring container exists: {}", LogSanitizer.sanitizeMessage(e.getMessage()), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error ensuring container: " + e.getMessage());
         }
     }
 }

@@ -76,16 +76,25 @@ export class CoreAPIImpl implements ModuloCoreAPI {
 
   // ── Note CRUD ─────────────────────────────────────────────────────────────
 
-  async notes(): Promise<CoreNote[]> {
-    const list = await notesApi.list();
-    const notes = (Array.isArray(list) ? list : []).map(toNote);
-    notes.forEach(note => this.reviewedNotes.set(note.id, note));
-    return notes;
+  async notes(onFirst?: (notes: CoreNote[]) => void): Promise<CoreNote[]> {
+    const show = (list: WorkspaceNote[]) => {
+      const notes = (Array.isArray(list) ? list : []).map(toNote);
+      notes.forEach(note => this.review(note));
+      return notes;
+    };
+    return show(await notesApi.list(onFirst && (page => onFirst(show(page)))));
+  }
+
+  /** Edits are made against the version that was shown last. An answer that a save overtook is not that. */
+  private review(note: CoreNote) {
+    const shown = this.reviewedNotes.get(note.id);
+    if (!shown || (note.version ?? 0) >= (shown.version ?? 0)) this.reviewedNotes.set(note.id, note);
   }
 
   async getNote(id: number): Promise<CoreNote> {
-    const n = await notesApi.get(id);
-    return toNote(n);
+    const note = toNote(await notesApi.get(id));
+    this.review(note);
+    return note;
   }
 
   async searchNotes(query: string): Promise<CoreNote[]> {

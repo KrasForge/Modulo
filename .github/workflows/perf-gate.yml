@@ -1,0 +1,35 @@
+# p95 below 180 ms for reads and 450 ms for writes with 100,000 notes and 10,000 inbox cards, also
+# while hostile plugins are running. publish-images.yml publishes no backend that fails here.
+name: Latency gate
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths: [k6-tests/slo-gate.js, scripts/perf-gate/**, scripts/phase3-gate/gate.py, .github/workflows/perf-gate.yml]
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: p95 with a large dataset
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - uses: astral-sh/setup-uv@v6
+      # JAR plugins run in bubblewrap, which needs user namespaces. Ubuntu keeps them from it by default.
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: ./mvnw -B -q -pl backend -am package -DskipTests -Djacoco.skip=true
+      - run: scripts/perf-gate/run.sh "$RUNNER_TEMP/slo-gate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slo-gate
+          path: ${{ runner.temp }}/slo-gate
+          retention-days: 30

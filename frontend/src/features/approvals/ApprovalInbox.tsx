@@ -6,6 +6,8 @@ const field = 'border border-border bg-background px-3 py-2 text-sm rounded focu
 import { signatureLabel } from './signatureLabel';
 import { praxisApi, PraxisError, type PendingPraxisApproval } from '../praxis/praxisApi';
 import { agentProposals, describeTarget, PROPOSAL_NAMESPACE, type AgentProposal } from './agentProposals';
+import { inboxCards, type CardOutcome, type InboxCard } from './inboxCards';
+import { InboxCardItem } from './InboxCardItem';
 import { layoutReviews, LAYOUT_REVIEW_NAMESPACE, type StoredReview } from './layoutReviews';
 import { LayoutReviewItem } from './LayoutReviewItem';
 import { simulationCards, SIMULATION_CARD_NAMESPACE, type StoredCard } from './simulationCards';
@@ -14,8 +16,10 @@ import { webSocketService } from '../../services/websocket';
 const date = (value: string) => new Date(value).toLocaleString();
 /** One inbox row, labeled with its source. */
 type InboxItem = {source: 'workflow'; at: string; approval: Approval} | {source: 'praxis'; at: string; approval: PendingPraxisApproval}
-  | {source: 'agent'; at: string; proposal: AgentProposal} | {source: 'layout'; at: string; review: StoredReview}
-  | {source: 'simulation'; at: string; review: StoredCard};
+  | {source: 'agent'; at: string; proposal: AgentProposal} | {source: 'card'; at: string; card: InboxCard}
+  | {source: 'layout'; at: string; review: StoredReview} | {source: 'simulation'; at: string; review: StoredCard};
+/** Live messages come in groups: connecting replays the past ones. One reload answers all of them. */
+const COLLECT_MS = 250;
 const newestFirst = (a: InboxItem, b: InboxItem) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
 export function ApprovalInbox() {
   const [params, setParams] = useSearchParams();
@@ -26,49 +30,72 @@ export function ApprovalInbox() {
   const [praxis, setPraxis] = useState<PendingPraxisApproval[]>([]);
   const [praxisNotice, setPraxisNotice] = useState('');
   const [proposals, setProposals] = useState<AgentProposal[]>([]);
+  const [cards, setCards] = useState<InboxCard[]>([]);
+  const [cardOutcomes, setCardOutcomes] = useState<Record<string, CardOutcome[]>>({});
+  const [cardNotice, setCardNotice] = useState('');
   const [layouts, setLayouts] = useState<StoredReview[]>([]);
   const [layoutNotice, setLayoutNotice] = useState('');
-  const [cards, setCards] = useState<StoredCard[]>([]);
-  const [cardNotice, setCardNotice] = useState('');
+  const [simulations, setSimulations] = useState<StoredCard[]>([]);
+  const [simulationNotice, setSimulationNotice] = useState('');
   // Survives the reload that follows a Praxis decision; the decided row itself is gone by then.
   const [outcome, setOutcome] = useState<{text: string; conflict: boolean}>();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
+  // The next load was asked for by a live message, not by the reviewer, who may be typing a reason.
+  const live = useRef(false);
   // Praxis approvals are pending by definition, so they join the pending filter on its first page.
   const withPraxis = state === 'PENDING' && page === 0;
   useEffect(() => {
-    const controller = new AbortController(); setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]); setLayouts([]); setLayoutNotice(''); setCards([]); setCardNotice('');
-    const workflow = listApprovals(state, page, controller.signal).then(setItems).catch(e => {if (!controller.signal.aborted) setError(e.message);});
+    const controller = new AbortController();
+    // A live reload replaces what is shown only by what it got, so that a failure hides no pending approval.
+    if (!live.current) {setLoading(true); setError(''); setItems([]); setPraxis([]); setPraxisNotice(''); setProposals([]); setCards([]); setCardNotice(''); setLayouts([]); setLayoutNotice(''); setSimulations([]); setSimulationNotice('');}
+    live.current = false;
+    const workflow = listApprovals(state, page, controller.signal).then(found => {if (!controller.signal.aborted) {setItems(found); setError('');}}).catch(e => {if (!controller.signal.aborted) setError(e.message);});
     // Praxis never blocks workflow approvals: not configured is an empty list, a failure is a notice.
     const tasks = !withPraxis ? Promise.resolve() : praxisApi.pendingApprovals().then(result => {
       if (controller.signal.aborted) return;
       setPraxis(result.approvals);
-      if (!result.complete) setPraxisNotice('Some Praxis tasks could not be checked for approvals. Refresh to try again.');
+      setPraxisNotice(result.complete ? '' : 'Some Praxis tasks could not be checked for approvals. Refresh to try again.');
     }).catch(e => {if (!controller.signal.aborted) setPraxisNotice(`Praxis approvals could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}`);});
     // Agent proposals are pending too; a failure to load them never hides the other approvals.
     const drafts = !withPraxis ? Promise.resolve() : agentProposals.pending()
       .then(found => {if (!controller.signal.aborted) setProposals(found);}).catch(() => undefined);
+    const typed = !withPraxis ? Promise.resolve() : inboxCards.open(controller.signal)
+      .then(found => {if (!controller.signal.aborted) {setCards(found.cards); setCardOutcomes(found.outcomes); setCardNotice('');}})
+      .catch(() => {if (!controller.signal.aborted) setCardNotice('Cards of other systems could not be loaded. Refresh to try again.');});
     // A review that could not be loaded must not look like no review.
     const pairs = !withPraxis ? Promise.resolve() : layoutReviews.pending()
-      .then(found => {if (!controller.signal.aborted) setLayouts(found);})
+      .then(found => {if (!controller.signal.aborted) {setLayouts(found); setLayoutNotice('');}})
       .catch(e => {if (!controller.signal.aborted) setLayoutNotice(`Layout reviews could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}. Refresh to try again.`);});
     const failures = !withPraxis ? Promise.resolve() : simulationCards.pending()
-      .then(found => {if (!controller.signal.aborted) setCards(found);})
-      .catch(e => {if (!controller.signal.aborted) setCardNotice(`Simulation cards could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}. Refresh to try again.`);});
-    void Promise.all([workflow, tasks, drafts, pairs, failures]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
+      .then(found => {if (controller.signal.aborted) return;
+        // An unchanged card stays the same object, so that a live reload does not restart a run somebody has rewound.
+        setSimulations(shown => found.map(card => shown.find(old => old.key === card.key && old.version === card.version) ?? card)); setSimulationNotice('');
+      })
+      .catch(e => {if (!controller.signal.aborted) setSimulationNotice(`Simulation cards could not be loaded: ${e instanceof Error ? e.message : 'unknown error'}. Refresh to try again.`);});
+    void Promise.all([workflow, tasks, drafts, typed, pairs, failures]).finally(() => {if (!controller.signal.aborted) setLoading(false);});
     return () => controller.abort();
   }, [state, page, refresh, withPraxis]);
-  // A proposal made or decided elsewhere (another device, the agent) arrives over the state queue.
-  useEffect(() => webSocketService.subscribeState(update => {
-    if (update.namespace === PROPOSAL_NAMESPACE || update.namespace === LAYOUT_REVIEW_NAMESPACE || update.namespace === SIMULATION_CARD_NAMESPACE) setRefresh(n => n + 1);
-  }), []);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {timer ??= setTimeout(() => {timer = undefined; live.current = true; setRefresh(n => n + 1);}, COLLECT_MS);};
+    // A proposal made or decided elsewhere (another device, the agent) arrives over the state queue.
+    const stopState = webSocketService.subscribeState(update => {
+      if (update.namespace === PROPOSAL_NAMESPACE || update.namespace === LAYOUT_REVIEW_NAMESPACE || update.namespace === SIMULATION_CARD_NAMESPACE) reload();
+    });
+    // Praxis staged an effect, or somebody decided about one.
+    const stopPraxis = webSocketService.subscribePraxis(event => {if (event.type.startsWith('effect.')) reload();});
+    return () => {clearTimeout(timer); stopState(); stopPraxis();};
+  }, []);
   const merged: InboxItem[] = [
     ...items.map(approval => ({source: 'workflow' as const, at: approval.createdAt, approval})),
     ...praxis.map(approval => ({source: 'praxis' as const, at: approval.requestedAt ?? approval.submittedAt ?? '', approval})),
+    // A staged effect is in both lists; the live entry also shows the checks of its task.
+    ...cards.filter(card => card.source !== 'praxis' || !praxis.some(approval => approval.effectId === card.externalId)).map(card => ({source: 'card' as const, at: card.updatedAt, card})),
     ...proposals.map(proposal => ({source: 'agent' as const, at: proposal.createdAt, proposal})),
     ...layouts.map(review => ({source: 'layout' as const, at: review.value.createdAt, review})),
-    ...cards.map(review => ({source: 'simulation' as const, at: review.value.createdAt, review})),
+    ...simulations.map(review => ({source: 'simulation' as const, at: review.value.createdAt, review})),
   ].sort(newestFirst);
   const decided = (text: string, conflict?: boolean) => {setOutcome({text, conflict: Boolean(conflict)}); setRefresh(n => n + 1);};
   return <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
@@ -83,13 +110,16 @@ export function ApprovalInbox() {
       {error && <p role="alert">{error}</p>}
       {outcome && <p role={outcome.conflict ? 'alert' : 'status'} className="my-2">{outcome.text}</p>}
       {praxisNotice && <p role="status" className="my-2 text-sm">{praxisNotice}</p>}
-      {layoutNotice && <p role="status" className="my-2 text-sm">{layoutNotice}</p>}
       {cardNotice && <p role="status" className="my-2 text-sm">{cardNotice}</p>}
+      {layoutNotice && <p role="status" className="my-2 text-sm">{layoutNotice}</p>}
+      {simulationNotice && <p role="status" className="my-2 text-sm">{simulationNotice}</p>}
       {loading ? <p role="status">Loading approvals…</p> : !merged.length ? <p role="status">No approvals match this filter.</p> : <ul className="divide-y divide-border border-y border-border">
-        {merged.map(entry => entry.source === 'layout'
+        {merged.map(entry => entry.source === 'card'
+          ? <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
+          : entry.source === 'layout'
           ? <LayoutReviewItem key={`layout-${entry.review.key}`} review={entry.review} onDecided={decided} />
           : entry.source === 'simulation'
-          ? <SimulationCardItem key={`simulation-${entry.review.key}`} review={entry.review} onDecided={decided} />
+          ? <SimulationCardItem key={`simulation-${entry.review.key}-${entry.review.version}`} review={entry.review} onDecided={decided} />
           : entry.source === 'agent'
           ? <AgentProposalItem key={`agent-${entry.proposal.id}`} proposal={entry.proposal} onDecided={decided} />
           : entry.source === 'praxis'

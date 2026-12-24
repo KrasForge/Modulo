@@ -35,9 +35,7 @@ services:
       # mappings resolve as written. application.yml sets a "/api" servlet
       # context-path, which combined with the "/api/..." mappings would push
       # every endpoint to "/api/api/..." -- so GET /api/notes (what the
-      # frontend and the MockMvc tests expect) 404s. Scoped here so the
-      # kubernetes/azure Spring profiles keep the context-path they were
-      # written for.
+      # frontend and the MockMvc tests expect) 404s.
       #
       # The value must be "/" (not empty): Spring Boot normalizes "/" to root
       # (cleanContextPath strips the trailing slash), but the app's custom
@@ -64,6 +62,9 @@ services:
       - MODULO_INTEGRATIONS_IPFS_GATEWAY_URL=http://ipfs:8080
       - MODULO_INTEGRATIONS_IPFS_ENABLED=true
       - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
+      - MODULO_UPLOAD_DIR=/home/springuser/uploads
+    volumes:
+      - attachment_data:/home/springuser/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -296,6 +297,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  attachment_data:
     driver: local
   backup_data:
     driver: local

@@ -124,6 +124,16 @@ public class SecurityConfig {
     @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}")
     private String springIssuerUri;
 
+    /** Runs before everything that may open a database connection, the security chain included. */
+    @Bean
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<com.modulo.security.DatabaseOwnerFilter> databaseOwnerFilter() {
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(
+            new com.modulo.security.DatabaseOwnerFilter(publicRoutes()));
+        registration.setOrder(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 5);
+        registration.setDispatcherTypes(java.util.EnumSet.allOf(DispatcherType.class));
+        return registration;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
         http

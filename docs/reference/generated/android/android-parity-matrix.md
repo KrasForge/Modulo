@@ -221,7 +221,7 @@ server (`online`).
 | `music-track-lab` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `newsletter-inbox` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |
 | `noesis-brief` | none | read | 3 workflow | — | server state | queue | P07 | P13 |
-| `notes-editor` | 1 view, 2 note panels | CRUD | 7 workflow | file-download (share sheet / SAF create) | note-tree, notes, note-revisions | queue | P05 | P13 |
+| `notes-editor` | 1 view, 3 note panels, 1 fence | CRUD | 1 editor, 7 workflow, render | file-download (share sheet / SAF create) | note-tree, notes, note-revisions | queue | P05 | P13 |
 | `notion-database` | 1 fence | CRUD | 1 editor, render | — | notion-database | queue | P07 | P14 |
 | `obsidian-outline` | 1 note panel | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `paperless` | 1 view, 1 note panel | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
@@ -270,10 +270,10 @@ server (`online`).
 | `vuln-kb` | 1 view, 1 note panel | CRUD (notes/state) | 1 editor | — | server state | queue | P07 | P13 |
 | `wardrobe-closet` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `wardrobe-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `wealth-balance-sheet` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
-| `wealth-cashflow` | 4 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
+| `wealth-balance-sheet` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
+| `wealth-cashflow` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
 | `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `wealth-investments-goals` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P07 | P15 |
+| `wealth-investments-goals` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
 | `web3-id` | 1 view | CRUD | — | clipboard (clipboard), external-links (Custom Tabs), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |
 | `webhook-trigger` | none | read | 2 workflow | — | server state | queue | P07 | P13 |
 | `wishlist-purchases` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |

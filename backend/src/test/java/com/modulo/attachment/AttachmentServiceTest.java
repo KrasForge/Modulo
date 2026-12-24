@@ -1,12 +1,12 @@
 package com.modulo.attachment;
 
-import com.azure.storage.blob.BlobServiceClient;
 import com.modulo.note.Note;
 import com.modulo.note.NoteRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -14,6 +14,8 @@ import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
-/** Repository guards, upload validation and local SAS signing without storage network calls. */
+/** Repository guards, upload validation and the filesystem store. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("Attachment Service Tests")
@@ -42,6 +44,7 @@ class AttachmentServiceTest {
     private NoteRepository noteRepository;
 
     @Mock private com.modulo.security.AuthenticatedUserService users;
+    @TempDir Path directory;
     private AttachmentService attachmentService;
 
     private Note note;
@@ -49,18 +52,11 @@ class AttachmentServiceTest {
 
     @BeforeEach
     void setUp() {
-        // A real client signs locally; these tests make no storage network requests.
-        var blob = new com.azure.storage.blob.BlobServiceClientBuilder()
-            .endpoint("https://testaccount.blob.core.windows.net")
-            .credential(new com.azure.storage.common.StorageSharedKeyCredential("testaccount", java.util.Base64.getEncoder().encodeToString(new byte[32])))
-            .buildClient();
-        attachmentService = new AttachmentService(blob, attachmentRepository, noteRepository);
+        attachmentService = new AttachmentService(new AttachmentStore(directory.toString()), attachmentRepository, noteRepository);
         ReflectionTestUtils.setField(attachmentService, "users", users);
         when(users.requireUserId()).thenReturn(1L); when(users.actor()).thenReturn("1");
-        ReflectionTestUtils.setField(attachmentService, "containerName", "test-container");
         ReflectionTestUtils.setField(attachmentService, "maxFileSize", 10_485_760L);
         ReflectionTestUtils.setField(attachmentService, "allowedContentTypes", "text/plain,application/pdf");
-        ReflectionTestUtils.setField(attachmentService, "cdnEndpoint", "https://cdn.example.com");
 
         note = new Note();
         note.setId(42L);
@@ -73,9 +69,8 @@ class AttachmentServiceTest {
                 .blobName("blob-1.pdf")
                 .contentType("application/pdf")
                 .fileSize(123L)
-                .containerName("test-container")
-                .blobUrl("https://blob.example.com/test-container/blob-1.pdf")
-                .cdnUrl("https://cdn.example.com/test-container/blob-1.pdf")
+                .containerName("local")
+                .blobUrl("/api/files/42/blob-1.pdf")
                 .uploadedBy("user@example.com")
                 .note(note)
                 .isActive(true)
@@ -152,24 +147,49 @@ class AttachmentServiceTest {
     }
 
     @Test
-    @DisplayName("getDownloadUrl replaces public CDN URL with a read-only signed grant")
-    void getDownloadUrlPrefersCdn() {
+    @DisplayName("getDownloadUrl returns the owner-checked local path")
+    void getDownloadUrlIsLocal() {
         when(attachmentRepository.findByIdAndNoteUserId(7L,1L)).thenReturn(Optional.of(attachment));
 
-        assertThat(attachmentService.getDownloadUrl(7L))
-                .startsWith("https://testaccount.blob.core.windows.net/test-container/blob-1.pdf?")
-                .contains("sp=r", "sig=", "se=");
+        assertThat(attachmentService.getDownloadUrl(7L)).isEqualTo("/api/files/42/blob-1.pdf");
     }
 
     @Test
-    @DisplayName("getDownloadUrl signs private blobs without CDN configuration")
-    void getDownloadUrlFallsBackToBlob() {
-        attachment.setCdnUrl(null);
+    @DisplayName("a row from Azure Blob Storage is reported as gone, not as a broken link")
+    void getDownloadUrlOfExternalBlob() {
+        attachment.setContainerName("attachments");
         when(attachmentRepository.findByIdAndNoteUserId(7L,1L)).thenReturn(Optional.of(attachment));
 
-        assertThat(attachmentService.getDownloadUrl(7L))
-                .startsWith("https://testaccount.blob.core.windows.net/test-container/blob-1.pdf?")
-                .contains("sp=r", "sig=", "se=");
+        assertThatThrownBy(() -> attachmentService.getDownloadUrl(7L)).hasMessageContaining("410 GONE");
+    }
+
+    @Test
+    @DisplayName("an uploaded file can be found again and hard delete removes its bytes")
+    void uploadThenHardDelete() throws Exception {
+        when(attachmentRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "a.b/../x.txt", "text/plain", "hello".getBytes());
+
+        AttachmentUploadResponse response = attachmentService.uploadAttachment(file, 42L, "user");
+
+        assertThat(response.isSuccess()).isTrue();
+        Path stored = directory.resolve("42").resolve(response.getBlobUrl().substring("/api/files/42/".length()));
+        assertThat(stored).hasContent("hello");
+
+        var saved = org.mockito.ArgumentCaptor.forClass(Attachment.class);
+        verify(attachmentRepository).save(saved.capture());
+        when(attachmentRepository.findByIdAndNoteUserId(8L,1L)).thenReturn(Optional.of(saved.getValue()));
+        assertThat(attachmentService.hardDeleteAttachment(8L, "user")).isTrue();
+        assertThat(stored).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("bytes are removed when the record cannot be saved")
+    void failedSaveLeavesNoFile() throws Exception {
+        when(attachmentRepository.save(any())).thenThrow(new IllegalStateException("database"));
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "x.txt", "text/plain", "hello".getBytes());
+
+        assertThat(attachmentService.uploadAttachment(file, 42L, "user").isSuccess()).isFalse();
+        try (var files = Files.list(directory.resolve("42"))) { assertThat(files).isEmpty(); }
     }
 
     @Test

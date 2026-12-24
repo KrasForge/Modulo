@@ -1,5 +1,8 @@
 # 📊 k6 Load Testing Configuration
 
+`slo-gate.js` is the latency gate of CI. Start it with `scripts/perf-gate/run.sh`; see
+[Latency gate](../docs/operations/observability.md#latency-gate). The rest of this page is about the other suites.
+
 ## 🎯 Test Profiles
 
 ### 🚀 Smoke Testing (smoke)

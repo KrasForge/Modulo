@@ -30,7 +30,7 @@ import javax.net.ssl.TrustManagerFactory;
  * environment mounted by the deployment. The internal CA is the only trust anchor: the
  * JVM's public roots are not consulted for the Praxis connection.
  */
-final class PraxisCredentials {
+public final class PraxisCredentials {
   private static final Pattern PEM = Pattern.compile(
       "-----BEGIN ([A-Z ]+)-----\\s*([A-Za-z0-9+/=\\s]+?)\\s*-----END \\1-----");
   /** Visible ASCII only, so a token can never smuggle a header line. */
@@ -84,11 +84,16 @@ final class PraxisCredentials {
 
   /** TLS 1.2+ context presenting Modulo's client certificate and trusting only the internal CA. */
   static SSLContext sslContext(PraxisProperties properties) {
+    return sslContext("modulo.praxis", properties.getCaFile(), properties.getClientCertFile(), properties.getClientKeyFile());
+  }
+
+  /** Trusts only this CA and presents this client certificate. {@code settings} is the prefix for messages. */
+  public static SSLContext sslContext(String settings, String ca, String certificate, String keyFile) {
     try {
-      Collection<? extends Certificate> anchors = certificates(read(properties.getCaFile(), "modulo.praxis.ca-file"));
-      Collection<? extends Certificate> chain = certificates(read(properties.getClientCertFile(), "modulo.praxis.client-cert-file"));
-      PrivateKey key = privateKey(read(properties.getClientKeyFile(), "modulo.praxis.client-key-file"));
-      if (anchors.isEmpty() || chain.isEmpty()) throw new IllegalStateException("Praxis CA and client certificate must contain a certificate");
+      Collection<? extends Certificate> anchors = certificates(read(ca, settings + ".ca-file"));
+      Collection<? extends Certificate> chain = certificates(read(certificate, settings + ".client-cert-file"));
+      PrivateKey key = privateKey(read(keyFile, settings + ".client-key-file"));
+      if (anchors.isEmpty() || chain.isEmpty()) throw new IllegalStateException(settings + ": the CA and client certificate files must contain a certificate");
 
       KeyStore trust = KeyStore.getInstance("PKCS12");
       trust.load(null, null);
@@ -108,7 +113,7 @@ final class PraxisCredentials {
       context.init(keyManagers.getKeyManagers(), trustManagers.getTrustManagers(), new SecureRandom());
       return context;
     } catch (GeneralSecurityException | IOException error) {
-      throw new IllegalStateException("Praxis TLS material is invalid: " + error.getMessage(), error);
+      throw new IllegalStateException(settings + ": the TLS files are invalid: " + error.getMessage(), error);
     }
   }
 

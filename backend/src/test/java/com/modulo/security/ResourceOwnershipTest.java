@@ -48,6 +48,7 @@ class ResourceOwnershipTest {
         excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
             pattern = "com\\.modulo\\.(note|tag|task|link)\\.(?!(NoteRepository|TagRepository|TaskRepository|NoteLinkRepository|OptimizedNoteRepository)$).*"))
     @org.springframework.cache.annotation.EnableCaching
+    @org.springframework.transaction.annotation.EnableTransactionManagement
     static class Config {
         @Bean DataSource dataSource() { return new DriverManagerDataSource(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword()); }
         @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
@@ -74,6 +75,7 @@ class ResourceOwnershipTest {
         @Bean PluginEventBus events() { return mock(PluginEventBus.class); }
         @Bean TagService tagService(TagRepository repository) { return new TagService(repository); }
         @Bean org.springframework.cache.CacheManager cacheManager() { return new org.springframework.cache.concurrent.ConcurrentMapCacheManager(); }
+        @Bean com.modulo.note.NoteSearch noteSearch(jakarta.persistence.EntityManager entities) { return new com.modulo.note.NoteSearch(entities); }
         @Bean OptimizedNoteService optimizedService() { return new OptimizedNoteService(); }
         @Bean TaskService taskService() { return new TaskService(); }
         @Bean NoteLinkService linkService(NoteLinkRepository links, NoteRepository notes, PluginEventBus events) { return new NoteLinkService(links, notes, events); }
@@ -88,6 +90,33 @@ class ResourceOwnershipTest {
         transaction = new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
     }
     @AfterEach void clear() { owner.remove(); }
+    /** Found by the latency gate: the note at the other end was a proxy, and the answer a 500. */
+    @Test void linksOfANoteCanBeWrittenAsJsonAfterTheSession() throws Exception {
+        jdbc.update("INSERT INTO application.notes(note_id,user_id,title,content,version) VALUES (102,1,'Other','x',0)");
+        jdbc.update("INSERT INTO application.note_links(link_id,link_type,source_note_id,target_note_id) VALUES (gen_random_uuid(),'RELATED',101,102)");
+        var json = new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        for (long note : new long[] {101, 102}) {
+            var written = json.readTree(json.writeValueAsString(links.getLinksForNote(note)));
+            assertEquals(1, written.size());
+            assertEquals("Alice", written.get(0).get("sourceNote").get("title").asText());
+            assertEquals("Other", written.get(0).get("targetNote").get("title").asText());
+        }
+    }
+    /** A page is cut out by the database; its tags are there after the session, once per note. */
+    @Test void pagesOfNotesHaveTheirTagsAndCount() {
+        jdbc.update("INSERT INTO application.notes(note_id,user_id,title,content,version) VALUES (102,1,'Other','x',0)");
+        transaction.executeWithoutResult(status -> {
+            var note = notes.findById(101L).orElseThrow();
+            for (String name : List.of("one", "two")) note.addTag(tags.createOrGetTag(name));
+        });
+        var optimized = context.getBean(OptimizedNoteService.class);
+        var tagged = optimized.findByTag("one", 0, 1);
+        assertEquals(1, tagged.getTotalElements());
+        assertEquals(2, tagged.getContent().get(0).getTags().size());
+        var page = optimized.findByUserId(1L, 0, 1, "updatedAt");
+        assertEquals(2, page.getTotalElements());
+        assertEquals(1, page.getContent().size());
+    }
     @Test void noteListsGetsAndSearchesCannotCrossOwners() {
         assertEquals(List.of(101L), notes.findAllWithTags().stream().map(Note::getId).toList());
         assertTrue(notes.findById(202L).isEmpty()); assertFalse(notes.existsById(202L)); assertTrue(notes.findByIdWithTags(303L).isEmpty());
