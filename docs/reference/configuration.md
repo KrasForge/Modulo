@@ -65,8 +65,9 @@ Every setting can be an environment variable: write it in capitals and turn `.` 
 
 | Variable | For |
 | --- | --- |
-| `MODULO_INBOX_REVIEWER_SUBJECT` | Account that decides for Noesis and Metron |
+| `MODULO_INBOX_REVIEWER_SUBJECT` | Account that decides for Noesis and Metron, and sees alerts |
 | `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | Their MCP addresses |
+| `MODULO_INBOX_ALERTMANAGER_URL` | For example `http://alertmanager:9093`. It has no login, so use it only on an internal network |
 | `MODULO_LEDGER_OWNER_SUBJECT`, `MODULO_LEDGER_URL` | Bank ledger |
 | `MODULO_PRAXIS_ENABLED`, `MODULO_PRAXIS_URL` | Praxis |
 | `…_TOKEN_FILE`, `…_CA_FILE`, `…_CLIENT_CERT_FILE`, `…_CLIENT_KEY_FILE` | Token and mutual TLS for each of the four above |

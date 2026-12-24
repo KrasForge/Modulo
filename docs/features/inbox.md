@@ -40,11 +40,12 @@ generated: { by: "claude-code", at: "2026-12-24T02:14:58.060Z" }
 | Metron | `large_backfill`, `circuit_tripped` | A comparison every 15 seconds | To Metron |
 | audit-core | `security_finding_triage` | `POST /api/inbox/audit-core` | It fetches the receipts |
 | Morphe | `fab_release`, `protocol_promotion` | `PUT /api/inbox/cards` | It fetches the receipts |
+| Alertmanager | `operational_alert` | A comparison every 15 seconds, without the severities `info` and `none` | Nowhere. Waiving says that somebody has seen it, until it fires again |
 
 Users cannot create cards of Praxis, Noesis or Metron: Modulo carries out those decisions with its own access rights. The answer is
 `403 CardSourceReserved`.
 
-The queues of Noesis and Metron belong to the whole installation. So exactly one account gets their cards, the one in
+The queues of Noesis, Metron and Alertmanager belong to the whole installation. So exactly one account gets their cards, the one in
 `MODULO_INBOX_REVIEWER_SUBJECT`.
 
 ## What a decision is bound to
