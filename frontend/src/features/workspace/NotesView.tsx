@@ -1,6 +1,6 @@
 import {PropertyQueryResults} from '../knowledge/PropertyQueryView';
 import {NotePropertyPanel} from '../knowledge/NotePropertyPanel';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Anchor,
   ArrowLeft,
@@ -49,6 +49,8 @@ import {
 import { SectionLabel } from './atoms';
 import type { Range } from './drills/passage';
 import { Markdown } from './Markdown';
+import { ViewSwitch, type Shown } from '../chora/ViewSwitch';
+import { notesGraph } from './notesGraph';
 import { NoteTree } from './NoteTree';
 import { noteExcerpt, searchNotes, type NoteSearchResult } from './noteSearch';
 import { getNoteDraft, noteText } from './noteDrafts';
@@ -64,7 +66,14 @@ import type {
   NotePanelContribution,
 } from './plugins/types';
 
+const LinkCanvas = lazy(() => import('../chora/LinkCanvas'));
+
 interface NotesViewProps {
+  /** The links between notes, for the canvas; without them there is only the list. */
+  graphLinks?: CoreLink[];
+  /** Selects without opening. */
+  onPick?: (id: number | null) => void;
+  start?: Shown;
   data: WorkspaceData;
   selectedId: number | null;
   onSelect: (id: number) => void;
@@ -103,6 +112,9 @@ export function NotesView({
   notePanels = [],
   noteFences = [],
   editorActions = [],
+  graphLinks,
+  onPick,
+  start,
 }: NotesViewProps) {
   // The newest notes can be read and edited while the rest is loading.
   const partial = data.firstNotes !== undefined;
@@ -210,7 +222,8 @@ export function NotesView({
       }
     : null;
 
-  return (
+  const shownIds = useMemo(() => (searchQuery.trim() ? searchResults.map((one) => String(one.note.id)) : undefined), [searchQuery, searchResults]);
+  const content = (form: Shown) => (
     <div className="flex h-full w-full animate-fade-in overflow-hidden">
       <NoteListColumn
         className={cn('w-full md:w-64', showDetailOnMobile ? 'hidden md:flex' : 'flex')}
@@ -262,7 +275,7 @@ export function NotesView({
       </div>
 
       {/* ≥lg: info panel inline as the third column. Not only hidden below that: its panels would load their frames. */}
-      {infoPanelProps && wide && <InfoPanel {...infoPanelProps} className="hidden lg:flex" />}
+      {infoPanelProps && wide && form !== 'split' && <InfoPanel {...infoPanelProps} className="hidden lg:flex" />}
 
       {/* <lg: same panel in a right-hand sheet, opened from the editor header. */}
       {infoPanelProps && (
@@ -278,6 +291,18 @@ export function NotesView({
       )}
     </div>
   );
+  if (!graphLinks) return content('list');
+  return <ViewSwitch fill label="Notes" start={start} bar={!(phoneLayout && showDetailOnMobile)} list={content}
+    canvas={(show) => <NotesCanvas notes={notes} links={graphLinks} shown={shownIds} selectedId={note?.id ?? null}
+      onPick={onPick ?? openNote} onOpen={(id) => { openNote(id); show('list'); }} />} />;
+}
+
+function NotesCanvas({ notes, links, shown, selectedId, onPick, onOpen }: {
+  notes: CoreNote[]; links: CoreLink[]; shown?: string[]; selectedId: number | null; onPick: (id: number) => void; onOpen: (id: number) => void;
+}) {
+  const graph = useMemo(() => notesGraph(notes, links), [notes, links]);
+  return <LinkCanvas fill label="Links between notes" graph={graph} shown={shown} selected={selectedId === null ? null : String(selectedId)}
+    onSelect={(id) => { if (id !== null) onPick(Number(id)); }} onOpen={(id) => onOpen(Number(id))} empty="Create a few notes and link them to see them here." />;
 }
 
 function NoteGlyph() {

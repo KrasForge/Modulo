@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <!-- One part of one plugin, in a sandboxed frame with an origin of its own (docs/architecture/decisions.md, 0014).
-         It has no network: everything it needs from the server goes through Modulo's page, which checks the manifest. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'none'; frame-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+         It has no network: everything it needs from the server goes through Modulo's page, which checks the manifest.
+         'wasm-unsafe-eval' lets it compile WebAssembly (Chora) but no JavaScript text; its worker has the same rules. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'none'; frame-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>Plugin</title>
     <script src="/global-shim.js"></script>
     <script src="/plugin-frame-shim.js"></script>

@@ -3,6 +3,10 @@ import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ChoraCanvas } from '../../src/features/chora/ChoraCanvas';
 import { ModelWorkbench, Recordings } from '../../src/features/chora/SimulationsView';
+import CashCanvas from '../../src/features/chora/CashCanvas';
+import EventsCanvas from '../../src/features/chora/EventsCanvas';
+import PlacesCanvas from '../../src/features/chora/PlacesCanvas';
+import { ViewSwitch } from '../../src/features/chora/ViewSwitch';
 import { EMPTY } from '../../src/features/chora/sketch';
 import '../../src/styles/index.css';
 
@@ -29,5 +33,20 @@ function Model() {
   const [saved, setSaved] = useState<Parameters<typeof ModelWorkbench>[0]['saved']>({ sketch: EMPTY, model: null });
   return <ModelWorkbench saved={saved} onSave={setSaved} />;
 }
-const parts: Record<string, JSX.Element> = { graph: <Graph />, field: <Field />, model: <Model />, recordings: <Recordings /> };
+const PAYMENTS = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, date: `2026-03-${String(i + 1).padStart(2, '0')}`, amount: i % 3 ? -10 : 40, lane: i % 3 ? 'Food' : 'Pay', label: `Payment ${i}` }));
+const EVENTS = ['process.created', 'process.started', 'effect.failed'].map((type, i) => ({ cursor: 10 + i, event: { process_id: 'p-1', type, timestamp: `2026-03-01T10:00:0${i}Z` } }));
+const THINGS = [{ id: '1', name: 'Drill', path: ['Cellar', 'Shelf 2'] }, { id: '2', name: 'Saw', path: ['Cellar'] }, { id: '3', name: 'Lamp', path: ['Attic'] }];
+/** The canvases of the hubs beside a list, with one selection for both. */
+function Hubs() {
+  const [payment, setPayment] = useState<string | null>(null);
+  const [event, setEvent] = useState<number | null>(null);
+  const [thing, setThing] = useState<string | null>(null);
+  const list = (label: string, ids: (string | number)[], chosen: unknown, choose: (id: never) => void) => <ul aria-label={label}>{ids.map((id) => <li key={id} aria-current={id === chosen ? 'true' : undefined}><button type="button" className="min-h-9" onClick={() => choose(id as never)}>{label} {id}</button></li>)}</ul>;
+  return <>
+    <ViewSwitch label="Payments" list={list('Payment', PAYMENTS.map((one) => one.id), payment, setPayment)} canvas={() => <CashCanvas payments={PAYMENTS} unit="EUR" selected={payment} onSelect={setPayment} />} />
+    <ViewSwitch label="Events" list={list('Event', EVENTS.map((one) => one.cursor), event, setEvent)} canvas={() => <EventsCanvas entries={EVENTS} selected={event} onSelect={setEvent} />} />
+    <ViewSwitch label="Things" list={list('Thing', THINGS.map((one) => one.id), thing, setThing)} canvas={() => <PlacesCanvas things={THINGS} shown={['1', '2']} selected={thing} onSelect={setThing} onOpen={() => undefined} />} />
+  </>;
+}
+const parts: Record<string, JSX.Element> = { graph: <Graph />, field: <Field />, model: <Model />, recordings: <Recordings />, hubs: <Hubs /> };
 createRoot(document.getElementById('root')!).render(<><h1 className="sr-only">Fixture</h1>{parts[new URLSearchParams(window.location.search).get('part') ?? 'graph']}</>);

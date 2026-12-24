@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Maximize2, Minus, Plus } from 'lucide-react';
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
+import { Button, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
 import { GraphView } from '@/vendor/chora';
 import { PictureFrame } from './PictureFrame';
 import { number } from './number';
@@ -18,21 +18,33 @@ export interface GraphData {
 const ROWS = 100;
 const STEP = 60;
 
-export function GraphPicture({ label, graph, fallback }: { label: string; graph: GraphData; fallback?: ReactNode }) {
+export function GraphPicture({ label, graph, fallback, nameOf, groupOf, visible, selected: given, onSelect, onOpen, fill = false }: {
+  label: string; graph: GraphData; fallback?: ReactNode;
+  nameOf?: (node: number) => string; groupOf?: (cluster: number) => string;
+  /** The nodes that filters outside of the picture leave. */
+  visible?: Uint32Array;
+  /** The selected node, or -1. Without it the picture keeps its own. */
+  selected?: number; onSelect?: (node: number) => void; onOpen?: (node: number) => void;
+  fill?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const data = useRef(graph);
-  data.current = graph;
-  const { view, error } = useStage(canvas, (element, shaders, theme) => new GraphView(element, shaders, { theme, label: (n) => data.current.names?.[n] ?? String(n) }));
+  const name = (n: number) => nameOf?.(n) ?? graph.names?.[n] ?? `Node ${n}`;
+  const labelOf = useRef(name);
+  labelOf.current = nameOf || graph.names ? name : String;
+  const { view, error } = useStage(canvas, (element, shaders, theme) => new GraphView(element, shaders, { theme, label: (n) => labelOf.current(n) }));
   const nodes = graph.positions.length / 2;
-  const [selected, setSelected] = useState(-1);
+  const [own, setOwn] = useState(-1);
+  const selected = given ?? own;
+  // A node chosen here is already in sight; one chosen elsewhere is brought into the middle.
+  const chosenHere = useRef(-1);
+  const setSelected = (node: number) => { chosenHere.current = node; setOwn(node); onSelect?.(node); };
   const [cluster, setCluster] = useState('all');
   const [near, setNear] = useState<{ hops: number; nodes: Uint32Array }>();
   const [handle, setHandle] = useState<number>();
-  const name = (n: number) => graph.names?.[n] ?? `Node ${n}`;
 
   useEffect(() => {
     view?.setGraph(graph);
-    setSelected(-1);
+    setOwn(-1);
     setNear(undefined);
     setCluster('all');
   }, [view, graph]);
@@ -53,14 +65,34 @@ export function GraphPicture({ label, graph, fallback }: { label: string; graph:
   }, [graph, nodes]);
 
   const members = useMemo(() => {
-    if (near) return near.nodes;
-    if (cluster === 'all' || !graph.clusters) return undefined;
+    const left = visible && new Set(visible);
+    if (near) return left ? near.nodes.filter((n) => left.has(n)) : near.nodes;
+    if (cluster === 'all' || !graph.clusters) return visible;
     const found: number[] = [];
-    graph.clusters.forEach((c, n) => { if (c === Number(cluster)) found.push(n); });
+    graph.clusters.forEach((c, n) => { if (c === Number(cluster) && (!left || left.has(n))) found.push(n); });
     return Uint32Array.from(found);
-  }, [near, cluster, graph]);
-  useEffect(() => { view?.setVisible(members); }, [view, members]);
-  useEffect(() => { view?.select(selected); }, [view, selected]);
+  }, [near, cluster, graph, visible]);
+  // A picture that is not shown has no size to fit into, so it is fitted when it appears.
+  const unfitted = useRef(false);
+  const fitting = useRef(members);
+  fitting.current = members;
+  useEffect(() => {
+    view?.setVisible(members);
+    unfitted.current = !canvas.current?.clientWidth;
+  }, [view, members, graph]);
+  useEffect(() => {
+    if (!view || !canvas.current || typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(() => {
+      if (unfitted.current && canvas.current?.clientWidth) { unfitted.current = false; view.fit(fitting.current); }
+    });
+    watcher.observe(canvas.current);
+    return () => watcher.disconnect();
+  }, [view]);
+  useEffect(() => {
+    view?.select(selected);
+    if (view && selected >= 0 && selected !== chosenHere.current) view.centre(selected);
+    chosenHere.current = selected;
+  }, [view, selected, graph]);
 
   const clusters = useMemo(() => {
     const count = new Map<number, number>();
@@ -109,43 +141,44 @@ export function GraphPicture({ label, graph, fallback }: { label: string; graph:
   };
 
   const what = near ? `${near.nodes.length} nodes within ${near.hops} ${near.hops === 1 ? 'step' : 'steps'}` : `${(members?.length ?? nodes).toLocaleString('en')} nodes`;
-  const chosen = selected < 0 ? 'Nothing selected.' : `Selected: ${name(selected)}${graph.sizes ? `, size ${number(graph.sizes[selected])}` : ''}${graph.clusters ? `, cluster ${graph.clusters[selected]}` : ''}.`;
+  const chosen = selected < 0 ? 'Nothing selected.' : `Selected: ${name(selected)}${graph.sizes ? `, size ${number(graph.sizes[selected])}` : ''}${graph.clusters ? `, ${groupOf ? groupOf(graph.clusters[selected]) : `cluster ${graph.clusters[selected]}`}` : ''}.`;
   return (
     <PictureFrame
-      label={label} error={error} fallback={fallback}
+      label={label} error={error} fallback={fallback} fill={fill}
       status={`${what}, ${((graph.edges?.length ?? 0) / 2).toLocaleString('en')} links. ${chosen}`}
       controls={<>
         <Button size="icon" variant="ghost" aria-label="Zoom out" title="Zoom out" onClick={() => view?.zoom(1 / 1.5)}><Minus /></Button>
         <Button size="icon" variant="ghost" aria-label="Zoom in" title="Zoom in" onClick={() => view?.zoom(1.5)}><Plus /></Button>
         <Button size="icon" variant="ghost" aria-label="Show everything" title="Show everything" onClick={() => view?.fit(members)}><Maximize2 /></Button>
         {clusters.length > 1 && (
-          <label className="flex items-center gap-2 px-2 text-sm">Cluster
+          <label className="flex items-center gap-2 px-2 text-sm">{groupOf ? 'Group' : 'Cluster'}
             <select className="h-9 rounded-md border border-input bg-background px-2 text-sm coarse:h-11" value={cluster} onChange={(event) => { setNear(undefined); setCluster(event.target.value); }}>
               <option value="all">all</option>
-              {clusters.slice(0, 200).map(([c, count]) => <option key={c} value={c}>{c} ({count} nodes)</option>)}
+              {clusters.slice(0, 200).map(([c, count]) => <option key={c} value={c}>{groupOf?.(c) ?? c} ({count} nodes)</option>)}
             </select>
           </label>
         )}
         <Button size="sm" variant="outline" disabled={selected < 0 || handle === undefined} onClick={() => void showNear(1)}>Neighbors</Button>
         <Button size="sm" variant="outline" disabled={selected < 0 || handle === undefined} onClick={() => void showNear(2)}>Two steps</Button>
+        {onOpen && <Button size="sm" variant="outline" disabled={selected < 0} onClick={() => onOpen(selected)}>Open</Button>}
         {near && <Button size="sm" variant="outline" onClick={() => setNear(undefined)}>All nodes</Button>}
       </>}
       canvas={<canvas
         ref={canvas} role="application" tabIndex={0} aria-roledescription="graph"
         aria-label={`${label}. Arrow keys go from node to node, with Shift they move the view. Plus and minus zoom, 0 shows everything, Enter shows the neighbors, Escape goes back.`}
         onKeyDown={onKeyDown}
-        className="block h-[28rem] w-full cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing"
+        className={cn('block w-full cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:cursor-grabbing', fill ? 'min-h-0 flex-1' : 'h-[28rem]')}
       />}
       table={() => (
         <Table>
           <caption className="p-2 text-left text-sm text-muted-foreground">{rows.length < (members?.length ?? nodes) ? `The ${rows.length} largest of ${what}` : what}</caption>
-          <TableHeader><TableRow><TableHead scope="col">Node</TableHead>{graph.sizes && <TableHead scope="col">Size</TableHead>}{graph.clusters && <TableHead scope="col">Cluster</TableHead>}</TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead scope="col">Node</TableHead>{graph.sizes && <TableHead scope="col">Size</TableHead>}{graph.clusters && <TableHead scope="col">{groupOf ? 'Group' : 'Cluster'}</TableHead>}</TableRow></TableHeader>
           <TableBody>
             {rows.map((n) => (
               <TableRow key={n}>
                 <TableCell><Button size="sm" variant="ghost" aria-pressed={n === selected} onClick={() => { setSelected(n); view?.centre(n); }}>{name(n)}</Button></TableCell>
                 {graph.sizes && <TableCell>{number(graph.sizes[n])}</TableCell>}
-                {graph.clusters && <TableCell>{graph.clusters[n]}</TableCell>}
+                {graph.clusters && <TableCell>{groupOf?.(graph.clusters[n]) ?? graph.clusters[n]}</TableCell>}
               </TableRow>
             ))}
           </TableBody>

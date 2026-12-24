@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, CircleDashed, CircleSlash, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestion, Workflow } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Button, Checkbox, EmptyState, Label, Select, SelectContent, SelectItem, SelectTrigger,
   SelectValue, Textarea } from '@/ui';
@@ -9,6 +9,9 @@ import {
   type ProcessView, type Submission,
 } from './praxisApi';
 import { controlHint } from './controlHint';
+import { ViewSwitch } from '../chora/ViewSwitch';
+
+const EventsCanvas = lazy(() => import('../chora/EventsCanvas'));
 
 const CONTROL_LABELS: Record<Exclude<ControlOperation, 'signal'>, string> = {
   cancel: 'Cancel', suspend: 'Suspend', resume: 'Resume', retry: 'Retry',
@@ -75,6 +78,7 @@ function TaskDetail({ processId, publishRequested, onChanged }: { processId: str
   const [view, setView] = useState<ProcessView | null>(null);
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [events, setEvents] = useState<PraxisEvent[]>([]);
+  const [chosen, setChosen] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,6 +98,7 @@ function TaskDetail({ processId, publishRequested, onChanged }: { processId: str
   useEffect(() => {
     cursor.current = 0;
     setEvents([]);
+    setChosen(null);
     setView(null);
     setNotice(null);
     void refresh();
@@ -182,14 +187,14 @@ function TaskDetail({ processId, publishRequested, onChanged }: { processId: str
 
       <section aria-labelledby="praxis-events">
         <h3 id="praxis-events" className="font-medium">Progress</h3>
-        <ol className="mt-2 max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
+        <ViewSwitch label="Progress" canvas={() => <EventsCanvas entries={events} selected={chosen} onSelect={setChosen} />} list={<ol className="mt-2 max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
           {events.map(({ cursor: position, event }) => (
-            <li key={position} className="flex gap-2">
+            <li key={position} aria-current={position === chosen ? 'true' : undefined} className="flex gap-2 aria-[current]:bg-primary/10">
               <span className="font-mono text-xs text-muted-foreground">{event.timestamp ? new Date(event.timestamp).toLocaleTimeString() : `#${position}`}</span>
-              <span>{event.type}</span>
+              <button type="button" className="text-left hover:underline coarse:min-h-12" onClick={() => setChosen(position)}>{event.type}</button>
             </li>
           ))}
-        </ol>
+        </ol>} />
       </section>
     </div>
   );

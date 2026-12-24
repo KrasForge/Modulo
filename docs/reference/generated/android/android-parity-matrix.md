@@ -84,7 +84,7 @@ server (`online`).
 | `github-sync` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | github-sync | online | P07 | P13 |
 | `gobd-vault` | 1 view, 1 note panel | CRUD | 1 editor | — | gobd-vault | queue | P07 | P13 |
 | `graph-stats` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
-| `graph-view` | 1 view | CRUD | — | — | graph-views | queue | P07 | P14 |
+| `graph-view` | none | CRUD | — | — | graph-views | queue | P07 | P14 |
 | `health-tracker` | 6 views | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `hobby-alt-fashion` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `hobby-among-us` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |

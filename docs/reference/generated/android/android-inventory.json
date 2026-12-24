@@ -5,7 +5,7 @@
     "catalog": 271,
     "runnable": 271,
     "contributions": {
-      "views": 312,
+      "views": 311,
       "notePanels": 20,
       "noteFences": 9,
       "editorActions": 14,
@@ -2529,9 +2529,7 @@
       "runnable": true,
       "dependencies": [],
       "contributions": {
-        "views": [
-          "graph"
-        ],
+        "views": [],
         "notePanels": [],
         "noteFences": [],
         "editorActions": [],

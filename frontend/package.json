@@ -21,6 +21,7 @@
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
     "phone:audit": "node scripts/withBuild.mjs scripts/phoneAudit.mjs",
+    "canvas:perf": "node scripts/canvasSwitch.mjs",
     "phone:perf": "node scripts/withBuild.mjs scripts/phonePerf.mjs",
     "phone:parity": "node scripts/withBuild.mjs scripts/phoneParity.mjs",
     "phone:parity:no-storage": "PHONE_STORAGE_THROWS=1 node scripts/withBuild.mjs scripts/phoneParity.mjs",

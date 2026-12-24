@@ -90,6 +90,11 @@ export function useCoreWorkspace(): WorkspaceData {
     const hidden = new Set(trash);
     return partial ? [] : allNotes.filter((note) => hidden.has(note.id));
   }, [partial, allNotes, trash]);
+  // The same list as long as nothing changed: it goes to the frames of the plugins, which would copy and draw it again.
+  const readableLinks = useMemo(() => {
+    const hidden = new Set(trash);
+    return hidden.size ? links.filter((link) => !hidden.has(link.sourceNoteId) && !hidden.has(link.targetNoteId)) : links;
+  }, [links, trash]);
   const restoreNote = useCallback(
     (id: number) =>
       setTrash((previous) => previous.filter((value) => value !== id)),
@@ -370,11 +375,7 @@ export function useCoreWorkspace(): WorkspaceData {
     noteRevisions,
     allLinks: links,
     restoreNote,
-    links: links.filter(
-      (link) =>
-        !trash.includes(link.sourceNoteId) &&
-        !trash.includes(link.targetNoteId),
-    ),
+    links: readableLinks,
     tags,
     loading,
     error,

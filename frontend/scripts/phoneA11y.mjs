@@ -14,7 +14,7 @@ import { openPhone } from './phoneHarness.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const [base = 'http://127.0.0.1:5188'] = process.argv.slice(2);
-const SCREENS = ['/app/dashboard', '/app/notes', '/app/notes?note=4', '/app/graph', '/app/marketplace', '/app/recovery'];
+const SCREENS = ['/app/dashboard', '/app/notes', '/app/notes?note=4', '/app/notes?show=canvas', '/app/marketplace', '/app/recovery'];
 const DEVICES = { phone: { width: 412, height: 883 }, tablet: { width: 800, height: 1280 } };
 const BLOCKING = new Set(['critical', 'serious']);
 

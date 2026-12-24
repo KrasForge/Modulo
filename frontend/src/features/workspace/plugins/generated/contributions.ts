@@ -1,6 +1,6 @@
 // Written by scripts/pluginManifests.ts. Do not edit.
 import {
-  Activity, Aperture, Archive, Armchair, ArrowDownToLine, ArrowLeftRight, AtSign, AudioLines, AudioWaveform, BadgeCheck, BellRing, BookAudio, BookCopy, BookMarked, BookOpen, BookOpenCheck, BookText, Box, Brain, BrainCircuit, BriefcaseBusiness, Brush, Bug, Building2, CalendarClock, CalendarDays, CalendarSync, Camera, Car, ChartColumn, ChefHat, CircleHelp, CircuitBoard, Clapperboard, ClipboardCheck, Clock3, Compass, ContactRound, Cpu, Crosshair, Dices, Disc, Disc3, Drama, Dumbbell, Eye, Feather, FileArchive, FileCheck2, FilePenLine, FileSearch, FileText, FileUser, FileWarning, Files, Film, Fingerprint, Flag, FlaskConical, FolderGit2, FolderKanban, FolderOpen, FolderSearch, FolderSync, Footprints, Frame, Gamepad2, Gauge, GitBranch, GitCompareArrows, Github, Globe, Goal, GraduationCap, Grid3x3, Guitar, Hammer, Headphones, HeartPulse, History, IdCard, Images, Inbox, Joystick, KeyRound, Landmark, Languages, Layers, LayoutDashboard, Leaf, Library, LibraryBig, Lightbulb, Link2, ListChecks, ListOrdered, ListTodo, ListTree, Mail, Map, MapPinned, Megaphone, MessageSquareQuote, MessagesSquare, Mic, MicVocal, MonitorPlay, Music, Music2, Music4, Network, Newspaper, NotebookPen, NotebookTabs, NotebookText, PackageSearch, Paintbrush, Palette, PanelsTopLeft, PartyPopper, PenLine, PenTool, PersonStanding, Piano, Pickaxe, PiggyBank, Pill, Plug, Podcast, Presentation, Projector, Puzzle, Quote, Radar, Radio, RadioTower, Receipt, ReceiptText, RefreshCw, Repeat, Repeat2, Scale, ScanEye, ScanSearch, ScrollText, Search, Send, Server, Share2, ShieldAlert, ShieldCheck, ShieldEllipsis, Shirt, ShoppingBag, ShoppingBasket, ShoppingCart, Sigma, Siren, Spade, Sparkles, Speaker, SquareCheckBig, SquareKanban, Star, Swords, Table2, Tags, Target, Tent, Theater, Thermometer, Timer, TreePalm, TrendingUp, Tv, UserRoundSearch, UserX, Users, Utensils, Video, WalletCards, WandSparkles, Waypoints, Workflow, Wrench, Youtube,
+  Activity, Aperture, Archive, Armchair, ArrowDownToLine, ArrowLeftRight, AtSign, AudioLines, AudioWaveform, BadgeCheck, BellRing, BookAudio, BookCopy, BookMarked, BookOpen, BookOpenCheck, BookText, Box, Brain, BrainCircuit, BriefcaseBusiness, Brush, Bug, Building2, CalendarClock, CalendarDays, CalendarSync, Camera, Car, ChartColumn, ChefHat, CircleHelp, CircuitBoard, Clapperboard, ClipboardCheck, Clock3, Compass, ContactRound, Cpu, Crosshair, Dices, Disc, Disc3, Drama, Dumbbell, Eye, Feather, FileArchive, FileCheck2, FilePenLine, FileSearch, FileText, FileUser, FileWarning, Files, Film, Fingerprint, Flag, FlaskConical, FolderGit2, FolderKanban, FolderOpen, FolderSearch, FolderSync, Footprints, Frame, Gamepad2, Gauge, GitBranch, GitCompareArrows, Github, Globe, Goal, GraduationCap, Grid3x3, Guitar, Hammer, Headphones, HeartPulse, History, IdCard, Images, Inbox, Joystick, KeyRound, Landmark, Languages, Layers, LayoutDashboard, Leaf, Library, LibraryBig, Lightbulb, Link2, ListChecks, ListOrdered, ListTodo, ListTree, Mail, Map, MapPinned, Megaphone, MessageSquareQuote, MessagesSquare, Mic, MicVocal, MonitorPlay, Music, Music2, Music4, Network, Newspaper, NotebookPen, NotebookTabs, NotebookText, PackageSearch, Paintbrush, Palette, PanelsTopLeft, PartyPopper, PenLine, PenTool, PersonStanding, Piano, Pickaxe, PiggyBank, Pill, Plug, Podcast, Presentation, Projector, Puzzle, Quote, Radar, Radio, RadioTower, Receipt, ReceiptText, RefreshCw, Repeat, Repeat2, Scale, ScanEye, ScanSearch, ScrollText, Search, Send, Server, Share2, ShieldAlert, ShieldCheck, ShieldEllipsis, Shirt, ShoppingBag, ShoppingBasket, ShoppingCart, Sigma, Siren, Spade, Sparkles, Speaker, SquareCheckBig, SquareKanban, Star, Swords, Table2, Tags, Target, Tent, Theater, Thermometer, Timer, TreePalm, TrendingUp, Tv, UserRoundSearch, UserX, Users, Utensils, Video, WalletCards, WandSparkles, Waves, Waypoints, Workflow, Wrench, Youtube,
 } from 'lucide-react';
 import type { Contributed } from '../frame/contributed';
 
@@ -899,18 +899,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
    }
   ]
  },
- "graph-view": {
-  "views": [
-   {
-    "id": "graph",
-    "label": "Graph",
-    "order": 70,
-    "mode": "knowledge-tools",
-    "section": "Notes",
-    "icon": Waypoints
-   }
-  ]
- },
+ "graph-view": {},
  "canvas-board": {
   "views": [
    {
@@ -2045,6 +2034,18 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "mode": "tools",
     "section": "Automation",
     "icon": Workflow
+   }
+  ]
+ },
+ "chora-simulations": {
+  "views": [
+   {
+    "id": "simulations",
+    "label": "Simulations",
+    "order": 72,
+    "mode": "knowledge-tools",
+    "section": "Analysis",
+    "icon": Waves
    }
   ]
  },

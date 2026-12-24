@@ -140,7 +140,7 @@ export function PhoneHome({
         <section aria-label="Quick actions" className="scroll-strip -mx-4 flex gap-2 px-4">
           <Action label="New note" icon={Plus} primary onClick={onNewNote} />
           <Action label="Search" icon={Search} onClick={onOpenSearch} />
-          <Action label="Graph" icon={Waypoints} onClick={() => navigateView('graph')} />
+          <Action label="Graph" icon={Waypoints} onClick={() => navigateView('notes?show=canvas')} />
           <Action label="Workflow" icon={Workflow} onClick={onOpenBlueprints} />
           <Action label="Plugins" icon={Store} onClick={onOpenMarketplace} />
         </section>

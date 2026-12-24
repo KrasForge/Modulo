@@ -58,7 +58,6 @@ describe('installed-plugin navigation grouping', () => {
       ['information-intake', 'Exploration'],
       ['exploration-history', 'Exploration'],
       ['exploration-questions', 'Exploration'],
-      ['graph', 'Notes & Tools'],
       ['canvas', 'Notes & Tools'],
       ['noesis-decision', 'Decision Support'],
       ['noesis-problem', 'Problem-Solving'],

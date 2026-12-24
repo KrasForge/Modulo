@@ -153,3 +153,23 @@ test('a field is read cell by cell, and everything stays usable without WebGL', 
   await expect(page.getByRole('button', { name: 'Node 6', exact: true })).toBeVisible();
   await accessible(page);
 });
+
+test('payments, events and places are selected on the canvas and in the list alike', async ({ page }) => {
+  await open(page, 'hubs');
+  for (const name of ['Payments', 'Events', 'Things']) await page.getByRole('group', { name: `${name}: view` }).getByRole('button', { name: 'Split' }).click();
+  await page.getByRole('button', { name: 'Payment p4', exact: true }).click();
+  const cash = page.getByRole('slider', { name: 'Position in Cash flow' });
+  await expect(cash).toHaveAttribute('aria-valuetext', /2026-03-05.*Payment 4/);
+  await cash.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('list', { name: 'Payment' }).locator('[aria-current]')).toHaveText('Payment p5');
+
+  await page.getByRole('button', { name: 'Event 11', exact: true }).click();
+  await expect(page.getByRole('slider', { name: 'Position in Progress' })).toHaveAttribute('aria-valuetext', /process\.started/);
+
+  const status = page.getByRole('status').filter({ hasText: 'links.' });
+  await expect(status).toContainText('4 nodes, 4 links'); // Drill, Saw, Cellar and Shelf 2; the lamp is filtered away
+  await page.getByRole('button', { name: 'Thing 1', exact: true }).click();
+  await expect(status).toContainText('Selected: Drill');
+  await accessible(page);
+});

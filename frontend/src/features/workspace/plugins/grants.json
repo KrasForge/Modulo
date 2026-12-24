@@ -32,7 +32,14 @@
  "audit-core-scope": {
   "db_scope": [
    "session:audit-core-bundle"
-  ]
+  ],
+  "supported_views": {
+   "audit-core-scope": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
  },
  "audit-core-tests": {
   "db_scope": [
@@ -392,7 +399,14 @@
   "db_scope": [
    "api:/api/stock",
    "workspace:electronics"
-  ]
+  ],
+  "supported_views": {
+   "electronics-parts": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
  },
  "electronics-projects": {
   "db_scope": [
@@ -559,11 +573,6 @@
   ]
  },
  "graph-stats": {
-  "db_scope": [
-   "notes.read"
-  ]
- },
- "graph-view": {
   "db_scope": [
    "notes.read"
   ]
@@ -879,7 +888,14 @@
   "db_scope": [
    "state:paperless",
    "workspace:household"
-  ]
+  ],
+  "supported_views": {
+   "home-inventory": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
  },
  "home-maintenance": {
   "db_scope": [
@@ -1906,7 +1922,14 @@
    "entities.read",
    "notes.write",
    "workspace:note-tree"
-  ]
+  ],
+  "supported_views": {
+   "notes": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
  },
  "notion-database": {
   "db_scope": [
@@ -2021,7 +2044,14 @@
   "db_scope": [
    "api:/api/praxis",
    "api:/api/praxis/processes"
-  ]
+  ],
+  "supported_views": {
+   "praxis-tasks": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
  },
  "project-workspaces": {
   "db_scope": [
@@ -2359,7 +2389,14 @@
    "state:euer-datev",
    "state:paperless",
    "workspace:finance"
-  ]
+  ],
+  "supported_views": {
+   "wealth-cashflow": [
+    "table",
+    "split",
+    "chora_canvas"
+   ]
+  }
  },
  "wealth-dashboard": {
   "db_scope": [
@@ -2519,5 +2556,12 @@
   "db_scope": [
    "notes.read"
   ]
+ },
+ "chora-simulations": {
+  "supported_views": {
+   "simulations": [
+    "chora_canvas"
+   ]
+  }
  }
 }

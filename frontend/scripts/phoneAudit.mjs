@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 const [BASE = 'http://127.0.0.1:5188'] = process.argv.slice(2);
 const ROUTES = [
-  '/app/dashboard:dashboard', '/app/notes:notes', '/app/notes!Reading list:note', '/app/graph:graph',
+  '/app/dashboard:dashboard', '/app/notes:notes', '/app/notes!Reading list:note', '/app/notes?show=canvas:graph',
   '/app/canvas:canvas', '/app/tags:tags', '/app/calendar:calendar', '/app/marketplace:marketplace',
   '/app/recovery:recovery', '/app/triage:triage', '/app/dashboard!@Capture:capture', '/app/approvals:decisions',
   '/app/contexts:contexts', '/app/dashboard!@Work & Missions:work', '/app/life:life', '/app/media:media',

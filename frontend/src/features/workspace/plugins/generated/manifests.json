@@ -1510,7 +1510,9 @@
     "hub": "knowledge",
     "sub_tab": "notes-wiki",
     "supported_views": [
-     "table"
+     "table",
+     "split",
+     "chora_canvas"
     ]
    }
   ],
@@ -1570,22 +1572,11 @@
  {
   "plugin_api": "v2",
   "id": "graph-view",
-  "mount": [
-   {
-    "view": "graph",
-    "hub": "knowledge",
-    "sub_tab": "notes-wiki",
-    "supported_views": [
-     "table"
-    ]
-   }
-  ],
+  "mount": [],
   "omnibar_commands": [],
   "inbox_capture_types": [],
   "capabilities": {
-   "db_scope": [
-    "notes.read"
-   ],
+   "db_scope": [],
    "metron_read_views": [],
    "net_egress": "none",
    "device": []
@@ -1796,7 +1787,9 @@
     "sub_tab": "workspaces",
     "workspace_kind": "engineering",
     "supported_views": [
-     "table"
+     "table",
+     "split",
+     "chora_canvas"
     ]
    }
   ],
@@ -2565,7 +2558,9 @@
     "hub": "life",
     "sub_tab": "finance",
     "supported_views": [
-     "table"
+     "table",
+     "split",
+     "chora_canvas"
     ]
    },
    {
@@ -3705,7 +3700,9 @@
     "hub": "work",
     "sub_tab": "runs",
     "supported_views": [
-     "table"
+     "table",
+     "split",
+     "chora_canvas"
     ]
    }
   ],
@@ -3719,6 +3716,31 @@
    "metron_read_views": [],
    "net_egress": "none",
    "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "chora-simulations",
+  "mount": [
+   {
+    "view": "simulations",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "chora_canvas"
+    ]
+   }
+  ],
+  "omnibar_commands": [],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": [
+    "files.pick"
+   ]
   }
  },
  {
@@ -4625,7 +4647,9 @@
     "hub": "life",
     "sub_tab": "inventory",
     "supported_views": [
-     "table"
+     "table",
+     "split",
+     "chora_canvas"
     ]
    },
    {
@@ -5498,7 +5522,9 @@
     "hub": "life",
     "sub_tab": "inventory",
     "supported_views": [
-     "table"
+     "table",
+     "split",
+     "chora_canvas"
     ]
    }
   ],

@@ -1,7 +1,10 @@
+import { linkGraph, type LinkGraph } from '../../chora/linkGraph';
 import type { DossierKind } from './dossiersApi';
 
 /** One statement of a document that can be read, linked to and learned by itself. */
-export interface DossierPassage { id: string; text: string; detail?: string; tone?: 'good' | 'bad' | 'open' }
+export interface DossierPassage { id: string; text: string; detail?: string; tone?: 'good' | 'bad' | 'open';
+  /** The passages of the same document that this one rests on or speaks about. */
+  cites?: string[] }
 export interface DossierSection { title: string; passages: DossierPassage[] }
 
 type Json = Record<string, unknown>;
@@ -21,7 +24,7 @@ export const PROOF_STATUS: Record<string, { label: string; tone: DossierPassage[
 function report(body: Json): DossierSection[] {
   const content = object(object(body.report).content);
   const sections = list(content.sections).map((section) => ({ title: words(section.title), passages: list(section.assertions).map((one) => ({
-    id: words(one.id), text: words(one.text),
+    id: words(one.id), text: words(one.text), cites: texts(one.citations).map((id) => `source-${id}`),
     detail: one.kind === 'commentary' ? 'Comment of the author' : `Cites ${texts(one.citations).join(', ') || 'its sources'}. Noesis did not check that they support it.`,
   })) }));
   const plain = (title: string, entries: DossierPassage[]) => (entries.length ? [{ title, passages: entries }] : []);
@@ -34,7 +37,7 @@ function bundle(body: Json): DossierSection[] {
   const verdict = words(answer.verdict);
   return [
     { title: 'Claim', passages: [{ id: 'claim', text: words(answer.claim), detail: `${verdict}: ${words(answer.reason)}`, tone: verdict === 'SUPPORTED' ? 'good' : verdict === 'REFUTED' ? 'bad' : 'open' }] },
-    { title: 'Evidence', passages: list(answer.citations).map((one) => ({ id: `${words(one.pub_id)}:${words(one.start_char)}`, text: words(one.quote),
+    { title: 'Evidence', passages: list(answer.citations).map((one) => ({ id: `${words(one.pub_id)}:${words(one.start_char)}`, text: words(one.quote), cites: ['claim'],
       detail: `${words(one.title) || words(one.source_key)} · ${one.stance === 'refutes' ? 'against' : 'for'} the claim · characters ${words(one.start_char)}–${words(one.end_char)}` })) },
   ];
 }
@@ -78,6 +81,14 @@ const READERS: Record<DossierKind, (body: Json) => DossierSection[]> = {
   'noesis-report-export-v1': report, 'noesis.evidence-bundle-v1': bundle, 'metron.wap-receipt-v1': run, 'modulo.metron-table-v1': table, 'logos.receipt-v1': proof,
 };
 export const sectionsOf = (kind: DossierKind, body: unknown): DossierSection[] => (READERS[kind]?.(object(body)) ?? []).filter((section) => section.passages.length);
+
+/** The citations inside a document, or nothing where it has none. */
+export function citationGraph(sections: readonly DossierSection[]): LinkGraph | undefined {
+  const passages = sections.flatMap((section) => section.passages.map((one) => ({ ...one, group: section.title })));
+  const graph = linkGraph(passages.map((one) => ({ id: one.id, name: one.text.length > 60 ? `${one.text.slice(0, 58)}…` : one.text, group: one.group })),
+    passages.flatMap((one) => (one.cites ?? []).map((to) => [one.id, to] as const)));
+  return graph.edges.length ? graph : undefined;
+}
 
 /** What a card made from a passage has to still say. */
 export const passageText = (passage: DossierPassage): string => [passage.text, passage.detail].filter(Boolean).join('\n');

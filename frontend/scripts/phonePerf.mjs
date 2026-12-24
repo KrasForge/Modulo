@@ -66,7 +66,7 @@ await page.waitForFunction(() => document.querySelector('[data-view]'), undefine
 const navigate = (path) => page.evaluate((to) => { window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
 
 // Warm-up: load each view's code once. The timed pass measures rendering the data.
-for (const path of ['/app/notes', '/app/graph', '/app/canvas', '/app/dashboard']) {
+for (const path of ['/app/notes', '/app/canvas', '/app/dashboard']) {
   await navigate(path);
   await page.waitForFunction((view) => document.querySelector(`[data-view="${view}"]`), path.split('/')[2], { timeout: 60_000 });
   await page.waitForFunction(() => !document.querySelector('[data-plugin-slot][aria-busy="true"]'), undefined, { timeout: 60_000 });
@@ -77,14 +77,8 @@ results.notesListMs = await timed('notes list', () => navigate('/app/notes'),
   () => document.body.innerText.includes('Note 1 planning'));
 results.noteOpenMs = await timed('open note', () => navigate('/app/notes?note=1500'),
   () => [...document.querySelectorAll('input, textarea')].some((one) => one.value === 'Note 1500 meeting'));
-results.graphFirstFrameMs = await timed('graph first frame', () => navigate('/app/graph'), () => {
-  const canvas = document.querySelector('canvas');
-  if (!(canvas instanceof HTMLCanvasElement) || !canvas.width) return false;
-  const context2d = canvas.getContext('2d');
-  const { data } = context2d.getImageData(0, 0, canvas.width, canvas.height);
-  for (let i = 3; i < data.length; i += 4 * 97) if (data[i] !== 0) return true;
-  return false;
-});
+// The picture is put into the page when the engine has started and the nodes have their places.
+results.graphFirstFrameMs = await timed('graph first frame', () => navigate('/app/notes?show=canvas'), () => !!document.querySelector('canvas[role="application"]')?.width);
 results.canvasMs = await timed('canvas board', () => navigate('/app/canvas'), () => !!document.querySelector('[data-view="canvas"] [data-plugin-slot][aria-busy="false"]'));
 results.longestTaskMs = Math.round(Math.max(...await everywhere(() => window.__longest)));
 const metrics = (await cdp.send('Performance.getMetrics')).metrics;

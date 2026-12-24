@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FileJson2, FolderOpen, Search, ShieldCheck, Upload } from 'lucide-react';
 import {
   Alert,
@@ -10,6 +10,8 @@ import {
   Spinner,
   cn,
 } from '@/ui';
+import { auditCallGraph } from '../../features/chora/callGraph';
+import { ViewSwitch } from '../../features/chora/ViewSwitch';
 import type { WorkspaceViewProps } from '../../features/workspace/plugins/types';
 import {
   ChoiceInline,
@@ -275,6 +277,45 @@ export function AuditCoreOverviewView(props: WorkspaceViewProps) {
   );
 }
 
+const LinkCanvas = lazy(() => import('../../features/chora/LinkCanvas'));
+
+/** What calls what, as audit-core found it. The filter and the selected function are the same in the list and on the canvas. */
+function CallGraphPanel({ bundle }: { bundle: AuditCoreBundle }) {
+  const graph = useMemo(() => auditCallGraph(auditCoreArtifact(bundle, 'p1_fingerprinting/graph-analysis.json')), [bundle]);
+  const [query, setQuery] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const shown = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return graph.ids.filter((id) => id.toLowerCase().includes(needle)).sort((a, b) => graph.sizes[graph.index.get(b)!] - graph.sizes[graph.index.get(a)!] || a.localeCompare(b));
+  }, [graph, query]);
+  const linked = useMemo(() => {
+    const at = chosen === null ? undefined : graph.index.get(chosen);
+    const found = new Set<string>();
+    if (at !== undefined) for (let i = 0; i < graph.edges.length; i += 2) if (graph.edges[i] === at || graph.edges[i + 1] === at) found.add(graph.ids[graph.edges[i] === at ? graph.edges[i + 1] : graph.edges[i]]);
+    return [...found];
+  }, [graph, chosen]);
+  if (!graph.ids.length) return null;
+  return (
+    <Panel title="Call graph" description={`${graph.ids.length} functions, ${graph.edges.length / 2} links`} bodyClassName="p-0"
+      actions={<SearchInput value={query} onChange={setQuery} label="Filter functions" placeholder="Filter functions…" className="w-40 flex-none sm:max-w-none" />}>
+      <ViewSwitch label="Call graph" canvas={() => <LinkCanvas label="Call graph" graph={graph} shown={shown} selected={chosen} onSelect={setChosen} />}
+        list={<ul className="max-h-[28rem] divide-y divide-border overflow-auto">
+          {shown.slice(0, 500).map((id) => (
+            <li key={id} aria-current={id === chosen ? 'true' : undefined} className="px-3 py-1.5 text-xs aria-[current]:bg-primary/10">
+              <button type="button" className="flex w-full items-center gap-2 text-left coarse:min-h-12" onClick={() => setChosen(id === chosen ? null : id)}>
+                <span className="min-w-0 flex-1 break-all font-mono">{id}</span>
+                <span className="text-muted-foreground">{graph.groups?.[graph.clusters?.[graph.index.get(id)!] ?? -1]} · {graph.sizes[graph.index.get(id)!] - 1} links</span>
+              </button>
+              {id === chosen && linked.length > 0 && <p className="mt-1 break-all text-muted-foreground">Linked with {linked.slice(0, 50).join(', ')}{linked.length > 50 && ` and ${linked.length - 50} more`}</p>}
+            </li>
+          ))}
+          {shown.length > 500 && <li className="px-3 py-2 text-xs text-muted-foreground">{shown.length - 500} more. Filter to see them.</li>}
+          {!shown.length && <li className="px-3 py-2 text-xs text-muted-foreground">No function matches.</li>}
+        </ul>} />
+    </Panel>
+  );
+}
+
 export function AuditCoreScopeArchitectureView(props: WorkspaceViewProps) {
   return (
     <WithBundle
@@ -322,6 +363,7 @@ export function AuditCoreScopeArchitectureView(props: WorkspaceViewProps) {
               'taintedValueFlows',
             ]}
           />
+          <CallGraphPanel key={bundle.id} bundle={bundle} />
         </>
       )}
     </WithBundle>

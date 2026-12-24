@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, FileCheck2, GraduationCap, Upload } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Button, EmptyState, Input, Label, Spinner, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '@/ui';
 import { boundTo } from '../drills/drillSources';
@@ -11,13 +11,15 @@ import { spanOf } from '../shell/omnibar';
 import { ConfirmDelete } from '../viewkit';
 import { dayKey } from '../noteDates';
 import { dossiersApi, newestOf, type Dossier, type DossierKind, type DossierList, type MetronTable } from './dossiersApi';
-import { passageText, sectionsOf, type DossierPassage, type DossierSection } from './passages';
+import { ViewSwitch } from '../../chora/ViewSwitch';
+import { citationGraph, passageText, sectionsOf, type DossierPassage, type DossierSection } from './passages';
 import { UnansweredList } from './UnansweredList';
 
 const KINDS: Record<DossierKind, string> = {
   'noesis-report-export-v1': 'Noesis report', 'noesis.evidence-bundle-v1': 'Noesis evidence', 'metron.wap-receipt-v1': 'Metron run receipt',
   'modulo.metron-table-v1': 'Metron table', 'logos.receipt-v1': 'Logos proof receipt',
 };
+const LinkCanvas = lazy(() => import('../../chora/LinkCanvas'));
 const TONE = { good: 'text-success', bad: 'text-destructive', open: 'text-warning' } as const;
 const day = (iso: string) => (Number.isNaN(Date.parse(iso)) ? iso : new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }));
 const said = (error: unknown) => (error instanceof Error ? error.message : 'It did not work. Try again.');
@@ -42,13 +44,16 @@ function LearnForm({ dossier, passage, onDone }: { dossier: Dossier; passage: Do
   </form>;
 }
 
-function Document({ dossier, newest, passage, onOpen, onBack, onRemove }: {
+function Document({ dossier, newest, passage: linked, onOpen, onBack, onRemove }: {
   dossier: Dossier; newest: Dossier | undefined; passage: string | null; onOpen: (sha256: string) => void; onBack: () => void; onRemove: () => void;
 }) {
   const [sections, setSections] = useState<DossierSection[] | null>(null);
   const [error, setError] = useState(''), [message, setMessage] = useState('');
   const [learning, setLearning] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const [passage, setPassage] = useState(linked);
+  useEffect(() => { setPassage(linked); }, [linked, dossier.sha256]);
+  const citations = useMemo(() => (sections ? citationGraph(sections) : undefined), [sections]);
   useEffect(() => {
     let current = true;
     setSections(null); setError(''); setLearning(null);
@@ -58,6 +63,14 @@ function Document({ dossier, newest, passage, onOpen, onBack, onRemove }: {
   useEffect(() => {
     if (sections && passage) root.current?.querySelector('[data-passage]')?.scrollIntoView?.({ block: 'center' });
   }, [sections, passage]);
+  const passages = <div className="space-y-5">{sections?.map((section, n) => <section key={`${n}:${section.title}`} aria-label={section.title}><h3 className="mb-1 text-sm font-semibold">{section.title}</h3>
+      <ul className="divide-y divide-border">{section.passages.map((one) => <li key={one.id} {...(one.id === passage ? { 'data-passage': '', 'aria-current': true as const } : {})} className="py-2 data-[passage]:rounded data-[passage]:bg-warning/20 data-[passage]:px-2">
+        <div className="flex items-start gap-2"><div className="min-w-0 flex-1 text-sm">
+          <p className={`whitespace-pre-wrap break-words ${one.tone ? TONE[one.tone] : ''}`}>{one.text}</p>
+          {one.detail && <p className="break-words text-xs text-muted-foreground">{one.detail}</p>}</div>
+          <Button size="icon-sm" variant="ghost" className="coarse:size-12" aria-label={`Learn: ${one.text.slice(0, 80)}`} title="Make a drill card" aria-expanded={learning === one.id} onClick={() => { setMessage(''); setLearning(learning === one.id ? null : one.id); }}><GraduationCap /></Button></div>
+        {learning === one.id && <LearnForm dossier={dossier} passage={one} onDone={(text) => { setLearning(null); setMessage(text); }} />}
+      </li>)}</ul></section>)}</div>;
   return <article ref={root} className="space-y-5">
     <Button variant="ghost" size="sm" className="coarse:min-h-12" onClick={onBack}><ArrowLeft />All documents</Button>
     <header className="space-y-1"><h2 className="break-words text-lg font-semibold">{dossier.title}</h2>
@@ -69,14 +82,7 @@ function Document({ dossier, newest, passage, onOpen, onBack, onRemove }: {
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {!sections && !error && <Spinner className="size-5 text-muted-foreground" />}
-    {sections?.map((section, n) => <section key={`${n}:${section.title}`} aria-label={section.title}><h3 className="mb-1 text-sm font-semibold">{section.title}</h3>
-      <ul className="divide-y divide-border">{section.passages.map((one) => <li key={one.id} {...(one.id === passage ? { 'data-passage': '', 'aria-current': true as const } : {})} className="py-2 data-[passage]:rounded data-[passage]:bg-warning/20 data-[passage]:px-2">
-        <div className="flex items-start gap-2"><div className="min-w-0 flex-1 text-sm">
-          <p className={`whitespace-pre-wrap break-words ${one.tone ? TONE[one.tone] : ''}`}>{one.text}</p>
-          {one.detail && <p className="break-words text-xs text-muted-foreground">{one.detail}</p>}</div>
-          <Button size="icon-sm" variant="ghost" className="coarse:size-12" aria-label={`Learn: ${one.text.slice(0, 80)}`} title="Make a drill card" aria-expanded={learning === one.id} onClick={() => { setMessage(''); setLearning(learning === one.id ? null : one.id); }}><GraduationCap /></Button></div>
-        {learning === one.id && <LearnForm dossier={dossier} passage={one} onDone={(text) => { setLearning(null); setMessage(text); }} />}
-      </li>)}</ul></section>)}
+    {citations ? <ViewSwitch label="Passages" list={passages} canvas={() => <LinkCanvas label="Citations" graph={citations} selected={passage} onSelect={setPassage} />} /> : passages}
     <ConfirmDelete itemName={dossier.title} itemLabel="document" onDelete={onRemove} className="coarse:size-12" consequence="It is removed from Modulo only. Cards made from it stay, without their source." />
   </article>;
 }

@@ -13,3 +13,6 @@ interface ImportMeta {
 }
 
 interface Window { __MODULO_CONFIG__?: { oidcIssuer?: string; oidcClientId?: string; oidcAudience?: string; oidcLogoutUrl?: string; serverOrigin?: string } }
+
+/** A file as the text of a data: address, whatever its size. */
+declare module "*.wasm?url&inline" { const address: string; export default address }
