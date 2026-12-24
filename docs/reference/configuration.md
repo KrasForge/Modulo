@@ -113,8 +113,8 @@ See [Database operations](../operations/database.md).
 | `spring.security.oauth2.resourceserver.jwt.issuer-uri` | | unset | Fallback trusted issuer for `AuthenticatedUserService` when `modulo.security.oidc.issuer-uri` is empty. |
 | `modulo.security.allowed-origins` | `MODULO_SECURITY_ALLOWED_ORIGINS` | empty | Allowed origins for `/ws`. |
 | `modulo.security.rate-limit.enabled` | | `true` | `RateLimitingFilter`, per client IP. Returns 429. |
-| `modulo.security.rate-limit.requests-per-minute` | | `100` | |
-| `modulo.security.rate-limit.burst-capacity` | | `20` | |
+| `modulo.security.rate-limit.requests-per-minute` | | `300` | |
+| `modulo.security.rate-limit.burst-capacity` | | `100` | Opening the app takes about 55 requests at once. |
 | `modulo.security.testing.enabled` | | `false` | Enables `/api/security/testing/*` probes. Never in production. |
 | `modulo.security.testing.api-key` | | empty | Key those probes require. |
 | `modulo.auth.dual-auth-enabled` | | `true` in `application.properties` (code default `false`, kept in tests) | Link a new provider to an existing account alongside the old one (instead of replacing it) during migration. |

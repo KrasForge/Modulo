@@ -26,10 +26,11 @@ public class RateLimitingFilter implements Filter {
 
     private static final Logger logger = LoggerFactory.getLogger(RateLimitingFilter.class);
 
-    @Value("${modulo.security.rate-limit.requests-per-minute:100}")
+    // Opening the app sends about 55 requests within a second, one or more for each open store.
+    @Value("${modulo.security.rate-limit.requests-per-minute:300}")
     private int requestsPerMinute;
 
-    @Value("${modulo.security.rate-limit.burst-capacity:20}")
+    @Value("${modulo.security.rate-limit.burst-capacity:100}")
     private int burstCapacity;
 
     @Value("${modulo.security.rate-limit.enabled:true}")

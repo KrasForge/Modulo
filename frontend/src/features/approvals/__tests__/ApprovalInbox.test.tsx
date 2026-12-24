@@ -2,11 +2,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ApprovalInbox } from '../ApprovalInbox';
+import { webSocketService } from '../../../services/websocket';
 import { signatureLabel } from '../signatureLabel';
 import * as api from '../approvalService';
 const { praxis } = vi.hoisted(() => ({ praxis: { pendingApprovals: vi.fn(), decide: vi.fn() } }));
 vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../praxis/praxisApi'), praxisApi: praxis}));
-import { PraxisError, type PendingPraxisApproval } from '../../praxis/praxisApi';
+import { PraxisError, type PendingPraxisApproval, type PraxisStreamEvent } from '../../praxis/praxisApi';
 const { drafts } = vi.hoisted(() => ({ drafts: { pending: vi.fn(), apply: vi.fn(), reject: vi.fn() } }));
 vi.mock('../agentProposals', async () => ({...await vi.importActual('../agentProposals'), agentProposals: drafts}));
 const { layouts } = vi.hoisted(() => ({ layouts: { pending: vi.fn(), decide: vi.fn() } }));
@@ -229,4 +230,22 @@ test('a layout pair is one card with both pictures, the measurements and the cit
 test('layout reviews that cannot be loaded are announced, not left out silently', async () => {
   layouts.pending.mockRejectedValue(new Error('Request failed (429)'));inbox();
   expect(await screen.findByText('Layout reviews could not be loaded: Request failed (429). Refresh to try again.')).toBeInTheDocument();
+});
+test('live messages reload the inbox once, and a refused reload keeps the approval and the typed reason', async () => {
+  let live!: (event: PraxisStreamEvent) => void;
+  const subscribe = vi.spyOn(webSocketService, 'subscribePraxis').mockImplementation(callback => {live = callback; return () => undefined;});
+  try {
+    praxis.pendingApprovals.mockResolvedValueOnce({configured:true,complete:true,approvals:[effect]}).mockRejectedValueOnce(new PraxisError('http_429',429));
+    inbox();
+    fireEvent.change(await screen.findByLabelText(/^Reason/),{target:{value:'Wording checked'}});
+    for (let n = 0; n < 5; n++) live({type:'effect.pending'} as PraxisStreamEvent);
+    expect(await screen.findByText(/Praxis approvals could not be loaded/)).toBeTruthy();
+    expect(praxis.pendingApprovals).toHaveBeenCalledTimes(2);
+    expect(screen.getByLabelText(/^Reason/)).toHaveValue('Wording checked');
+    // The next one that works takes the notice away, and what is no longer pending.
+    praxis.pendingApprovals.mockResolvedValue({configured:true,complete:true,approvals:[]});
+    live({type:'effect.applied'} as PraxisStreamEvent);
+    await waitFor(() => expect(screen.queryByText('Praxis task approval')).toBeNull());
+    expect(screen.queryByText(/Praxis approvals could not be loaded/)).toBeNull();
+  } finally {subscribe.mockRestore();}
 });
