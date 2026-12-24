@@ -46,6 +46,11 @@ public class PluginStateStore {
     Access resolve(String workspace, String namespace, boolean write);
   }
 
+  /** For a service of Modulo itself that works on one namespace for an owner it knows. Its resolver is the only check. */
+  public PluginStateStore forServer(AccessResolver resolver) {
+    return delegated(resolver);
+  }
+
   PluginStateStore delegated(AccessResolver resolver) {
     PluginStateStore copy =
         new PluginStateStore(jdbc, transactions.getTransactionManager(), users, json, limits);

@@ -51,6 +51,7 @@ final class OwnerSeed {
     VALUES.put("public.evidence_bundles.bundle_sha256", "b".repeat(64));
     VALUES.put("public.evidence_bundles.publications", "[]");
     VALUES.put("public.evidence_bundles.verdict", "SUPPORTED");
+    VALUES.put("public.stock_bookings.lines", "[]");
     VALUES.put("public.inbox_cards.artifact_sha256", "b".repeat(64));
     VALUES.put("public.inbox_cards.kind", "entity_match");
     VALUES.put("public.inbox_cards.source", "noesis");

@@ -1,3 +1,4 @@
+import { publishSharedWith } from '../../../../services/sharedSession';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePlugins, type PluginsApi } from '../pluginsContext';
@@ -60,11 +61,12 @@ export function FrameHost({ children }: { children: ReactNode }) {
       android: { files: nativeShareBridge, reminders: nativeReminders },
       fonts: loadedFonts,
     }, manifestOf, (plugin) => latest.current.plugins.isEnabled(plugin));
+    publishSharedWith((key, value) => made.share(key, value));
     setBroker(made);
     const tell = () => { const { theme, properties } = look(); made.tell('look', theme, properties); };
     const watcher = new MutationObserver(tell);
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
-    return () => { watcher.disconnect(); parking.clear(); made.close(); };
+    return () => { publishSharedWith(undefined); watcher.disconnect(); parking.clear(); made.close(); };
   }, []);
 
   const installed = JSON.stringify(records(plugins));

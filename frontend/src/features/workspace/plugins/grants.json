@@ -313,6 +313,8 @@
  },
  "daily-notes": {
   "db_scope": [
+   "session:journal-key",
+   "workspace:journal-vault",
    "api:/api/remote",
    "notes.write",
    "state:focus",
@@ -388,6 +390,7 @@
  },
  "electronics-parts": {
   "db_scope": [
+   "api:/api/stock",
    "workspace:electronics"
   ]
  },
@@ -927,6 +930,8 @@
  },
  "journal-reflection": {
   "db_scope": [
+   "session:journal-key",
+   "workspace:journal-vault",
    "api:/api/integrations/noesis/intake/call",
    "api:/api/integrations/noesis/intake/preflight",
    "entities.read",
@@ -2383,6 +2388,7 @@
  },
  "workout-planner": {
   "db_scope": [
+   "api:/api/ledger/training-load",
    "workspace:workout-planner"
   ]
  },

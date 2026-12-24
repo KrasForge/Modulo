@@ -7,7 +7,9 @@ import {
   SECURITY_SECRET_REJECTED_EVENT,
   type LifeCollectionData,
 } from './lifeStore';
-import { useServerWorkspaceStore } from './useWorkspaceStore';
+import { useServerWorkspaceStore, type WorkspaceStore } from './useWorkspaceStore';
+import { JOURNAL } from './journal/journalVault';
+import { useJournalCollection } from './journal/useJournal';
 import { usePlugins } from './plugins/pluginsContext';
 
 export const LIFE_COLLECTION_SCHEMA = 'modulo.workspace.life-collection';
@@ -21,7 +23,13 @@ function validatedLifeCollection(pluginId: string, value: unknown): LifeCollecti
   return parsed;
 }
 
-export function useLifeCollection(
+/** The journal is encrypted and has a store of its own. One component always shows the same collection. */
+export function useLifeCollection(pluginId: string): WorkspaceStore<LifeCollectionData> {
+  const useCollection: (pluginId: string) => WorkspaceStore<LifeCollectionData> = pluginId === JOURNAL ? useJournalCollection : useReadableCollection;
+  return useCollection(pluginId);
+}
+
+function useReadableCollection(
   pluginId: string,
 ): [LifeCollectionData, (next: LifeCollectionData | ((current: LifeCollectionData) => LifeCollectionData)) => boolean, boolean?] {
   const validate = useMemo(() => (value: unknown) => validatedLifeCollection(pluginId, value), [pluginId]);

@@ -24,6 +24,7 @@ export function slashCommands({ contexts, lens, navigate, notify }: Shell, missi
   // Studying is work of a kind, but Off-Hours hides only engineering and queues; a drill at night is one's own choice.
   own.push({ verb: '/drill', hint: 'review what is due, in one deck or all', run: (deck) => navigate(drillPath(deck)) });
   if (lens === 'off-hours') return own;
+  own.push({ verb: '/bom-source', hint: 'what the stock has for the parts list of a project', run: (project) => navigate(`electronics-orders${project ? `?check=${encodeURIComponent(project)}` : ''}`) });
   // A mission costs money, so the command fills in the form and somebody still presses Start.
   return [...own, ...missions.filter((mission) => mission.command).map((mission) => ({ verb: mission.command!, hint: mission.description, run: (rest: string) => {
     const { ask, depth } = readMissionText(rest);

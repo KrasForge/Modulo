@@ -221,6 +221,7 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
         setStatusFilter={setStatusFilter}
         open={open}
         create={create}
+        band={band}
       />
       )}
       <EntryPopover
@@ -261,6 +262,7 @@ function LifeCollectionOverview({
   setStatusFilter,
   open,
   create,
+  band,
 }: {
   config: LifePluginConfig;
   records: LifeRecord[];
@@ -271,6 +273,7 @@ function LifeCollectionOverview({
   setStatusFilter: (value: string) => void;
   open: (id: string) => void;
   create: () => void;
+  band?: React.ReactNode;
 }) {
   const Icon = config.icon;
   const today = isoDate(new Date());
@@ -324,6 +327,7 @@ function LifeCollectionOverview({
       </header>
       <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto max-w-7xl space-y-5 p-5">
+          {band}
           <section className="flex flex-wrap border-y border-border py-2">
             <SummaryTile
               label="Total"

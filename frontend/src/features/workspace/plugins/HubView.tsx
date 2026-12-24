@@ -12,6 +12,7 @@ import { IncomingButton } from '../FlowControls';
 import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
 import { AwarenessAutoFlag } from '../AwarenessAutoFlag';
 import { DecisionReviewDue } from '../DecisionReviewDue';
+import { MetronAge } from '../ledger/MetronAge';
 import { CitationWatch } from '../CitationWatch';
 import { isStage } from '../knowledgeFlow';
 import { HubViewPicker } from '../mobile/HubViewPicker';
@@ -168,6 +169,7 @@ export function HubView({
       </aside>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {mode.id === 'knowledge' && <><FlowCaptureProcessor /><AwarenessAutoFlag /><DecisionReviewDue /><CitationWatch /></>}
+        {mode.id === 'life' && <MetronAge part={activeSubTab?.id} />}
         {stage && guide && <StageStrip stage={stage} guide={guide} onOpen={onSelectTab} />}
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           <PluginErrorBoundary name={activeTab.label}>

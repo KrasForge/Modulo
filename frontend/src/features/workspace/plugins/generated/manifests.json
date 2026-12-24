@@ -4065,6 +4065,8 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "session:journal-key",
+    "workspace:journal-vault",
     "api:/api/remote",
     "notes.write",
     "state:focus",
@@ -4639,6 +4641,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "api:/api/stock",
     "workspace:electronics"
    ],
    "metron_read_views": [],
@@ -5468,6 +5471,8 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "session:journal-key",
+    "workspace:journal-vault",
     "api:/api/integrations/noesis/intake/call",
     "api:/api/integrations/noesis/intake/preflight",
     "entities.read",
@@ -5553,6 +5558,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "api:/api/ledger/training-load",
     "workspace:workout-planner"
    ],
    "metron_read_views": [],

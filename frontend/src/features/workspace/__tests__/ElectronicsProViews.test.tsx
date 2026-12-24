@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BomOrdersView, FpgaBuildsView, PcbRevisionsView } from '../ElectronicsProViews';
@@ -47,7 +48,7 @@ describe('Electronics tabs', () => {
   it('imports a KiCad BOM and builds the vendor cart', async () => {
     seed({ parts: [{ id: 'dac', name: 'PCM5102A', category: 'IC', manufacturerPart: 'PCM5102APWR', quantity: 1, reorderAt: 0, location: '', notes: '', unitCost: 3.2 }], vendors: [{ name: 'Mouser', freeShippingAt: 50 }] });
     const user = userEvent.setup();
-    render(<BomOrdersView />);
+    render(<MemoryRouter><BomOrdersView /></MemoryRouter>);
     await settle();
     await user.click(screen.getByRole('combobox', { name: 'Project' }));
     await user.click(await screen.findByRole('option', { name: 'Courant front-end' }));

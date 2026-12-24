@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts/phase3-gate"))
 from gate import Api, Proc, Tokens, free_port, run, wait_http  # noqa: E402  the issuer and helpers of the Phase 3 gate
 
 NOTES, CARDS = 100_000, 10_000
+PLUGINS, RECORDS = 130, 500  # plugins with a schema of their own, and what each of them keeps
 K6 = "grafana/k6:1.4.0@sha256:6a3ee54ac0e9ff5527923f6295257453dd88012f32f40dadf0eb1b638cbb21c7"
 
 # About 1.5 kB of text for each note, 20 notes for each subject, two links from each note.
@@ -31,6 +32,15 @@ insert into application.note_links (link_id, link_type, source_note_id, target_n
 insert into inbox_cards (id, owner_id, source, external_id, kind, title, summary, artifact_ref, artifact_sha256, updated_at)
   select gen_random_uuid(), {owner}, 'morphe', 'load-' || n, 'fab_release', 'Release ' || n, repeat('Text. ', 50), 'load:' || n,
          encode(sha256(n::text::bytea), 'hex'), now() - n * interval '1 second' from generate_series(1, {cards}) n;
+insert into plugin_state_schemas (owner_id, namespace, schema_id, schema_version, definition)
+  select {owner}, 'plugin-' || p, 'load-item', 1, jsonb_build_object('type', 'object', 'additionalProperties', false, 'required', jsonb_build_array('title'),
+    'properties', (select jsonb_object_agg(name, '{{"type": "string", "maxLength": 2000}}'::jsonb)
+                   from unnest(array['title', 'text'] || (select array_agg('field' || k) from generate_series(1, 20) k)) name))
+  from generate_series(1, {plugins}) p;
+insert into plugin_state (owner_id, workspace_id, namespace, state_key, schema_id, schema_version, version, value, payload_bytes)
+  select {owner}, 'personal', 'plugin-' || p, 'item-' || k, 'load-item', 1, 1, value, octet_length(value::text)
+  from generate_series(1, {plugins}) p, generate_series(1, {records}) k,
+       lateral (select jsonb_build_object('title', 'Item ' || k, 'text', repeat(md5(p || '-' || k), 20)) as value) made;
 """
 
 
@@ -43,7 +53,7 @@ class Load:
     def run(self, name):
         """One run of k6; the limits are in the script, and k6 fails if one is not kept."""
         report = self.report / f"slo-gate-{name}.json"
-        environment = {"BASE_URL": self.url, "TOKEN": self.tokens.mint("owner"), "ACCOUNT": self.account, "NOTES": NOTES, "CARDS": "/work/cards.json",
+        environment = {"BASE_URL": self.url, "TOKEN": self.tokens.mint("owner"), "ACCOUNT": self.account, "NOTES": NOTES, "PLUGINS": PLUGINS, "RECORDS": RECORDS, "CARDS": "/work/cards.json",
                        "SECONDS": self.seconds, "FIRST_CARD": self.first_card, "REPORT": f"/report/{report.name}"}
         self.first_card += 4 * (self.seconds + 40)
         command = ["docker", "run", "--rm", "--memory", "1g", "--memory-swap", "1g", "--network", "host", "--user", f"{os.getuid()}:{os.getgid()}",
@@ -124,13 +134,13 @@ def main():
                                   input=sql, capture_output=True, text=True, check=True).stdout.strip()
         account = psql("select id from users")
         started = time.time()
-        psql(SEED.format(owner=account, notes=NOTES, subjects=NOTES // 20, cards=CARDS))
+        psql(SEED.format(owner=account, notes=NOTES, subjects=NOTES // 20, cards=CARDS, plugins=PLUGINS, records=RECORDS))
         psql(f"select setval('hibernate_sequence', {NOTES});\nvacuum analyze;")
         (work / "k6").mkdir()
         cards = [line.split("|") for line in psql("select id, artifact_sha256 from inbox_cards order by updated_at desc").splitlines()]
         (work / "k6/cards.json").write_text(json.dumps(cards))
         work.chmod(0o755)
-        print(f"{NOTES} notes and {len(cards)} cards in {time.time() - started:.0f} s", flush=True)
+        print(f"{NOTES} notes, {len(cards)} cards and {PLUGINS} plugins with {RECORDS} records each in {time.time() - started:.0f} s", flush=True)
 
         load = Load(work, report, url, tokens, account)
         failed = not load.run("normal")

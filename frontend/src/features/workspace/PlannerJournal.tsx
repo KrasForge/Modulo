@@ -9,6 +9,8 @@ import { reviewSignals } from './para';
 import { useLifeCollection } from './useLifeCollection';
 import { useParaStore } from './useParaStore';
 import { dateOf } from './plannerDayUtils';
+import { openJournal } from './journal/useJournal';
+import { useJournalKey } from './journal/useJournal';
 import { JOURNAL_PLUGIN_ID, newJournalEntry, type EntryKind } from './plannerJournalModel';
 
 
@@ -78,6 +80,7 @@ function EntryEditor({ entry, signals, onChange }: { entry: LifeRecord; signals:
 /** Day sidebar card with the date's journal entries; a weekly review is suggested on Sundays. */
 export function PlannerJournal({ date, onOpenJournal }: { date: string; onOpenJournal: () => void }) {
   const [collection, persist, ready] = useLifeCollection(JOURNAL_PLUGIN_ID);
+  const open = useJournalKey() !== undefined;
   const [para] = useParaStore();
   const entries = (collection ?? emptyLifeCollection()).records.filter((record) => record.date === date);
   const signals = reviewSignals(para);
@@ -95,10 +98,11 @@ export function PlannerJournal({ date, onOpenJournal }: { date: string; onOpenJo
       </CardHeader>
       <CardContent className="flex flex-col gap-3 p-4 pt-0">
         {entries.map((entry) => <EntryEditor key={entry.id} entry={entry} signals={signals} onChange={update} />)}
-        <div className="flex flex-wrap gap-1">
+        {!open && <Button size="sm" variant="outline" className="self-start" onClick={openJournal}>Open the journal</Button>}
+        {open && <div className="flex flex-wrap gap-1">
           {!hasDaily && <Button size="sm" variant="outline" disabled={!ready} onClick={() => add('Daily')}>Write entry</Button>}
           {!hasWeekly && <Button size="sm" variant={sunday ? 'primary' : 'ghost'} disabled={!ready} onClick={() => add('Weekly')}>Weekly review</Button>}
-        </div>
+        </div>}
       </CardContent>
     </Card>
   );

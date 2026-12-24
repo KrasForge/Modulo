@@ -2,6 +2,7 @@ import { movedViewPath } from './movedViews';
 import { OfflineNotesNotice } from './OfflineNotesNotice';
 import { SessionOfflineNotice } from '../auth/SessionOfflineNotice';
 import { WorkspaceEntityContext } from './WorkspaceEntityContext';
+import { JournalVaultDialog } from './journal/JournalVaultDialog';
 import { WorkspaceCommandPalette } from './WorkspaceCommandPalette';
 import { WorkspaceRecoveryView } from './WorkspaceRecoveryView';
 import { WorkspaceRecordView } from './WorkspaceRecordView';
@@ -564,6 +565,7 @@ function WorkspaceShell() {
       {nativeShareBridge() && <AndroidDownloadNotices />}
       <WorkspaceCommandPalette open={commandOpen} onOpenChange={setCommandOpen} data={data} views={[...navItems, ...shownViews.filter((item) => !navItems.some((nav) => nav.id === item.id))]} entities={entities} commands={commands} slash={slash} navigate={goTo}
         notify={(title, description) => toast({ title, description })} />
+      <JournalVaultDialog />
       {contexts.waiting && <ParkFirst what={contexts.waiting.what} state={contexts.state} onPark={(slot) => contexts.parkContext(slot)} onCancel={contexts.waiting.cancel} />}
       {recordUid && <WorkspaceRecordView uid={recordUid} entities={entities} onClose={() => goTo(view)} navigate={goTo} /> }
       {/* `pb-app-bottom` is the bottom navigation plus the action button, each

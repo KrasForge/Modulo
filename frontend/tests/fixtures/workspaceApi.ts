@@ -62,7 +62,7 @@ export async function installWorkspaceFixture(page: Page, installed: string[]) {
     if (!key) {
       expect(request.method()).toBe('GET');
       await route.fulfill({ json: {
-        records: [...records].filter(([id]) => id.startsWith(`${namespace}/`)).map(([, value]) => value),
+        records: [...records].filter(([id, record]) => id.startsWith(`${namespace}/`) && !record.deleted).map(([, value]) => value),
         nextCursor: null,
       } });
       return;
@@ -84,6 +84,12 @@ export async function installWorkspaceFixture(page: Page, installed: string[]) {
         value: body.value, version: body.expectedVersion + 1, deleted: false,
         createdAt: current?.createdAt ?? time, updatedAt: time,
       };
+      records.set(id, next);
+      await route.fulfill({ json: next });
+      return;
+    }
+    if (request.method() === 'DELETE' && current) {
+      const next: StateRecord = { ...current, value: null, deleted: true, version: current.version + 1 };
       records.set(id, next);
       await route.fulfill({ json: next });
       return;

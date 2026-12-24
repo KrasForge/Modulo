@@ -92,6 +92,11 @@ export class PluginBroker {
     for (const name of NOTICES) win.addEventListener(name, this.relay);
   }
 
+  /** Passes a shared value of Modulo's own page to the frames that may have it. */
+  share(key: string, value: unknown): void {
+    for (const frame of this.frames) if (frame.grants.shares(key)) void frame.channel.call('shared', key, value).catch(() => undefined);
+  }
+
   /** The number of running frames, of one plugin or of all. */
   count(plugin?: string): number { return [...this.frames].filter((one) => !plugin || one.surface.plugin === plugin).length; }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
