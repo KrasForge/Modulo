@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5af0f7e198a546d934de139b84f6c0537e2563af6c66f2177258bef608f1714c",
+  "claims": [
+    {
+      "id": "claim_c98eba0cb73b4dcd9bfa834ac038e757",
+      "statement": "The three inference rules and what they derive.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/cti/CtiService.java#L819-L824",
+          "version": "repo-lines-v1:sha256:b71a54b6412e5f94f347e162f6553c5b5587f48374cb9395830b9578f4877310:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ2ZWRiOTUwNWEyZDI5ZDU0NGFlZWYxMGU0YjA5ZWU3OWJkZjY1MjQ2NDU3MjZiMjA1ZTY1NjEzOWFlZmQ3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGVmNzMyYTI2MDc0YjQzYWU1NjQwNWE5ZjUwYjMxNjc3NTU2MTQ3NDExYWQ3YjQzMThjYjk2ZDY0YmZlNTQ2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjhkYWQzZDdjMjFiMmM5OTY2ZWVhYTcxZDYxYmRiOTYxODkyZmQ2ZWM2YjQwYWYxYzc5OWVlMDQ5MDQ1YmY0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBiN2RiYmQ3OWJkYmUzMDBmNmU0MjFhM2M1YTI4MGFhYTY2N2JiMmU1MmZkOGRiYThjZmYwODBlMGI5M2ViYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_092c14aba46e4f8fb6e1c71e9161626e",
+      "statement": "The routes for ingest, export, import and disclosure.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/cti/CtiController.java#L120-L120",
+          "version": "repo-lines-v1:sha256:fdd65f56fdb0ae7c27c13091903c115fdf8e5da29ec99f38ab190121c78ec343:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRkNjVmNTZmZGIwYWU3YzI3YzEzMDkxOTAzYzExNWZkZjhlNWRhMjllYzk5ZjM4YWIxOTAxMjFjNzhlYzM0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRkNjVmNTZmZGIwYWU3YzI3YzEzMDkxOTAzYzExNWZkZjhlNWRhMjllYzk5ZjM4YWIxOTAxMjFjNzhlYzM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk2OGZjN2M5MjMxYjcwYzZkNjQxMDNjODk4MGJlNThhNjhkY2Q3ZjRlNjJmOTJjNGM0NDNmYjhiNzFlMTZiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVlZDA0ODFkZTUxMzAwMjJmYjZhOTQ1YjVlYmJjOWNmYzczMGE4MDRkN2VlM2ZkMTUxOTk5NWIyODQyMmM4NCJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/cti/CtiController.java#L140-L145",
+          "version": "repo-lines-v1:sha256:1b1c5855f8992621fd2b73b7d8a87d5d8c47378105330997f6cfcf0ff60cfc6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU3ZWViMWQ0YmY0MDVjMWY2ZDgyYTY3MmI4NTQ2Y2Y4ZWUwZTc5NDhhMTk1NTZhZDk2NjI5NjU5MDhiZjYyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzIyN2E4N2Y2NGNhOWZlYmE3NWNmZjgzMWJjOGRkMTRjNDRlYWFiYThhYWI1MDJhZmY4YzEzNjI0ZGM5MmI1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUxNjZhNjFkMDU5ZWM0OWZlY2RkZTA1OTIxNGYwMDVmMWE1M2YyZWYwYjZjMTczZmE4YWQ3MzVjYzU1MzA4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDYxMjFhOWI2YjAzYzJhYzQyY2M2MGUzMjAyNjY1YTcxZDdhZjU4NjYwYmRjYTk2NjQ2NDg3NTUzZjc3NTVkMSJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/cti/CtiController.java#L98-L99",
+          "version": "repo-lines-v1:sha256:fbc0bdee1e1af7b88f14b1c1b400e31435ac0ab9691319e8710595b38fe44da2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY3ZTViMzdiMTFjODkwMWQ0YTRmMjhhNjVmYmJhNzZmZjI0MGJkNmFlZTExNjUxYWRhOGIyMWE4ZDNiZWY2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNjNjIyYWNlZWYxMmFhYmZkY2I3NTk2ZTc4Y2NhNzVhNjUzZDAzMDBkODE0MzczYjg3MzYyMjMwYWQ5M2UxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg3ZTk5ZGZlMmY0NDA0MWE2NzIwNGNhZWQzODNiZTA4ODMwNjJhMWIwN2QxNzkyODc1OTZiMmM5ZmU4NDQ4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxMjAyYTE1MGMwMTMyNzVmZDYxZjIwZGI1YmY2ZWUyYTE4YTJjYzVjOTJhMWY0NjE3ODgzMDFmZGYwZjMwMSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

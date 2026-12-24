@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/docs/architecture/data-and-state.md": {
+      "pageVersion": "sha256:ba8bdd3131dcb1ca5e41b89a6f92a63feed8fe828716371c0e8830347c6640e8",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/architecture/decisions.md": {
+      "pageVersion": "sha256:0df2c9337bd4cf5f2fa4d760a4eb1d96876fe9731011dded189d57020d8119a3",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/architecture/frontend.md": {
+      "pageVersion": "sha256:4004e35fc8be1b93392283c7012b7ca30301643b3366988e8dc6e0bb08439d32",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/architecture/overview.md": {
+      "pageVersion": "sha256:8e396bb74d88c5d42a0064367886dfcb20364e1baf77862e5db497e48ddbe7bf",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/architecture/security-model.md": {
+      "pageVersion": "sha256:ce2a7b47ec43a7fd3682214650d05833a7221598a41ae2e18a1b07e5af650717",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/blueprints.md": {
+      "pageVersion": "sha256:d58507ab64dd82b3248b8549775e4a4c7d2f1262a64abfa95371a1cc429405f9",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/inbox.md": {
+      "pageVersion": "sha256:8a28f7380f33b8c25b0a15b235d7ed62f562f91da84fc73bebf58c9c1b73727f",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/integrations.md": {
+      "pageVersion": "sha256:0595ad0cd22828f9dd9358cdb7c2ccacd8cde56e1e53dd52bc87cea95caea803",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/knowledge.md": {
+      "pageVersion": "sha256:d8c41a814a0b1806815c0ab85f035f42269d3089419ec54f94c809094d1bb238",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/mobile-and-desktop.md": {
+      "pageVersion": "sha256:b5eee0dcd9a94639cb0254cc2fc518adc111d9b303505de83c88fa84531aa284",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/packs.md": {
+      "pageVersion": "sha256:dbf2471b4020ea9830df55b80885c40b04421d93a68fc03febc46f9f915ca739",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/plugins.md": {
+      "pageVersion": "sha256:065b098dde87af2dc690adf48557a5a8adfb38077c39952972d9c5994b4dc1f9",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/threat-intelligence.md": {
+      "pageVersion": "sha256:5af0f7e198a546d934de139b84f6c0537e2563af6c66f2177258bef608f1714c",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/workflows-and-approvals.md": {
+      "pageVersion": "sha256:d1e0bbb80c4a19bfe663e14c209bae0539fa106bdf94cf8ca73aa0813d817668",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/features/workspace.md": {
+      "pageVersion": "sha256:4f6278faa6a23c46fc5b6886b8b3c9a9731b2b11cd38472981ea0727a8898c42",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/getting-started/local-development.md": {
+      "pageVersion": "sha256:6e8a9ec4abe7bfaebbd37085704b53c57cf50a0a491af75777524257d494967b",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/operations/database.md": {
+      "pageVersion": "sha256:ef74aa0efa4d9672e65ed372cf5a0612ddc230d6ac06bdf9936ab9f3f7afc3f8",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/operations/deployment.md": {
+      "pageVersion": "sha256:c308ef7edaec37d0cc0352a79bd17dfad1403191599e14d8caadce8a96e95b4a",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/operations/observability.md": {
+      "pageVersion": "sha256:49418a7eace0ce2bd27eaee93c8e59c5c16da9109721cdc55fe8a2c56e642e3b",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/operations/runbooks.md": {
+      "pageVersion": "sha256:c620fb1c0ed19e632730904a950df17ccc23cd1c927263e350a3e3586b984c3f",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/operations/security-testing.md": {
+      "pageVersion": "sha256:f42f41293ecc1875573234c32c6d437265ca3a4cbd1cf94688b90de4b43fd059",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/quickstart.md": {
+      "pageVersion": "sha256:3f19cf129db3045fa5989910b9131dd8923ec8c1527cbdf65e65bd6d8dc28504",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/reference/blueprint-nodes.md": {
+      "pageVersion": "sha256:d6a3521d00f81b78abedf8cb0f173b7236b9e14c88e793e78939e940e6b8547d",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/reference/configuration.md": {
+      "pageVersion": "sha256:84a15805b0a6921121410719e575af69a7ddfae993759e59783b50c266bbe408",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    },
+    "/docs/reference/wasm-node-abi.md": {
+      "pageVersion": "sha256:c117171877d0574531a9e60534f4a1baad5aa9be9bc412299e2ac9289ea5c05a",
+      "completedBy": "claude-code",
+      "completedRunId": "c98fd1da-eeca-4675-937f-f34b5693d2fc",
+      "gitHead": "90a4aece464a792d85df5ef82dfbc42df9588d1a",
+      "sourceFingerprint": "sha256:7f297f1d4eccc4898c56581ce63effda27c28e4e3a5aafd3d42710aab3e145d1"
+    }
+  }
+}

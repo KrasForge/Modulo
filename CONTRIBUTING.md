@@ -79,6 +79,8 @@ supersedes the governing decision in the
 ## Documentation
 
 Update the docs page that covers the behavior you change, in the same pull
-request. Add new pages to the index in [docs/README.md](docs/README.md). When a
+request. The pages are an OpenWiki wiki, which starts at
+[docs/quickstart.md](docs/quickstart.md). OpenWiki writes the `index.md` files and
+`docs/.claims`, so do not edit those by hand. When a
 change makes or reverses an architectural decision, add an entry to the
 [decision log](docs/architecture/decisions.md).

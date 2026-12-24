@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c117171877d0574531a9e60534f4a1baad5aa9be9bc412299e2ac9289ea5c05a",
+  "claims": [
+    {
+      "id": "claim_c9f491abeefd48adbf984eff69526b64",
+      "statement": "The rules are checked in the order size, parse, imports, exports, memory.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/wasm/WasmModuleValidator.java#L23-L23",
+          "version": "repo-lines-v1:sha256:1c40c730626158486ff32cf96cc8c7a29942779373252fb84e8502e7d5c90f79:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM0MGM3MzA2MjYxNTg0ODZmZjMyY2Y5NmNjOGM3YTI5OTQyNzc5MzczMjUyZmI4NGU4NTAyZTdkNWM5MGY3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM0MGM3MzA2MjYxNTg0ODZmZjMyY2Y5NmNjOGM3YTI5OTQyNzc5MzczMjUyZmI4NGU4NTAyZTdkNWM5MGY3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWFlZTA3MTg3MDU1OTFjNTljZmI1YjMwM2E5YmRiZjRjZWQ4ZGViOTExYWFmZjZjY2IwM2U4YTdjZmZkOWQ3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U0MTExZWJkZmQxNWU5MTJmNzdkZjFmZjU4N2E1YWEyZDE0M2Y5ZmRmZWZjMWRiZmFiZDQwMGRiOTRkZTAzYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e52cea5d00f849318d4389d1fd9e3497",
+      "statement": "A module may run for two seconds and 200 million instructions.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/wasm/WasmNodeExecutor.java#L32-L32",
+          "version": "repo-lines-v1:sha256:c1c97e42d6c6753f688d7b2b5b41656a5c21cfd74a76bce2443aab313012af9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFjOTdlNDJkNmM2NzUzZjY4OGQ3YjJiNWI0MTY1NmE1YzIxY2ZkNzRhNzZiY2UyNDQzYWFiMzEzMDEyYWY5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFjOTdlNDJkNmM2NzUzZjY4OGQ3YjJiNWI0MTY1NmE1YzIxY2ZkNzRhNzZiY2UyNDQzYWFiMzEzMDEyYWY5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjhkMWVkNTEzMjIyZmRmODdjMzkyNjI5NTI0ZjdjNTU0ZTg3MjAxZDU3MzRkY2I5YWVjOGZkNjIyMjE2NDcxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDc0MDcyYWExZmI2ZDZkMTBhYzBmZTMzNjcxZDQ4MzQyODA2MjdhMzUyZjBiYmQ2M2UwNmRjOWJkZWYzZDMyMCJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/wasm/WasmNodeExecutor.java#L42-L42",
+          "version": "repo-lines-v1:sha256:22b130cafaa3d88e137de7b3be5413ea1ef1be888ea3ccb96db002f7dc788af9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJiMTMwY2FmYWEzZDg4ZTEzN2RlN2IzYmU1NDEzZWExZWYxYmU4ODhlYTNjY2I5NmRiMDAyZjdkYzc4OGFmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJiMTMwY2FmYWEzZDg4ZTEzN2RlN2IzYmU1NDEzZWExZWYxYmU4ODhlYTNjY2I5NmRiMDAyZjdkYzc4OGFmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmE0MzI3YjBiNDQ1YWFmYWI1NWJjMjYwYTJiOTYyZTk1OTUzMGM5N2YwMjI2NWNkMGI0MWI1MzM2ZWU3MmYzNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEzODU5M2MyMzA4NzFmOWIwMWIzZjI4ZDg3MDk5MDljZmZlODJjOTA4OGMzMDI4MDE3NjcwNDZiODQzMDU2NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b5a928be641c4f69b880c839b39789af",
+      "statement": "The JavaScript engine gets at most 512 memory pages.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/sandbox/WasmScriptSandbox.java#L63-L64",
+          "version": "repo-lines-v1:sha256:d29e41d3cf43f774af5055b640dc6f9c22e5487de4b34be3f27902c9dd79295e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ4MjY5ODY5ZDI2NGNlYTZjZWE2NzNhMGFhNjkyYzY3NzJlMWE1ZDVkY2Y1OWM5ZmU5ZjE3MzQ0NGI0NmNlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQwZTVjMzI5NGE1NDljMTc5Mzk1MmJlMzkzZmZkMjMzNGIyMGIwOTRlOThlYWYzODE1M2VhNzkwZTk2MWYxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGY5ZjhjNDVmZjdmN2JiZTE2Y2IzNWMxMmVkYzhiMTg5ZjUwZTNjZTFhOTA1Y2NlZDE3M2ZjMmU2ZWRiNjcwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZmZWU3MjlhYjA2ZTkzNDI3MGMyZjAzYjFhMDQyZTYzN2MzODJmODg4NDcxMDViYjUwMjUyMjgxMTIxMzQ1YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_014d4cccdfde4d0687415085de70f301",
+      "statement": "Output is cut at 65,536 characters.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/sandbox/ScriptSandbox.java#L30-L30",
+          "version": "repo-lines-v1:sha256:91dc0f18a5eaabab15451259829896597a1105643d35cac594b09c3c2a710775:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFkYzBmMThhNWVhYWJhYjE1NDUxMjU5ODI5ODk2NTk3YTExMDU2NDNkMzVjYWM1OTRiMDljM2MyYTcxMDc3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFkYzBmMThhNWVhYWJhYjE1NDUxMjU5ODI5ODk2NTk3YTExMDU2NDNkMzVjYWM1OTRiMDljM2MyYTcxMDc3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjQ0M2FlNTliNzUwNGM5YWFjZTE5M2ZjMjljMzBkMjI1ODQwNzlhMjVhMDIyZGI1MDEwZWVjOWIxZGJlYzVjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM4OTc3YWRlMTJmOTA3ODdlZTBlYjlhOGE0OWI2MzcyMGRlN2RlM2RmNjVkODg3Y2FlNWEyY2RlODQzYzNjOCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

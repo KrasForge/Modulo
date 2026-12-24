@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3f19cf129db3045fa5989910b9131dd8923ec8c1527cbdf65e65bd6d8dc28504",
+  "claims": [
+    {
+      "id": "claim_954b6d2a84ac49bdb6a0bb148fa50eb4",
+      "statement": "The local stack signs in through Dex, which has one demo account.",
+      "evidence": [
+        {
+          "resource": "repo://dev/dex/config.yaml#L39-L39",
+          "version": "repo-lines-v1:sha256:6f77ff6a948edfe27d80cb075618af20e53f2de5ce5f75ec606ff2b2aa8e18a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY3N2ZmNmE5NDhlZGZlMjdkODBjYjA3NTYxOGFmMjBlNTNmMmRlNWNlNWY3NWVjNjA2ZmYyYjJhYThlMThhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY3N2ZmNmE5NDhlZGZlMjdkODBjYjA3NTYxOGFmMjBlNTNmMmRlNWNlNWY3NWVjNjA2ZmYyYjJhYThlMThhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDQ1NWI3OGExNTlmZjI3Mjk2MTFlMWNjZjk0YjljMWU4ZTEwMTE5ZjJlNGIwOTk2MmI4NzdhYWYyYzY4YWRmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmJjNWRlZWZhMWRiYTdlODk2MmVhZTllNmYwNDlmMjZkNGRjMDBlOTM5ZDQyM2FlNTZlZTk5ZjliNDc5MWYxNCJ9"
+        },
+        {
+          "resource": "repo://docker-compose.yml#L88-L94",
+          "version": "repo-lines-v1:sha256:5bbaa0caa3123b92798ae994c854b4350b454d87059ac985aac691378c4510bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFmYWIyNjZhMWNhYmVmNDcxOTlmMTdkNTJmM2ZkMDdhZWQxYjI5NzgwOGJjM2FjN2VlYjQ0MmY4ZTkwZjAyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM1OWEyOWM4OWU0Njk2MDI4Mjk0N2ZjZjJjODdhODVlYzU3MmRhNDBiNzE1NTIxNDBhYjc5YjA0ZGVlNmI4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2U2MjliMGE1YmE0MGZmYTMwOWE1MDIyYWJiNzg1ZDRiNDFiYWQ3M2Q3ZWZjZDMyNmMxYzNkNWQ1ODMyYzRiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQyNjA3ZDc2NDM5MWJmNjRjNDQzZTdmODE4ODE2NGQ5OGExY2U5ZjhhN2M5NTg3YmRkZjZmNDBlMzIwYjIxYSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

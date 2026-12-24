@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d1e0bbb80c4a19bfe663e14c209bae0539fa106bdf94cf8ca73aa0813d817668",
+  "claims": [
+    {
+      "id": "claim_8200a63aab33456a90b599a90dd44fcc",
+      "statement": "Requests expire after 60 to 604,800 seconds, by default after one day.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/approval/ApprovalService.java#L85-L85",
+          "version": "repo-lines-v1:sha256:535e9afcb979c4dae0e8fad40a8ec33fa4e08d81b67c559f77cdc1b527588d53:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM1ZTlhZmNiOTc5YzRkYWUwZThmYWQ0MGE4ZWMzM2ZhNGUwOGQ4MWI2N2M1NTlmNzdjZGMxYjUyNzU4OGQ1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM1ZTlhZmNiOTc5YzRkYWUwZThmYWQ0MGE4ZWMzM2ZhNGUwOGQ4MWI2N2M1NTlmNzdjZGMxYjUyNzU4OGQ1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjdmNzQ5YzFlYWI2NTZjZDQ1YmNlYjY2ODIxMTVkY2VjNjQxYTE0NjE3ODNjODkyYmZiZTIyYWQ3ZTFjNTEwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNhMmJjNzIxZmMzNDIxZWQxODA5OWQwNDk1OGEwZjRhMmU0ZjhlN2RhNjY4MGI1NjNhOGE0ODBiY2VlOTYzNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1e4da5930634dd681a63b157b86c325",
+      "statement": "Work of a lost dispatcher becomes a dead letter with WORKER_LOST.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/execution/WorkflowScheduler.java#L198-L198",
+          "version": "repo-lines-v1:sha256:a6b264e77c03fbec4bd4be50513802622a1032b9919ca2307af759fa2d702194:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZiMjY0ZTc3YzAzZmJlYzRiZDRiZTUwNTEzODAyNjIyYTEwMzJiOTkxOWNhMjMwN2FmNzU5ZmEyZDcwMjE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZiMjY0ZTc3YzAzZmJlYzRiZDRiZTUwNTEzODAyNjIyYTEwMzJiOTkxOWNhMjMwN2FmNzU5ZmEyZDcwMjE5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODUzN2QwMTVjMTViNjhmMmU4YjRjNjE5ZjU2NGExZWU4YWZhNzFlODhiN2JjYzhhNzlkYTgwMTI5MmU1OTZiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQyYjJiMDg0MDBmYmI4OGUxY2M5MmMxOGM4ZTU1MjkxNTUxZDBhMTZmY2EyM2NlMWVmNzRhMmU5ZWQ4YzgxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a622ce85cf14741a76659195e2af130",
+      "statement": "An owner can keep 10,000 schedule jobs.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/execution/WorkflowScheduler.java#L146-L149",
+          "version": "repo-lines-v1:sha256:fd437f14666e76d299a7d1f5bf309485f259b0a78d2a9d979d9088ad5d3d209c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY1ZjdhODk4M2U1ZDJjZTAzNWNjN2RjOGJkOGZjOGNmYWE5ODlhNzZmYTU4MDU5NDg2MDhjOGVmNzVlZjc5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTMxNmNmNWFmZjgzMzUzZTM1OTMzNWU4NGJlODBmZDA0ZWU5N2NjZTY4MmNlMmQwMzBjNDJiY2Y4YjIxNTgzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRhMDdlOWVlMmJlNTE4Nzk2YWU4ZWVmZjU2OGEwZjBkOWNjNTNlOWZiYTAzYmQ2MWY1NDEzNTRjNDRlMDE0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdlZTllNzk5ZDZjMjBlNDRmZTE0ZTQ2NDQ2OTU3N2ZjNjNjMjk4NjYxZTQ5MjZmMWEzM2FlNzZjNjZlZWQ2OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_68c4b1273ecf414dba39adcd547da10e",
+      "statement": "A Blueprint's retention is between 7 and 365 days.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/execution/WorkflowOperationsService.java#L120-L123",
+          "version": "repo-lines-v1:sha256:49610b50cb461da2370770d00dc7763570e1111082bdab9174a84830f1e6a377:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWIxNWFkZjUyNzIyOGIyZGU2ZDdkM2Y3YmNkOGM1NjAyZDk4YjNkOTFkN2YyNDA4MDJlNTgxZjdkOTliNzc1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM1ZDRlZWM1YThhY2FiYjNmMjExYmU5ZjE4MjcyNTcwMzNiMzFhNjI4NDU4YWU2OTI5ZTYwYjE0MzhlN2Q5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZiZjA4YzUwZDJhMzA2NzBkZDY1Y2UyZjhjZmM2M2ZlNzgxMTdkNzMwZmJkZTFjYTRhM2U0OTI0MzhmOGNmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTkyMDBlMWFiM2U2YTcwMGVlMGZhYzliNjFmNmYyOTUxODAyZTg5M2EwOWU5NzQ3MTYzMzk4ZDMzZTEzNjRkYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_07535e82f93344f4a4ba049b1418f2e9",
+      "statement": "A trace refers to at most 16 notes.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/execution/TracePolicy.java#L80-L82",
+          "version": "repo-lines-v1:sha256:e818be71a5210b7e8f2838ede62001a86132f2f39cdca4582659fa0bdd58e1c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA2ZTU2OTA4N2JlZTcwY2JkYWYwY2RjZTI0NzcwNmZjM2NhNjgzZmJlYzA3M2RiNjU3YWFmMjZiNzMwNDU1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTE2OTU0Y2RkMTJjOTZhYWI3NWY2YTMyOWI1ODU0ZDFkNjcyMWExMThmZmUwODg4Yzk5OTY4MTkwODE2NzRhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWUyMGZkYjkxYzZjMzYzMDBmNTRiMWY0NTA1NDczYmEwYWU1OWMwN2E3NzA2MWNkMTQzZjY3NDUwMTY3Mjk2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDk0Njg5MTU4NGVlOTAxNzg5Y2I3OWYxNzJlZTI0Mjk3Y2FkMGQxMjUzN2I1YmZhMGIwYzU5MmJhZjU4MjViMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6bc74cf656bf49f4869e061c624829ec",
+      "statement": "Without keys a decision is marked as unsigned.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/approval/ApprovalSigningService.java#L102-L102",
+          "version": "repo-lines-v1:sha256:869bb933ea1f56196ea1459593223654474c223fa38fbf3f13f6184f4a51eee2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY5YmI5MzNlYTFmNTYxOTZlYTE0NTk1OTMyMjM2NTQ0NzRjMjIzZmEzOGZiZjNmMTNmNjE4NGY0YTUxZWVlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY5YmI5MzNlYTFmNTYxOTZlYTE0NTk1OTMyMjM2NTQ0NzRjMjIzZmEzOGZiZjNmMTNmNjE4NGY0YTUxZWVlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjNkN2YzNWNmYjg1MDYxMDYzOGJkMDdjMjY2MmU0M2M1OWQ0NmMwNGZhOTE3YTY1YjllNWE4YzI3OTJmYjIwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDZhMzFjNzI2NjJhNDFkNmJiYWVjNGFiMGIyZmM4MzIzODI2ZTI2MWNhZTZhNWExNDQ2NTUyNzI2NDBjZTYwZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

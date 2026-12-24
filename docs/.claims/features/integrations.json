@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0595ad0cd22828f9dd9358cdb7c2ccacd8cde56e1e53dd52bc87cea95caea803",
+  "claims": [
+    {
+      "id": "claim_8e4eac99f63b4904a0366c043cb5fe7b",
+      "statement": "The Noesis bridge refuses a credentials file that others can read and picks the token by user.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/integrations/noesis/NoesisIntakeBridge.java#L117-L117",
+          "version": "repo-lines-v1:sha256:1105daf2696edaaabf2199346373f630f9970eb2ebe494a33b8234afa4a41d08:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEwNWRhZjI2OTZlZGFhYWJmMjE5OTM0NjM3M2Y2MzBmOTk3MGViMmViZTQ5NGEzM2I4MjM0YWZhNGE0MWQwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEwNWRhZjI2OTZlZGFhYWJmMjE5OTM0NjM3M2Y2MzBmOTk3MGViMmViZTQ5NGEzM2I4MjM0YWZhNGE0MWQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBhYWMzODg0YzY3OWY3NTIxN2U0ZmFlYzkyNjQ1N2FhODc5MjA0YTc5YTcyZjE4OTJkOWQ0OTVlMzA1YmExZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjE3NjU2NWIxODk5M2VjMTZhY2I4M2NmYWFkZWM3Y2FjOTMzNTMxMTViZWE1MDk4MDI1NGU2YWZjNDhhOWY4ZSJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/integrations/noesis/NoesisIntakeBridge.java#L126-L126",
+          "version": "repo-lines-v1:sha256:e39fbe456f3221c31bc12bbceb10376c8b617113f8a69111d6520a0581a4e4e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM5ZmJlNDU2ZjMyMjFjMzFiYzEyYmJjZWIxMDM3NmM4YjYxNzExM2Y4YTY5MTExZDY1MjBhMDU4MWE0ZTRlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM5ZmJlNDU2ZjMyMjFjMzFiYzEyYmJjZWIxMDM3NmM4YjYxNzExM2Y4YTY5MTExZDY1MjBhMDU4MWE0ZTRlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDczODk1YTQ0NWFjMDQ5OGZmZGUzNWIzMjY4MTMwZTBiZjRjZWRiMjdmYjRkNjA4ODVhYmNmOGQ5M2NiOGFjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVhYzQ1MmFmNDA2M2ViYWM3NzEwNjI4ZTU1MGNlYWEwZGUxNDQ2NjZkODY5ZDRjOWQwMjU2OTc2NjJmOTU0NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_75874d856b0b43b7aa0f876c406c0c4a",
+      "statement": "Praxis gets the number of the signed-in account as the acting user.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/integrations/praxis/PraxisIdentity.java#L31-L31",
+          "version": "repo-lines-v1:sha256:3988cfc0ea8e6cafa0f301084c33d39b928402f9b657daca91a012c736c8d36b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk4OGNmYzBlYThlNmNhZmEwZjMwMTA4NGMzM2QzOWI5Mjg0MDJmOWI2NTdkYWNhOTFhMDEyYzczNmM4ZDM2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk4OGNmYzBlYThlNmNhZmEwZjMwMTA4NGMzM2QzOWI5Mjg0MDJmOWI2NTdkYWNhOTFhMDEyYzczNmM4ZDM2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY2OWJkODEzYjM2ZTFmMDFjNGZkZjVhOGJlYzA2NDc2MWQ4MDk0MjY5ZjE2MDQ2NWUyYTYwMDRjZWI2YjUzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZjNjAyOGFiOGUzN2Q3OTFlOTk4MThiYTQ5OTc4OGI4OWVjNmNlZGQyYjlhNTY0NDAzZDM3NTBjMDM0NzI3YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ee3fde4f0e2410abf943fc846b306b5",
+      "statement": "The ledger view asks for twelve months, fifteen recipients and fifty bookings.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/integrations/metron/LedgerService.java#L35-L42",
+          "version": "repo-lines-v1:sha256:56871ed88aec41506149c5f7fbee6628283f2e6fcc06e208dad7d00efa6014d2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJkNjlmYmQ1YTdmOGI5NjBlYWZjMDIzMDdmYmU4ZWJmMmU0ZmE4ZWQyN2U0Nzk5ZDIxZWE5MWIxMjY5OTQ1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU2NzAxNDlkYWYyZjg5NGY3NmE4NWI4ZGY2YTVjNjQ2NjJmYmRmNzE2M2U0OGQyMGMzMjcyMzQ0Y2Q0ZDg3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Q1YmM1ZmM1YWU3OTc4NDY4MTJiYWUxMDY4ZDllMmU4MDNhZWIxYThmNjM5M2ViMzEyYzdlZjFmOGE0MmFhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhlZDI5YjQyZmM0MzNiNWU0NDY1ZjFkNGYyODI1YTQwMjkxNDc5NmE2OGY4NGI5NjVjNWFhNTVjNTdkYzUyZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_20d80ef3d0c4475bac1ea2d97e5e3e51",
+      "statement": "The default blockchain key is the public Hardhat test key.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L153-L153",
+          "version": "repo-lines-v1:sha256:9b3fd62fa03f8578877ad2b06987d4745fa13118bfb65d08d66d1d09fc2c0561:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWIzZmQ2MmZhMDNmODU3ODg3N2FkMmIwNjk4N2Q0NzQ1ZmExMzExOGJmYjY1ZDA4ZDY2ZDFkMDlmYzJjMDU2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWIzZmQ2MmZhMDNmODU3ODg3N2FkMmIwNjk4N2Q0NzQ1ZmExMzExOGJmYjY1ZDA4ZDY2ZDFkMDlmYzJjMDU2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzRjMWJhMzU0MTc3YjVhODQ5MjUzZjgxNTRhYzJkOTMxOWExNDBjMmIxNjFmOGQ2ODYzM2Y2MmExZmM2NzkzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTYwNmM0MDRmY2FlMzA4MTA1ZjBkM2JkNzRmMDMwOGIzMzUwMTAzNjQyYzhiNTBiMTFjOWFiMTkwNzZiZTM2NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1bd1cfcbe8294375880b6a608575d67d",
+      "statement": "Server-side requests to private networks are off by default.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L162-L162",
+          "version": "repo-lines-v1:sha256:9252de9f21827e9bc668fc329eec568c597f45622f708334e4f78e632e6442ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI1MmRlOWYyMTgyN2U5YmM2NjhmYzMyOWVlYzU2OGM1OTdmNDU2MjJmNzA4MzM0ZTRmNzhlNjMyZTY0NDJlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI1MmRlOWYyMTgyN2U5YmM2NjhmYzMyOWVlYzU2OGM1OTdmNDU2MjJmNzA4MzM0ZTRmNzhlNjMyZTY0NDJlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmJhMDM1NTNjNmRlOGZmYWNhZGMxN2VlNDliZDJjZjQ4N2UyNzY2OTU0Y2M4MWY5ZWI2N2VlMDhhMTUyN2Y2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjliZTkxMDg1ZWI0MGZlYzEyYTI0YjRiMjc2ZTIyNDI3YWQ4ODYzMmNkNTMwNmYyYjk4YTAzN2M3NTkyYjIxOSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}
