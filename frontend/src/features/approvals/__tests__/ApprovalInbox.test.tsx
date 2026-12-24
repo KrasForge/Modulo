@@ -10,7 +10,9 @@ vi.mock('../../praxis/praxisApi', async () => ({...await vi.importActual('../../
 import { PraxisError, type PendingPraxisApproval, type PraxisStreamEvent } from '../../praxis/praxisApi';
 const { drafts } = vi.hoisted(() => ({ drafts: { pending: vi.fn(), apply: vi.fn(), reject: vi.fn() } }));
 vi.mock('../agentProposals', async () => ({...await vi.importActual('../agentProposals'), agentProposals: drafts}));
-const { layouts } = vi.hoisted(() => ({ layouts: { pending: vi.fn(), decide: vi.fn() } }));
+const { layouts, simulations } = vi.hoisted(() => ({ layouts: { pending: vi.fn(), decide: vi.fn() }, simulations: { pending: vi.fn(), decide: vi.fn() } }));
+vi.mock('../simulationCards', async () => ({...await vi.importActual('../simulationCards'), simulationCards: simulations}));
+import { SIMULATION_CARD_NAMESPACE } from '../simulationCards';
 vi.mock('../layoutReviews', async () => ({...await vi.importActual('../layoutReviews'), layoutReviews: layouts}));
 const { cards } = vi.hoisted(() => ({ cards: { open: vi.fn(), resolve: vi.fn() } }));
 vi.mock('../inboxCards', async () => ({...await vi.importActual('../inboxCards'), inboxCards: cards}));
@@ -18,7 +20,7 @@ import { InboxCardError, type InboxCard } from '../inboxCards';
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();layouts.pending.mockReset().mockResolvedValue([]);layouts.decide.mockReset();});
+beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();drafts.pending.mockReset().mockResolvedValue([]);drafts.apply.mockReset();drafts.reject.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();layouts.pending.mockReset().mockResolvedValue([]);layouts.decide.mockReset();simulations.pending.mockReset().mockResolvedValue([]);simulations.decide.mockReset();});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
@@ -247,5 +249,38 @@ test('live messages reload the inbox once, and a refused reload keeps the approv
     live({type:'effect.applied'} as PraxisStreamEvent);
     await waitFor(() => expect(screen.queryByText('Praxis task approval')).toBeNull());
     expect(screen.queryByText(/Praxis approvals could not be loaded/)).toBeNull();
+  } finally {subscribe.mockRestore();}
+});
+const failure = {key:'simulation-1',version:2,schemaId:'chora.simulation-card',schemaVersion:1,value:{title:'Metron, compact profile',status:'pending' as const,createdAt:'2026-12-24T10:00:00Z',picture:'https://elsewhere.example/x.png',
+  card:{schema:'chora.sim-card-v1' as const,kind:'workers',name:'Metron',approved:false,reason:'chora.not_approved',scope:'What the model does.',summary:[{label:'First failure',value:'no OOM cascade'}],
+    run:{model:{},seed:3,parameters:{},tick:40,window_start:0,state_sha256:'a'.repeat(64),engine:'chora 2.0.0'}}}};
+test('a failed simulation says why, never loads a picture from elsewhere, and needs a reason', async () => {
+  simulations.pending.mockResolvedValue([failure]);simulations.decide.mockResolvedValue({});inbox();
+  const item = (await screen.findByText('Simulation: Worker pool')).closest('li')!;
+  expect(item).toHaveTextContent('First failureno OOM cascade');expect(within(item).queryByRole('img')).toBeNull();
+  expect(within(item).getByRole('button',{name:'Repeat and rewind the run'})).toBeEnabled();
+  const reject = within(item).getByRole('button',{name:'Reject the change'});expect(reject).toBeDisabled();
+  fireEvent.change(within(item).getByRole('textbox'),{target:{value:'Too many workers'}});fireEvent.click(reject);
+  expect(await screen.findByRole('status')).toHaveTextContent('Rejected: Metron, compact profile');
+  expect(simulations.decide).toHaveBeenCalledWith(failure,false,'Too many workers');
+});
+test('a decision made elsewhere is refused, and cards that cannot be loaded are announced', async () => {
+  simulations.pending.mockResolvedValue([failure]);simulations.decide.mockRejectedValue(new Error('This review was changed or decided elsewhere.'));inbox();
+  fireEvent.change(await screen.findByRole('textbox'),{target:{value:'x'}});fireEvent.click(screen.getByRole('button',{name:'Accept the risk'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('decided elsewhere');
+  simulations.pending.mockRejectedValue(new Error('Request failed (429)'));fireEvent.click(screen.getByRole('button',{name:'Refresh'}));
+  expect(await screen.findByText('Simulation cards could not be loaded: Request failed (429). Refresh to try again.')).toBeInTheDocument();
+});
+test('a live message about simulations keeps an unchanged card with the typed reason, and replaces a changed one', async () => {
+  let live!: (update: {namespace: string}) => void;
+  const subscribe = vi.spyOn(webSocketService, 'subscribeState').mockImplementation(callback => {live = callback as typeof live; return () => undefined;});
+  try {
+    simulations.pending.mockImplementation(async () => [structuredClone(failure)]);inbox();
+    fireEvent.change(await screen.findByRole('textbox'),{target:{value:'Rewound to tick 30'}});
+    live({namespace:SIMULATION_CARD_NAMESPACE});
+    await waitFor(() => expect(simulations.pending).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('textbox')).toHaveValue('Rewound to tick 30');
+    simulations.pending.mockResolvedValue([{...failure,version:3}]);live({namespace:SIMULATION_CARD_NAMESPACE});
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
   } finally {subscribe.mockRestore();}
 });

@@ -29,6 +29,7 @@ generated: { by: "claude-code", at: "2026-12-24T02:14:58.060Z" }
 | Card | Another system |
 | Agent proposal | An agent that wants to change your data |
 | Layout review | Two versions of a building layout, sent by `tools/modulo_mcp/send_layout_review.py` |
+| Simulation | A run of Chora that failed, sent by `tools/modulo_mcp/send_simulation_cards.py` |
 
 ## Cards
 
@@ -68,6 +69,19 @@ refuses, the card opens again. `scripts/verify-approval.mjs` checks the receipts
 | `POST /api/inbox/cards/{id}/resolution` | `outcome`, `artifactSha256`, `rationale` |
 | `GET /api/inbox/cards/{id}/receipts` | Signed receipts of a card |
 | `GET /api/inbox/receipts?source=morphe` | Receipts for the system that fetches them |
+
+## Failed simulations
+
+Chora leaves a card after a failure: `.chora/cards` for runs of an agent, `.praxis/quarantine` for changes that did not pass the check of
+Praxis. The script sends each card once, so it can run on a timer:
+
+```sh
+python tools/modulo_mcp/send_simulation_cards.py /work/.chora/cards /work/.praxis/quarantine
+```
+
+The row shows what broke, when, and what would have prevented it. **Repeat and rewind the run** runs the same model with the same seed in
+the browser and says whether the state has the digest of the receipt. **Accept the risk** and **Reject the change** need a reason. The
+decision is only kept: Praxis does not let the change pass because of it.
 
 ## Agent proposals
 

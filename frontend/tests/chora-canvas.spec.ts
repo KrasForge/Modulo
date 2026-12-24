@@ -153,3 +153,35 @@ test('a field is read cell by cell, and everything stays usable without WebGL', 
   await expect(page.getByRole('button', { name: 'Node 6', exact: true })).toBeVisible();
   await accessible(page);
 });
+
+test('a failed simulation from the inbox is repeated bit for bit and rewound', async ({ page }) => {
+  await open(page, 'card');
+  await expect(page.getByAltText('Bathtub, still picture')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0); // nothing runs before somebody asks
+  await page.getByRole('button', { name: 'Repeat and rewind the run' }).click();
+  await expect(page.getByText('Stopped at tick 110')).toContainText('The state has the digest of the receipt.');
+  await expect.poll(() => drawn(page)).toBeGreaterThan(3000);
+  const position = page.getByRole('slider', { name: 'Position in Bathtub' });
+  await position.focus();
+  await page.keyboard.press('Home');
+  await expect(position).toHaveAttribute('aria-valuenow', '0');
+  await page.keyboard.press('End');
+  await expect(position).toHaveAttribute('aria-valuenow', '110');
+  await expect(page.getByRole('button', { name: 'Reject the change' })).toBeDisabled();
+  await page.getByLabel('Reason (required)').fill('Open the drain first');
+  await expect(page.getByRole('button', { name: 'Reject the change' })).toBeEnabled();
+  await accessible(page);
+});
+
+test('without WebGL2 a failed simulation keeps its still picture', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function get(this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === 'webgl2' ? null : (real as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof real;
+  });
+  await open(page, 'card');
+  await page.getByRole('button', { name: 'Repeat and rewind the run' }).click();
+  await expect(page.getByText('Stopped at tick 110')).toContainText('The state has the digest of the receipt.');
+  await expect(page.getByAltText('Bathtub, still picture')).toBeVisible();
+});
