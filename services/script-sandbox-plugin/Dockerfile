@@ -5,7 +5,7 @@
 # Multi-arch compatible: Temurin publishes arm64 (Pi path, #386); the whole
 # stack is pure JVM — no JNI.
 
-FROM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS build
+FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS build
 RUN apt-get update && apt-get install -y --no-install-recommends maven && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 
@@ -25,7 +25,7 @@ COPY services/script-sandbox-plugin/src services/script-sandbox-plugin/src
 
 RUN mvn -q -pl services/script-sandbox-plugin -am package -DskipTests
 
-FROM eclipse-temurin:17-jre-jammy@sha256:e17d77fb030dd4b642dc078d048a5fb9efcb3676ee20305d905949105a6ccd5a
+FROM eclipse-temurin:21-jre-jammy@sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788db4b80128c2b09f71563aa1a7f
 RUN groupadd -g 1001 sandbox && useradd -u 1001 -g sandbox -s /usr/sbin/nologin sandbox
 COPY --from=build /workspace/services/script-sandbox-plugin/target/script-sandbox-plugin-*.jar /app/app.jar
 USER sandbox

@@ -79,9 +79,11 @@ public class PluginManager {
     public String installPlugin(String pluginPath, Map<String, Object> config) throws PluginException {
         logger.info("Installing plugin from: {}", pluginPath);
         
+        Plugin plugin = null;
+        String registered = null;
         try {
             // Load plugin
-            Plugin plugin = pluginLoader.loadPlugin(pluginPath);
+            plugin = pluginLoader.loadPlugin(pluginPath);
             PluginInfo info = plugin.getInfo();
             String pluginId = info.getName();
             
@@ -95,6 +97,8 @@ public class PluginManager {
             
             // Register plugin
             pluginRegistry.registerPlugin(plugin, config);
+            registered = pluginId;
+            pluginRegistry.updatePluginPath(pluginId, pluginPath);
             
             // Initialize and start plugin
             plugin.initialize(config);
@@ -116,8 +120,10 @@ public class PluginManager {
             return pluginId;
             
         } catch (Exception e) {
+            closeProcess(plugin);
+            if (registered != null) pluginRegistry.unregisterPlugin(registered); // or each restart would try it again
             logger.error("Failed to install plugin from: " + pluginPath, e);
-            throw new PluginException("Failed to install plugin", e);
+            throw new PluginException("Failed to install plugin: " + e.getMessage(), e);
         }
     }
     
@@ -141,11 +147,13 @@ public class PluginManager {
         // third-party JAR that reaches this path is refused here regardless
         // of how it arrived.
         if (!isFirstPartyOrigin(remoteUrl)) {
+            closeProcess(plugin);
             throw new PluginException("Refusing in-process install from non-first-party origin '"
                 + remoteUrl + "' — third-party plugins run as EXTERNAL workloads (#395; "
                 + "see docs/features/plugins.md)");
         }
 
+        String registered = null;
         try {
             // Validate plugin
             validatePlugin(plugin);
@@ -156,10 +164,14 @@ public class PluginManager {
             }
             
             // Register plugin with remote URL info
-            Long registryId = pluginRegistry.registerPlugin(plugin, config);
+            pluginRegistry.registerPlugin(plugin, config);
+            registered = pluginId;
             
             // Update registry entry with remote source information
             pluginRegistry.updatePluginRemoteInfo(pluginId, remoteUrl);
+            if (plugin instanceof IsolatedPlugin isolated) {
+                pluginRegistry.updatePluginPath(pluginId, isolated.getPath().toString());
+            }
             
             // Initialize and start plugin
             plugin.initialize(config);
@@ -181,6 +193,8 @@ public class PluginManager {
             return pluginId;
             
         } catch (Exception e) {
+            closeProcess(plugin);
+            if (registered != null) pluginRegistry.unregisterPlugin(registered); // or each restart would try it again
             logger.error("Failed to install remote plugin {} from {}", pluginId, remoteUrl, e);
             throw new PluginException("Failed to install remote plugin: " + e.getMessage(), e);
         }
@@ -321,6 +335,7 @@ public class PluginManager {
             // Remove from tracking
             activePlugins.remove(pluginId);
             pluginStatuses.remove(pluginId);
+            closeProcess(plugin);
             
             // Revoke security permissions
             securityManager.revokePluginAccess(pluginId);
@@ -566,10 +581,23 @@ public class PluginManager {
         }
     }
     
+    /** Ends the process of a JAR plugin that is not kept (#45). */
+    private static void closeProcess(Plugin plugin) {
+        if (plugin instanceof IsolatedPlugin isolated) isolated.close();
+    }
+
     /**
      * Subscribe plugin to its declared events
      */
     private void subscribeToEvents(Plugin plugin) {
+        if (plugin instanceof IsolatedPlugin isolated) {
+            String isolatedId = plugin.getInfo().getName();
+            isolated.onDeath(reason -> {
+                if (activePlugins.get(isolatedId) != plugin) return;
+                pluginStatuses.put(isolatedId, PluginStatus.ERROR);
+                unsubscribeFromEvents(plugin);
+            });
+        }
         unsubscribeFromEvents(plugin);
         String pluginId=plugin.getInfo().getName();
         Map<String,PluginEventListener<PluginEvent>> listeners=new HashMap<>();
@@ -618,6 +646,7 @@ public class PluginManager {
                 logger.info("Stopping plugin: {}", entry.getKey());
                 unregisterBlueprintNodes(entry.getKey());
                 entry.getValue().stop();
+                closeProcess(entry.getValue());
             } catch (Exception e) {
                 logger.error("Failed to stop plugin: " + entry.getKey(), e);
             }

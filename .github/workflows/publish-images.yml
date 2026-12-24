@@ -8,7 +8,11 @@ on:
     paths: [backend/**, frontend/**, shared/**, services/script-sandbox-plugin/**, plugin-contract/**, package-lock.json, .dockerignore, .github/workflows/publish-images.yml]
 permissions: {}
 jobs:
+  latency:
+    permissions: {contents: read}
+    uses: ./.github/workflows/perf-gate.yml
   backend:
+    needs: latency
     permissions: {contents: read, packages: write, id-token: write}
     uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
     with:

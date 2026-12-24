@@ -5,6 +5,7 @@ import { createNoteCachePersistence } from './offlineNoteCache';
 import { legacyBrowserStorage } from './legacy/browserLegacyStorage';
 import { LegacyNoteCacheMigration } from './legacy/legacyOfflineNotesImport';
 import type { CoreNote } from '@modulo/core';
+import { allPages, notePage, NOTE_PAGES } from './pages';
 type WorkspaceNote = Omit<CoreNote, 'tags'> & { tags?: CoreNote['tags'] };
 /** The durable note cache, transferring an older browser-profile queue once when one exists. */
 function noteCache() {
@@ -40,7 +41,7 @@ export function offlineNotes(): OfflineNotes | undefined {
     // Older browsers serialize this tab; edits still retain server version checks.
     const result = queue.then(work); queue = result.then(() => {}, () => {}); return result;
   };
-  const client = new OfflineNotes(key, noteCache(), { list: () => request<WorkspaceNote[]>(''), get: id => request<WorkspaceNote>(`/${id}`), put: (id, body) => request<WorkspaceNote>(`/${id}`, body) }, valid, lock,
+  const client = new OfflineNotes(key, noteCache(), { list: onFirst => allPages<WorkspaceNote>((size, before) => request(notePage(size, before)), NOTE_PAGES, onFirst), get: id => request<WorkspaceNote>(`/${id}`), put: (id, body) => request<WorkspaceNote>(`/${id}`, body) }, valid, lock,
     () => window.dispatchEvent(new Event(OFFLINE_NOTES_EVENT)));
   current = { identity, client }; return client;
 }

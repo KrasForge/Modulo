@@ -6,7 +6,9 @@ links to them. Update it in the change that opens or closes an epic.
 
 ## Where things stand
 
-There are no open issues or epics. All planned epics are closed:
+Open: the v2.0 rollout, milestones M0 to M4
+([#37](https://github.com/KrasForge/Modulo/issues/37) to
+[#46](https://github.com/KrasForge/Modulo/issues/46)). Closed epics:
 
 | Area | Delivered | Tracking |
 |---|---|---|
@@ -35,10 +37,7 @@ They are listed roughly by how directly they build on existing work.
 2. **Verifiable revision history.** Today a single piece of content can be
    anchored with `BlockchainService`/`IpfsService`. The proposal is a per-revision
    hash chain with historical diff, restore and a verification view.
-3. **Public digital garden.** Today sharing works one note at a time
-   (`ShareController`). The proposal is to publish a selected set of notes as an
-   indexed, content-addressed site.
-4. **Content-derived tag suggestions.** Semantic *link* suggestions have shipped.
+3. **Content-derived tag suggestions.** Semantic *link* suggestions have shipped.
    Accept/reject tag suggestions based on note content have not.
 
 ## How this page is maintained

@@ -10,6 +10,7 @@ import { flushNoteDrafts, hasUnsavedNotes } from './noteDrafts';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import {
+  Bookmark,
   Plus,
   Search,
   Undo2,
@@ -67,6 +68,8 @@ import { AuditPack } from '../packs/AuditPack';
 import { PackStudio } from '../packs/PackStudio';
 import { WorkspacePacks } from '../packs/WorkspacePacks';
 import { ApprovalInbox } from '../approvals/ApprovalInbox';
+import { ContextsView } from './contexts/ContextsView';
+import { CONTEXTS_VIEW, useFocusContexts } from './contexts/useFocusContexts';
 import { ExecutionCenter } from '../executions/ExecutionCenter';
 import { PropertyQueries } from '../knowledge/PropertyQueryView';
 import {
@@ -111,6 +114,7 @@ interface NavEntry {
 const BUILTIN_VIEWS: NavEntry[] = [
   { id: 'recovery', label: 'Recovery', icon: Undo2, order: 95 },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, order: 10 },
+  { id: CONTEXTS_VIEW, label: 'Contexts', icon: Bookmark, order: 15 },
   { id: 'blueprints', label: 'Blueprints', icon: Workflow, order: 80 },
   { id: 'marketplace', label: 'Marketplace', icon: Store, order: 90 },
 ];
@@ -307,6 +311,7 @@ function WorkspaceShell() {
 
   const goTo = (target: string) => {
     setNavOpen(false);
+    if (target === CONTEXTS_VIEW && view !== CONTEXTS_VIEW) contexts.beforeOverview();
     navigate(`/app/${target}`);
   };
 
@@ -408,6 +413,25 @@ function WorkspaceShell() {
     activeView?.label ??
     navItems.find((item) => item.id === view)?.label ??
     view.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+  const contexts = useFocusContexts({
+    root: contentRef,
+    where: {
+      path: location.pathname + location.search,
+      label: (activeHubTab?.id ?? view) === 'notes' ? data.notes.find((note) => note.id === selectedId)?.title || screenTitle : activeHubTab?.label ?? screenTitle,
+      noteId: selectedId, editMode, search: searchQuery,
+    },
+    open: (place) => {
+      setNavOpen(false);
+      setCommandOpen(false);
+      setSelectedId(place.noteId);
+      setEditMode(place.editMode);
+      setSearchQuery(place.search);
+      navigate(place.path);
+    },
+    openOverview: () => navigate(`/app/${CONTEXTS_VIEW}`),
+    notify: (title, description) => toast({ title, description }),
+  });
 
   const phoneNav = phoneDestinations(navItems, activeNavId);
   const phoneNavHasActive = phoneNav.some((item) => item.id === activeNavId);
@@ -515,7 +539,8 @@ function WorkspaceShell() {
             workflow list. */}
         {view === 'dashboard' && (phoneLayout ? (
           <PhoneHome
-            notes={data.notes}
+            notes={data.firstNotes ?? data.notes}
+            loading={data.loading && data.notes.length === 0}
             installedPlugins={plugins.installedIds}
             walletAddress={walletAddress}
             userName={user?.name}
@@ -527,11 +552,12 @@ function WorkspaceShell() {
             navigateView={goTo}
           />
         ) : (
-          <DashboardView notes={data.notes} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('blueprints')} onOpenMarketplace={() => goTo('marketplace')} />
+          <DashboardView notes={data.firstNotes ?? data.notes} loading={data.loading && data.notes.length === 0} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('blueprints')} onOpenMarketplace={() => goTo('marketplace')} />
         ))}
         {view === 'recovery' && <WorkspaceRecoveryView data={data} />}
         {view === 'executions' && <ExecutionCenter />}
         {view === 'approvals' && <ApprovalInbox />}
+        {view === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
         {view === 'audit-pack' && <AuditPack />}
         {view === 'property-queries' && <PropertyQueries />}
         {view === 'packs' && <WorkspacePacks />}

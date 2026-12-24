@@ -57,6 +57,18 @@ describe('PhoneHome', () => {
     expect(notesTile).toBeInTheDocument();
   });
 
+  it('shows notes but counts none while the rest is loading', () => {
+    renderHome({ loading: true });
+    expect(screen.getByRole('button', { name: /^Notes\s*–/ })).toBeInTheDocument();
+    expect(screen.getByText('Newest note')).toBeInTheDocument();
+  });
+
+  it('does not call a workspace empty before it is loaded', () => {
+    renderHome({ notes: [], loading: true });
+    expect(screen.getByText('Loading notes…')).toBeInTheDocument();
+    expect(screen.queryByText(/No notes yet/)).toBeNull();
+  });
+
   it('opens the most recently edited note first', async () => {
     const props = renderHome();
     await userEvent.click(screen.getByRole('button', { name: /Newest note/ }));

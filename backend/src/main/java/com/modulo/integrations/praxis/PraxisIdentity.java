@@ -23,6 +23,11 @@ public class PraxisIdentity {
   /** Owner id and delegated principal of the signed-in user. */
   public Principal current() {
     long id = users.requireUserId();
+    return of(id);
+  }
+
+  /** For work that goes on without the request, such as a decision that is delivered later. */
+  static Principal of(long id) {
     return new Principal(id, "user-" + id);
   }
 

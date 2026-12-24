@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 public class NoteService {
     @Autowired private AuthenticatedUserService users;
     @Autowired private TagService tagService;
+    @Autowired private NoteSearch search;
     
     private static final Logger logger = LoggerFactory.getLogger(NoteService.class);
     
@@ -126,6 +127,14 @@ public class NoteService {
     @SuppressWarnings("unchecked")
     public List<Note> searchNotes(String query, List<String> tags, Long userId, int limit, int offset) {
         userId = users.requireOwner(userId);
+        if (query != null && !query.isBlank() && userId != null) {
+            var found = search.ids(userId, query, new NoteSearch.Filter(tags, null, null), offset + limit);
+            if (found.isPresent()) {
+                List<Long> ids = found.get().stream().skip(offset).toList();
+                return ids.isEmpty() ? List.of() : NoteSearch.inOrder(ids, entityManager
+                        .createQuery("SELECT n FROM Note n WHERE n.id IN :ids", Note.class).setParameter("ids", ids).getResultList());
+            }
+        }
         StringBuilder sql = new StringBuilder("SELECT n FROM Note n WHERE 1=1");
         Map<String, Object> parameters = new HashMap<>();
         

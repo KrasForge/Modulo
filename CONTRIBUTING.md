@@ -6,7 +6,7 @@ rules reviewers enforce.
 ## Set up
 
 Install [mise](https://mise.jdx.dev/) and run `mise install` in the repository
-root. It provides the pinned Java 17, Node 22 and Python toolchains from
+root. It provides the pinned Java 21, Node 22 and Python toolchains from
 [`.mise.toml`](.mise.toml). Then follow
 [Local development](docs/getting-started/local-development.md).
 

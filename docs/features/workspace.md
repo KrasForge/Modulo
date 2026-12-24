@@ -1,6 +1,6 @@
 # Workspace
 
-This page covers the everyday workspace: notes and their views, the planner,
+This page covers the everyday workspace: contexts, notes and their views, the planner,
 canvas, embedded databases, todos and time tracking, typed note properties and
 saved queries, and the Workspace Tools suite (projects, runbooks, capture,
 checkpoints, folder sync, briefings, living documents, capsules, decisions,
@@ -19,7 +19,7 @@ Most workspace features are plugins from the catalog in
 (IDs in [`plugins.ts`](../../frontend/src/features/workspace/plugins.ts)). A
 view is reached at `/app/<view-id>`. The shell always provides Dashboard,
 Blueprints, Marketplace and Recovery, plus the built-in views `executions`,
-`approvals`, `property-queries`, `packs` and `pack-studio`
+`approvals`, `contexts`, `property-queries`, `packs` and `pack-studio`
 ([`Workspace.tsx`](../../frontend/src/features/workspace/Workspace.tsx)).
 Everything else appears only when its plugin is installed; opening an
 uninstalled view offers to install it.
@@ -40,6 +40,33 @@ uninstalled view offers to install it.
 | Time tracking | `zeiterfassung` | `time` view, **Time logged** note panel |
 | Personal SOPs | `personal-sops` | `personal-sops` view |
 | Math, Mermaid | `latex`/`mermaid` plugins | `math`/`latex` and `mermaid` fences |
+
+## Contexts
+
+A context is a piece of work with the exact place where you left it. One key
+combination takes you from one to the other, with no mouse and no menu. This is meant for
+days with many interruptions, and for people who find it hard to pick up a thread.
+
+| Keys | What they do |
+| --- | --- |
+| Alt+Shift+S | Start a context at this place |
+| Alt+Shift+1 … 9 | Save this place and go to that context |
+| Alt+Shift+0 | Show all contexts. There, the digit alone is enough |
+
+They also work while you type, and by position, so the keyboard layout does not
+matter. A context keeps its number until you finish it.
+
+**What comes back:** the view with its address, the selected note and whether you were
+editing it, the search, scroll positions, the field and cursor position, and text
+typed but not sent, such as the reason for a decision in the inbox. Nothing is sent for you.
+If you click, scroll or type while a page still loads, Modulo stops moving you.
+
+**What does not come back:** state that a view keeps only in memory, such as an open
+menu or a filter without an address. Unsent text needs a multi-line field with an id of its own.
+
+In the overview you can name a context and note its next step, which is shown when
+you return. **At most** limits how many can be open. Contexts belong to the account
+and are stored on the server, unsent text included, so they follow you to another device.
 
 ## Notes
 

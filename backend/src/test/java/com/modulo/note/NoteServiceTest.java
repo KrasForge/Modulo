@@ -33,6 +33,7 @@ import static org.mockito.Mockito.*;
 class NoteServiceTest {
     @Mock private com.modulo.security.AuthenticatedUserService users;
     @Mock private TagService tagService;
+    @Mock private NoteSearch search;
 
     @Mock
     private EntityManager entityManager;

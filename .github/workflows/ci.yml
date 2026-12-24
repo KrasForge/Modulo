@@ -21,15 +21,52 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Set up JDK 17
+    - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
-        java-version: '17'
+        java-version: '21'
         distribution: 'temurin'
         cache: 'maven'
 
-    - name: Build and test
-      run: mvn -B verify -Dmaven.test.failure.ignore=false
+    # Everything the suite needs is fetched here; the build below has no way out.
+    # Running a unit test also resolves the test provider, which go-offline misses. It takes one
+    # test from each module that has any, because their Surefire versions differ.
+    # The ryuk version belongs to the Testcontainers version in backend/pom.xml.
+    - name: Fetch dependencies and test images
+      run: |
+        ./mvnw -B -q verify -Dtest=AttachmentServiceTest,SandboxPluginServiceTest -Dsurefire.failIfNoSpecifiedTests=false
+        for image in pgvector/pgvector:pg16 nats:2.10-alpine testcontainers/ryuk:0.12.0; do docker pull -q "$image"; done
+
+    # JAR plugins run in bubblewrap, which needs user namespaces. Ubuntu keeps them from it by default.
+    - name: Allow the plugin sandbox
+      run: |
+        sudo apt-get update -q && sudo apt-get install -yq bubblewrap
+        sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+        echo MODULO_REQUIRE_SANDBOX=1 >> "$GITHUB_ENV"
+
+    # Only loopback and the Docker bridges stay reachable for the build. It is told apart by its
+    # group: the runner's agent is the same user, and GitHub cancels the job if it goes silent.
+    - name: Block outgoing traffic of the build
+      run: |
+        sudo groupadd offline
+        sudo iptables -I OUTPUT -m owner --gid-owner offline -j REJECT
+        sudo iptables -I OUTPUT -o lo -j ACCEPT
+        sudo iptables -I OUTPUT -o docker0 -j ACCEPT
+        sudo iptables -I OUTPUT -o br-+ -j ACCEPT
+        cat > "$RUNNER_TEMP/offline" <<'SH'
+        #!/usr/bin/env bash
+        # sudo may drop the environment, so it is handed over here.
+        mapfile -d '' -t vars < <(env -0)
+        exec sudo setpriv --reuid "$(id -u)" --regid offline --init-groups env -i "${vars[@]}" "$@"
+        SH
+        chmod +x "$RUNNER_TEMP/offline"
+        seen=$("$RUNNER_TEMP/offline" bash -c 'echo "$(id -u) $(id -gn) $HOME $JAVA_HOME $MODULO_REQUIRE_SANDBOX"')
+        [ "$seen" = "$(id -u) offline $HOME $JAVA_HOME 1" ] || { echo "::error::the build would run with: $seen"; exit 1; }
+        if "$RUNNER_TEMP/offline" curl -sm5 https://repo.maven.apache.org >/dev/null; then echo "::error::traffic is not blocked"; exit 1; fi
+        curl -sfm20 -o /dev/null https://github.com || { echo "::error::the runner is cut off too"; exit 1; }
+
+    - name: Build and test offline
+      run: '"$RUNNER_TEMP/offline" ./mvnw -o -B verify -Dmaven.test.failure.ignore=false'
       # Full `verify` runs the ~830-test suite (incl. Testcontainers integration
       # tests and one full application context per deployed profile) plus the
       # JaCoCo coverage gate; the suite takes 20-25 min on a hosted runner.
@@ -129,8 +166,8 @@ jobs:
       - run: npm ci
       - run: npm run inventory:android:check --workspace=frontend
       - run: npm run lint:ci --workspace=frontend
-      - run: npm run test:run --workspace=frontend -- --maxWorkers=2
-      - run: npm run build:strict --workspace=frontend
+      - run: scripts/offline.sh npm run test:run --workspace=frontend -- --maxWorkers=2
+      - run: scripts/offline.sh npm run build:strict --workspace=frontend
       - run: npm ci --prefix mobile/app
       - run: npm run sync --prefix mobile/app
       - run: npm ci --ignore-scripts
@@ -264,7 +301,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
       - uses: astral-sh/setup-uv@v6

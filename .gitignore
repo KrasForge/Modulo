@@ -137,3 +137,4 @@ backend/logs/
 /frontend/dist/
 /smart-contracts/artifacts/
 /smart-contracts/cache/
+k6-tests/results/slo-gate-*.json

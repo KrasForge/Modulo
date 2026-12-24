@@ -114,6 +114,13 @@ public class NoteLinkController {
         }
     }
 
+    /** One page of all links, without the notes at their ends. The next one starts {@code after} the last id; a short page is the last. */
+    @GetMapping(params = "limit")
+    public List<NoteLinkRepository.Ends> getLinks(@RequestParam int limit,
+            @RequestParam(defaultValue = "00000000-0000-0000-0000-000000000000") UUID after) {
+        return noteLinkService.getLinksAfter(after, Math.clamp(limit, 1, 5000));
+    }
+
     /**
      * Get all note links
      */

@@ -31,7 +31,8 @@ public class AuthenticatedUserService {
     private final AuthMigrationService provisioning;
     private final String issuer;
     /** Serialises first-request provisioning so concurrent requests for a new subject create one row. */
-    private final Object provisioningLock = new Object();
+    // Not synchronized: a virtual thread that waits for a database connection inside a monitor pins its carrier.
+    private final java.util.concurrent.locks.ReentrantLock provisioningLock = new java.util.concurrent.locks.ReentrantLock();
 
     public AuthenticatedUserService(UserRepository users,
             AuthMigrationService provisioning,
@@ -66,11 +67,14 @@ public class AuthenticatedUserService {
             if (!issuer.isBlank() && issuer.equals(tokenIssuer) && subject != null && !subject.isBlank()) {
                 resolved = users.findByOidcSubject(subject);
                 if (resolved.isEmpty()) {
-                    synchronized (provisioningLock) {
+                    provisioningLock.lock();
+                    try {
                         resolved = users.findByOidcSubject(subject);
                         if (resolved.isEmpty()) {
                             resolved = Optional.of(provisioning.provisionFromBearerToken(jwt));
                         }
+                    } finally {
+                        provisioningLock.unlock();
                     }
                 }
             }

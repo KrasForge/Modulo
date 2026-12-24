@@ -22,6 +22,15 @@ function setup() {
   return { transport, cache, open, offline: () => { online = false; }, online: () => { online = true; }, revoke: () => { valid = false; }, change: () => { remote = { ...remote, content: 'Changed elsewhere', version: 2 }; }, remote: () => remote };
 }
 describe('durable workspace note edits', () => {
+  it('keeps an unsent edit in the first page and in the whole list', async () => {
+    const s = setup(); const notes = s.open(); await notes.list();
+    s.offline(); await notes.update(1, { title: 'Original', content: 'Mine', version: 1 });
+    const other: WorkspaceNote = { id: 2, title: 'Newest', content: '', version: 1 };
+    s.transport.list.mockImplementationOnce((async (onFirst?: (page: WorkspaceNote[]) => void) => { onFirst?.([other]); return [other, original]; }) as never);
+    const first = vi.fn();
+    const all = await notes.list(first);
+    for (const list of [first.mock.calls[0]![0] as WorkspaceNote[], all]) expect(list.map(note => note.content)).toEqual(['', 'Mine']);
+  });
   it('reads cached notes after restart and replays the reviewed edit with tags', async () => {
     const env = setup(); const client = env.open(); await client.list(); env.offline();
     await client.update(1, { title: 'Offline edit', content: 'After', version: 1 });

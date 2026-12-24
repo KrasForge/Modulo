@@ -14,6 +14,8 @@ public final class SchemaMigrationTool {
 
     public static Flyway flyway(String url, String user, String password) {
         return Flyway.configure().dataSource(url, user, password)
+            // Migrations are the backend's own work for the row policies of V38.
+            .initSql("select set_config('app.current_owner', '*', false)")
             .locations("classpath:db/postgresql").schemas("public", "application")
             .defaultSchema("public").table("modulo_schema_history")
             .baselineVersion("1").baselineOnMigrate(false).cleanDisabled(true).load();

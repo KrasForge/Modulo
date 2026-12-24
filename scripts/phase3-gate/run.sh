@@ -3,7 +3,7 @@
 # Usage: scripts/phase3-gate/run.sh [--desktop] [path-to-praxis-checkout]
 # --desktop approves in the Electron app; it needs a display, the frontend built (frontend/dist), and
 # `npm ci` done in the root and in desktop/ (there also `node node_modules/electron/install.js`).
-# Without a path, krasforge/praxis is fetched at PRAXIS_REF. Needs Docker, uv, openssl, Java 17, Maven.
+# Without a path, krasforge/praxis is fetched at PRAXIS_REF. Needs Docker, uv, openssl, Java 21, Maven.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PRAXIS_REF="${PRAXIS_REF:-22fdcee27fd7e05da178633a1a2c49c246189284}"

@@ -5,6 +5,7 @@ import { NoteHttpError } from '../../services/offlineNotes';
 // OIDC bearer token when one is available.
 import { authService } from '../auth/authService';
 import type { WorkspaceNote, WorkspaceTag, WorkspaceLink } from './types';
+import { allPages, linkPage, LINK_PAGES, notePage, NOTE_PAGES } from '../../services/pages';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const session = authService.stateSession?.();
@@ -51,7 +52,9 @@ export interface NoteUpdatePayload extends NoteCreatePayload {
 }
 
 export const notesApi = {
-  list: () => offlineNotes()?.list() ?? request<WorkspaceNote[]>('/notes'),
+  /** All notes, newest first. `onFirst` gets the first page while the rest is loading. */
+  list: (onFirst?: (page: WorkspaceNote[]) => void): Promise<WorkspaceNote[]> => offlineNotes()?.list(onFirst)
+    ?? allPages<WorkspaceNote>((size, before) => request(`/notes${notePage(size, before)}`), NOTE_PAGES, onFirst),
   get: (id: number) => offlineNotes()?.get(id) ?? request<WorkspaceNote>(`/notes/${id}`),
   create: (body: NoteCreatePayload) =>
     request<WorkspaceNote>('/notes', { method: 'POST', body: JSON.stringify(body) }).then(note => offlineNotes()?.remember(note) ?? note),
@@ -86,8 +89,10 @@ export interface LinkCreatePayload {
   linkType: string;
 }
 
+const allLinks = () => allPages<WorkspaceLink>((size, after) => request(`/note-links${linkPage(size, after)}`), LINK_PAGES);
+
 export const linksApi = {
-  all: () => offlineNotes()?.resource('links', () => request<WorkspaceLink[]>('/note-links')) ?? request<WorkspaceLink[]>('/note-links'),
+  all: () => offlineNotes()?.resource('links', allLinks) ?? allLinks(),
   outgoing: (noteId: number) => request<WorkspaceLink[]>(`/note-links/note/${noteId}/outgoing`),
   incoming: (noteId: number) => request<WorkspaceLink[]>(`/note-links/note/${noteId}/incoming`),
   create: (body: LinkCreatePayload) =>

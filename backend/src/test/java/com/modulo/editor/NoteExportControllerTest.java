@@ -73,6 +73,16 @@ class NoteExportControllerTest {
     }
 
     @Test
+    @DisplayName("HTML export shows HTML of the note as text")
+    void htmlExportEscapesHtml() {
+        note.setContent("<script>alert(1)</script>");
+        note.setMarkdownContent("<script>alert(1)</script>");
+        when(noteRepository.findById(1L)).thenReturn(Optional.of(note));
+
+        assertThat(controller.exportHtml(1L, false).getBody()).contains("&lt;script&gt;").doesNotContain("<script");
+    }
+
+    @Test
     @DisplayName("HTML export wraps content in print-ready page")
     void htmlExportWrapsPage() {
         when(noteRepository.findById(1L)).thenReturn(Optional.of(note));

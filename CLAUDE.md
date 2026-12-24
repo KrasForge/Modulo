@@ -8,13 +8,13 @@ For anything deeper, start at [docs/README.md](docs/README.md).
 
 | Layer | Tech |
 |---|---|
-| Backend | Spring Boot 3.5 (Jakarta EE 10, Hibernate 6), Java 17, Maven (`backend/`, package `com.modulo`) |
+| Backend | Spring Boot 3.5 (Jakarta EE 10, Hibernate 6), Java 21, Maven (`backend/`, package `com.modulo`) |
 | Frontend | React 18 + TypeScript, Vite 6, Vitest, Playwright (`frontend/`) |
 | Data | PostgreSQL with Flyway migrations (`backend/src/main/resources/db/postgresql/`) |
 | Auth | Any OpenID Connect provider (code + PKCE), Spring Security, owner-scoped resources |
 | Sandbox | QuickJS on WASM (`WasmScriptSandbox`): no host access, 32 MiB memory cap, wall-clock timeout |
 | Clients | Browser, Electron (`desktop/`, standalone package), Android via Capacitor (`mobile/`) |
-| Toolchain | `mise` pins Java 17, Node 22, Python (`.mise.toml`) |
+| Toolchain | `mise` pins Java 21, Node 22, Python (`.mise.toml`) |
 
 ## Where things live
 

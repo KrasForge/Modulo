@@ -1,0 +1,127 @@
+{
+ "schema": "noesis.evidence-bundle-v1",
+ "created_at": "2026-12-23T03:15:07.320983Z",
+ "answer": {
+  "schema": "noesis.answer-v1",
+  "claim": "Acme acquired Beta in 2024.",
+  "verdict": "SUPPORTED",
+  "reason": "2 independent origins say so, 2 are needed",
+  "as_of": {
+   "valid_at": "2026-12-23T03:15:07.113242Z",
+   "recorded_at": "2026-12-23T03:15:07.113242Z"
+  },
+  "area": null,
+  "min_independent_origins": 2,
+  "effective_origins": 2,
+  "citations": [
+   {
+    "pub_id": "d3c065595beef5c9f1a2122dd76ac244",
+    "doc_sha256": "ba1535884f491afa4b374d185c3c731c2305e9deffe01620cf70deaa4dd9f86b",
+    "start_char": 24,
+    "end_char": 51,
+    "quote": "Acme acquired Beta in 2024.",
+    "quote_sha256": "0cc34099586c7327ef237af5154964b264502a50676007ec8de19b0c30eabf68",
+    "stance": "supports",
+    "judged_by": "strict-lexical-v1",
+    "source_key": "paper1",
+    "revision": 1,
+    "title": "Story 1",
+    "url": "https://paper1.example/story",
+    "publisher": "Paper 1",
+    "valid_at": "2024-06-01T00:00:00.000000Z",
+    "recorded_at": "2026-12-23T03:14:20.823758Z"
+   },
+   {
+    "pub_id": "4e407da56fb55b93f98dfd1764aa4045",
+    "doc_sha256": "d81609dd8a16980e0793732460bc780db0d2adc839ce04bd588d67944d6f2ad2",
+    "start_char": 35,
+    "end_char": 62,
+    "quote": "In 2024 Acme acquired Beta.",
+    "quote_sha256": "008b296ce03de5203564ec79264a5dcf39e8408e2fa56ddd16118da13ee05b36",
+    "stance": "supports",
+    "judged_by": "strict-lexical-v1",
+    "source_key": "paper2",
+    "revision": 1,
+    "title": "Story 2",
+    "url": "https://paper2.example/story",
+    "publisher": "Paper 2",
+    "valid_at": "2024-06-01T00:00:00.000000Z",
+    "recorded_at": "2026-12-23T03:14:21.496961Z"
+   }
+  ],
+  "table": null,
+  "origins": {
+   "supports": {
+    "method": "origin-graph-v1",
+    "publications": 2,
+    "effective_origins": 2,
+    "clusters": [
+     [
+      "4e407da56fb55b93f98dfd1764aa4045"
+     ],
+     [
+      "d3c065595beef5c9f1a2122dd76ac244"
+     ]
+    ],
+    "links": []
+   },
+   "refutes": {
+    "method": "origin-graph-v1",
+    "publications": 0,
+    "effective_origins": 0,
+    "clusters": [],
+    "links": []
+   }
+  },
+  "ledger": {
+   "contradictions": [],
+   "missing": [],
+   "undecided": []
+  },
+  "answer_id": "1c7df2de48d4362f8576eef97835b6e8c89019e4978783025d4d682101894f52"
+ },
+ "publications": [
+  {
+   "pub_id": "d3c065595beef5c9f1a2122dd76ac244",
+   "source_key": "paper1",
+   "revision": 1,
+   "doc_sha256": "ba1535884f491afa4b374d185c3c731c2305e9deffe01620cf70deaa4dd9f86b",
+   "area": null,
+   "title": "Story 1",
+   "url": "https://paper1.example/story",
+   "canonical_url": "paper1.example/story",
+   "publisher": "Paper 1",
+   "upstream": [],
+   "valid_at": "2024-06-01T00:00:00.000000Z",
+   "recorded_at": "2026-12-23T03:14:20.823758Z",
+   "withdrawn": false
+  },
+  {
+   "pub_id": "4e407da56fb55b93f98dfd1764aa4045",
+   "source_key": "paper2",
+   "revision": 1,
+   "doc_sha256": "d81609dd8a16980e0793732460bc780db0d2adc839ce04bd588d67944d6f2ad2",
+   "area": null,
+   "title": "Story 2",
+   "url": "https://paper2.example/story",
+   "canonical_url": "paper2.example/story",
+   "publisher": "Paper 2",
+   "upstream": [],
+   "valid_at": "2024-06-01T00:00:00.000000Z",
+   "recorded_at": "2026-12-23T03:14:21.496961Z",
+   "withdrawn": false
+  }
+ ],
+ "lineage": [],
+ "documents": [
+  {
+   "doc_sha256": "ba1535884f491afa4b374d185c3c731c2305e9deffe01620cf70deaa4dd9f86b",
+   "text": "Übernahme 🚀 ist fertig. Acme acquired Beta in 2024. Our reporter saw the signed contract in the land registry."
+  },
+  {
+   "doc_sha256": "d81609dd8a16980e0793732460bc780db0d2adc839ce04bd588d67944d6f2ad2",
+   "text": "Staff were told on Monday morning. In 2024 Acme acquired Beta. Two members of the works council confirmed it to us."
+  }
+ ],
+ "bundle_sha256": "f48681054ec239555d4afc699a3f8feb9aad365890ab1c0d0bcfceedc0946fd0"
+}

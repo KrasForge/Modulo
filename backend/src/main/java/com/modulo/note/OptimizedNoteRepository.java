@@ -17,6 +17,9 @@ import java.util.Optional;
 /**
  * Optimized Note Repository for improved API response times
  * Addresses Issue #50: Optimize API Response Times
+ *
+ * <p>No query with a page may fetch a collection: Hibernate would load every note of the owner to cut
+ * the page out of them. The tags come afterwards, in batches ({@code Note.tags}).
  */
 @Repository
 public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository {
@@ -34,11 +37,9 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
 
     /**
      * Find notes by user ID with pagination and caching
-     * Includes eager loading of tags to reduce N+1 queries
      */
-    @Query(value = "SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId) ORDER BY n.lastViewedAt DESC NULLS LAST, n.updatedAt DESC",
-           // Explicit count query: a JOIN FETCH cannot appear in a derived count query.
-           countQuery = "SELECT COUNT(DISTINCT n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId)")
+    @Query(value = "SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId) ORDER BY n.lastViewedAt DESC NULLS LAST, n.updatedAt DESC",
+           countQuery = "SELECT COUNT(n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId)")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.cacheMode", value = "NORMAL")
@@ -48,7 +49,7 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
     /**
      * Find recently accessed notes by user (frequently accessed content)
      */
-    @Query("SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId AND n.lastViewedAt IS NOT NULL) ORDER BY n.lastViewedAt DESC")
+    @Query("SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId AND n.lastViewedAt IS NOT NULL) ORDER BY n.lastViewedAt DESC")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.cacheMode", value = "NORMAL"),
@@ -59,9 +60,8 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
     /**
      * Find notes by tag with optimized loading
      */
-    @Query(value = "SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags t WHERE n.userId = :#{tenant.ownerId} AND (t.name = :tagName) ORDER BY n.updatedAt DESC",
-           // Explicit count query: a JOIN FETCH cannot appear in a derived count query.
-           countQuery = "SELECT COUNT(DISTINCT n) FROM Note n LEFT JOIN n.tags t WHERE n.userId = :#{tenant.ownerId} AND (t.name = :tagName)")
+    @Query(value = "SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (EXISTS (SELECT 1 FROM n.tags t WHERE t.name = :tagName)) ORDER BY n.updatedAt DESC",
+           countQuery = "SELECT COUNT(n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (EXISTS (SELECT 1 FROM n.tags t WHERE t.name = :tagName))")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.cacheMode", value = "NORMAL")
@@ -72,10 +72,8 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
      * Full-text search with optimization
      * Uses database-specific text search capabilities
      */
-    @Query(value = "SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.userId = :#{tenant.ownerId} AND (LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.markdownContent) LIKE LOWER(CONCAT('%', :query, '%'))) ORDER BY n.lastViewedAt DESC NULLS LAST, n.updatedAt DESC",
-           // Explicit count query: a JOIN FETCH cannot appear in a derived
-           // count query (Hibernate QueryException).
-           countQuery = "SELECT COUNT(DISTINCT n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.markdownContent) LIKE LOWER(CONCAT('%', :query, '%')))")
+    @Query(value = "SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.markdownContent) LIKE LOWER(CONCAT('%', :query, '%'))) ORDER BY n.lastViewedAt DESC NULLS LAST, n.updatedAt DESC",
+           countQuery = "SELECT COUNT(n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(n.markdownContent) LIKE LOWER(CONCAT('%', :query, '%')))")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.cacheMode", value = "NORMAL")
@@ -85,11 +83,8 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
     /**
      * Advanced search with multiple criteria
      */
-    @Query(value = "SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags t WHERE n.userId = :#{tenant.ownerId} AND ((:query IS NULL OR  LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR  LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%'))) AND (:userId IS NULL OR n.userId = :userId) AND (:tagName IS NULL OR t.name = :tagName) AND (:fromDate IS NULL OR n.updatedAt >= :fromDate) AND (:toDate IS NULL OR n.updatedAt <= :toDate)) ORDER BY n.lastViewedAt DESC NULLS LAST, n.updatedAt DESC",
-           // Explicit count query: Hibernate cannot derive a count query that
-           // contains JOIN FETCH (QueryException), which broke the
-           // optimizedNoteRepository bean and every context-loading test.
-           countQuery = "SELECT COUNT(DISTINCT n) FROM Note n LEFT JOIN n.tags t WHERE n.userId = :#{tenant.ownerId} AND ((:query IS NULL OR  LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR  LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%'))) AND (:userId IS NULL OR n.userId = :userId) AND (:tagName IS NULL OR t.name = :tagName) AND (:fromDate IS NULL OR n.updatedAt >= :fromDate) AND (:toDate IS NULL OR n.updatedAt <= :toDate))")
+    @Query(value = "SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND ((:query IS NULL OR  LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR  LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%'))) AND (:userId IS NULL OR n.userId = :userId) AND (:tagName IS NULL OR EXISTS (SELECT 1 FROM n.tags t WHERE t.name = :tagName)) AND (:fromDate IS NULL OR n.updatedAt >= :fromDate) AND (:toDate IS NULL OR n.updatedAt <= :toDate)) ORDER BY n.lastViewedAt DESC NULLS LAST, n.updatedAt DESC",
+           countQuery = "SELECT COUNT(n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND ((:query IS NULL OR  LOWER(n.title) LIKE LOWER(CONCAT('%', :query, '%')) OR  LOWER(n.content) LIKE LOWER(CONCAT('%', :query, '%'))) AND (:userId IS NULL OR n.userId = :userId) AND (:tagName IS NULL OR EXISTS (SELECT 1 FROM n.tags t WHERE t.name = :tagName)) AND (:fromDate IS NULL OR n.updatedAt >= :fromDate) AND (:toDate IS NULL OR n.updatedAt <= :toDate))")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.cacheMode", value = "NORMAL")
@@ -116,7 +111,7 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
     /**
      * Get recently updated notes for dashboard
      */
-    @Query("SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.userId = :#{tenant.ownerId} AND ((:userId IS NULL OR n.userId = :userId) AND n.updatedAt >= :since) ORDER BY n.updatedAt DESC")
+    @Query("SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND ((:userId IS NULL OR n.userId = :userId) AND n.updatedAt >= :since) ORDER BY n.updatedAt DESC")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.fetchSize", value = "10")
@@ -148,9 +143,8 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
     /**
      * Find public notes with minimal data loading
      */
-    @Query(value = "SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags WHERE n.userId = :#{tenant.ownerId} AND (n.isPublic = true) ORDER BY n.updatedAt DESC",
-           // Explicit count query: a JOIN FETCH cannot appear in a derived count query.
-           countQuery = "SELECT COUNT(DISTINCT n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.isPublic = true)")
+    @Query(value = "SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.isPublic = true) ORDER BY n.updatedAt DESC",
+           countQuery = "SELECT COUNT(n) FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.isPublic = true)")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true"),
         @QueryHint(name = "org.hibernate.cacheMode", value = "NORMAL")
@@ -160,7 +154,7 @@ public interface OptimizedNoteRepository extends com.modulo.note.NoteRepository 
     /**
      * Find notes with attachments efficiently
      */
-    @Query("SELECT DISTINCT n FROM Note n LEFT JOIN FETCH n.tags LEFT JOIN FETCH n.attachments WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId AND SIZE(n.attachments) > 0) ORDER BY n.updatedAt DESC")
+    @Query("SELECT n FROM Note n WHERE n.userId = :#{tenant.ownerId} AND (n.userId = :userId AND SIZE(n.attachments) > 0) ORDER BY n.updatedAt DESC")
     @QueryHints({
         @QueryHint(name = "org.hibernate.cacheable", value = "true")
     })

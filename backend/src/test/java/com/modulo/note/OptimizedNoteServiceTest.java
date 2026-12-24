@@ -28,6 +28,7 @@ import static org.mockito.Mockito.*;
 @DisplayName("Optimized Note Service Tests")
 class OptimizedNoteServiceTest {
     @Mock private com.modulo.security.AuthenticatedUserService users;
+    @Mock private NoteSearch search;
 
     @Mock
     private OptimizedNoteRepository noteRepository;

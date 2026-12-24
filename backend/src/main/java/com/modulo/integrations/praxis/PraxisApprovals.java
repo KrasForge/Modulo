@@ -65,9 +65,15 @@ public class PraxisApprovals {
    */
   public JsonNode decide(String processId, String effectId, long version, String attemptId, boolean approved,
       String reason) {
+    return decide(null, processId, effectId, version, attemptId, approved, reason);
+  }
+
+  /** {@code who}: null for the signed-in user. */
+  JsonNode decide(PraxisIdentity.Principal who, String processId, String effectId, long version, String attemptId,
+      boolean approved, String reason) {
     PraxisClient client = clients.getIfAvailable();
     if (client == null) throw new PraxisException(503, "praxis_not_configured", null, null);
-    PraxisIdentity.Principal user = identity.current();
+    PraxisIdentity.Principal user = who == null ? identity.current() : who;
     // Another owner's task and a task that does not exist are indistinguishable here.
     if (!submissions.owns(user.ownerId(), processId)) throw new PraxisException(404, "process_not_found", null, null);
     JsonNode accepted = signing != null && signing.configured()

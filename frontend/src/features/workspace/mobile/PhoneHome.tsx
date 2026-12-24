@@ -34,6 +34,8 @@ import { getRunSummary } from '../../executions/runService';
 
 export interface PhoneHomeProps {
   notes: CoreNote[];
+  /** Not all notes are here yet, so there is nothing to count. */
+  loading?: boolean;
   installedPlugins: Set<string>;
   walletAddress?: string;
   userName?: string;
@@ -56,6 +58,7 @@ function greeting(): string {
 
 export function PhoneHome({
   notes,
+  loading,
   installedPlugins,
   walletAddress,
   userName,
@@ -120,10 +123,10 @@ export function PhoneHome({
 
         {/* What you have. Numbers as numbers, in targets you can actually hit. */}
         <section aria-label="Workspace at a glance" className="grid grid-cols-2 gap-2.5">
-          <Stat label="Notes" value={notes.length} icon={FileText} onClick={() => navigateView('notes')} />
+          <Stat label="Notes" value={loading ? null : notes.length} icon={FileText} onClick={() => navigateView('notes')} />
           <Stat
             label="On-chain"
-            value={anchored}
+            value={loading ? null : anchored}
             icon={Link2}
             tone={anchored > 0 ? 'success' : undefined}
             onClick={() => navigateView('notes')}
@@ -146,7 +149,9 @@ export function PhoneHome({
           title="Jump back in"
           action={notes.length > 0 ? { label: 'All notes', onClick: () => navigateView('notes') } : undefined}
         >
-          {recent.length === 0 ? (
+          {recent.length === 0 && loading ? (
+            <p className="px-1 text-sm text-muted-foreground">Loading notes…</p>
+          ) : recent.length === 0 ? (
             <Empty
               text="No notes yet. Your first one is a tap away."
               actionLabel="New note"

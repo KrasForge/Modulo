@@ -68,7 +68,7 @@ stack yourself, and the minimum install is four services, not one binary.
 
 - **Run it:** Docker with Compose.
 - **Develop without Docker:** [mise](https://mise.jdx.dev/), which installs the
-  pinned toolchain from [`.mise.toml`](.mise.toml): Temurin Java 17, Node 22,
+  pinned toolchain from [`.mise.toml`](.mise.toml): Temurin Java 21, Node 22,
   Python 3.14. Maven builds the backend.
 
 ### Install / Run
@@ -242,7 +242,9 @@ is a placeholder awaiting real data. The thresholds below are the targets the
 suites assert, not results.
 
 Run them against a local stack with `npm run test:load:all` (requires
-[k6](https://k6.io/)). CI does not run them.
+[k6](https://k6.io/)). CI does not run them. It does run a
+[latency gate](docs/operations/observability.md#latency-gate) with 100,000 notes and 10,000
+inbox cards: p95 below 180 ms for reads and 450 ms for writes.
 
 | Workload / Metric | Threshold | Suite |
 | :--- | :--- | :--- |
@@ -323,7 +325,7 @@ Modulo/
 │       ├── core/      #   @modulo/core — the only API feature code may use
 │       ├── features/  #   workspace shell, notes, blueprint, executions, approvals, packs, knowledge, …
 │       └── packs/     #   one folder per domain pack; packs may not import each other
-├── backend/           # Spring Boot 3.5 / Java 17: REST, STOMP, gRPC, Blueprint interpreter, workflow engine
+├── backend/           # Spring Boot 3.5 / Java 21: REST, STOMP, gRPC, Blueprint interpreter, workflow engine
 ├── shared/            # pack manifests and approval canonicalization shared by both sides
 ├── desktop/           # Electron shell (standalone package)
 ├── mobile/            # Android app (Capacitor) and device testing

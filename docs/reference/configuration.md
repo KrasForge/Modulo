@@ -113,8 +113,8 @@ See [Database operations](../operations/database.md).
 | `spring.security.oauth2.resourceserver.jwt.issuer-uri` | | unset | Fallback trusted issuer for `AuthenticatedUserService` when `modulo.security.oidc.issuer-uri` is empty. |
 | `modulo.security.allowed-origins` | `MODULO_SECURITY_ALLOWED_ORIGINS` | empty | Allowed origins for `/ws`. |
 | `modulo.security.rate-limit.enabled` | | `true` | `RateLimitingFilter`, per client IP. Returns 429. |
-| `modulo.security.rate-limit.requests-per-minute` | | `100` | |
-| `modulo.security.rate-limit.burst-capacity` | | `20` | |
+| `modulo.security.rate-limit.requests-per-minute` | | `300` | |
+| `modulo.security.rate-limit.burst-capacity` | | `100` | Opening the app takes about 55 requests at once. |
 | `modulo.security.testing.enabled` | | `false` | Enables `/api/security/testing/*` probes. Never in production. |
 | `modulo.security.testing.api-key` | | empty | Key those probes require. |
 | `modulo.auth.dual-auth-enabled` | | `true` in `application.properties` (code default `false`, kept in tests) | Link a new provider to an existing account alongside the old one (instead of replacing it) during migration. |
@@ -167,7 +167,9 @@ See [Workflows and approvals](../features/workflows-and-approvals.md) and
 | `modulo.plugins.broker.enabled` | `MODULO_PLUGINS_BROKER_ENABLED` | `false` | NATS bridge for external plugin workloads. If on but NATS is down, bridging suspends; in-JVM events continue. |
 | `modulo.plugins.broker.url` | `MODULO_PLUGINS_BROKER_URL` | `nats://nats:4222` | |
 | `modulo.plugins.external.health-interval-ms` | | `30000` | Health polling of EXTERNAL plugins. |
-| `modulo.plugins.first-party-origins` | | `https://github.com/Ikey168/Modulo` | Comma-separated URL prefixes allowed to run in-JVM; everything else is EXTERNAL-only. |
+| `modulo.plugins.isolation.memory-mb` | `MODULO_PLUGINS_ISOLATION_MEMORY_MB` | `384` | Memory of the process of a JAR plugin, at least 256. See [Plugins](../features/plugins.md#jar-plugins-and-their-sandbox). |
+| `modulo.plugins.isolation.call-timeout-seconds` / `start-timeout-seconds` | `MODULO_PLUGINS_ISOLATION_CALL_TIMEOUT_SECONDS` / `MODULO_PLUGINS_ISOLATION_START_TIMEOUT_SECONDS` | `10` / `30` | A JAR plugin that takes longer is killed. |
+| `modulo.plugins.first-party-origins` | | `https://github.com/Ikey168/Modulo` | Comma-separated URL prefixes allowed for remote JARs, which run in a sandboxed process; everything else is EXTERNAL-only. |
 | `modulo.marketplace.trust.oidc-issuer` | | `https://token.actions.githubusercontent.com` | Expected Sigstore certificate issuer for marketplace artifacts. |
 | `modulo.marketplace.trust.identity-regexp` | | `.*` | Expected signer identity. Narrow it in production. |
 | `modulo.state.delivery.enabled` | | `true` | Plugin-state outbox delivery. |
@@ -179,16 +181,9 @@ See [Plugins](../features/plugins.md).
 
 | Key | Env var | Default | Notes |
 |-----|---------|---------|-------|
-| `modulo.upload.dir` | `MODULO_UPLOAD_DIR` | `${java.io.tmpdir}` | Local-filesystem attachment store used when Azure is not configured. Set it to a persistent volume. |
-| `azure.storage.account-name` | `AZURE_STORAGE_ACCOUNT_NAME` | `modulostorage` | |
-| `azure.storage.connection-string` | `AZURE_STORAGE_CONNECTION_STRING` | empty | |
-| `azure.storage.account-key` | `AZURE_STORAGE_ACCOUNT_KEY` | empty | |
-| `azure.storage.use-managed-identity` | `AZURE_STORAGE_USE_MANAGED_IDENTITY` | `true` | |
-| `azure.storage.container-name` | `AZURE_STORAGE_CONTAINER_NAME` | `attachments` | |
-| `azure.storage.cdn-endpoint` | `AZURE_CDN_ENDPOINT` | empty | |
-| `azure.storage.initialize-container` | `AZURE_STORAGE_INITIALIZE_CONTAINER` | `true` | Creates the container at startup (not in the `test` profile). Tests set it to `false` so profile boot tests don't wait on a storage emulator. |
-| `azure.storage.max-file-size` | `AZURE_STORAGE_MAX_FILE_SIZE` | `10485760` | |
-| `azure.storage.allowed-content-types` | `AZURE_STORAGE_ALLOWED_CONTENT_TYPES` | images, PDF, text, Word | The code default also allows WebP, Markdown, `message/rfc822` and audio types; `application.properties` narrows it. |
+| `modulo.upload.dir` | `MODULO_UPLOAD_DIR` | `${java.io.tmpdir}/modulo-uploads` | Attachment files. Set it to a persistent volume. |
+| `modulo.attachments.max-file-size` | `MODULO_ATTACHMENTS_MAX_FILE_SIZE` | `10485760` | |
+| `modulo.attachments.allowed-content-types` | `MODULO_ATTACHMENTS_ALLOWED_CONTENT_TYPES` | images, PDF, text, Word | The code default also allows WebP, Markdown, `message/rfc822` and audio types; `application.properties` narrows it. |
 
 ## Integrations
 
@@ -216,6 +211,9 @@ See [Plugins](../features/plugins.md).
 | `modulo.praxis.ca-file` | `MODULO_PRAXIS_CA_FILE` | empty | Internal CA. |
 | `modulo.praxis.client-cert-file` / `client-key-file` | `MODULO_PRAXIS_CLIENT_CERT_FILE` / `MODULO_PRAXIS_CLIENT_KEY_FILE` | empty | Key is unencrypted PKCS#8 PEM. |
 | `modulo.praxis.token-file` | `MODULO_PRAXIS_TOKEN_FILE` | empty | Otherwise the token is read from the env var named by `modulo.praxis.token-env` (default `PRAXIS_MODULO_TOKEN`). |
+| `modulo.inbox.reviewer-subject` | `MODULO_INBOX_REVIEWER_SUBJECT` | empty | Account that gets the cards of Noesis and Metron. See [Workflows and approvals](../features/workflows-and-approvals.md#cards-of-other-systems-in-the-inbox) |
+| `modulo.inbox.noesis.url`, `modulo.inbox.metron.url` | `MODULO_INBOX_NOESIS_URL`, `MODULO_INBOX_METRON_URL` | empty (off) | MCP address. The settings `token-file`, `ca-file`, `client-cert-file` and `client-key-file` go with each |
+| `modulo.ledger.owner-subject`, `modulo.ledger.url` | `MODULO_LEDGER_OWNER_SUBJECT`, `MODULO_LEDGER_URL` | empty (off) | The one account that sees the bank ledger, and the MCP address of its Metron. `token-file`, `ca-file`, `client-cert-file` and `client-key-file` follow the same pattern. See [Integrations](../features/integrations.md#bank-ledger-from-metron). |
 | `modulo.praxis.connect-timeout` / `request-timeout` / `stream-timeout` | | `5s` / `35s` / `10m` | |
 | `noesis.brief.url` | `NOESIS_BRIEF_URL` | `http://localhost:8012` | Noesis API for the `action.noesis.brief` node. |
 | `noesis.api-key` | `NOESIS_API_KEY` | empty | Noesis API key with `kb:read` permissions, sent with the brief and the research calls. Noesis refuses calls without credentials. |
