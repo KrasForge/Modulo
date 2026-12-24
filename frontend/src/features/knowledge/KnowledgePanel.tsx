@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
 import { Button, Input } from '@/ui';
+import { KnowledgeProvider, type Preferences } from './KnowledgeProvider';
 
 interface Hit { noteId: number; title: string; excerpt: string; score: number; lexicalScore: number; vectorScore: number; provider: string; model: string }
 interface Answer { answer: string; answered: boolean; notice: string; citations: { noteId: number; title: string; excerpt: string }[] }
 interface Suggestion { id: string; targetNoteId: number; explanation: string; status: string }
-interface Preferences { provider_mode: string; monthly_budget_cents: number }
 
 async function request<T>(path: string, signal: AbortSignal, body?: unknown, method = 'POST'): Promise<T> {
   const response = await authenticatedRequest(`/api/knowledge/${path}`, {
@@ -54,20 +54,14 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
   return <details open={open} onToggle={e => setOpen(e.currentTarget.open)} className="shrink-0 border-b border-border px-4 py-2">
     <summary className="cursor-pointer text-sm">Search knowledge and Ask Modulo</summary>
     <div className="max-h-[50vh] space-y-3 overflow-y-auto py-3 text-sm">
-      <p>Local processing keeps note text on this server. Answers quote your notes and link to their sources.</p>
-      <label className="flex flex-wrap items-center gap-2">Provider
-        <select aria-label="Knowledge provider" className="rounded border border-border bg-background p-1" disabled={busy || !preferences}
-          value={preferences?.provider_mode ?? 'LOCAL'} onChange={e => void run(async signal => {
-            const value = await request<Preferences>('preferences', signal, { providerMode: e.target.value, remoteConsent: false, monthlyBudgetCents: 0 }, 'PUT');
-            if (!signal.aborted) { setPreferences(value); setAnswer(undefined); setHits([]); setSuggestions([]); }
-          })}>
-          <option value="LOCAL">Local · no provider charges</option><option value="OFF">AI disabled · lexical search only</option>
-          <option value="REMOTE" disabled>Remote · not configured</option>
-        </select>
-      </label>
+      <p>{preferences?.provider_mode === 'REMOTE' ? 'Noesis receives the text of your notes and searches.' : 'Note text stays on this server.'} Answers quote your notes and link to their sources.</p>
+      <KnowledgeProvider value={preferences} disabled={busy} onChange={next => void run(async signal => {
+        const value = await request<Preferences>('preferences', signal, next, 'PUT');
+        if (!signal.aborted) { setPreferences(value); setAnswer(undefined); setHits([]); setSuggestions([]); }
+      })} />
       <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); void run(async signal => {
         const result = await request<Hit[]>(`search?q=${encodeURIComponent(query)}&limit=20`, signal);
-        if (!signal.aborted) { setHits(result); setAnswer(undefined); setNotice(result.length ? '' : 'No matching notes.'); }
+        if (!signal.aborted) { setHits(result); setAnswer(undefined); setNotice(!result.length ? 'No matching notes.' : preferences?.provider_mode === 'REMOTE' && result[0].provider !== 'noesis' ? 'Found without Noesis, which gave no answer.' : ''); }
       }); }}>
         <Input aria-label="Knowledge question or search" className="min-w-40 flex-1" value={query} maxLength={2000} onChange={e => setQuery(e.target.value)} />
         <Button size="sm" disabled={busy || !query.trim()}>Search</Button>
@@ -90,7 +84,7 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
         <p className="text-xs text-muted-foreground">Score {hit.score.toFixed(3)} · lexical {hit.lexicalScore.toFixed(3)} · semantic {hit.vectorScore.toFixed(3)} · {hit.provider}/{hit.model}</p>
       </li>)}</ul>}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={busy || preferences?.provider_mode !== 'LOCAL'} onClick={() => void run(async signal => {
+        <Button size="sm" variant="outline" disabled={busy || !preferences || preferences.provider_mode === 'OFF'} onClick={() => void run(async signal => {
           const result = await request<{ embedded: number; failed: number }>('embeddings/backfill', signal, {});
           if (!signal.aborted) setNotice(`Indexed ${result.embedded} notes; ${result.failed} failed. Each batch processes up to 100 changed notes; repeat to continue.`);
         })}>Index next batch</Button>

@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.agents.AgentProposalService;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxService.Resolution;
 import com.modulo.security.AuthenticatedUserService;
 import com.modulo.note.NoteController;

@@ -317,7 +317,7 @@ class WorkspacePackServiceTest {
   @Test
   void personalHarnessInstallsUpgradesRollsBackAndUninstallsWithItsNodesRegistered() throws Exception {
     var registry = new com.modulo.blueprint.BlueprintNodeRegistry();
-    var harness = new com.modulo.harness.PersonalHarnessNodes(null, null, null, null, null, json);
+    var harness = new com.modulo.harness.PersonalHarnessNodes(null, null, null, null, json);
     harness.register(registry);
     org.springframework.test.util.ReflectionTestUtils.setField(packs, "nodeRegistry", registry);
     var first = sample("personal-harness");

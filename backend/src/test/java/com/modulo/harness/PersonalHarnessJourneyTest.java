@@ -11,7 +11,7 @@ import com.modulo.agents.AgentProposalService;
 import com.modulo.blueprint.BlueprintNodeExecutionContext;
 import com.modulo.blueprint.BlueprintNodeRegistry;
 import com.modulo.blueprint.interpreter.BlueprintIRGraph;
-import com.modulo.blueprint.NoteTagFilter;
+import com.modulo.steps.NoteTagFilter;
 import com.modulo.note.Note;
 import com.modulo.note.NoteController;
 import com.modulo.note.NoteService;
@@ -79,7 +79,7 @@ class PersonalHarnessJourneyTest {
     when(tags.createOrGetTag(anyString())).thenAnswer(i -> new Tag(i.getArgument(0)));
     noesis = mock(NoesisGateway.class);
     proposals = new AgentProposalService(store, notes, mock(NoteController.class), json);
-    nodes = new PersonalHarnessNodes(null, noesis, notes, tags, proposals, json);
+    nodes = new PersonalHarnessNodes(null, new CaptureTriage(noesis, notes, tags, proposals, json), notes, tags, json);
   }
 
   static ObjectNode answer(ObjectMapper json) {

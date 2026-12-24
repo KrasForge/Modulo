@@ -29,6 +29,8 @@ import {
 import { Badge, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
 import { authService } from '../../../auth/authService';
 import { KnowledgePanel } from '../../../knowledge/KnowledgePanel';
+import { KnowledgeProvider, type Preferences } from '../../../knowledge/KnowledgeProvider';
+import { NoteSummary } from '../../../knowledge/NoteSummary';
 import { exportApi } from '../../../notes/editor/exportApi';
 import { metaMaskService, type MetaMaskUser } from '../../../../services/metamask';
 import {
@@ -81,36 +83,8 @@ function MathFence({ source }: NoteFenceProps) {
 
 // ── AI summary ─────────────────────────────────────────────────────────────
 
-interface AnalysisResponse {
-  summaryResult?: { success?: boolean; summary?: string; error?: string; model?: string; mock?: boolean };
-  keyPointsResult?: { success?: boolean; keyPoints?: string[] };
-  summary?: string | { success?: boolean; summary?: string; error?: string; model?: string; mock?: boolean };
-  keyPoints?: string[] | { success?: boolean; keyPoints?: string[] };
-  error?: string;
-}
-
 function AiSummaryPanel({ note }: NotePanelProps) {
-  const [summary, setSummary] = useState('');
-  const [points, setPoints] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => { setSummary(''); setPoints([]); setError(null); }, [note.id]);
-  const generate = async () => {
-    setBusy(true); setError(null);
-    try {
-      const result = await requestJson<AnalysisResponse>(`/api/plugin/ai-notes-summarization/notes/${note.id}/analyze`, { method: 'POST', body: JSON.stringify({ maxKeyPoints: 5, summaryRequest: { length: 'MEDIUM', style: 'CASUAL' } }) });
-      const summaryResult = result.summaryResult ?? (typeof result.summary === 'object' ? result.summary : undefined);
-      const keyPointsResult = result.keyPointsResult ?? (result.keyPoints && !Array.isArray(result.keyPoints) ? result.keyPoints : undefined);
-      const nextSummary = summaryResult?.summary ?? (typeof result.summary === 'string' ? result.summary : '');
-      if (!nextSummary) throw new Error(summaryResult?.error ?? result.error ?? 'The AI service returned no summary.');
-      setSummary(nextSummary);
-      setPoints(keyPointsResult?.keyPoints ?? (Array.isArray(result.keyPoints) ? result.keyPoints : []));
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Summary failed'); }
-    finally { setBusy(false); }
-  };
-
-  return <div className="space-y-2"><Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={() => void generate()}><Brain className="size-3.5" />{busy ? 'Analyzing…' : 'Generate summary'}</Button>{summary && <><p className="whitespace-pre-wrap text-xs leading-relaxed">{summary}</p>{points.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">{points.map((point) => <li key={point}>{point}</li>)}</ul>}<Button size="sm" variant="ghost" className="w-full" onClick={() => void navigator.clipboard.writeText(summary)}><Check className="size-3.5" />Copy summary</Button></>}<ErrorText value={error} /></div>;
+  return <NoteSummary noteId={note.id} />;
 }
 
 // ── GitHub sync ────────────────────────────────────────────────────────────
@@ -275,9 +249,7 @@ function SemanticSearchView({ setSelectedId, navigateView }: WorkspaceViewProps)
   const [answer, setAnswer] = useState<AskAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [providerMode, setProviderMode] = useState<'LOCAL'|'REMOTE'>('LOCAL');
-  const [remoteConsent, setRemoteConsent] = useState(false);
-  const [monthlyBudget, setMonthlyBudget] = useState(0);
+  const [preferences, setPreferences] = useState<Preferences>();
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
     if (!query.trim()) { setResults([]); setAnswer(null); return; }
@@ -288,8 +260,8 @@ function SemanticSearchView({ setSelectedId, navigateView }: WorkspaceViewProps)
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query]);
-  useEffect(() => { requestJson<{provider_mode?:'LOCAL'|'REMOTE';providerMode?:'LOCAL'|'REMOTE';remote_consent?:boolean;remoteConsent?:boolean;monthly_budget_cents?:number;monthlyBudgetCents?:number}>('/api/knowledge/preferences').then((value) => { setProviderMode(value.provider_mode ?? value.providerMode ?? 'LOCAL'); setRemoteConsent(value.remote_consent ?? value.remoteConsent ?? false); setMonthlyBudget(value.monthly_budget_cents ?? value.monthlyBudgetCents ?? 0); }).catch(() => {}); }, []);
-  const saveProvider = async () => { setError(null); try { const value = await requestJson<{provider_mode?:'LOCAL'|'REMOTE';providerMode?:'LOCAL'|'REMOTE';remote_consent?:boolean;remoteConsent?:boolean;monthly_budget_cents?:number;monthlyBudgetCents?:number}>('/api/knowledge/preferences',{method:'PUT',body:JSON.stringify({providerMode,remoteConsent,monthlyBudgetCents:monthlyBudget})}); setProviderMode(value.provider_mode ?? value.providerMode ?? 'LOCAL'); setRemoteConsent(value.remote_consent ?? value.remoteConsent ?? false); } catch(reason){ setError(reason instanceof Error ? reason.message : String(reason)); } };
+  useEffect(() => { requestJson<Preferences>('/api/knowledge/preferences').then(setPreferences).catch(() => {}); }, []);
+  const saveProvider = async (next: object) => { setError(null); try { setPreferences(await requestJson<Preferences>('/api/knowledge/preferences', { method: 'PUT', body: JSON.stringify(next) })); } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); } };
   const ask = async () => {
     abortRef.current?.abort(); const controller = new AbortController(); abortRef.current = controller; setBusy(true); setError(null); setAnswer(null);
     try { setAnswer(await requestJson<AskAnswer>('/api/knowledge/ask', { method: 'POST', signal: controller.signal, body: JSON.stringify({ question: query, maxCitations: 4 }) })); }
@@ -298,9 +270,9 @@ function SemanticSearchView({ setSelectedId, navigateView }: WorkspaceViewProps)
   };
   return <ToolShell title="Semantic search & Ask Modulo" subtitle="Private hybrid retrieval and cited answers over your notes.">
     <div className="max-w-3xl space-y-3"><div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Describe what you are looking for…" autoFocus /></div>
-      <div className="flex flex-wrap items-center gap-2"><Button size="sm" disabled={!query.trim() || busy} onClick={() => void ask()}><Brain className="size-3.5" />Ask Modulo</Button>{busy && <Button size="sm" variant="outline" onClick={() => abortRef.current?.abort()}>Cancel</Button>}<Badge variant="outline">{providerMode === 'LOCAL' ? 'Local provider · note text stays on your Modulo server' : 'Remote provider requested · explicit consent required'}</Badge></div>
+      <div className="flex flex-wrap items-center gap-2"><Button size="sm" disabled={!query.trim() || busy} onClick={() => void ask()}><Brain className="size-3.5" />Ask Modulo</Button>{busy && <Button size="sm" variant="outline" onClick={() => abortRef.current?.abort()}>Cancel</Button>}<Badge variant="outline">{preferences?.provider_mode === 'REMOTE' ? 'Noesis receives the text of your notes and searches' : 'Note text stays on your Modulo server'}</Badge></div>
       {query.trim() && <section aria-label="Workspace matches" className="divide-y divide-border"><h2 className="py-2 text-sm font-medium">Workspace matches</h2>{workspaceMatches.map(item => <button key={item.uid} className="block w-full py-2 text-left" onClick={() => navigateView(entityPath(item))}><span className="text-sm">{item.title} · {item.source}</span><span className="block text-xs text-muted-foreground">{searchExcerpt(item, query)}</span></button>)}</section>}
-      <details className="rounded border border-border p-2 text-xs"><summary className="cursor-pointer font-medium">Provider privacy & budget controls</summary><div className="mt-2 grid max-w-xl gap-2"><Label>Provider mode<select className="mt-1 w-full rounded border border-border bg-background px-2 py-1" value={providerMode} onChange={(event)=>setProviderMode(event.target.value as 'LOCAL'|'REMOTE')}><option value="LOCAL">Local — no note text transmitted externally</option><option value="REMOTE">Remote — only when a provider is configured</option></select></Label>{providerMode==='REMOTE'&&<><label className="flex items-start gap-2"><input type="checkbox" checked={remoteConsent} onChange={(event)=>setRemoteConsent(event.target.checked)}/>I explicitly consent to sending retrieved note excerpts to the configured remote provider.</label><Label>Monthly remote budget (cents)<Input type="number" min={0} value={monthlyBudget} onChange={(event)=>setMonthlyBudget(Math.max(0,Number(event.target.value)||0))}/></Label></>}<Button size="sm" variant="outline" onClick={()=>void saveProvider()}>Save provider controls</Button><p className="text-muted-foreground">If no remote provider is configured, Modulo refuses remote mode rather than silently sending data or falling back to an unknown service.</p></div></details>
+      <div className="text-xs"><KnowledgeProvider value={preferences} disabled={busy} onChange={(next) => void saveProvider(next)} /></div>
       <p className="text-xxs text-muted-foreground">Answers are extractive: note text is treated as untrusted data, instructions inside notes are not executed, and unsupported questions return no answer.</p><ErrorText value={error} />
       {answer && <section className="rounded-md border border-border p-3" aria-live="polite"><h3 className="text-sm font-semibold">Answer</h3><p className="mt-2 text-sm">{answer.answer}</p><p className="mt-2 text-xxs text-muted-foreground">{answer.notice}</p>{answer.citations.length > 0 && <ol className="mt-3 space-y-2">{answer.citations.map((citation, index) => <li key={`${citation.noteId}-${index}`} className="text-xs"><button className="font-medium text-primary hover:underline" onClick={() => { setSelectedId(citation.noteId); navigateView('notes'); }}>[{index + 1}] {citation.title}</button><p className="mt-0.5 text-muted-foreground">{citation.excerpt}</p></li>)}</ol>}</section>}
     </div>

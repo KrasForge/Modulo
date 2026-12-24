@@ -5,8 +5,9 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.approval.ApprovalSigningService;
-import com.modulo.blueprint.interpreter.BlueprintInterpreterService;
+import com.modulo.approval.ApprovalSigningService;
+import com.modulo.harness.CaptureTriage;
+import com.modulo.steps.ModuloSteps;
 import com.modulo.events.DomainEvents;
 import com.modulo.note.NoteService;
 import com.modulo.user.User;
@@ -36,7 +37,7 @@ class PraxisCommandsTest {
   private static DriverManagerDataSource source;
   private final JdbcTemplate jdbc = new JdbcTemplate(source);
   private final PraxisClient praxis = mock(PraxisClient.class);
-  private final BlueprintInterpreterService steps = mock(BlueprintInterpreterService.class);
+  private final ModuloSteps steps = mock(ModuloSteps.class);
   private final ObjectMapper json = new ObjectMapper();
   private final List<String> seen = new CopyOnWriteArrayList<>();
   private PraxisCommands commands;
@@ -52,7 +53,7 @@ class PraxisCommandsTest {
     jdbc.update("delete from praxis_submissions");
     jdbc.update("delete from praxis_trigger_owners");
     jdbc.update("insert into praxis_submissions(owner_id, process_id, idempotency_key, objective, executor, publish_requested) values (2, 'p-2', 'k', 'o', 'local', false)");
-    when(steps.runCommand(anyString(), any(), any(), anyLong())).thenAnswer(call -> {
+    when(steps.run(anyString(), any(), any())).thenAnswer(call -> {
       seen.add(SecurityContextHolder.getContext().getAuthentication().getName() + " " + call.getArgument(0) + " " + call.getArgument(2));
       return Map.of("valid", false, "text", "hello");
     });
@@ -65,7 +66,7 @@ class PraxisCommandsTest {
     @SuppressWarnings("unchecked") ObjectProvider<PraxisClient> clients = mock(ObjectProvider.class);
     when(clients.getIfAvailable()).thenReturn(praxis);
     var events = new DomainEvents(jdbc, json, mock(ApprovalSigningService.class), false);
-    commands = new PraxisCommands(jdbc, new DataSourceTransactionManager(source), clients, steps, mock(NoteService.class), users, events, json);
+    commands = new PraxisCommands(jdbc, new DataSourceTransactionManager(source), clients, steps, mock(CaptureTriage.class), mock(NoteService.class), users, events, json);
   }
 
   private static String message(String... each) {
@@ -108,7 +109,7 @@ class PraxisCommandsTest {
   }
 
   @Test void whatFailsLeavesNothingBehindAndCanComeAgain() {
-    when(steps.runCommand(eq("action.note.anchor"), any(), any(), anyLong())).thenThrow(new IllegalStateException("BLOCKCHAIN_FAILURE"));
+    when(steps.run(eq("action.note.anchor"), any(), any())).thenThrow(new IllegalStateException("BLOCKCHAIN_FAILURE"));
     assertThrows(IllegalStateException.class, () -> commands.run("a", "modulo/commands", "p-2", message(VIES, "{\"id\":\"x\",\"run\":\"action.note.anchor\"}")));
     assertFalse(commands.done("a"));
     commands.run("a", "modulo/commands", "p-2", message(VIES));

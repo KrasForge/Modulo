@@ -6,10 +6,10 @@ import com.modulo.blueprint.BlueprintNodeExecutionContext;
 import com.modulo.blueprint.BlueprintNodeHandler;
 import com.modulo.blueprint.BlueprintNodeRegistry;
 import com.modulo.blueprint.BlueprintNodeResult;
-import com.modulo.blueprint.approval.ApprovalFailure;
-import com.modulo.blueprint.execution.WorkflowCancelledException;
+import com.modulo.approval.ApprovalFailure;
+import com.modulo.runs.WorkflowCancelledException;
 import com.modulo.blueprint.execution.WorkflowPausedException;
-import com.modulo.blueprint.execution.WorkflowRunService;
+import com.modulo.runs.WorkflowRunService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

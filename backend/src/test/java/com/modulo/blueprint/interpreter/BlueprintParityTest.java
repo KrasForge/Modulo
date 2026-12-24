@@ -11,14 +11,17 @@ import com.modulo.blockchain.BlockchainService;
 import com.modulo.blueprint.BlueprintCapabilityService;
 import com.modulo.blueprint.BlueprintEntry;
 import com.modulo.blueprint.BlueprintNodeRegistry;
-import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.approval.ApprovalService;
 import com.modulo.blueprint.execution.WorkflowCheckpointService;
-import com.modulo.blueprint.execution.WorkflowRunService;
+import com.modulo.runs.WorkflowRunService;
 import com.modulo.blueprint.sandbox.WasmScriptSandbox;
 import com.modulo.events.DomainEvents;
+import com.modulo.harness.CaptureTriage;
 import com.modulo.harness.PersonalHarnessNodes;
+import com.modulo.steps.ModuloSteps;
+import com.modulo.blueprint.BlueprintNodeRegistration;
+import com.modulo.blueprint.BlueprintNodeResult;
 import com.modulo.integrations.noesis.NoesisBriefService;
-import com.modulo.integrations.openai.OpenAIService;
 import com.modulo.integrations.praxis.PraxisClient;
 import com.modulo.integrations.praxis.PraxisCommands;
 import com.modulo.integrations.vies.ViesService;
@@ -71,6 +74,8 @@ class BlueprintParityTest {
     final NoteService noteService = mock(NoteService.class);
     WorkflowCheckpointService.Snapshot saved;
     boolean paused;
+    final CaptureTriage captures;
+    final ModuloSteps steps;
 
     World(JsonNode given) throws Exception {
       this.given = given;
@@ -97,10 +102,6 @@ class BlueprintParityTest {
         effects.add("anchor " + call.getArgument(1));
         return CompletableFuture.completedFuture(Map.of("transactionHash", "0xabc"));
       });
-      OpenAIService ai = mock(OpenAIService.class);
-      var summary = mock(OpenAIService.SummaryResponse.class);
-      when(summary.getSummary()).thenReturn("They can, if the house is insulated.");
-      when(ai.generateSummary(any(), any())).thenReturn(summary);
       ViesService vies = mock(ViesService.class);
       when(vies.check("DE1")).thenReturn(ViesService.ViesResult.valueOf(given.path("services").path("vies").asText("UNAVAILABLE")));
       NoesisBriefService brief = mock(NoesisBriefService.class);
@@ -129,10 +130,15 @@ class BlueprintParityTest {
       BlueprintCapabilityService capabilities = mock(BlueprintCapabilityService.class);
       when(capabilities.isGranted(any(), any())).thenReturn(true);
       var registry = new BlueprintNodeRegistry();
-      new PersonalHarnessNodes(null, noesis, noteService, tags, proposals, json).register(registry);
+      captures = new CaptureTriage(noesis, noteService, tags, proposals, json);
+      new PersonalHarnessNodes(null, captures, noteService, tags, json).register(registry);
+      // What the model used to answer. Modulo calls none any more; the migrated workflow asks Techne.
+      registry.register("parity", BlueprintNodeRegistration.action("action.ai.summarize", 1, "ai:invoke",
+          context -> new BlueprintNodeResult(Map.of("summary", "They can, if the house is insulated."), "then")));
+      steps = new ModuloSteps(noteService, tags, chain, vies, brief);
       Map.ofEntries(Map.entry("checkpoints", checkpoints), Map.entry("approvals", approvals), Map.entry("workflowRuns", runs),
           Map.entry("capabilityService", capabilities), Map.entry("noteService", noteService), Map.entry("tagService", tags),
-          Map.entry("openAIService", ai), Map.entry("blockchainService", chain), Map.entry("scriptSandbox", new WasmScriptSandbox()),
+          Map.entry("blockchainService", chain), Map.entry("scriptSandbox", new WasmScriptSandbox()),
           Map.entry("viesService", vies), Map.entry("noesisBriefService", brief), Map.entry("objectMapper", json), Map.entry("nodeRegistry", registry))
           .forEach((field, value) -> ReflectionTestUtils.setField(interpreter, field, value));
     }
@@ -186,7 +192,7 @@ class BlueprintParityTest {
         return null;
       }).when(events).quietly(any());
       ObjectProvider<PraxisClient> clients = mock(ObjectProvider.class);
-      var commands = new PraxisCommands(jdbc, mock(PlatformTransactionManager.class), clients, interpreter, noteService, users, events, json);
+      var commands = new PraxisCommands(jdbc, mock(PlatformTransactionManager.class), clients, steps, captures, noteService, users, events, json);
       int number = 0;
       for (JsonNode message : given.path("messages")) commands.run("key-" + number++, "modulo/commands", "process", message.asText());
       return effects;

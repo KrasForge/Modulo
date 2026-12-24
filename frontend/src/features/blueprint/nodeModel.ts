@@ -58,6 +58,8 @@ export interface NodeDescriptor {
   outputs: DataPin[];
   /** Capability required to run this node (enforced by #275). */
   capability?: string;
+  /** Still shown in graphs that have it, but not offered for new ones. */
+  retired?: boolean;
 }
 
 // ---------------------------------------------------------------------------

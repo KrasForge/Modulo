@@ -1,5 +1,6 @@
 package com.modulo.blueprint.interpreter;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.blueprint.BlueprintCapabilityService;
 import com.modulo.blueprint.BlueprintEntry;
@@ -14,7 +15,6 @@ import com.modulo.plugin.event.PluginEventListener;
 import com.modulo.blockchain.BlockchainService;
 import com.modulo.integrations.noesis.NoesisBriefService;
 import com.modulo.note.NoteService;
-import com.modulo.integrations.openai.OpenAIService;
 import com.modulo.tag.TagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,11 +46,10 @@ class BlueprintInterpreterServiceTest {
     @Mock private BlueprintRepository blueprintRepository;
     @Mock private BlueprintNodeRegistry nodeRegistry;
     @Mock private BlueprintCapabilityService capabilityService;
-    @Mock private com.modulo.blueprint.execution.WorkflowRunService workflowRuns;
+    @Mock private com.modulo.runs.WorkflowRunService workflowRuns;
     @Mock private PluginEventBus eventBus;
     @Mock private NoteService noteService;
     @Mock private TagService tagService;
-    @Mock private OpenAIService openAIService;
     @Mock private BlockchainService blockchainService;
     @Mock private JdbcTemplate jdbc;
     @Mock private NoesisBriefService noesisBriefService;
@@ -65,7 +64,7 @@ class BlueprintInterpreterServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(
             interpreter, "objectMapper", new ObjectMapper());
         when(workflowRuns.create(anyLong(),anyLong(),anyString(),anyString(),anyString(),anyString(),anyString()))
-            .thenAnswer(call -> new com.modulo.blueprint.execution.WorkflowRunService.Lease(java.util.UUID.randomUUID(),1L,true));
+            .thenAnswer(call -> new com.modulo.runs.WorkflowRunService.Lease(java.util.UUID.randomUUID(),1L,true));
         when(workflowRuns.asOwner(any(),any())).thenAnswer(call -> ((java.util.function.Supplier<?>)call.getArgument(1)).get());
 
         // Record note.created / note.updated subscriptions.
@@ -127,7 +126,7 @@ class BlueprintInterpreterServiceTest {
         var blueprint = entry(Map.of("irVersion", 1, "nodes", List.of(node("manual", "trigger.manual", 1, null)), "edges", List.of()));
         var existing = java.util.UUID.randomUUID();
         when(workflowRuns.create(anyLong(), anyLong(), anyString(), anyString(), anyString(), anyString(), anyString()))
-            .thenReturn(new com.modulo.blueprint.execution.WorkflowRunService.Lease(existing, 1L, false));
+            .thenReturn(new com.modulo.runs.WorkflowRunService.Lease(existing, 1L, false));
         assertThat(interpreter.fireManual(blueprint, "manual", owned(new Note("Procedure", "Body")), java.util.UUID.randomUUID())).isEqualTo(existing);
         verify(workflowRuns, never()).begin(any());
         verify(workflowRuns, never()).startStep(any(), anyInt(), anyString(), anyString(), any());
@@ -190,38 +189,36 @@ class BlueprintInterpreterServiceTest {
         assertThat(noteListeners).isEmpty();
     }
 
-    /** AI summary feeds the tag value of action.tag.add. */
+    /** Modulo calls no language model: the node fails and nothing after it runs. */
     @Test
-    void aiSummaryFeedsTagAdd() {
-        when(openAIService.generateSummary(anyString(), any()))
-            .thenReturn(OpenAIService.SummaryResponse.builder().summary("short-summary").success(true).build());
-
-        Map<String, Object> ir = Map.of(
+    void aSummaryIsNotMadeHereAnyMore() {
+        interpreter.registerBlueprint(entry(Map.of(
             "irVersion", 1,
-            "nodes", List.of(
-                node("t1", "trigger.note.saved", 1, null),
-                node("ai", "action.ai.summarize", 1, null),
-                node("tag", "action.tag.add", 1, null)
-            ),
-            "edges", List.of(
-                edge("e1", "exec", "t1", "then", "ai", "in"),
-                edge("e2", "data", "t1", "note", "ai", "note"),
-                edge("e3", "exec", "ai", "then", "tag", "in"),
-                edge("e4", "data", "t1", "note", "tag", "note"),
-                edge("e5", "data", "ai", "summary", "tag", "tag")
-            )
-        );
-
-        interpreter.registerBlueprint(entry(ir));
-
+            "nodes", List.of(node("t1", "trigger.note.saved", 1, null), node("ai", "action.ai.summarize", 1, null), node("tag", "action.tag.add", 1, null)),
+            "edges", List.of(edge("e1", "exec", "t1", "then", "ai", "in"), edge("e2", "data", "t1", "note", "ai", "note"),
+                edge("e3", "exec", "ai", "then", "tag", "in"), edge("e4", "data", "t1", "note", "tag", "note"), edge("e5", "data", "ai", "summary", "tag", "tag")))));
         Note note = new Note();
         note.setId(7L);
         note.setContent("Some long content to summarize.");
         noteListeners.get("note.created").handleEvent(new NoteEvent.NoteCreated(owned(note)));
 
-        // The summary "short-summary" should have become a tag.
-        verify(tagService).createOrGetTag("short-summary");
-        verify(openAIService).generateSummary(eq("Some long content to summarize."), any());
+        verify(tagService, never()).createOrGetTag(anyString());
+        verify(workflowRuns).transition(any(), eq("RUNNING"), eq("FAILED"), eq("NODE_FAILURE"));
+    }
+
+    /** MODULO_LEGACY_BLUEPRINTS=false: nothing listens and nothing starts. */
+    @Test
+    void frozenBlueprintsDoNotRun() {
+        org.springframework.test.util.ReflectionTestUtils.setField(interpreter, "legacy", new com.modulo.blueprint.LegacyBlueprints(false));
+        var entry = entry(Map.of("irVersion", 1, "nodes", List.of(node("t1", "trigger.note.saved", 1, null), node("tag", "action.tag.add", 1, null)),
+            "edges", List.of(edge("e1", "exec", "t1", "then", "tag", "in"))));
+        interpreter.registerBlueprint(entry);
+        interpreter.run(null);
+        assertThat(noteListeners).isEmpty();
+        assertThat(interpreter.fireWebhook(1L, "t1", "secret", "{}")).isEqualTo(BlueprintInterpreterService.WebhookResult.REJECTED);
+        assertThatThrownBy(() -> interpreter.fireScheduled(entry, "t1", "key", "now")).hasMessageContaining("BLUEPRINTS_FROZEN");
+        assertThatThrownBy(() -> interpreter.retryRun(java.util.UUID.randomUUID(), 1L, java.util.UUID.randomUUID(), 0, true)).hasMessageContaining("BLUEPRINTS_FROZEN");
+        verifyNoInteractions(workflowRuns, blueprintRepository);
     }
 
     /** A cyclic exec graph is bounded by the loop guard and logged as an error, not hung. */

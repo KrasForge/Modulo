@@ -1,7 +1,7 @@
 {
  "ai-summary": {
   "db_scope": [
-   "api:/api/plugin/ai-notes-summarization/notes"
+   "api:/api/note-summaries"
   ]
  },
  "audit-core-browser": {

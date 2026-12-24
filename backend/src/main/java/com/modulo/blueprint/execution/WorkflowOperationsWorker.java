@@ -2,6 +2,7 @@ package com.modulo.blueprint.execution;
 
 @org.springframework.stereotype.Component
 @org.springframework.context.annotation.Profile("!test")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = com.modulo.blueprint.LegacyBlueprints.PROPERTY, havingValue = "true", matchIfMissing = true)
 public class WorkflowOperationsWorker {
   private final WorkflowOperationsService operations;
 

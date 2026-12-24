@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalSigningService;
 import com.modulo.events.DomainEvents;
 import com.modulo.inbox.InboxCards;
 import com.modulo.inbox.InboxConnector;

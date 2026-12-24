@@ -7,9 +7,9 @@ import com.modulo.blueprint.BlueprintNodeRegistration;
 import com.modulo.blueprint.BlueprintNodeRegistry;
 import com.modulo.blueprint.BlueprintNodeResult;
 import com.modulo.blueprint.BlueprintRepository;
-import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.approval.ApprovalService;
 import com.modulo.blueprint.execution.WorkflowCheckpointService;
-import com.modulo.blueprint.execution.WorkflowRunService;
+import com.modulo.runs.WorkflowRunService;
 import com.modulo.blueprint.execution.WorkflowScheduler;
 import com.modulo.blueprint.sandbox.ScriptSandbox;
 import com.modulo.note.Note;
@@ -17,7 +17,6 @@ import com.modulo.plugin.event.PluginEventBus;
 import com.modulo.blockchain.BlockchainService;
 import com.modulo.integrations.noesis.NoesisBriefService;
 import com.modulo.note.NoteService;
-import com.modulo.integrations.openai.OpenAIService;
 import com.modulo.tag.TagService;
 import com.modulo.integrations.vies.ViesService;
 import jakarta.annotation.PostConstruct;
@@ -65,9 +64,9 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     @Autowired private PluginEventBus eventBus;
     @Autowired private NoteService noteService;
     @Autowired private TagService tagService;
-    @Autowired private OpenAIService openAIService;
     @Autowired private BlockchainService blockchainService;
-    @Autowired private ScriptSandbox scriptSandbox;
+    @Autowired(required = false) private ScriptSandbox scriptSandbox;
+    @Autowired(required = false) private com.modulo.blueprint.LegacyBlueprints legacy;
     @Autowired private ViesService viesService;
     @Autowired private NoesisBriefService noesisBriefService;
     @Autowired private ObjectMapper objectMapper;
@@ -113,6 +112,10 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     /** Load and register all blueprints when the application is ready. */
     @Override
     public void run(ApplicationArguments args) {
+        if (frozen()) {
+            logger.info("Blueprints are frozen: they can be read, and none of them runs");
+            return;
+        }
         List<BlueprintEntry> blueprints = blueprintRepository.findRunnable();
         blueprints.forEach(this::registerBlueprint);
         logger.info("Blueprint interpreter started");
@@ -123,6 +126,7 @@ public class BlueprintInterpreterService implements ApplicationRunner {
      * (or schedule a cron job for trigger.schedule). Safe to call again after an update.
      */
     public void registerBlueprint(BlueprintEntry entry) {
+        if (frozen()) return;
         triggers.register(entry);
     }
 
@@ -147,6 +151,7 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     }
 
     public WebhookResult fireWebhook(Long registryId, String nodeId, String secret, String payload, String deliveryId) {
+        if (frozen()) return WebhookResult.REJECTED;
         return triggers.fireWebhook(registryId, nodeId, secret, payload, deliveryId);
     }
 
@@ -155,6 +160,7 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     // -------------------------------------------------------------------------
 
     public UUID fireManual(BlueprintEntry entry, String nodeId, Note note, UUID requestId) {
+        requireRunning();
         if (!BlueprintTriggerRegistrar.ownedNote(note, entry.getOwnerId()) || requestId == null) throw new IllegalArgumentException("INVALID_MANUAL_INPUT");
         var graph = objectMapper.convertValue(entry.getIr(), BlueprintIRGraph.class);
         if (graph.getNodes().stream().noneMatch(node -> nodeId.equals(node.getId()) && "trigger.manual".equals(node.getType()))) throw new IllegalArgumentException("MANUAL_TRIGGER_UNAVAILABLE");
@@ -162,34 +168,31 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     }
 
     public UUID fireScheduled(BlueprintEntry entry, String nodeId, String key, String firedAt) {
+        requireRunning();
         var graph = objectMapper.convertValue(entry.getIr(), BlueprintIRGraph.class);
         if (graph.getNodes().stream().noneMatch(node -> nodeId.equals(node.getId()) && "trigger.schedule".equals(node.getType()))) throw new IllegalArgumentException("SCHEDULE_REMOVED");
         return runner.execute(graph, entry, nodeId, Map.of("firedAt", firedAt), key);
     }
 
     public UUID retryRun(UUID parent, long owner, UUID requestId, int sequence, boolean confirmed) {
+        requireRunning();
         return runner.retry(parent, owner, requestId, sequence, confirmed);
     }
 
     public void resumeWaiting(UUID run, long owner, int checkpoint) {
+        requireRunning();
         runner.resume(run, owner, checkpoint);
     }
 
-    /** Reads the injected fields at call time, so the parts see the current collaborators. */
-    /** One built-in step without a graph around it, for a workflow that runs in Praxis (PraxisCommands). */
-    public Map<String, Object> runCommand(String type, Map<String, Object> config, Map<String, Object> inputs, long owner) {
-        BlueprintIRGraph.IRNode node = new BlueprintIRGraph.IRNode();
-        node.setId("command");
-        node.setType(type);
-        node.setNodeVersion(1);
-        node.setConfig(config);
-        var handler = nodeRegistry == null ? java.util.Optional.<com.modulo.blueprint.BlueprintNodeHandler>empty() : nodeRegistry.handler(type, 1);
-        if (handler.isPresent()) {
-            return handler.get().execute(new com.modulo.blueprint.BlueprintNodeExecutionContext(node, inputs, 0L, owner, null)).outputs();
-        }
-        return new BuiltInNodeExecutor(new Dependencies()).execute(node, inputs, null).outputs();
+    private boolean frozen() {
+        return legacy != null && !legacy.running();
     }
 
+    private void requireRunning() {
+        if (legacy != null) legacy.require();
+    }
+
+    /** Reads the injected fields at call time, so the parts see the current collaborators. */
     private final class Dependencies implements InterpreterDependencies {
         @Override public WorkflowCheckpointService checkpoints() { return checkpoints; }
         @Override public ApprovalService approvals() { return approvals; }
@@ -197,13 +200,8 @@ public class BlueprintInterpreterService implements ApplicationRunner {
         @Override public WorkflowRunService workflowRuns() { return workflowRuns; }
         @Override public BlueprintCapabilityService capabilityService() { return capabilityService; }
         @Override public PluginEventBus eventBus() { return eventBus; }
-        @Override public NoteService noteService() { return noteService; }
-        @Override public TagService tagService() { return tagService; }
-        @Override public OpenAIService openAIService() { return openAIService; }
-        @Override public BlockchainService blockchainService() { return blockchainService; }
         @Override public ScriptSandbox scriptSandbox() { return scriptSandbox; }
-        @Override public ViesService viesService() { return viesService; }
-        @Override public NoesisBriefService noesisBriefService() { return noesisBriefService; }
+        @Override public com.modulo.steps.ModuloSteps steps() { return new com.modulo.steps.ModuloSteps(noteService, tagService, blockchainService, viesService, noesisBriefService); }
         @Override public ObjectMapper objectMapper() { return objectMapper; }
         @Override public BlueprintNodeRegistry nodeRegistry() { return nodeRegistry; }
     }

@@ -34,6 +34,7 @@ class Migration(unittest.TestCase):
     def test_every_built_in_node_has_a_translation_or_a_reason(self):
         backend = ROOT / "backend/src/main/java/com/modulo"
         known = set(re.findall(r'case "([a-z.]+)"', (backend / "blueprint/interpreter/BuiltInNodeExecutor.java").read_text()))
+        known |= set(re.findall(r'"(action[a-z.]+)"', (backend / "steps/ModuloSteps.java").read_text()))
         known |= set(re.findall(r'case "(trigger[a-z.]+)"', (backend / "blueprint/interpreter/BlueprintTriggerRegistrar.java").read_text()))
         known |= set(re.findall(r'"((?:action|trigger)\.[a-z.]+)", 1', (backend / "harness/PersonalHarnessNodes.java").read_text()))
         self.assertEqual(set(NODES), known)

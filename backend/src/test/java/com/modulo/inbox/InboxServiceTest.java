@@ -3,7 +3,7 @@ package com.modulo.inbox;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.inbox.InboxService.Resolution;
 import java.nio.charset.StandardCharsets;

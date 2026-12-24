@@ -2,7 +2,7 @@ package com.modulo.integrations.praxis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.approval.ApprovalService;
 import com.modulo.inbox.InboxCards;
 import com.modulo.inbox.InboxCards.NewCard;
 import java.sql.Timestamp;

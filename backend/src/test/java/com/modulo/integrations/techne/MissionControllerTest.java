@@ -56,7 +56,7 @@ class MissionControllerTest {
   private MockMvc with(MissionCatalogue catalogue) {
     var identity = mock(PraxisIdentity.class);
     when(identity.current()).thenReturn(USER);
-    return MockMvcBuilders.standaloneSetup(new MissionController(catalogue, runs, identity, json))
+    return MockMvcBuilders.standaloneSetup(new MissionController(catalogue, new Missions(catalogue, runs, json), identity))
         .setControllerAdvice(new MissionController.Errors()).build();
   }
 

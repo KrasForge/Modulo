@@ -130,8 +130,6 @@ GITHUB_TOKEN=ghp_your_github_token_here
 GITHUB_WEBHOOK_SECRET=$(openssl rand -hex 16)
 
 # External Services
-OPENAI_API_KEY=sk-your_openai_api_key_here
-ANTHROPIC_API_KEY=sk-ant-your_anthropic_api_key_here
 
 # Monitoring & Analytics
 SENTRY_DSN=https://your_sentry_dsn_here

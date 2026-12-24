@@ -3379,7 +3379,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
-    "api:/api/plugin/ai-notes-summarization/notes"
+    "api:/api/note-summaries"
    ],
    "metron_read_views": [],
    "net_egress": "none",

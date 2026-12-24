@@ -1,5 +1,6 @@
 package com.modulo.blueprint.execution;
 
+import com.modulo.runs.WorkflowWorkerContext;
 import com.modulo.blueprint.BlueprintAutonomyLevel;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.blueprint.BlueprintEntry;
@@ -21,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** One database-elected dispatcher; durable fire records survive loss of its process. */
 @Component
 @Profile("!test")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = com.modulo.blueprint.LegacyBlueprints.PROPERTY, havingValue = "true", matchIfMissing = true)
 public class WorkflowScheduler {
   private static final long LEADER_LOCK = 428042804280L;
   private final JdbcTemplate jdbc;
@@ -207,7 +209,8 @@ public class WorkflowScheduler {
         var waiting =
             jdbc.queryForList(
                 "SELECT id,owner_id,resume_checkpoint FROM workflow_runs WHERE state='WAITING' AND"
-                    + " resume_at<=? AND resume_checkpoint IS NOT NULL ORDER BY resume_at LIMIT 10",
+                    + " resume_at<=? AND resume_checkpoint IS NOT NULL AND trigger_key NOT LIKE"
+                    + " 'review:%' ORDER BY resume_at LIMIT 10", // reviews of reports end without a runner
                 Timestamp.from(now));
         for (var run : waiting)
           interpreter

@@ -22,10 +22,10 @@ export function NodePalette({ catalog, onAdd, className }: NodePaletteProps) {
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = (d: NodeDescriptor) =>
-      !q ||
+      !d.retired && (!q ||
       d.title.toLowerCase().includes(q) ||
       d.type.toLowerCase().includes(q) ||
-      d.description.toLowerCase().includes(q);
+      d.description.toLowerCase().includes(q));
 
     return CATEGORY_ORDER.map((category) => ({
       category,

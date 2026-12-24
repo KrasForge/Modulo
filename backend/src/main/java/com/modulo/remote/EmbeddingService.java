@@ -1,47 +1,35 @@
 package com.modulo.remote;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import com.modulo.knowledge.NoesisEmbeddings;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Multilingual sentence embeddings from the local embedding sidecar (Oikos clusters/netcup-compose/embeddings/server.py),
- * used by the Daily Briefing to recognise the same story across languages. The sidecar URL is fixed
- * configuration (loopback), never user input. Vectors are cached per text (LRU), so a briefing only
- * embeds what is new.
+ * Vectors for the stories of the Daily Briefing, which recognises the same story in two languages by them. They come
+ * from Noesis. Vectors are kept per text (LRU), so a briefing asks only for what is new.
  */
 @Service
 public class EmbeddingService {
-  public static final int MAX_TEXTS = 400;
-  public static final int MAX_CHARS = 2000;
+  public static final int MAX_TEXTS = NoesisEmbeddings.MOST_TEXTS;
   private static final int CACHE_ENTRIES = 10_000;
 
-  private final URI endpoint;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
-  private final ObjectMapper json = new ObjectMapper();
+  private final NoesisEmbeddings noesis;
   private volatile String model = "";
   private final Map<String, String> cache = new LinkedHashMap<>(1024, 0.75f, true) {
     @Override protected boolean removeEldestEntry(Map.Entry<String, String> eldest) { return size() > CACHE_ENTRIES; }
   };
 
-  public EmbeddingService(@Value("${modulo.embeddings.url:http://127.0.0.1:8110}") String url) {
-    this.endpoint = URI.create(url.replaceAll("/$", "") + "/embed");
+  public EmbeddingService(NoesisEmbeddings noesis) {
+    this.noesis = noesis;
   }
 
   public record Result(String model, List<String> vectors) {}
@@ -49,7 +37,7 @@ public class EmbeddingService {
   /** Base64 float32 vectors (L2-normalised) for the texts, in order. */
   public Result embed(List<String> texts) {
     if (texts.size() > MAX_TEXTS) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "EMBEDDING_TOO_MANY_TEXTS");
-    List<String> clipped = texts.stream().map(text -> text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text).toList();
+    List<String> clipped = texts.stream().map(NoesisEmbeddings::clip).toList();
     String[] vectors = new String[clipped.size()];
     List<Integer> missing = new ArrayList<>();
     synchronized (cache) {
@@ -60,13 +48,19 @@ public class EmbeddingService {
     }
     if (!missing.isEmpty()) {
       List<String> batch = missing.stream().map(clipped::get).toList();
-      JsonNode body = call(batch);
-      JsonNode returned = body.path("vectors");
-      if (!returned.isArray() || returned.size() != batch.size()) throw unavailable();
-      model = body.path("model").asText(model);
+      var answer = noesis.embed(batch);
+      String known = model;
+      // Vectors of two models cannot be compared.
+      if (!known.isEmpty() && !known.equals(answer.model()) && missing.size() < clipped.size()) {
+        synchronized (cache) { cache.clear(); }
+        model = answer.model();
+        return embed(texts);
+      }
+      if (!known.equals(answer.model())) synchronized (cache) { cache.clear(); }
+      model = answer.model();
       synchronized (cache) {
         for (int position = 0; position < missing.size(); position++) {
-          String vector = returned.get(position).asText();
+          String vector = answer.vectors().get(position);
           vectors[missing.get(position)] = vector;
           cache.put(key(batch.get(position)), vector);
         }
@@ -74,26 +68,6 @@ public class EmbeddingService {
     }
     return new Result(model, List.of(vectors));
   }
-
-  private JsonNode call(List<String> texts) {
-    try {
-      HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(60))
-          .header("Content-Type", "application/json")
-          .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("texts", texts)), StandardCharsets.UTF_8)).build();
-      HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-      if (response.statusCode() != 200) throw unavailable();
-      return json.readTree(response.body());
-    } catch (InterruptedException interrupted) {
-      Thread.currentThread().interrupt();
-      throw unavailable();
-    } catch (ResponseStatusException passThrough) {
-      throw passThrough;
-    } catch (Exception failure) {
-      throw unavailable();
-    }
-  }
-
-  private static ResponseStatusException unavailable() { return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "EMBEDDINGS_UNAVAILABLE"); }
 
   private static String key(String text) {
     try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))); }

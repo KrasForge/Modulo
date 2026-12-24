@@ -179,7 +179,7 @@ export interface ScholarPage { count: number; page: number; works: ScholarWork[]
 export interface ScholarCheck { input: string; doi?: string; title?: string; retracted?: boolean; isPreprint?: boolean; publishedDoi?: string;
   notices?: { type: string; doi: string; date: string }[]; error?: string; noticeError?: string }
 
-/** Multilingual sentence embeddings computed on the Modulo server (no text leaves it). */
+/** Multilingual sentence embeddings, which the Modulo server gets from Noesis. */
 export const embeddingServer = {
   /** L2-normalised vectors, in order; a dot product is the cosine similarity. */
   embed: async (texts: string[]): Promise<Float32Array[]> => {

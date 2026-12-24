@@ -3,7 +3,7 @@ package com.modulo.inbox;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.approval.ApprovalSigningService;
+import com.modulo.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.events.DomainEvents;
 import java.sql.ResultSet;

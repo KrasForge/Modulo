@@ -2,8 +2,7 @@ package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.*;
 import com.modulo.blueprint.*;
-import com.modulo.blueprint.approval.*;
-import com.modulo.blueprint.interpreter.BlueprintInterpreterService;
+import com.modulo.approval.*;
 import com.modulo.knowledge.NotePropertyService;
 import com.modulo.note.NoteService;
 import java.util.*;
@@ -22,7 +21,7 @@ public class AuditPackService {
   private final TransactionTemplate tx;
   private final NotePropertyService properties;
   private final BlueprintRepository blueprints;
-  private final BlueprintInterpreterService interpreter;
+  private final ReportReviews reviews;
   private final NoteService notes;
   private final ApprovalService approvals;
   private final ApprovalSigningService signing;
@@ -33,7 +32,7 @@ public class AuditPackService {
       PlatformTransactionManager manager,
       NotePropertyService properties,
       BlueprintRepository blueprints,
-      BlueprintInterpreterService interpreter,
+      ReportReviews reviews,
       NoteService notes,
       ApprovalService approvals,
       ApprovalSigningService signing) {
@@ -42,7 +41,7 @@ public class AuditPackService {
     tx = new TransactionTemplate(manager);
     this.properties = properties;
     this.blueprints = blueprints;
-    this.interpreter = interpreter;
+    this.reviews = reviews;
     this.notes = notes;
     this.approvals = approvals;
     this.signing = signing;
@@ -354,7 +353,7 @@ public class AuditPackService {
       throw bad("REPORT_TOO_LARGE");
     var blueprint =
         blueprints.findByName(PACK + ".review").orElseThrow(AuditPackService::unavailable);
-    UUID run = interpreter.fireManual(blueprint, "manual-review", report, requestId);
+    UUID run = reviews.start(new ReportReviews.Policy(blueprint.getId(), blueprint.getOwnerId(), blueprint.getVersion(), blueprint.getIr()), report, requestId);
     return tx.execute(
         status -> {
           var requests =

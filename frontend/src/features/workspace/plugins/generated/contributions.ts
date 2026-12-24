@@ -822,8 +822,9 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "type": "action.ai.summarize",
     "version": 1,
     "category": "action",
-    "title": "Summarize (AI)",
-    "description": "Generates an AI summary of a note.",
+    "title": "Summarize (moved to Techne)",
+    "description": "No longer runs in a Blueprint. Use the mission note-summary of Techne in a workflow.",
+    "retired": true,
     "execIn": true,
     "execOut": [
      "then"

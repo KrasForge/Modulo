@@ -32,6 +32,7 @@ public class BlueprintController {
     @Autowired private BlueprintRepository blueprintRepository;
     @Autowired private BlueprintInterpreterService interpreterService;
     @Autowired private BlueprintCapabilityService capabilityService;
+    @Autowired private LegacyBlueprints legacy;
 
     @GetMapping
     public ResponseEntity<List<BlueprintEntry>> listBlueprints() {
@@ -59,6 +60,7 @@ public class BlueprintController {
     public ResponseEntity<BlueprintEntry> createBlueprint(
             @RequestBody BlueprintSaveRequest req,
             Authentication auth) {
+        legacy.require();
         try {
             String actor = auth != null ? auth.getName() : "system";
             BlueprintEntry created = blueprintRepository.create(req, actor);
@@ -79,6 +81,7 @@ public class BlueprintController {
             @PathVariable String name,
             @RequestBody BlueprintUpdateRequest req,
             Authentication auth) {
+        legacy.require();
         try {
             String actor = auth != null ? auth.getName() : "system";
             return blueprintRepository.update(name, req, actor)
@@ -125,6 +128,7 @@ public class BlueprintController {
     public ResponseEntity<Void> setPermission(
             @PathVariable String name,
             @RequestBody Map<String, Object> body) {
+        legacy.require();
         try {
             String capability = (String) body.get("capability");
             Boolean granted = (Boolean) body.get("granted");
@@ -170,6 +174,7 @@ public class BlueprintController {
 
     @DeleteMapping("/{name}")
     public ResponseEntity<Void> deleteBlueprint(@PathVariable String name) {
+        legacy.require();
         try {
             var existing=blueprintRepository.findByName(name);
             if (existing.isEmpty() || !blueprintRepository.delete(name)) {

@@ -244,7 +244,7 @@ public class SavedPropertyQueryService {
               "SELECT pg_advisory_xact_lock(hashtextextended('saved-queries:" + owner + "',0))");
           String prefix =
               "db."
-                  + com.modulo.blueprint.approval.ApprovalService.hash(input.id()).substring(0, 16)
+                  + com.modulo.approval.ApprovalService.hash(input.id()).substring(0, 16)
                   + ".";
           var definitions = new HashMap<String, Map<String, Object>>();
           for (var def : properties.definitions(owner))
@@ -260,7 +260,7 @@ public class SavedPropertyQueryService {
                 || keys.containsKey(column.id())) throw bad("INVALID_DATABASE_COLUMN");
             String key =
                 prefix
-                    + com.modulo.blueprint.approval.ApprovalService.hash(column.id())
+                    + com.modulo.approval.ApprovalService.hash(column.id())
                         .substring(0, 16);
             keys.put(column.id(), key);
             String type = "checkbox".equals(column.kind()) ? "boolean" : column.kind();

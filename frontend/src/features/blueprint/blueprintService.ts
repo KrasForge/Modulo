@@ -36,6 +36,12 @@ export interface BlueprintUpdateRequest {
   changeReason?: string;
 }
 
+/** False once Modulo runs no Blueprints any more. Without an answer the editor stays as it was. */
+export async function blueprintsRunning(): Promise<boolean> {
+  const res = await fetch('/api/blueprint-status');
+  return !res.ok || (await res.json() as { running: boolean }).running !== false;
+}
+
 export async function saveBlueprint(req: BlueprintSaveRequest): Promise<SavedBlueprint> {
   const res = await fetch(API, {
     method: 'POST',

@@ -3,9 +3,10 @@ package com.modulo.integrations.praxis;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.NoteTagFilter;
-import com.modulo.blueprint.approval.ApprovalService;
-import com.modulo.blueprint.interpreter.BlueprintInterpreterService;
+import com.modulo.steps.NoteTagFilter;
+import com.modulo.approval.ApprovalService;
+import com.modulo.harness.CaptureTriage;
+import com.modulo.steps.ModuloSteps;
 import com.modulo.events.DomainEvents;
 import com.modulo.note.Note;
 import com.modulo.note.NoteService;
@@ -50,18 +51,20 @@ public class PraxisCommands {
   private final JdbcTemplate jdbc;
   private final TransactionTemplate transaction;
   private final ObjectProvider<PraxisClient> clients;
-  private final BlueprintInterpreterService steps;
+  private final ModuloSteps steps;
+  private final CaptureTriage captures;
   private final NoteService notes;
   private final UserRepository users;
   private final DomainEvents events;
   private final ObjectMapper json;
 
   public PraxisCommands(JdbcTemplate jdbc, PlatformTransactionManager manager, ObjectProvider<PraxisClient> clients,
-      BlueprintInterpreterService steps, NoteService notes, UserRepository users, DomainEvents events, ObjectMapper json) {
+      ModuloSteps steps, CaptureTriage captures, NoteService notes, UserRepository users, DomainEvents events, ObjectMapper json) {
     this.jdbc = jdbc;
     this.transaction = new TransactionTemplate(manager);
     this.clients = clients;
     this.steps = steps;
+    this.captures = captures;
     this.notes = notes;
     this.users = users;
     this.events = events;
@@ -87,7 +90,7 @@ public class PraxisCommands {
         if (!digest.equals(known)) throw new PraxisException(409, "key_used_for_something_else");
         return;
       }
-      as(owner, () -> execute(commands, owner));
+      as(owner, () -> execute(commands));
     });
   }
 
@@ -111,7 +114,7 @@ public class PraxisCommands {
     return commands;
   }
 
-  private void execute(JsonNode commands, long owner) {
+  private void execute(JsonNode commands) {
     Map<String, Map<String, Object>> outputs = new HashMap<>();
     for (JsonNode command : commands) {
       if (!holds(command.path("when"), outputs)) continue;
@@ -124,8 +127,12 @@ public class PraxisCommands {
       String run = command.path("run").asText();
       // Only the search in Noesis moved here. A triage by an agent is a mission of its own.
       if (run.equals("action.harness.triage") && !"noesis".equals(config.getOrDefault("mode", "noesis"))) throw refused("unknown_command");
-      outputs.put(command.path("id").asText(), run.equals(MATCHES)
-          ? Map.of("matches", NoteTagFilter.matches((Note) inputs.get("note"), config)) : steps.runCommand(run, config, inputs, owner));
+      outputs.put(command.path("id").asText(), switch (run) {
+        case MATCHES -> Map.<String, Object>of("matches", NoteTagFilter.matches((Note) inputs.get("note"), config));
+        case "action.harness.triage" -> captures.triage(config, inputs);
+        case "action.harness.followup" -> captures.followUp(inputs);
+        default -> steps.run(run, config, inputs);
+      });
     }
   }
 

@@ -1,5 +1,7 @@
 package com.modulo.remote;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.knowledge.NoesisEmbeddings;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -22,20 +24,20 @@ class EmbeddingServiceTest {
     AtomicInteger calls = new AtomicInteger();
     AtomicInteger texts = new AtomicInteger();
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-    server.createContext("/embed", exchange -> {
+    server.createContext("/api/v1/embeddings", exchange -> {
       calls.incrementAndGet();
       String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
       int count = body.split("\",\"|\\[\"", -1).length - 1;
       texts.addAndGet(count);
       StringBuilder vectors = new StringBuilder();
       for (int i = 0; i < count; i++) vectors.append(i == 0 ? "" : ",").append("\"AAAAAA==\"");
-      byte[] reply = ("{\"model\":\"m\",\"dimensions\":1,\"vectors\":[" + vectors + "]}").getBytes(StandardCharsets.UTF_8);
+      byte[] reply = ("{\"contract\":\"noesis-embeddings-v1\",\"model\":\"m\",\"dimensions\":1,\"vectors\":[" + vectors + "]}").getBytes(StandardCharsets.UTF_8);
       exchange.sendResponseHeaders(200, reply.length);
       exchange.getResponseBody().write(reply);
       exchange.close();
     });
     server.start();
-    EmbeddingService service = new EmbeddingService("http://127.0.0.1:" + server.getAddress().getPort());
+    EmbeddingService service = new EmbeddingService(new NoesisEmbeddings("http://127.0.0.1:" + server.getAddress().getPort(), "key", new ObjectMapper()));
     assertThat(service.embed(List.of("a", "b")).vectors()).hasSize(2);
     EmbeddingService.Result again = service.embed(List.of("b", "a", "c"));
     assertThat(again.vectors()).hasSize(3);
@@ -45,8 +47,14 @@ class EmbeddingServiceTest {
   }
 
   @Test
-  void reportsUnavailableWhenTheSidecarIsDown() {
-    EmbeddingService service = new EmbeddingService("http://127.0.0.1:9");
+  void reportsUnavailableWhenNoesisIsDownAndDoesNotAskAgainAtOnce() {
+    EmbeddingService service = new EmbeddingService(new NoesisEmbeddings("http://127.0.0.1:9", "key", new ObjectMapper()));
     assertThatThrownBy(() -> service.embed(List.of("x"))).isInstanceOf(ResponseStatusException.class).hasMessageContaining("EMBEDDINGS_UNAVAILABLE");
+  }
+
+  @Test
+  void withoutAKeyNothingIsAsked() {
+    EmbeddingService service = new EmbeddingService(new NoesisEmbeddings("http://127.0.0.1:9", "", new ObjectMapper()));
+    assertThatThrownBy(() -> service.embed(List.of("x"))).hasMessageContaining("EMBEDDINGS_NOT_CONFIGURED");
   }
 }

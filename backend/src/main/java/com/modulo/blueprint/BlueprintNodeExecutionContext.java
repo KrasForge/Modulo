@@ -1,6 +1,6 @@
 package com.modulo.blueprint;
 
-import com.modulo.blueprint.execution.WorkflowRunService;
+import com.modulo.runs.WorkflowRunService;
 import com.modulo.blueprint.interpreter.BlueprintIRGraph;
 import java.util.Collections;
 import java.util.LinkedHashMap;

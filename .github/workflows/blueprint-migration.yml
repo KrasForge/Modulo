@@ -6,6 +6,7 @@ on:
       - 'tests/blueprint_parity/**'
       - 'shared/packs/**'
       - 'backend/src/main/java/com/modulo/blueprint/**'
+      - 'backend/src/main/java/com/modulo/steps/**'
       - 'backend/src/main/java/com/modulo/harness/**'
       - 'backend/src/main/java/com/modulo/integrations/praxis/PraxisCommands.java'
       - 'backend/src/test/resources/blueprint-parity.json'

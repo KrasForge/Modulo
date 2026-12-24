@@ -1,6 +1,6 @@
 package com.modulo.blueprint.interpreter;
 
-import com.modulo.blueprint.execution.WorkflowRunService;
+import com.modulo.runs.WorkflowRunService;
 import com.modulo.note.Note;
 
 import java.util.Collections;

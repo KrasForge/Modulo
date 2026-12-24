@@ -1,6 +1,6 @@
-// Multilingual embeddings of the briefing's stories, from the Modulo server, for cross-lingual
-// deduplication. Vectors are kept per text for the session and only new stories are fetched; when the
-// embedding service is down the briefing falls back to word-based matching and retries later.
+// Multilingual embeddings of the briefing's stories, from Noesis through the Modulo server, for cross-lingual
+// deduplication. Vectors are kept per text for the session and only new stories are fetched; when
+// Noesis does not answer the briefing falls back to word-based matching, says so, and retries later.
 import { useEffect, useMemo, useState } from 'react';
 import { embeddingServer } from '@/platform';
 import type { Story } from './model';
@@ -11,7 +11,7 @@ const BATCH = 400;
 const RETRY_MS = 10 * 60_000;
 let unavailableUntil = 0;
 
-export function useStoryEmbeddings(stories: Story[]): Map<string, Float32Array> | undefined {
+export function useStoryEmbeddings(stories: Story[]): { vectors?: Map<string, Float32Array>; unavailable: boolean } {
   const [version, setVersion] = useState(0);
   const missing = useMemo(() => [...new Set(stories.map((story) => storyText(story).text).filter((text) => !cache.has(text)))],
     // version: re-check after a fetch.
@@ -26,6 +26,7 @@ export function useStoryEmbeddings(stories: Story[]): Map<string, Float32Array> 
         for (let index = 0; index < missing.length; index += BATCH) {
           const batch = missing.slice(index, index + BATCH);
           const vectors = await embeddingServer.embed(batch);
+          unavailableUntil = 0;
           batch.forEach((text, position) => { if (vectors[position]) cache.set(text, vectors[position]); });
         }
       } catch { unavailableUntil = Date.now() + RETRY_MS; }
@@ -37,8 +38,9 @@ export function useStoryEmbeddings(stories: Story[]): Map<string, Float32Array> 
   }, [key]);
   // A stable map per stories/fetch, so the briefing's memoised clustering is not redone every second.
   return useMemo(() => {
-    if (!cache.size) return undefined;
-    return new Map(stories.flatMap((story) => { const vector = cache.get(storyText(story).text); return vector ? [[story.key, vector] as const] : []; }));
+    const unavailable = Date.now() < unavailableUntil;
+    if (!cache.size) return { unavailable };
+    return { unavailable, vectors: new Map(stories.flatMap((story) => { const vector = cache.get(storyText(story).text); return vector ? [[story.key, vector] as const] : []; })) };
     // version marks a finished fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stories, version]);

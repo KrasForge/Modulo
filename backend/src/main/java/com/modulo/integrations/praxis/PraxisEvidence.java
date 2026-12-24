@@ -1,7 +1,7 @@
 package com.modulo.integrations.praxis;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.modulo.blueprint.approval.ApprovalService;
+import com.modulo.approval.ApprovalService;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
