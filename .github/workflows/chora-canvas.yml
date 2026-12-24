@@ -1,0 +1,27 @@
+name: Chora canvas
+on:
+  pull_request:
+    paths:
+      - 'frontend/src/features/chora/**'
+      - 'frontend/src/vendor/chora/**'
+      - 'frontend/src/ui/**'
+      - 'frontend/src/styles/**'
+      - 'frontend/tests/chora-canvas.spec.ts'
+      - 'frontend/tests/fixtures/chora.*'
+      - 'frontend/playwright.chora.config.ts'
+      - '.github/workflows/chora-canvas.yml'
+jobs:
+  keyboard-pointer-axe:
+    # Playwright 1.55 cannot install Chromium dependencies on ubuntu-latest (26.04); pin a supported image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npx playwright test --config playwright.chora.config.ts
+        working-directory: frontend

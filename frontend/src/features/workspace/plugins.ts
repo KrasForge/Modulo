@@ -97,6 +97,7 @@ import {
   Tags,
   Timer,
   Utensils,
+  Waves,
   Waypoints,
   Webhook,
   Wrench,
@@ -171,6 +172,8 @@ export const TAGS_PLUGIN_ID = 'tag-explorer';
 export const SAVED_SEARCHES_PLUGIN_ID = 'saved-searches';
 /** Local, read-only loader for an audit-core output directory. */
 export const PRAXIS_TASKS_PLUGIN_ID = 'praxis-tasks';
+/** Plugin id for Chora's models, runs and recordings in the browser. */
+export const CHORA_PLUGIN_ID = 'chora-simulations';
 export const AUDIT_CORE_BROWSER_PLUGIN_ID = 'audit-core-browser';
 /** Phase-ledger execution and artifact overview. */
 export const AUDIT_CORE_OVERVIEW_PLUGIN_ID = 'audit-core-overview';
@@ -530,6 +533,7 @@ export const PLUGINS: PluginInfo[] = [
   { id: TIMESTAMP_PROOFS_PLUGIN_ID, name: 'Timestamp Proofs', desc: 'Create portable SHA-256 timestamp manifests with chain or IPFS anchor references when available.', category: 'web3', subcategory: 'Proofs', downloads: '2.4k', rating: '4.3', icon: Stamp },
   { id: 'webhook-trigger', name: 'Webhook Trigger', desc: 'Start a blueprint workflow from an inbound webhook.', category: 'automation', subcategory: 'Triggers', downloads: '6.1k', rating: '4.6', icon: Webhook },
   { id: PRAXIS_TASKS_PLUGIN_ID, name: 'Praxis Tasks', desc: 'Submit tasks to the Praxis control plane, follow their progress live, decide approvals, and publish verified results to the knowledge base.', category: 'automation', subcategory: 'Praxis', downloads: '0', rating: 'New', icon: Workflow },
+  { id: CHORA_PLUGIN_ID, name: 'Simulations', desc: 'Draw stocks and flows, run them in the browser with Chora, and go back and forth through runs, Laplace recordings and Praxis tasks.', category: 'analytics', subcategory: 'Visualization', downloads: '0', rating: 'New', icon: Waves },
   { id: NOESIS_BRIEF_PLUGIN_ID, name: 'Noesis Daily Brief', desc: 'Blueprint node that pulls the daily knowledge brief — news, economics, tech, web3, and new research publications, every line cited — from a Noesis instance; pair with On Schedule and Create Note to file it as a linked note.', category: 'automation', subcategory: 'Knowledge', downloads: '0.1k', rating: '4.8', icon: Newspaper },
   { id: KNOWLEDGE_FLOW_PLUGIN_ID, name: 'Knowledge Flow', desc: 'Handoffs between the Knowledge stages (Awareness → Exploration → … → Iteration), the flow overview, and the browser extension connection.', category: 'research', subcategory: 'Flow', downloads: '0', rating: '—', icon: Workflow },
   { id: INFORMATION_INTAKE_PLUGIN_ID, name: 'Information Intake', desc: 'Signed-in feed triage and linked Noesis workflow sessions, with workspace preferences stored in durable plugin state.', category: 'research', subcategory: 'Intake', downloads: '0', rating: '—', icon: Newspaper },

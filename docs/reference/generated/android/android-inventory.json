@@ -2,10 +2,10 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 270,
-    "runnable": 270,
+    "catalog": 271,
+    "runnable": 271,
     "contributions": {
-      "views": 310,
+      "views": 311,
       "notePanels": 19,
       "noteFences": 8,
       "editorActions": 13,
@@ -14,7 +14,7 @@
     "androidIssues": {
       "P13": 213,
       "P14": 9,
-      "P15": 29,
+      "P15": 30,
       "P16": 0,
       "P17": 19
     },
@@ -963,6 +963,40 @@
       "issues": {
         "storage": "P07",
         "android": "P13"
+      }
+    },
+    {
+      "id": "chora-simulations",
+      "name": "Simulations",
+      "category": "analytics",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "simulations"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/choraPlugin.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "file-picker"
+      ],
+      "backendEndpoints": [
+        "/api/praxis",
+        "/api/praxis/processes"
+      ],
+      "issues": {
+        "storage": "P07",
+        "android": "P15"
       }
     },
     {

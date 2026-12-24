@@ -1,0 +1,17 @@
+{
+  "repository": "KrasForge/Chora",
+  "commit": "dca99eed5434f7cca6c7e80c689cd3eef80f4d98",
+  "sha256": {
+    "chora.wasm": "585c28c4969bd030c9a2054ce9b506274f040b99c1e10488069c430891ca5902",
+    "client.js": "89d6db13fe8d9fd3a92609def77fbc0eca117324e98a80382825b54aa43e7ee1",
+    "field-view.js": "b7191facc46bf29388f093cf2c0f465ec03da16eb2b64e42b330292956656d91",
+    "gl.js": "250457d6b5d0161b87651099738ff9eaf94362a9528e0034d9b4a920ebc85cd0",
+    "graph-view.js": "6629db4e4f2838cce83876fbf85b8c234f0cde08053b369c863846e07158b5f9",
+    "index.d.ts": "1856488426f921f84b2ced567af3d831ae8f200ce4407e6628599ca039fdd55a",
+    "index.js": "d00c5ebf51371a99092abd63693f2a5deec7dc8e3ad6fe8fa6b0a0469e2b1bcb",
+    "kernel.js": "cb32e8949864fc9cb6fd3c35484baedd19c51ea8c73b8d6897eb8def2a2583f7",
+    "sources.js": "8155e8572b77be43549dbf84d38ce56df92d5caa5ae062043429ed1617a7c45d",
+    "timeline-view.js": "e7a8227d120673b8e15f6af3711b3a7ff521ae3ec135b69d8b265edd30de3b4c",
+    "worker.js": "d40d4e4e884322ce87f7b624da7537aa76dd027a528d409b1dd0b576f9184295"
+  }
+}

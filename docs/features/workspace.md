@@ -29,6 +29,7 @@ uninstalled view offers to install it.
 | Notes | `notes-editor` | `notes` view; **Document text** and **Referenced by** note panels |
 | Outline | `obsidian-outline` | **Outline** note panel |
 | Graph | `graph-view` | `graph` view (see [Knowledge](knowledge.md)) |
+| Simulations | `chora-simulations` | `simulations` view: draw stocks and flows, run them in the browser, and go back and forth through runs, Laplace recordings and Praxis tasks (see [Chora](integrations.md#chora-in-the-browser)) |
 | Canvas | `canvas-board` | `canvas` view |
 | Planner and daily notes | `daily-notes` | `planner` view (**Planner & Calendar**), **Insert daily plan** editor action |
 | Calendar | `calendar-view` | `calendar` view under the planner |
