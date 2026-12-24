@@ -24,6 +24,8 @@ export interface NewTrigger {
 
 export const EVENTS: Record<string, { label: string; fields: string[] }> = {
   'modulo.capture.created': { label: 'Something was captured', fields: ['data.kind', 'data.source', 'data.capture_id', 'data.note_id'] },
+  'modulo.note.saved': { label: 'A note was saved', fields: ['data.note_id', 'data.created'] },
+  'modulo.link.created': { label: 'Two notes were linked', fields: ['data.source_id', 'data.target_id', 'data.link_id'] },
   'modulo.ledger.imported': { label: 'Bookings were imported', fields: ['data.batch_id', 'data.account_id', 'data.format', 'data.added', 'data.skipped'] },
   'modulo.gate.resolved': { label: 'A decision was made in the inbox', fields: ['data.kind', 'data.source', 'data.outcome', 'data.external_id', 'data.artifact_sha256', 'data.receipt_id'] },
 };

@@ -118,6 +118,26 @@ class DomainEventsTest {
     assertFalse(found.toString().contains("private"));
   }
 
+  @Test void savedNotesAreEventsOnlyForSomebodyWithTriggersAndNotWhileAWorkflowWrites() {
+    var transaction = new TransactionTemplate(manager);
+    transaction.executeWithoutResult(status -> events.noteSaved(1, 7, 0, true));
+    assertEquals(0, count());
+    jdbc.update("insert into praxis_trigger_owners(owner_id) values (1)");
+    try {
+      transaction.executeWithoutResult(status -> {
+        events.noteSaved(1, 7, 0, true);
+        events.noteSaved(1, 7, 0, true);
+        events.noteSaved(1, 7, 1, false);
+        events.linkCreated(1, "l-1", 7, 8);
+        events.quietly(() -> events.noteSaved(1, 7, 2, false));
+        events.noteSaved(2, 9, 0, true);
+      });
+      assertEquals(List.of("note:7:0", "note:7:1", "link:l-1"), statements().stream().map(e -> e.path("event_id").asText()).toList());
+    } finally {
+      jdbc.update("delete from praxis_trigger_owners");
+    }
+  }
+
   @Test void aRecordThatIsRolledBackLeavesNoEvent() {
     new TransactionTemplate(manager).executeWithoutResult(status -> {
       write("universal-inbox", 0, items(7));

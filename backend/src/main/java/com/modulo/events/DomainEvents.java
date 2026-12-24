@@ -24,12 +24,15 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class DomainEvents {
   public static final String CAPTURE_CREATED = "modulo.capture.created";
   public static final String LEDGER_IMPORTED = "modulo.ledger.imported";
+  public static final String NOTE_SAVED = "modulo.note.saved";
+  public static final String LINK_CREATED = "modulo.link.created";
   public static final String GATE_RESOLVED = "modulo.gate.resolved";
   private static final Logger log = LoggerFactory.getLogger(DomainEvents.class);
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final ApprovalSigningService signing;
   private final boolean connected;
+  private final ThreadLocal<Boolean> quiet = ThreadLocal.withInitial(() -> false);
 
   public DomainEvents(JdbcTemplate jdbc, ObjectMapper json, ApprovalSigningService signing,
       @Value("${modulo.praxis.enabled:false}") boolean connected) {
@@ -54,6 +57,32 @@ public class DomainEvents {
     event.set("data", data);
     jdbc.update("insert into domain_events (owner_id, event_id, type, envelope) values (?, ?, ?, ?::jsonb) on conflict (owner_id, event_id) do nothing",
         owner, id, type, json.valueToTree(signing.signText(event.toString())).toString());
+  }
+
+  /** What a workflow changes here starts no other workflow; a note it writes would start it again and again. */
+  public void quietly(Runnable action) {
+    boolean before = quiet.get();
+    quiet.set(true);
+    try {
+      action.run();
+    } finally {
+      quiet.set(before);
+    }
+  }
+
+  /** Notes are saved all the time, so this is written down only for somebody who has triggers. */
+  public void noteSaved(long owner, long note, long version, boolean created) {
+    if (watched(owner)) emit(owner, NOTE_SAVED, "note:" + note + ":" + version, Instant.now(), null,
+        json.createObjectNode().put("note_id", note).put("created", created));
+  }
+
+  public void linkCreated(long owner, String link, long source, long target) {
+    if (watched(owner)) emit(owner, LINK_CREATED, "link:" + link, Instant.now(), null,
+        json.createObjectNode().put("link_id", link).put("source_id", source).put("target_id", target));
+  }
+
+  private boolean watched(long owner) {
+    return active() && !quiet.get() && !jdbc.queryForList("select 1 from praxis_trigger_owners where owner_id = ?", Integer.class, owner).isEmpty();
   }
 
   /**

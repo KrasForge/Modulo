@@ -140,3 +140,6 @@ backend/logs/
 k6-tests/results/slo-gate-*.json
 
 /frontend/dist-sweep/
+
+# Drafts of modulo migrate-blueprints
+/migration-out/

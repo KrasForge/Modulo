@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# modulo migrate-blueprints --analyze [--database URL | --export FILE] [--packs DIR] [--out DIR] [--praxis CMD] [--techne CMD]
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+case "${1:-}" in
+  migrate-blueprints) shift; PYTHONPATH="$root/tools" exec python3 -m blueprint_migrator "$@" ;;
+  *) echo "usage: modulo migrate-blueprints --analyze [options]" >&2; exit 2 ;;
+esac

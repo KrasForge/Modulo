@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * code. A 401 from Praxis means Modulo's credentials are wrong, not the user's session,
  * so it becomes 502 and never logs the user out. Upstream bodies are not passed on.
  */
-@RestControllerAdvice(assignableTypes = {PraxisController.class, PraxisTriggerController.class})
+@RestControllerAdvice(assignableTypes = {PraxisController.class, PraxisTriggerController.class, PraxisCommandController.class})
 public class PraxisErrors {
   private static final Logger log = LoggerFactory.getLogger(PraxisErrors.class);
 

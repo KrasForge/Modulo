@@ -176,7 +176,7 @@ if grep -q event_signers "$PRAXIS/src/praxis/host/config.py"; then
 id = "modulo-outbox"
 client = "modulo"
 public_key = "$SIGN_PUB"
-types = ["modulo.capture.created", "modulo.ledger.imported", "modulo.gate.resolved"]
+types = ["modulo.capture.created", "modulo.note.saved", "modulo.link.created", "modulo.ledger.imported", "modulo.gate.resolved"]
 EOF
 fi
 

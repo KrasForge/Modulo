@@ -34,6 +34,7 @@ public class NoteService {
     @Autowired private AuthenticatedUserService users;
     @Autowired private TagService tagService;
     @Autowired private NoteSearch search;
+    @Autowired(required = false) private com.modulo.events.DomainEvents events;
     
     private static final Logger logger = LoggerFactory.getLogger(NoteService.class);
     
@@ -94,6 +95,7 @@ public class NoteService {
         Note savedNote = entityManager.merge(note);
         entityManager.flush();
         
+        if (events != null) events.noteSaved(owner, savedNote.getId(), savedNote.getVersion() == null ? 0 : savedNote.getVersion(), isNew);
         // Publish events
         if (isNew) {
             eventBus.publishAsync(new NoteEvent.NoteCreated(savedNote));

@@ -176,6 +176,20 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     }
 
     /** Reads the injected fields at call time, so the parts see the current collaborators. */
+    /** One built-in step without a graph around it, for a workflow that runs in Praxis (PraxisCommands). */
+    public Map<String, Object> runCommand(String type, Map<String, Object> config, Map<String, Object> inputs, long owner) {
+        BlueprintIRGraph.IRNode node = new BlueprintIRGraph.IRNode();
+        node.setId("command");
+        node.setType(type);
+        node.setNodeVersion(1);
+        node.setConfig(config);
+        var handler = nodeRegistry == null ? java.util.Optional.<com.modulo.blueprint.BlueprintNodeHandler>empty() : nodeRegistry.handler(type, 1);
+        if (handler.isPresent()) {
+            return handler.get().execute(new com.modulo.blueprint.BlueprintNodeExecutionContext(node, inputs, 0L, owner, null)).outputs();
+        }
+        return new BuiltInNodeExecutor(new Dependencies()).execute(node, inputs, null).outputs();
+    }
+
     private final class Dependencies implements InterpreterDependencies {
         @Override public WorkflowCheckpointService checkpoints() { return checkpoints; }
         @Override public ApprovalService approvals() { return approvals; }

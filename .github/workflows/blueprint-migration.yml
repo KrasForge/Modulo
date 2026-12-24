@@ -1,0 +1,27 @@
+name: Blueprint migration
+on:
+  pull_request:
+    paths:
+      - 'tools/blueprint_migrator/**'
+      - 'tests/blueprint_parity/**'
+      - 'shared/packs/**'
+      - 'backend/src/main/java/com/modulo/blueprint/**'
+      - 'backend/src/main/java/com/modulo/harness/**'
+      - 'backend/src/main/java/com/modulo/integrations/praxis/PraxisCommands.java'
+      - 'backend/src/test/resources/blueprint-parity.json'
+      - '.github/workflows/blueprint-migration.yml'
+permissions:
+  contents: read
+jobs:
+  drafts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # The backend compares the effects in BlueprintParityTest; here the recorded messages are made again.
+      - run: python3 -m unittest discover tests/blueprint_parity
