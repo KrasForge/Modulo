@@ -13,10 +13,11 @@ describe('Gmail account connection', () => {
     expect(screen.queryByRole('button', { name: 'Connect Google account' })).toBeNull();
   });
   it('starts an authenticated connection and opens only Google consent', async () => {
-    const popup = { location: { href: '' }, close: vi.fn() }; vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
     request.mockImplementation(async (path: string) => path.endsWith('/connect') ? { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=opaque' } : initial);
     render(<GmailConnection onSynced={vi.fn()}/>); fireEvent.click(await screen.findByRole('button', { name: 'Connect Google account' }));
-    await waitFor(() => expect(popup.location.href).toContain('https://accounts.google.com/'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith(expect.stringContaining('https://accounts.google.com/'), '_blank', 'noopener'));
+    expect((await screen.findByRole('link', { name: 'Open the sign-in page' })).getAttribute('href')).toContain('https://accounts.google.com/');
     expect(request).toHaveBeenCalledWith('/api/newsletters/gmail/connect', {});
   });
   it('requires an explicit search before syncing and refreshes stored issues', async () => {

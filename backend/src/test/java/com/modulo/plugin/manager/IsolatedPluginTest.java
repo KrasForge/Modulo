@@ -95,7 +95,10 @@ class IsolatedPluginTest {
     return works;
   }
 
-  static Path pluginJar(Path directory) throws IOException {
+  static Path pluginJar(Path directory) throws IOException { return pluginJar(directory, null); }
+
+  /** With a v2 manifest, unless that is null. */
+  static Path pluginJar(Path directory, String v2) throws IOException {
     Path source = Files.writeString(directory.resolve("Rogue.java"), SOURCE), classes = Files.createDirectories(directory.resolve("classes"));
     assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, "-nowarn", "-cp", System.getProperty("java.class.path"), "-d", classes.toString(), source.toString()));
     var manifest = new Manifest();
@@ -108,6 +111,10 @@ class IsolatedPluginTest {
       }
       out.putNextEntry(new JarEntry("META-INF/services/com.modulo.plugin.api.Plugin"));
       out.write("Rogue".getBytes());
+      if (v2 != null) {
+        out.putNextEntry(new JarEntry(com.modulo.plugin.worker.PluginWorker.MANIFEST));
+        out.write(v2.getBytes());
+      }
     }
     return jar;
   }
@@ -206,6 +213,26 @@ class IsolatedPluginTest {
       Files.delete(upload);
       Files.delete(directory);
     }
+  }
+
+  @Test void aV2ManifestIsReadAndAWrongOneIsRefusedAtInstallation() throws Exception {
+    manager.uninstallPlugin("rogue");
+    String good = "{'plugin_api': 'v2', 'id': 'rogue', 'mount': [{'view': 'rogue', 'hub': 'work', 'sub_tab': 'runs', 'supported_views': ['table']}], 'capabilities': {'db_scope': [], 'net_egress': 'none'}}".replace('\'', '"');
+    var refused = new LinkedHashMap<String, String>();
+    refused.put("no part \"root\"", good.replace("runs", "root"));
+    refused.put("no hub \"tools\"", good.replace("\"work\"", "\"tools\""));
+    refused.put("runs without a network", good.replace("\"none\"", "[\"example.org\"]"));
+    refused.put("calls itself \"rogue\"", good.replace("\"id\": \"rogue\"", "\"id\": \"other\""));
+    refused.put("cannot be read", good.replace("plugin_api", "api"));
+    int number = 0;
+    for (var one : refused.entrySet()) {
+      Path wrong = pluginJar(Files.createDirectories(files.resolve("wrong" + number++)), one.getValue());
+      var failure = assertThrows(PluginException.class, () -> manager.installPlugin(wrong.toString(), Map.of()));
+      assertTrue(failure.getMessage().contains(one.getKey()), failure.getMessage());
+      assertNull(manager.getPlugin("rogue"));
+    }
+    manager.installPlugin(pluginJar(Files.createDirectories(files.resolve("good")), good).toString(), Map.of());
+    assertEquals("runs", plugin().getManifest().orElseThrow().mount().get(0).subTab());
   }
 
   @Test void aFileThatIsNoPluginIsRefused() throws Exception {

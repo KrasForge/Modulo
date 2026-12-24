@@ -1,4 +1,4 @@
-import { useWorkspaceIndex } from '../../useWorkspaceIndex';
+import { useWorkspaceEntities } from '../../WorkspaceEntityContext';
 import { searchExcerpt } from '../../searchIndex';
 import { useWorkspaceSearch } from '../../useWorkspaceSearch';
 import { entityPath } from '../../entityNavigation';
@@ -170,7 +170,9 @@ function GitHubSyncView({ data }: WorkspaceViewProps) {
 // ── PDF / export ───────────────────────────────────────────────────────────
 
 function PdfExportPanel({ note, allNotes = [] }: NotePanelProps) {
-  return <div className="space-y-1.5"><Button size="sm" variant="outline" className="w-full justify-start" onClick={() => void exportApi.openHtmlForPrint(note.id, true)}><FileDown className="size-3.5" />Print / PDF note</Button><Button size="sm" variant="outline" className="w-full justify-start" onClick={() => void exportApi.downloadZip(allNotes.map((item) => item.id), true)}><Download className="size-3.5" />Download vault ZIP</Button></div>;
+  const [failure, setFailure] = useState('');
+  const run = (work: Promise<void>) => { setFailure(''); work.catch((reason: unknown) => setFailure(reason instanceof Error ? reason.message : 'The export failed.')); };
+  return <div className="space-y-1.5"><Button size="sm" variant="outline" className="w-full justify-start" onClick={() => run(exportApi.openHtmlForPrint(note.id, true))}><FileDown className="size-3.5" />Print / PDF note</Button><Button size="sm" variant="outline" className="w-full justify-start" onClick={() => run(exportApi.downloadZip(allNotes.map((item) => item.id), true))}><Download className="size-3.5" />Download vault ZIP</Button>{failure && <p role="alert" className="text-xs text-destructive">{failure}</p>}</div>;
 }
 
 // ── Graph analytics ────────────────────────────────────────────────────────
@@ -265,8 +267,8 @@ function TimestampPanel({ note }: NotePanelProps) {
 
 interface SemanticHit { noteId: number; title: string; score: number; lexicalScore: number; vectorScore: number; provider: string; model: string; version: string; excerpt: string }
 interface AskAnswer { answer: string; answered: boolean; providerMode: string; notice: string; citations: { noteId: number; title: string; excerpt: string }[] }
-function SemanticSearchView({ data, setSelectedId, navigateView }: WorkspaceViewProps) {
-  const entities = useWorkspaceIndex(data.notes);
+function SemanticSearchView({ setSelectedId, navigateView }: WorkspaceViewProps) {
+  const entities = useWorkspaceEntities();
   const [query, setQuery] = useState('');
   const workspaceMatches = useWorkspaceSearch(entities, query);
   const [results, setResults] = useState<SemanticHit[]>([]);

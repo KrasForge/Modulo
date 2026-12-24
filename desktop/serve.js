@@ -86,12 +86,16 @@ function serveStatic(distDir, pathname, res) {
   }
 
   const ext = path.extname(filePath).toLowerCase();
-  const isIndex = path.basename(filePath) === 'index.html';
+  const isPage = ext === '.html';
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     // Vite emits content-hashed filenames under /assets, safe to cache hard.
-    // index.html must always be revalidated or a stale shell pins old chunks.
-    'Cache-Control': isIndex ? 'no-cache' : 'public, max-age=31536000, immutable',
+    // Pages must always be revalidated or a stale shell pins old chunks.
+    'Cache-Control': isPage ? 'no-cache' : 'public, max-age=31536000, immutable',
+    // As in frontend/nginx.conf: frames of plugins have no origin, whoever shows them, and need this to load modules.
+    ...(path.basename(filePath) === 'plugin-frame.html'
+      ? { 'Content-Security-Policy': 'sandbox allow-scripts allow-forms allow-downloads allow-modals' }
+      : isPage ? {} : { 'Access-Control-Allow-Origin': '*' }),
   });
 
   fs.createReadStream(filePath)

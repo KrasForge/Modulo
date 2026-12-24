@@ -14,7 +14,7 @@ deployment. Security testing and incident handling are covered in
 | Sign-in provider | Issuing identities and groups | Anything about Modulo data |
 | Backend + PostgreSQL | Authorization, ownership, audit, durable state | Confidentiality of end-to-end encrypted shared notes |
 | Browser / Electron / Android client | Holding the user's session and decrypted content while open | Authorization decisions (the server re-checks everything) |
-| Browser workspace plugins | Running first-party code in the page origin | Isolation from each other: they share the page's authority |
+| Browser workspace plugins | What their manifest lists, through a broker; the code runs in frames without an origin ([ADR 0014](decisions.md#adr-0014)) | Reading Modulo's page, tokens or records of other plugins. On Android and in some browsers they share a process |
 | EXTERNAL plugin workloads | Nothing by default; each call is gated by registration, runtime grant and owner consent | Sharing the core JVM (forbidden, [ADR 0004](decisions.md#adr-0004)) |
 | IPFS and the blockchain | Integrity and provenance | Confidentiality: both are public and permanent |
 

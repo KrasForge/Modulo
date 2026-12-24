@@ -28,24 +28,29 @@ const views = plugins.flatMap((plugin) => plugin.contributions.views.map((view) 
 
 // PHONE_STORAGE_THROWS=1 repeats the sweep with browser Storage blocked (#497).
 const storageThrows = process.env.PHONE_STORAGE_THROWS === '1';
-const { browser, page, writes, errors, settle, layoutReport } = await openPhone({ plugins: plugins.map((plugin) => plugin.id), storageThrows });
+const { browser, page, writes, errors, settle, layoutReport, shownFrames, everywhere } = await openPhone({ plugins: plugins.map((plugin) => plugin.id), storageThrows });
 const CREATE = /^(\+\s*)?(add|new|create|log|record|capture|start|track|save)\b/i;
 const SUBMIT = /^(add|save|create|log|record|submit|track|done)\b/i;
 
 async function tryCreate() {
   const before = writes.length;
-  const controls = page.locator('button:visible:not([disabled])');
+  let tapped, view;
+  // The plugin first: a control of the shell is not the one of the view.
+  for (const frame of (await shownFrames()).reverse()) {
+  if (tapped) break;
+  view = frame;
+  const controls = frame.locator('button:visible:not([disabled])');
   const count = await controls.count();
-  let tapped;
   for (let index = 0; index < count && !tapped; index += 1) {
     const control = controls.nth(index);
     const inChrome = await control.evaluate((el) => !!el.closest('header, nav, [role="dialog"], [data-radix-popper-content-wrapper]'));
     const name = ((await control.getAttribute('aria-label')) || (await control.innerText().catch(() => ''))).trim();
     if (!inChrome && CREATE.test(name)) { tapped = name; await control.tap({ timeout: 3000 }).catch(() => control.click({ timeout: 3000 })); }
   }
+  }
   if (!tapped) return { create: 'no-create-control' };
   await page.waitForTimeout(500);
-  const scope = (await page.locator('[role="dialog"]').count()) ? page.locator('[role="dialog"]').last() : page;
+  const scope = (await view.locator('[role="dialog"]').count()) ? view.locator('[role="dialog"]').last() : view;
   const empty = scope.locator('input[type="text"]:visible, input:not([type]):visible, textarea:visible').first();
   if (await empty.count()) {
     const value = await empty.inputValue().catch(() => 'x');
@@ -82,7 +87,7 @@ for (const { view, plugin } of views) {
     `/app/${encodeURIComponent(view)}`);
   await open();
   await settle(400);
-  const text = await page.evaluate(() => document.body.innerText);
+  const text = (await everywhere(() => document.body.innerText)).join('\n');
   const title = await page.evaluate(() => document.querySelector('header h1')?.textContent?.trim() ?? '');
   // An unknown view id falls back to the dashboard; that is not this view rendering.
   let shown = await page.evaluate(() => document.querySelector('[data-view]')?.getAttribute('data-view') ?? '');
@@ -96,8 +101,8 @@ for (const { view, plugin } of views) {
     shown = await page.evaluate(() => document.querySelector('[data-view]')?.getAttribute('data-view') ?? '');
   }
   const layout = await layoutReport();
-  const interactive = await page.evaluate(() => [...document.querySelectorAll('button, input, select, textarea, a[href], [role="button"], [role="tab"], [contenteditable="true"]')]
-    .filter((el) => !el.closest('header, nav') && !el.disabled && el.getBoundingClientRect().width > 0).length);
+  const interactive = (await everywhere(() => [...document.querySelectorAll('button, input, select, textarea, a[href], [role="button"], [role="tab"], [contenteditable="true"]')]
+    .filter((el) => !el.closest('header, nav') && !el.disabled && el.getBoundingClientRect().width > 0).length)).reduce((sum, one) => sum + one, 0);
   const result = {
     view, plugin: plugin.id,
     rendered: !/is not installed/.test(text) && (view === 'dashboard' || (shown !== '' && shown !== 'dashboard')) && errors.length === 0 && layout.overflow.length === 0,

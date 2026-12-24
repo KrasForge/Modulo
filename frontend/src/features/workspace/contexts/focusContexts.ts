@@ -19,7 +19,15 @@ export interface Place {
   focus: { at: string; start: number | null; end: number | null } | null;
   /** Text typed but not sent, for example the reason for a decision in the inbox. */
   drafts: [string, string][];
+  /** The same inside the frame of a plugin, by the name of its view. */
+  inner?: InnerPlace & { view: string };
 }
+export type InnerPlace = Pick<Place, 'scroll' | 'focus' | 'drafts'>;
+/** The frame of a plugin, which only the frame itself can read. It reports where somebody is whenever that changes. */
+export interface PlaceKeeper { place?: InnerPlace; ready: boolean; restore: (place: InnerPlace) => void }
+let keeperOf: (element: Element) => PlaceKeeper | undefined = () => undefined;
+export function setPlaceKeepers(find: typeof keeperOf): void { keeperOf = find; }
+const frameIn = (root: Element) => root.querySelector<HTMLIFrameElement>('iframe[data-surface]');
 
 export interface FocusContext {
   /** 1 to 9: its key. It never changes, so the hand can learn it. */
@@ -130,9 +138,11 @@ const isText = (element: Element | null): element is HTMLTextAreaElement | HTMLI
 /** What the content area shows now. */
 export function capture(root: Element, where: Pick<Place, 'path' | 'label' | 'noteId' | 'editMode' | 'search'>): Place {
   const active = document.activeElement;
-  const focused = active && active !== root && root.contains(active) ? active : null;
+  const focused = active && active !== root && root.contains(active) && !(active instanceof HTMLIFrameElement) ? active : null;
+  const frame = frameIn(root), inner = frame && keeperOf(frame)?.place;
   return {
     ...where,
+    ...(inner ? { inner: { ...inner, view: frame.dataset.surface! } } : {}),
     scroll: [...root.querySelectorAll('*')].filter((one) => one.scrollTop > 0).slice(0, MOST_SCROLLED)
       .map((one) => [locate(root, one), Math.round(one.scrollTop)]),
     focus: focused && {
@@ -158,7 +168,7 @@ function type(field: HTMLTextAreaElement | HTMLInputElement, value: string): voi
  * `patience` ms, or as soon as somebody does something. Returns a function that stops it.
  */
 export function restore(root: Element, place: Place, patience = 5000): () => void {
-  let drafts = [...place.drafts], scroll = [...place.scroll], focus = place.focus;
+  let drafts = [...place.drafts], scroll = [...place.scroll], focus = place.focus, inner = place.inner;
   const end = performance.now() + patience;
   let timer = 0;
   const stop = () => {
@@ -166,6 +176,10 @@ export function restore(root: Element, place: Place, patience = 5000): () => voi
     for (const event of ['pointerdown', 'wheel', 'keydown']) window.removeEventListener(event, stop, true);
   };
   const step = () => {
+    if (inner) {
+      const frame = frameIn(root), keeper = frame?.dataset.surface === inner.view ? keeperOf(frame) : undefined;
+      if (keeper?.ready) { frame!.focus({ preventScroll: true }); keeper.restore(inner); inner = undefined; }
+    }
     drafts = drafts.filter(([id, value]) => {
       const field = root.querySelector(`[id="${CSS.escape(id)}"]`);
       if (isText(field) && field.value === '') type(field, value);
@@ -189,7 +203,7 @@ export function restore(root: Element, place: Place, patience = 5000): () => voi
       if (element) element.scrollTop = top;
       return !element || Math.abs(element.scrollTop - top) > 1;
     });
-    if ((drafts.length || scroll.length || focus) && performance.now() < end) timer = window.setTimeout(step, 50);
+    if ((drafts.length || scroll.length || focus || inner) && performance.now() < end) timer = window.setTimeout(step, 50);
     else stop();
   };
   for (const event of ['pointerdown', 'wheel', 'keydown']) window.addEventListener(event, stop, true);

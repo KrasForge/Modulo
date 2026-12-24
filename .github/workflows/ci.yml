@@ -165,6 +165,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run inventory:android:check --workspace=frontend
+      - run: npm run plugins:check --workspace=frontend
       - run: npm run lint:ci --workspace=frontend
       - run: scripts/offline.sh npm run test:run --workspace=frontend -- --maxWorkers=2
       - run: scripts/offline.sh npm run build:strict --workspace=frontend
@@ -178,19 +179,25 @@ jobs:
         working-directory: frontend
       - run: npx playwright test --config playwright.smoke.config.ts
         working-directory: frontend
+      # The browser tests have built the app that the phone checks use.
       - run: npm run phone:audit
         working-directory: frontend
+        env: { SWEEP_BUILT: '1' }
       - run: npm run phone:parity
         working-directory: frontend
+        env: { SWEEP_BUILT: '1' }
       # Plugins must keep working when browser Storage throws (#497).
       - run: npm run phone:parity:no-storage
         working-directory: frontend
+        env: { SWEEP_BUILT: '1' }
       - run: npm run phone:a11y
         working-directory: frontend
-      # Budgets are calibrated on the dev server with a 4x CPU throttle; report-only until
+        env: { SWEEP_BUILT: '1' }
+      # Budgets with a 4x CPU throttle; report-only until
       # recalibrated on the CI runner (#492, #497).
       - run: npm run phone:perf
         working-directory: frontend
+        env: { SWEEP_BUILT: '1' }
         continue-on-error: true
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -56,6 +56,7 @@ import { anchorRef, isAnchored, relativeTime } from './workspaceUtils';
 import type { WorkspaceData } from './useCoreWorkspace';
 import { usePhoneImmersive } from './mobile/phoneScreen';
 import { usePhoneLayout } from './mobile/usePhoneLayout';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type {
   EditorActionContribution,
   NoteFenceContribution,
@@ -180,6 +181,7 @@ export function NotesView({
   const phoneLayout = usePhoneLayout();
   usePhoneImmersive('notes', phoneLayout && showDetailOnMobile);
 
+  const wide = useMediaQuery('(min-width: 1024px)', true);
   const infoPanelProps = note
     ? {
         note,
@@ -254,10 +256,10 @@ export function NotesView({
         )}
       </div>
 
-      {/* ≥xl: info panel inline as the third column. */}
-      {infoPanelProps && <InfoPanel {...infoPanelProps} className="hidden xl:flex" />}
+      {/* ≥lg: info panel inline as the third column. Not only hidden below that: its panels would load their frames. */}
+      {infoPanelProps && wide && <InfoPanel {...infoPanelProps} className="hidden lg:flex" />}
 
-      {/* <xl: same panel in a right-hand sheet, opened from the editor header. */}
+      {/* <lg: same panel in a right-hand sheet, opened from the editor header. */}
       {infoPanelProps && (
         <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
           <SheetContent side="right" className="w-full gap-0 bg-surface p-0 sm:w-80 sm:max-w-80">
@@ -504,7 +506,7 @@ function Editor({ note, editMode, onToggleEdit, onSave, onPropertySaved, onSelec
           >
             {editMode ? <Eye aria-hidden="true" /> : <Pencil aria-hidden="true" />}
           </Button>
-          <Button variant="ghost" size="icon-sm" className="xl:hidden phone:size-11 phone:[&_svg]:size-5" onClick={onOpenInfo} aria-label="Note details">
+          <Button variant="ghost" size="icon-sm" className="lg:hidden phone:size-11 phone:[&_svg]:size-5" onClick={onOpenInfo} aria-label="Note details">
             <Info aria-hidden="true" />
           </Button>
         </div>

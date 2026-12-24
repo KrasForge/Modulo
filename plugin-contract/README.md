@@ -22,6 +22,7 @@ drift). Package `com.modulo.plugin.grpc`:
 | Proto | Service | Implemented by | Purpose |
 |-------|---------|----------------|---------|
 | `plugin_service.proto` | `PluginService` | **the plugin** | lifecycle (Initialize/Start/Stop/Shutdown), status, health, info, capabilities, configuration, execute |
+| `plugin_service_v2.proto` | `PluginServiceV2` | the plugin (`plugin_api` v2) | its manifest: everything it may do, checked at installation ([ADR 0014](../docs/architecture/decisions.md#adr-0014)) |
 | `plugin_host_service.proto` | `PluginHostService` | **the core** | permission-gated note operations + event publish/subscribe — what a plugin may call back into |
 | `note_plugin_service.proto` | `NotePluginService` | the plugin (optional) | note-processing hooks a note-oriented plugin can expose |
 | `user_plugin_service.proto` | `UserPluginService` | the plugin (optional) | user-oriented hooks |

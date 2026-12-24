@@ -741,6 +741,7 @@ idea. Position and key of an entry changed when something was installed.
 **Consequences.** A new view needs a sub-tab, not a new entry. A test fails when a view of
 the catalog has no place or two.
 
+<a id="adr-0013"></a>
 ## 0013 — Kits stand next to packs
 
 **Status:** Accepted (#70).
@@ -755,3 +756,59 @@ Praxis. A workspace has no table: it is a context, and its notes carry its id as
 
 **Consequences.** Kits can be shared as text without trusting their author. Deleting a
 context leaves its notes; they can still be found by their property.
+
+<a id="adr-0014"></a>
+## 0014 — Every plugin runs apart from Modulo
+
+**Status:** Accepted (#67).
+
+**Context.** The 270 interface plugins were modules in Modulo's page. Each could read every
+note, token and record, and one endless loop stopped everything. Backend plugins already ran
+in processes of their own (#45).
+
+**Decision.**
+
+- An interface plugin runs in a sandboxed frame without an origin
+  ([`plugins/frame/`](../../frontend/src/features/workspace/plugins/frame/)). It cannot read
+  Modulo's page, cookies or storage, and its policy allows no connection.
+- It reaches Modulo through one `MessagePort`. The broker in Modulo's page answers what the
+  manifest of the plugin lists and refuses the rest. The page signs requests, not the frame.
+- A v2 manifest says everything a plugin may do: `mount`, `omnibar_commands`,
+  `inbox_capture_types` and `capabilities` (`db_scope`, `metron_read_views`, `net_egress`,
+  `device`). `scripts/pluginManifests.ts` writes them from the catalog, from `modes.ts` and from
+  `grants.json`. The shell draws navigation from this data and loads no code of a plugin.
+- A place outside the hubs and their parts is refused, so no plugin can stand in the root
+  navigation. A plugin whose places are all in Media gets nothing of Noesis, knowledge or drills.
+- A frame starts when its view opens. After it is left it is kept for five minutes, six frames
+  at most. Uninstalling closes its port and frames at once; its data stays.
+- For backend plugins, `PluginServiceV2` stands beside `PluginService` and returns the manifest.
+  A JAR carries it as `META-INF/modulo-plugin.json`. Modulo checks it at installation, together
+  with the permissions the plugin asks for. A plugin without one is a v1 plugin: it keeps its
+  permissions and can mount nothing. A JAR has no network, so it must say `"none"`.
+
+**Limits of the platforms.**
+
+| | Desktop | Browser | Android |
+| --- | --- | --- | --- |
+| Closed off from Modulo and other plugins | yes | yes | yes |
+| Process of its own | always | the browser decides | never: WebView has one for all |
+| Crash of a plugin | its view offers a new start | same, if it had its own process | Modulo starts again on its overview |
+| Endless loop or memory leak | "Stop it" in the view | same, if it had its own process | Modulo hangs with it, asks after some seconds and starts again on its overview |
+
+**Measured** (desktop: `frontend/scripts/measureFrames.mjs`, Android emulator:
+`mobile/app/scripts/frames-android.mjs`; seven views open, or one with one plugin):
+
+| Installed | Desktop, first view | Memory idle / open | Android, first view | Memory idle / open |
+| --- | --- | --- | --- | --- |
+| 1 | 209 ms | 834 / 971 MB | 152 ms | 317 / 316 MB |
+| 10 | 218 ms | 817 / 1695 MB | 160 ms | 317 / 348 MB |
+| 130 | 225 ms | 870 / 1755 MB | 185 ms | 346 / 378 MB |
+
+The number of installed plugins costs almost nothing; each open one costs about 125 MB on the
+desktop, where shared pages are counted once per process.
+
+**Consequences.** Breakpoints in a plugin follow the width of its frame. A plugin cannot open a
+window and write into it, and gets devices, files and reminders only through the broker. The
+panels beside a note that come from other plugins each cost a frame. The policy of a frame does
+not cover WebRTC, so a hostile plugin could still reach a host that way; all plugins in the
+catalog are part of this repository.

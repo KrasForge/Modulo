@@ -1,5 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { installWorkspaceFixture } from '../fixtures/workspaceApi';
+import { pluginView } from '../fixtures/pluginView';
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
 const PLUGINS = ['notes-editor', 'flashcards-spaced-repetition', 'personal-sops', 'wealth-cashflow', 'electronics-lab', 'hobby-drawing', 'para-tasks'];
@@ -67,5 +68,5 @@ test('a command puts an expense into the inbox', async ({ page }) => {
   await page.getByRole('option', { name: /add expense/ }).click();
   await saved;
   await page.goto('/app/para-capture');
-  await expect(page.getByText('Expense: 12.50 lunch')).toBeVisible();
+  await expect(pluginView(page).getByText('Expense: 12.50 lunch')).toBeVisible();
 });

@@ -41,7 +41,7 @@ export async function putAttachment(id: string, file: File): Promise<StoredAttac
 
 export async function getAttachment(id: string): Promise<StoredAttachment | undefined> {
   const response = await authenticatedRequest(`${FILES}/${encodeURIComponent(id)}`);
-  if (response.status === 404) return migrateLegacyAttachment(id);
+  if (response.status === 404) return outside ? (await outside(id) ? getAttachment(id) : undefined) : migrateLegacyAttachment(id);
   if (!response.ok) throw new Error(`Could not read attachment (${response.status}).`);
   const blob = await response.blob();
   const type = response.headers.get('X-File-Content-Type') ?? blob.type;
@@ -97,6 +97,10 @@ async function deleteLegacy(id: string): Promise<void> {
     });
   } finally { db.close(); }
 }
+
+/** Where this code has no access to the browser's storage, Modulo's page moves the file. */
+let outside: ((id: string) => Promise<boolean>) | undefined;
+export function setLegacyAttachments(move: typeof outside): void { outside = move; }
 
 /** Upload a browser-only file to the server; the local copy is removed only after the upload succeeds. */
 export async function migrateLegacyAttachment(id: string): Promise<StoredAttachment | undefined> {

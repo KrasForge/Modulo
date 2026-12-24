@@ -1,6 +1,7 @@
 // Internalization: a personal curriculum. Self-designed learning tracks of ordered units, each with an
 // outcome, resources (links, Sources, Bookmarks, notes), key questions that become flashcards, an
 // optional Skill Tree link, and a reflection when done. Exported as a syllabus note.
+import { currentSearch } from '../../services/address';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, ChevronRight, Compass, FileText, GraduationCap, Layers, Plus, Trash2 } from 'lucide-react';
 import { createCoreAPI, type CoreNote } from '@modulo/core';
@@ -21,7 +22,7 @@ const pct = (value: number) => `${Math.round(value * 100)}%`;
 export function PersonalCurriculumView({ navigateView }: WorkspaceViewProps) {
   const [data, persist] = useLifeCollection('personal-curriculum');
   const tracks = tracksOf(data.records);
-  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get('track') ?? '');
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(currentSearch()).get('track') ?? '');
   const track = tracks.find((item) => item.id === selectedId) ?? tracks.find((item) => item.status === 'Active') ?? tracks[0];
   const [newTitle, setNewTitle] = useState('');
   const [newGoal, setNewGoal] = useState('');

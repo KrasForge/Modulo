@@ -38,7 +38,7 @@ const links = Array.from({ length: LINK_COUNT }, (_, i) => ({
   sourceNoteId: (i % NOTE_COUNT) + 1, targetNoteId: ((i * 13 + 5) % NOTE_COUNT) + 1,
 }));
 
-const { browser, context, page, errors } = await openPhone({
+const { browser, context, page, errors, everywhere } = await openPhone({
   plugins: ['notes-editor', 'graph-view', 'canvas-board', 'daily-notes'], notes, links,
 });
 const cdp = await context.newCDPSession(page);
@@ -53,7 +53,8 @@ await page.addInitScript(() => {
 async function timed(label, action, ready) {
   const start = Date.now();
   await action();
-  await page.waitForFunction(ready, undefined, { timeout: 60_000 });
+  const end = Date.now() + 60_000;
+  while (!(await everywhere(ready)).includes(true)) { if (Date.now() > end) throw new Error(`${label} did not appear.`); await page.waitForTimeout(16); }
   const ms = Date.now() - start;
   console.log(`${label.padEnd(20)} ${ms} ms`);
   return ms;
@@ -64,28 +65,28 @@ await page.goto(`${base}/app/dashboard`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => document.querySelector('[data-view]'), undefined, { timeout: 60_000 });
 const navigate = (path) => page.evaluate((to) => { window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
 
-// Warm-up: load each view's code once. On the dev server the first visit includes on-demand module
-// transformation, which a production build does not have; the timed pass measures rendering the data.
+// Warm-up: load each view's code once. The timed pass measures rendering the data.
 for (const path of ['/app/notes', '/app/graph', '/app/canvas', '/app/dashboard']) {
   await navigate(path);
   await page.waitForFunction((view) => document.querySelector(`[data-view="${view}"]`), path.split('/')[2], { timeout: 60_000 });
+  await page.waitForFunction(() => !document.querySelector('[data-plugin-slot][aria-busy="true"]'), undefined, { timeout: 60_000 });
 }
-await page.evaluate(() => { window.__longest = 0; });
+await everywhere(() => { window.__longest = 0; });
 
 results.notesListMs = await timed('notes list', () => navigate('/app/notes'),
   () => document.body.innerText.includes('Note 1 planning'));
 results.noteOpenMs = await timed('open note', () => navigate('/app/notes?note=1500'),
-  () => document.body.innerText.includes('Note 1500 meeting'));
+  () => [...document.querySelectorAll('input, textarea')].some((one) => one.value === 'Note 1500 meeting'));
 results.graphFirstFrameMs = await timed('graph first frame', () => navigate('/app/graph'), () => {
-  const canvas = document.querySelector('[data-view] canvas');
+  const canvas = document.querySelector('canvas');
   if (!(canvas instanceof HTMLCanvasElement) || !canvas.width) return false;
   const context2d = canvas.getContext('2d');
   const { data } = context2d.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 3; i < data.length; i += 4 * 97) if (data[i] !== 0) return true;
   return false;
 });
-results.canvasMs = await timed('canvas board', () => navigate('/app/canvas'), () => document.querySelector('[data-view="canvas"]'));
-results.longestTaskMs = Math.round(await page.evaluate(() => window.__longest));
+results.canvasMs = await timed('canvas board', () => navigate('/app/canvas'), () => !!document.querySelector('[data-view="canvas"] [data-plugin-slot][aria-busy="false"]'));
+results.longestTaskMs = Math.round(Math.max(...await everywhere(() => window.__longest)));
 const metrics = (await cdp.send('Performance.getMetrics')).metrics;
 results.heapMb = Math.round((metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0) / 1024 / 1024);
 console.log(`longest task         ${results.longestTaskMs} ms\nJS heap              ${results.heapMb} MB`);

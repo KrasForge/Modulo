@@ -1,19 +1,20 @@
 // Taking over a handoff opens the target view with ?handoff=<id>. The view reads it once, prefills a
 // new item from it, and marks the handoff done (with what it became) once that item is saved.
+import { currentSearch, replaceSearch } from '../../services/address';
 import { useState } from 'react';
 import { useHandoffs } from './useHandoffs';
 import type { Handoff } from './knowledgeFlow';
 
 const clearParam = () => {
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(currentSearch());
   if (!params.has('handoff')) return;
   params.delete('handoff');
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+  replaceSearch(params.size ? `?${params}` : '');
 };
 
 export function useIncomingHandoff() {
   const flow = useHandoffs();
-  const [id] = useState(() => new URLSearchParams(window.location.search).get('handoff'));
+  const [id] = useState(() => new URLSearchParams(currentSearch()).get('handoff'));
   const [consumed, setConsumed] = useState(false);
   const handoff = id && !consumed ? flow.handoffs.find((item) => item.id === id) : undefined;
   return {

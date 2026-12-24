@@ -1,4 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PluginProvider, type PluginsApi } from '../PluginProvider';
 import { usePlugins } from '../pluginsContext';
@@ -41,7 +42,7 @@ describe('plugin provider state lifecycle', () => {
     const alice = await client('alice'); control.client = alice; control.identity = 'alice';
     let api!: PluginsApi;
     function Consumer() { api = usePlugins(); return <span>{[...api.installedIds].join(',')}</span>; }
-    const view = render(<PluginProvider><Consumer /></PluginProvider>);
+    const view = render(<MemoryRouter><PluginProvider><Consumer /></PluginProvider></MemoryRouter>);
     await waitFor(() => expect(api.preferences).toBe(alice));
     await waitFor(() => expect(api.ready).toBe(true));
     await act(async () => { await api.install('optional'); });
@@ -57,7 +58,7 @@ describe('plugin provider state lifecycle', () => {
     const alice = await client('alice'); control.client = alice; control.identity = 'alice'; control.refresh.mockClear();
     let api!: PluginsApi;
     function Consumer() { api = usePlugins(); return null; }
-    const view = render(<PluginProvider><Consumer /></PluginProvider>);
+    const view = render(<MemoryRouter><PluginProvider><Consumer /></PluginProvider></MemoryRouter>);
     await waitFor(() => expect(api.ready).toBe(true));
     act(() => control.onState({ workspace: 'personal', namespace: 'workspace-para', key: 'data' }));
     await waitFor(() => expect(control.refresh).toHaveBeenCalledWith('workspace-para', 'data'));

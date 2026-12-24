@@ -50,7 +50,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -393,7 +392,6 @@
         "links.external"
       ],
       "nativeDependencies": [
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [],
@@ -428,7 +426,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -2318,7 +2315,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -2380,7 +2376,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -2472,7 +2467,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -4230,7 +4224,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -4399,7 +4392,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -6602,7 +6594,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -7375,7 +7366,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -8061,7 +8051,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -8271,7 +8260,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -8613,7 +8601,8 @@
       "capabilities": [
         "files.pick",
         "files.save",
-        "camera.capture"
+        "camera.capture",
+        "microphone.record"
       ],
       "nativeDependencies": [
         "camera-or-media",
@@ -8923,7 +8912,6 @@
       ],
       "nativeDependencies": [
         "clipboard",
-        "external-links",
         "file-download"
       ],
       "backendEndpoints": [
@@ -10316,6 +10304,12 @@
     {
       "file": "frontend/src/services/legacy/browserLegacyStorage.ts",
       "line": 23,
+      "api": "localStorage",
+      "allowed": true
+    },
+    {
+      "file": "frontend/src/services/legacy/frameLegacy.ts",
+      "line": 3,
       "api": "localStorage",
       "allowed": true
     },

@@ -125,16 +125,15 @@ every bundled plugin with metadata, dependencies and a lazy `load()`.
   it, then deactivates and disposes contributions. **Enable/disable** toggles
   activation without touching the install record.
 - A plugin that is not installed is never loaded: its code never enters the page.
-- Activation and rendering are fault-isolated (`PluginErrorBoundary`); a broken
-  plugin cannot take down the host or other plugins.
+- Every plugin runs in a sandboxed frame without an origin and reaches Modulo only through
+  the broker, which keeps to its manifest ([ADR 0014](decisions.md#adr-0014)). Modulo's page
+  draws navigation from `plugins/generated/` and loads no code of a plugin.
 - Installation records and hub tabs are host-owned plugin state
   (`workspace-settings` namespace, `modulo.workspace.installations` and
   `modulo.workspace.hub-tab` schemas). Plugins cannot grant themselves
   activation or permissions.
 - Each plugin's `ctx.state()` client is bound to its manifest ID as namespace.
-  This is an API boundary, not isolation: all bundled plugins run in the same
-  origin. Untrusted code belongs in the EXTERNAL tier
-  ([ADR 0004](decisions.md#adr-0004)).
+  The broker refuses every other namespace that its manifest does not list.
 - Views declare an optional `mode` (a domain such as `productivity`, `audit`,
   `music`); views with a mode stand in a sub-tab of one of the six hubs
   ([ADR 0012](decisions.md#adr-0012)). `parentViewId` folds a route into a parent's secondary sidebar.
@@ -319,8 +318,13 @@ npx vitest run src/core/       # core API tests
 npm run typecheck              # tsc --noEmit
 npm run lint                   # full ESLint, zero warnings
 npm run test:e2e               # Playwright
+npm run plugins:check          # manifests of all plugins are valid and current
+npx playwright test -c playwright.smoke.config.ts --project=plugins   # every view in its frame, crash and endless loop
 npm run phone:audit            # phone layout overflow audit (default and 2x font)
 ```
+
+In browser tests, use `pluginView(page)` and `notePanel(page, id)` of `tests/fixtures/pluginView.ts`
+to look into the frame of a plugin.
 
 To mock the workspace API in Vitest, declare mocks with `vi.hoisted()` so they
 exist before `vi.mock()` runs:

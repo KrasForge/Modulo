@@ -1,11 +1,10 @@
 /**
- * Shared Playwright phone harness: a Pixel-class touch viewport, a stubbed
- * identity, a fixed note set and an in-memory plugin-state API, so phone checks
+ * Shared Playwright phone harness: a Pixel-class touch viewport, a build with a
+ * stubbed identity (vite.sweep.config.ts), a fixed note set and an in-memory plugin-state API, so phone checks
  * run against the real frontend without a backend or identity provider.
  */
 import { chromium, devices } from 'playwright';
 
-const TOKEN = 'phone-shot-token';
 const TIME = '2026-09-07T00:00:00Z';
 export const DEFAULT_PLUGINS = ['notes-editor', 'graph-view', 'daily-notes'];
 export const NOTES = ['Quarterly planning', 'Meeting: infra review', 'Reading list', 'Android shell rollout',
@@ -41,14 +40,6 @@ if (fontScale !== 1) {
     if (document.documentElement) apply(); else document.addEventListener('DOMContentLoaded', apply);
   }, fontScale);
 }
-
-await page.route('**/src/features/auth/authService.ts*', (route) => route.fulfill({
-  contentType: 'application/javascript',
-  body: `const session={issuer:'https://identity.example.test',subject:'phone-shot',accessToken:'${TOKEN}'};
-    export const authService={stateSession:()=>session,subscribeSession:()=>()=>{},getAccessToken:async()=>session.accessToken,
-    getUser:async()=>({id:session.subject,name:'Ada Lovelace',email:'ada@example.test',roles:['ADMIN'],accessToken:session.accessToken}),
-    isAuthenticated:()=>true,isOffline:()=>false,logout:async()=>{},hasRole:()=>true,hasAnyRole:()=>true};`,
-}));
 
 const records = new Map();
 const writes = [];
@@ -100,7 +91,25 @@ await page.route('**/api/**', async (route) => {
 });
 
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+// The last one comes from `serviceWorkers: 'block'` itself, in frames without an origin.
+page.on('pageerror', (e) => { if (!String(e).includes("Failed to read the 'serviceWorker' property")) errors.push(String(e).slice(0, 200)); });
+
+/** Frames of plugins that are shown. Their content is on the screen like that of the page. */
+async function shownFrames() {
+  const shown = [page.mainFrame()];
+  for (const frame of page.frames()) {
+    if (!frame.url().includes('/plugin-frame.html')) continue;
+    const element = await frame.frameElement().catch(() => undefined);
+    if (await element?.isVisible().catch(() => false)) shown.push(frame);
+  }
+  return shown;
+}
+/** Runs the function in the page and in every frame that is shown. */
+async function everywhere(work, argument) {
+  const answers = [];
+  for (const frame of await shownFrames()) answers.push(await frame.evaluate(work, argument).catch((error) => { if (/detached|destroyed|closed/i.test(String(error))) return undefined; throw error; }));
+  return answers.filter((answer) => answer !== undefined);
+}
 
 async function settle(pause = 1200) {
   for (let i = 0; i < 40; i += 1) {
@@ -108,12 +117,13 @@ async function settle(pause = 1200) {
     if (ready) break;
     await page.waitForTimeout(500);
   }
+  for (let i = 0; i < 60 && (await everywhere(() => !!document.querySelector('[data-plugin-slot][aria-busy="true"]'))).includes(true); i += 1) await page.waitForTimeout(100);
   await page.waitForTimeout(pause);
 }
 
 /** Horizontal overflow outside deliberate scrollers, and touch targets under 44px. */
-function layoutReport() {
-  return page.evaluate(() => {
+async function layoutReport() {
+  const reports = await everywhere(() => {
     const vw = document.documentElement.clientWidth;
     const overflow = [], small = [];
     for (const el of document.querySelectorAll('*')) {
@@ -132,7 +142,8 @@ function layoutReport() {
     }
     return { overflow, small };
   });
+  return { overflow: reports.flatMap((one) => one.overflow), small: reports.flatMap((one) => one.small) };
 }
 
-return { browser, context: ctx, page, records, writes, errors, settle, layoutReport };
+return { browser, context: ctx, page, records, writes, errors, settle, layoutReport, shownFrames, everywhere };
 }

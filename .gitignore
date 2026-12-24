@@ -138,3 +138,5 @@ backend/logs/
 /smart-contracts/artifacts/
 /smart-contracts/cache/
 k6-tests/results/slo-gate-*.json
+
+/frontend/dist-sweep/

@@ -1,27 +1,28 @@
 import { expect, test } from '@playwright/test';
 import { installWorkspaceToolsFixture } from '../fixtures/workspaceToolsApi';
+import { pluginView } from '../fixtures/pluginView';
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 1000 } });
 test('command search opens an indexed project without visiting its view first', async ({ page }) => {
   const state = await installWorkspaceToolsFixture(page, ['project-workspaces']);
   state.records.set('project-workspaces/records', { key: 'records', schemaId: 'workspace-tool', schemaVersion: 1, version: 1, deleted: false, createdAt: '', updatedAt: '', value: { version: 1, data: { projects: [{ id: 'release', title: 'September launch', description: 'Unique acceptance criterion', status: 'Active', deadline: '', noteIds: [2], evidenceIds: [], procedureIds: [], decisionIds: [], createdAt: '', updatedAt: '' }] } } });
   await page.goto('/app/notes?note=2');
-  await expect(page.getByText('Referenced by', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: /September launch/ }).first()).toBeVisible();
+  await expect(pluginView(page).getByText('Referenced by', { exact: true })).toBeVisible();
+  await expect(pluginView(page).getByRole('link', { name: /September launch/ }).first()).toBeVisible();
   await page.keyboard.press('Control+k');
   await page.getByPlaceholder('Search, or type a command such as “add task”…').fill('unique acceptance');
   await page.getByRole('option', { name: /September launch/ }).click();
   await expect(page).toHaveURL(/project-workspaces\?project=release/);
-  await expect(page.getByRole('heading', { name: 'September launch' })).toBeVisible();
+  await expect(pluginView(page).getByRole('heading', { name: 'September launch' })).toBeVisible();
 });
 test('offline note edits survive reload and synchronize on reconnect', async ({ page }) => {
   const state = await installWorkspaceToolsFixture(page); let disconnected = false;
   await page.route(/\/api\/notes(?:\/|$)/, route => disconnected ? route.abort('internetdisconnected') : route.fallback());
-  await page.goto('/app/notes?note=2'); await expect(page.getByLabel('Note title')).toHaveValue('Project evidence');
-  disconnected = true; await page.getByLabel('Note title').fill('Offline evidence update');
+  await page.goto('/app/notes?note=2'); await expect(pluginView(page).getByLabel('Note title')).toHaveValue('Project evidence');
+  disconnected = true; await pluginView(page).getByLabel('Note title').fill('Offline evidence update');
   await expect(page.getByLabel('Offline note synchronization', { exact: true })).toContainText('1 note edit saved on this device');
   expect(state.notes[1].title).toBe('Project evidence');
-  await page.reload(); await expect(page.getByLabel('Note title')).toHaveValue('Offline evidence update');
+  await page.reload(); await expect(pluginView(page).getByLabel('Note title')).toHaveValue('Offline evidence update');
   disconnected = false; await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => state.notes[1].title).toBe('Offline evidence update');
   await expect(page.getByLabel('Offline note synchronization', { exact: true })).toHaveCount(0);
@@ -29,8 +30,8 @@ test('offline note edits survive reload and synchronize on reconnect', async ({ 
 test('offline conflict preserves both copies until a reviewed choice', async ({ page }) => {
   const state = await installWorkspaceToolsFixture(page); let disconnected = false;
   await page.route(/\/api\/notes(?:\/|$)/, route => disconnected ? route.abort('internetdisconnected') : route.fallback());
-  await page.goto('/app/notes?note=2'); await expect(page.getByLabel('Note title')).toHaveValue('Project evidence');
-  disconnected = true; await page.getByLabel('Note title').fill('Local review');
+  await page.goto('/app/notes?note=2'); await expect(pluginView(page).getByLabel('Note title')).toHaveValue('Project evidence');
+  disconnected = true; await pluginView(page).getByLabel('Note title').fill('Local review');
   await expect(page.getByLabel('Offline note synchronization', { exact: true })).toBeVisible();
   state.notes[1] = { ...state.notes[1], title: 'Remote review', content: 'Concurrent server text', version: 2 };
   disconnected = false; await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -47,9 +48,9 @@ test('attachment extraction is reviewed and retained in its source note', async 
   await page.route('**/api/attachments/9/download-url', route => route.fulfill({ body: '/api/files/2/report.txt' }));
   await page.route('**/api/files/2/report.txt', route => route.fulfill({ body: 'Extracted report', contentType: 'text/plain' }));
   await page.route('**/api/knowledge/extract', route => route.fulfill({ json: { text: 'Extracted report', checksum: 'abc' } }));
-  await page.goto('/app/notes?note=2'); await page.getByRole('button', { name: 'Extract text: report.txt' }).click();
-  await page.getByLabel('Extracted attachment text').fill('Reviewed report');
-  await page.getByRole('button', { name: 'Add reviewed text to note' }).click();
+  await page.goto('/app/notes?note=2'); await pluginView(page).getByRole('button', { name: 'Extract text: report.txt' }).click();
+  await pluginView(page).getByLabel('Extracted attachment text').fill('Reviewed report');
+  await pluginView(page).getByRole('button', { name: 'Add reviewed text to note' }).click();
   await expect.poll(() => state.notes[1].content).toContain('Reviewed report'); expect(state.notes[1].content).toContain('modulo-attachment:9:abc');
 });
 test('universal inbox extracts text from a captured PDF and uploads the original', async ({ page }) => {
@@ -57,11 +58,11 @@ test('universal inbox extracts text from a captured PDF and uploads the original
   await page.route('**/api/knowledge/extract', route => route.fulfill({ json: { text: 'Browser source text', checksum: 'abc123' } }));
   await page.route('**/api/attachments/upload', route => { uploads++; return route.fulfill({ json: { success: true } }); });
   await page.goto('/app/universal-inbox');
-  await page.getByLabel('Capture file', { exact: true }).setInputFiles({ name: 'evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+  await pluginView(page).getByLabel('Capture file', { exact: true }).setInputFiles({ name: 'evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
   await expect.poll(() => state.notes.length).toBe(3);
   expect(state.notes[2].content).toContain('Browser source text');
   await expect.poll(() => uploads).toBe(1);
-  await expect(page.getByRole('button', { name: /evidence\.pdf · Document · Needs review/ })).toBeVisible();
+  await expect(pluginView(page).getByRole('button', { name: /evidence\.pdf · Document · Needs review/ })).toBeVisible();
 });
 
 test('semantic search includes workspace records and opens the returned receipt', async ({ page }) => {
@@ -73,8 +74,8 @@ test('semantic search includes workspace records and opens the returned receipt'
     return route.fulfill({ json: doc ? [{ id: doc.id, score: 0.8, excerpt: 'Verified deployment evidence' }] : [] });
   });
   await page.goto('/app/semantic-search');
-  await page.getByPlaceholder('Describe what you are looking for…').fill('shipping confidence');
-  await page.getByRole('button', { name: /Deployment receipt.*Verified deployment evidence/ }).click();
+  await pluginView(page).getByPlaceholder('Describe what you are looking for…').fill('shipping confidence');
+  await pluginView(page).getByRole('button', { name: /Deployment receipt.*Verified deployment evidence/ }).click();
   await expect(page).toHaveURL(/executable-runbooks\?run=receipt/);
-  await expect(page.getByRole('heading', { name: 'Deployment receipt' })).toBeVisible();
+  await expect(pluginView(page).getByRole('heading', { name: 'Deployment receipt' })).toBeVisible();
 });

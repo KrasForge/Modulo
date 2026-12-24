@@ -23,6 +23,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ModuloRemindersPlugin.class);
         super.onCreate(savedInstanceState);
 
+        // Android gives these two to every frame, also to those of plugins. Modulo uses neither.
+        getBridge().getWebView().removeJavascriptInterface("CapacitorCookiesAndroidInterface");
+        getBridge().getWebView().removeJavascriptInterface("CapacitorHttpAndroidInterface");
+        getBridge().setWebViewClient(new PluginFrameClient(getBridge()));
+        PluginFrameClient.watch(getBridge().getWebView(), this);
+
         Window window = getWindow();
         // Draw behind the system bars. Android 15 enforces this for apps
         // targeting SDK 35+ anyway; asking for it explicitly means the same

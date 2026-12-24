@@ -1,7 +1,7 @@
 /**
  * Phone-viewport screenshot harness for the Android/phone presentation layer.
  *
- * Runs the dev server's workspace at Pixel-class dimensions with a stubbed
+ * Runs the workspace at Pixel-class dimensions with a stubbed
  * identity provider and a fixed note set, so a change to the phone chrome can
  * be seen rather than argued about. Usage:
  *   node scripts/phoneShots.mjs <baseUrl> <outDir> [route:name ...]
@@ -22,7 +22,7 @@ const targets = (rest.length ? rest : [
   '/app/dashboard:dashboard', '/app/notes:notes', '/app/marketplace:marketplace',
 ]).map((t) => { const i = t.lastIndexOf(':'); return [t.slice(0, i), t.slice(i + 1)]; });
 
-const { browser, page, errors, settle, layoutReport } = await openPhone({ fontScale: FONT_SCALE });
+const { browser, page, errors, settle, layoutReport, shownFrames } = await openPhone({ fontScale: FONT_SCALE });
 
 for (const [route, name] of targets) {
   // "path!Tap text" taps that text after the route settles, so a detail screen
@@ -32,9 +32,10 @@ for (const [route, name] of targets) {
   await settle();
   if (tap) {
     // "@Label" taps by accessible name; anything else by visible text.
+    const view = (await shownFrames()).at(-1); // the plugin's, or the page if no plugin is shown
     const target = tap.startsWith('@')
-      ? page.getByRole('button', { name: tap.slice(1) })
-      : page.getByText(tap, { exact: false });
+      ? view.getByRole('button', { name: tap.slice(1) })
+      : view.getByText(tap, { exact: false });
     await target.first().click({ timeout: 10000 }).catch((e) => console.log('  tap failed:', e.message.split('\n')[0]));
     await page.waitForTimeout(1200);
   }

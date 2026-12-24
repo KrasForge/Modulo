@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package com.modulo.plugin.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.modulo.plugin.grpc";
+option java_outer_classname = "PluginServiceV2Proto";
+
+// What a plugin adds to PluginService with plugin_api "v2". It serves both; one that serves PluginService alone is a
+// v1 plugin and keeps working.
+service PluginServiceV2 {
+  // The manifest: everything the plugin may do. Modulo asks once, before it initializes the plugin.
+  rpc GetManifest(ManifestRequest) returns (ManifestResponse);
+}
+
+message ManifestRequest {}
+
+message ManifestResponse {
+  // JSON, see docs/architecture/decisions.md, 0014. A JAR carries it as META-INF/modulo-plugin.json.
+  string manifest_json = 1;
+}

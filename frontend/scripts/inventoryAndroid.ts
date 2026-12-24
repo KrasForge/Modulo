@@ -258,7 +258,7 @@ if (process.argv.includes('--check')) {
   const COVERS: Record<string, string[]> = {
     'file-picker': ['files.pick', 'device.folders', 'documents.ocr', 'pdf.tools', 'backup.archive'],
     'file-download': ['files.save', 'backup.archive'],
-    'camera-or-media': ['camera.capture'],
+    'camera-or-media': ['camera.capture', 'microphone.record'],
     notifications: ['notifications.local', 'reminders.scheduled'],
     'external-links': ['links.external'],
     'desktop-native-services': ['remote.fetch', 'remote.metadata', 'device.folders', 'documents.ocr', 'pdf.tools', 'backup.archive', 'reminders.scheduled', 'credentials.secure'],

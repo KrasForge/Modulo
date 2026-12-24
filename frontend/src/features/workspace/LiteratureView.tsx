@@ -1,6 +1,7 @@
 // Literature (Deep Research): add papers by DOI, arXiv ID or link; search OpenAlex for a research topic;
 // screen the hits (include / exclude with a reason / maybe); included papers become Sources on the topic;
 // the PRISMA flow is counted per topic and can be written to a note.
+import { currentSearch } from '../../services/address';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { BookOpenCheck, Check, ExternalLink, FileText, HelpCircle, Library, Loader2, Plus, Search, X } from 'lucide-react';
 import { createCoreAPI } from '@modulo/core';
@@ -22,7 +23,7 @@ export function LiteratureView({ navigateView }: WorkspaceViewProps) {
   const [searches, persistSearches] = useLifeCollection('literature-searches');
   const [screening, persistScreening] = useLifeCollection('literature-screening');
   const topics = projects.records.filter((topic) => topic.status !== 'Done');
-  const [topicId, setTopicId] = useState(() => new URLSearchParams(window.location.search).get('topic') ?? '');
+  const [topicId, setTopicId] = useState(() => new URLSearchParams(currentSearch()).get('topic') ?? '');
   const topic = topics.find((item) => item.id === topicId);
   const [identifier, setIdentifier] = useState('');
   const [preview, setPreview] = useState<ScholarWork>();

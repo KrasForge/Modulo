@@ -79,9 +79,9 @@ Workspace plugins are the user-facing layer: what a user installs from
 - **Enable and disable** activate or deactivate without touching the install record.
 
 A plugin that is not installed never has its `load()` called, so its code is never
-fetched or evaluated. Activation and rendering are fault-isolated
-(`PluginErrorBoundary`), so a broken plugin cannot take down the shell or other
-plugins. Plugins marked `builtin` are pre-installed in a fresh workspace, such as
+fetched or evaluated. Its code runs in a sandboxed frame and not in Modulo's page
+([ADR 0014](../architecture/decisions.md#adr-0014)), so a broken plugin cannot take down
+the shell or other plugins. Plugins marked `builtin` are pre-installed in a fresh workspace, such as
 `notes-editor` (Markdown Notes) and `graph-view`. When a plugin id is retired,
 existing installations are rewritten to its successor through
 `RETIRED_PLUGIN_REPLACEMENTS`.
@@ -96,7 +96,7 @@ reinstalled.
 
 | Method | Adds |
 | --- | --- |
-| `ctx.addView(view)` | A workspace view at `/app/<id>`, optionally grouped into a mode (such as `research` or `audit`) and a section |
+| `ctx.addView(view)` | A workspace view at `/app/<id>`. Its mode and section must lead to a part of a hub ([`modes.ts`](../../frontend/src/features/workspace/plugins/modes.ts)) |
 | `ctx.addNotePanel(panel)` | A section in the note details panel |
 | `ctx.addNoteFence(fence)` | A renderer for a fenced ```` ```lang ```` block in notes |
 | `ctx.addEditorAction(action)` | An editor toolbar action that can insert text at the cursor |
@@ -133,6 +133,24 @@ reinstalled.
    [`legacyKeyRegistry.ts`](../../frontend/src/services/legacy/legacyKeyRegistry.ts).
 5. Import core data through `@modulo/core`. The boundary lint rule
    (`npm run lint:boundary:ci`) fails on imports from workspace internals.
+
+6. Give the plugin what it needs in
+   [`grants.json`](../../frontend/src/features/workspace/plugins/grants.json) and run
+   `npm run plugins:manifests`. `vite-node scripts/pluginManifests.ts --draft` shows what the
+   code seems to need. CI fails when a manifest is old or invalid.
+
+| Grant | Allows |
+| --- | --- |
+| `db_scope: notes.read`, `notes.write` | The notes, links and tags of the workspace |
+| `db_scope: entities.read` | The index over all records |
+| `db_scope: state:<id>`, `workspace:<name>` | Records of another plugin, or records a family of plugins shares. Its own are always allowed |
+| `db_scope: api:<path>` | Requests to this path of the server and below it |
+| `metron_read_views` | Views of Metron it may read |
+| `net_egress` | Host names it may reach through Modulo; `images` for pictures from any https address |
+
+`device` comes from `capabilities` in the catalog. Inside its frame a plugin uses `fetch`,
+downloads, links, `window.print()` and `ctx.state()` as usual. `window.open()` returns nothing,
+because a frame cannot hold another window.
 
 ## Backend plugins
 

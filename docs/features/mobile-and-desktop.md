@@ -214,6 +214,10 @@ adb install -r mobile/app/android/app/build/outputs/apk/debug/app-debug.apk
 npm --prefix mobile/app run smoke:android   # onboarding/login, SQLite round trip, insecure-origin rejection, force-stop recovery
 ```
 
+`node mobile/app/scripts/frames-android.mjs` looks into the frame of a plugin in the installed app
+and measures 1, 10 and 130 plugins. It needs an app built from `frontend/vite.sweep.config.ts`,
+which is signed in and has no real server.
+
 CI jobs: `android-debug` builds and uploads the APK; `android-emulator` runs
 the packaged-app journeys. The `frontend` job runs the phone gates:
 
@@ -229,7 +233,7 @@ the packaged-app journeys. The `frontend` job runs the phone gates:
 horizontal overflow and touch targets under 44 px.
 
 `phone:perf` renders 2,000 notes and 4,000 links at 412×883 with 4× CPU
-throttling against the development build. Budgets: notes list first rows
+throttling against the production build. Budgets: notes list first rows
 5 s, deep-linked note 2.5 s, graph first frame 5 s, canvas 4 s, longest task
 1.5 s, heap 250 MB. These catch algorithmic regressions; device cold start,
 scrolling and memory are checked on real devices at release.
@@ -441,6 +445,9 @@ running Vite server).
   CORS allowlist does not know the shell's origin, and Chromium sends `Origin`
   on every mutating request, so without stripping every POST, PUT and DELETE
   would be rejected.
+
+- Each plugin runs in a frame with a process of its own ([ADR 0014](../architecture/decisions.md#adr-0014)).
+  One that hangs or crashes can be stopped and started again in its view.
 
 ### Native desktop services
 
