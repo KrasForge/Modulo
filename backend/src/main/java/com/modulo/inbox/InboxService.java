@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.blueprint.approval.ApprovalService;
 import com.modulo.blueprint.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxCards.NewCard;
+import com.modulo.events.DomainEvents;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.Normalizer;
@@ -16,6 +17,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,12 @@ public class InboxService {
   private final InboxCards cards;
   private final InboxDeliveries deliveries;
   private final Map<String, InboxConnector> connectors;
+  private DomainEvents events;
+
+  @Autowired(required = false)
+  public void setEvents(DomainEvents events) {
+    this.events = events;
+  }
 
   public InboxService(JdbcTemplate jdbc, ObjectMapper json, PlatformTransactionManager manager,
       ApprovalSigningService signing, InboxCards cards, InboxDeliveries deliveries, List<InboxConnector> connectors) {
@@ -129,6 +137,12 @@ public class InboxService {
         jdbc.update("insert into inbox_deliveries (receipt_id, owner_id) values (?, ?)", receipt, owner);
       }
       jdbc.update("update inbox_cards set state = 'RESOLVED', updated_at = clock_timestamp() where id = ? and owner_id = ?", id, owner);
+      if (events != null) {
+        var connector = connectors.get(card.source());
+        events.emit(owner, DomainEvents.GATE_RESOLVED, "receipt:" + receipt, Instant.now(), connector == null ? null : connector.cause(card),
+            json.createObjectNode().put("receipt_id", receipt.toString()).put("source", card.source()).put("kind", card.kind())
+                .put("external_id", card.externalId()).put("outcome", wanted.outcome()).put("artifact_sha256", card.artifactSha256()));
+      }
       return receiptOf(owner, id, card.revision()).orElseThrow();
     });
     if (signed.delivery() == null || !signed.delivery().state().equals("PENDING")) return signed;

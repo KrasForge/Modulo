@@ -174,6 +174,65 @@ public class PraxisClient {
     return send("POST", processPath(processId) + "/publication", null, onBehalfOf, Map.of()).body();
   }
 
+  /** {@code POST /v1/events}: something that happened, signed. 202 for a new one, 200 for one that Praxis has already. */
+  public JsonNode event(JsonNode envelope, String onBehalfOf) {
+    ObjectNode body = json.createObjectNode();
+    body.set("envelope", envelope);
+    return send("POST", "/v1/events", body, onBehalfOf, Map.of()).body();
+  }
+
+  /** {@code GET /v1/triggers}, with what was refused. */
+  public JsonNode triggers(String onBehalfOf) {
+    return send("GET", "/v1/triggers", null, onBehalfOf, Map.of()).body();
+  }
+
+  /** {@code GET /v1/triggers/{id}}, with its runs, newest first. */
+  public JsonNode trigger(String id, String onBehalfOf) {
+    return send("GET", path("/v1/triggers/", id), null, onBehalfOf, Map.of()).body();
+  }
+
+  public JsonNode createTrigger(JsonNode trigger, String onBehalfOf) {
+    return send("POST", "/v1/triggers", trigger, onBehalfOf, Map.of()).body();
+  }
+
+  public JsonNode switchTrigger(String id, boolean enabled, String onBehalfOf) {
+    return send("POST", path("/v1/triggers/", id) + "/enabled", json.createObjectNode().put("enabled", enabled), onBehalfOf, Map.of()).body();
+  }
+
+  public JsonNode removeTrigger(String id, String onBehalfOf) {
+    return send("DELETE", path("/v1/triggers/", id), null, onBehalfOf, Map.of()).body();
+  }
+
+  public JsonNode workflows(String onBehalfOf) {
+    return send("GET", "/v1/workflows", null, onBehalfOf, Map.of()).body();
+  }
+
+  /** {@code POST /v1/workflows}: installs a workflow file for this user. */
+  public JsonNode installWorkflow(String source, String onBehalfOf) {
+    return send("POST", "/v1/workflows", json.createObjectNode().put("source", source), onBehalfOf, Map.of()).body();
+  }
+
+  /** {@code GET /v1/graphs/{id}}: the nodes of a run and their states. */
+  public JsonNode graph(String id, String onBehalfOf) {
+    return send("GET", path("/v1/graphs/", id), null, onBehalfOf, Map.of()).body();
+  }
+
+  /** {@code GET /v1/gates}: where a workflow waits for this person. */
+  public JsonNode gates(String onBehalfOf) {
+    return send("GET", "/v1/gates", null, onBehalfOf, Map.of()).body();
+  }
+
+  /** A gate that this person has decided the same way answers with that decision again. */
+  public JsonNode decideGate(String graphId, String node, String digest, boolean approved, String reason, String onBehalfOf) {
+    return send("POST", path("/v1/graphs/", graphId) + path("/gates/", node),
+        json.createObjectNode().put("approved", approved).put("digest", digest).put("reason", reason), onBehalfOf, Map.of()).body();
+  }
+
+  private static String path(String prefix, String id) {
+    if (id == null || !PROCESS_ID.matcher(id).matches()) throw new IllegalArgumentException("invalid_identity");
+    return prefix + id;
+  }
+
   /**
    * Opens {@code GET /v1/processes/{id}/events}, resuming after {@code after} (the
    * Last-Event-ID the consumer persisted). The stream ends when the process finishes.

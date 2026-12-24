@@ -21,7 +21,8 @@ public class InboxCards {
   /** Every kind of card and the ways to resolve it. A card can allow fewer, in {@code payload.actions}. */
   static final Map<String, List<String>> OUTCOMES = Map.of(
       "entity_match", WITH_MERGE, "claim_conflict", WITH_MERGE, "security_finding_triage", WITH_MERGE,
-      "circuit_tripped", ANY, "large_backfill", ANY, "protocol_promotion", ANY, "fab_release", ANY, "effect_release", ANY);
+      "circuit_tripped", ANY, "large_backfill", ANY, "protocol_promotion", ANY, "fab_release", ANY, "effect_release", ANY,
+      "workflow_gate", List.of("APPROVED", "REJECTED"), "run_failed", List.of("WAIVED"));
 
   private final JdbcTemplate jdbc;
 

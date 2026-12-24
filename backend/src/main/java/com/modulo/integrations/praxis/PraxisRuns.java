@@ -22,6 +22,13 @@ public class PraxisRuns {
     return clients.getIfAvailable() != null;
   }
 
+  /** The run ends within this time; {@code seconds} may be null. */
+  public JsonNode start(ObjectNode spec, String idempotencyKey, PraxisIdentity.Principal user, Integer seconds) {
+    JsonNode receipt = start(spec, idempotencyKey, user);
+    if (seconds != null && seconds > 0) submissions.limit(user.ownerId(), receipt.path("process_id").asText(), seconds);
+    return receipt;
+  }
+
   public JsonNode start(ObjectNode spec, String idempotencyKey, PraxisIdentity.Principal user) {
     PraxisClient client = clients.getIfAvailable();
     if (client == null) throw new PraxisException(503, "praxis_not_configured", null, null);

@@ -210,6 +210,16 @@ policy = "human"
 approvers = ["modulo/*"]
 ```
 
+For triggers, list the same key as an event signer:
+
+```toml
+[[event_signers]]
+id = "modulo-outbox"
+client = "modulo"
+public_key = "MCowBQYDK2VwAyEA..."
+types = ["modulo.capture.created", "modulo.ledger.imported", "modulo.gate.resolved"]
+```
+
 In Praxis, add Modulo as a client with `delegate = true`:
 
 ```sh
@@ -288,6 +298,19 @@ Praxis ties process ownership to it and accounts can be renamed.
 | Publish to knowledge base | `POST /api/praxis/processes/{id}/publication` | same path |
 | Signed decision (when signing is configured) | `POST /api/praxis/processes/{id}/approvals` | `POST /v1/effects/{effect_id}/decision` |
 | Decision evidence | `GET /api/praxis/processes/{id}/decisions` | none; stored in `praxis_effect_decisions` |
+| Triggers, their switch and their runs | `/api/praxis/triggers`, `/{id}`, `/{id}/enabled` | `/v1/triggers`, `GET /v1/graphs/{id}` |
+| Workflow files | `GET`/`POST /api/praxis/workflows` | `/v1/workflows` |
+| Events on their way | `GET /api/praxis/events`, `POST /{id}/resend` | `POST /v1/events`, sent by the backend |
+| Scheduled runs and ends of missions | `GET /api/praxis/upcoming` | `next_due` of `/v1/triggers` |
+
+- **Triggers.** Work & Missions → Live Runs → Triggers starts a workflow when something is
+  captured, bookings are imported or an inbox card is decided, or at fixed times. How the
+  events are written and why none is lost: [ADR 0015](../architecture/decisions.md#adr-0015).
+  An event that Praxis cannot take yet is sent again after 2, 4 … up to 300 seconds. One that it
+  refuses (`4xx`) is kept for 90 days and can be sent again by hand.
+- **Results of triggers.** `PraxisTriggerRuns` asks for the runs of each user with triggers
+  every 10 seconds. A step is followed once it runs. A gate (`workflow_gate`) and a failed run
+  (`run_failed`) become inbox cards; the decision about a gate goes back with its digest.
 
 - **Submission.** One idempotency key per task form; a retry after a lost
   response returns the same process (`duplicate: true`). The browser can set

@@ -25,6 +25,11 @@ public interface InboxConnector {
    */
   void deliver(InboxCard card, InboxService.Receipt receipt);
 
+  /** The run in Praxis that asked, or null. It lets Praxis stop a chain of runs that start each other. */
+  default String cause(InboxCard card) {
+    return null;
+  }
+
   /** Whether {@link #poll} is to be called. */
   default boolean polled() {
     return false;

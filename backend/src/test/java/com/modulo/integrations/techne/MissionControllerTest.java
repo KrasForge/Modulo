@@ -47,7 +47,7 @@ class MissionControllerTest {
     worker.start();
     Files.writeString(files.resolve("token"), "catalogue-token\n");
     when(runs.configured()).thenReturn(true);
-    when(runs.start(any(), anyString(), any())).thenReturn(json.createObjectNode().put("process_id", "p-1"));
+    when(runs.start(any(), anyString(), any(), any())).thenReturn(json.createObjectNode().put("process_id", "p-1"));
     mvc = with(new MissionCatalogue(json, "http://127.0.0.1:" + worker.getAddress().getPort(), files.resolve("token").toString(), "", "", ""));
   }
 
@@ -78,7 +78,7 @@ class MissionControllerTest {
     mvc.perform(mission("{\"mission\":\"epistemic-researcher\",\"depth\":\"deep\",\"inputs\":{\"question\":\"Why  is\\nthe sky blue?\"},"
         + "\"capabilities\":[{\"resource\":\"*\"}],\"metadata\":{\"harness\":{\"profile\":\"other\"}},\"executor\":\"local\"}")).andExpect(status().isOk());
     var spec = ArgumentCaptor.forClass(ObjectNode.class);
-    verify(runs).start(spec.capture(), eq("form-1"), eq(USER));
+    verify(runs).start(spec.capture(), eq("form-1"), eq(USER), eq(1800));
     var sent = spec.getValue();
     assertEquals("/research Why is the sky blue?", sent.path("objective").asText());
     assertEquals("harness", sent.path("executor").asText());
@@ -92,7 +92,7 @@ class MissionControllerTest {
   @Test void aPlaybookWithoutDepthsRunsWithoutOne() throws Exception {
     mvc.perform(mission("{\"mission\":\"note-summary\",\"inputs\":{\"note\":\"text\"}}")).andExpect(status().isOk());
     var spec = ArgumentCaptor.forClass(ObjectNode.class);
-    verify(runs).start(spec.capture(), anyString(), any());
+    verify(runs).start(spec.capture(), anyString(), any(), any());
     assertFalse(spec.getValue().path("metadata").path("harness").has("depth"));
   }
 

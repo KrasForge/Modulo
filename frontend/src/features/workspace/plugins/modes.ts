@@ -52,6 +52,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       // Contacts, places and trips are things to plan.
       { id: 'life-personal', label: 'People & Places' },
       { id: 'mobility', label: 'Travel' },
+      { id: 'agent-runs', label: 'Agent runs', queue: true },
     ] },
     { id: 'tasks', label: 'Tasks & Projects', sections: [{ id: 'para', label: 'Tasks & Projects' }] },
     { id: 'routines', label: 'Routines & Habits', sections: [{ id: 'routines', label: 'Routines' }] },
@@ -145,6 +146,7 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> =
 const VIEW_PLACEMENT: Record<string, string | null> = {
   // Time & Tasks. Calendar and Reminders open inside the Planner.
   dashboard: 'planning', planner: 'planning', calendar: 'planning', 'reminders-notifications': 'planning',
+  'scheduled-runs': 'agent-runs',
   'personal-crm': 'life-personal', 'places-library': 'life-personal', 'travel-planner': 'mobility',
   'para-tasks': 'para', 'para-projects': 'para', 'para-areas': 'para', 'para-goals': 'para', 'para-resources': 'para',
   'routines-habits': 'routines', focus: 'focus-timer',
@@ -155,7 +157,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Inbox
   'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
-  workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', 'praxis-tasks': 'automation', executions: 'automation', blueprints: 'automation', contexts: 'parked',
+  workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', blueprints: 'automation', contexts: 'parked',
   'hobby-production': 'creative', 'music-track-lab': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',

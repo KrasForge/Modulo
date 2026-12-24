@@ -61,6 +61,8 @@ import { CapsuleNotice } from './contexts/CapsuleNotice';
 import { ParkFirst } from './contexts/ParkFirst';
 import { WorkspacesView } from './kits/WorkspacesView';
 import { MissionsView } from './missions/MissionsView';
+import { ScheduledRunsView } from './triggers/ScheduledRunsView';
+import { TriggersView } from './triggers/TriggersView';
 import { CONTEXTS_VIEW, useFocusContexts } from './contexts/useFocusContexts';
 import { ExecutionCenter } from '../executions/ExecutionCenter';
 import { PropertyQueries } from '../knowledge/PropertyQueryView';
@@ -477,6 +479,8 @@ function WorkspaceShell() {
         {builtinId === 'approvals' && <ApprovalInbox />}
         {builtinId === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
         {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} />}
+        {builtinId === 'triggers' && <TriggersView navigate={goTo} />}
+        {builtinId === 'scheduled-runs' && <ScheduledRunsView navigate={goTo} />}
         {builtinId === 'missions' && <MissionsView contexts={contexts} navigate={goTo} query={params} />}
         {builtinId === 'audit-pack' && <AuditPack />}
         {builtinId === 'property-queries' && <PropertyQueries />}

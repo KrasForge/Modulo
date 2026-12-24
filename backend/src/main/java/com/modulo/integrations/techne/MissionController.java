@@ -74,7 +74,8 @@ public class MissionController {
     if (!depth.isEmpty()) metadata.withObject("/harness").put("depth", depth);
     metadata.putObject("modulo").put("source", "modulo").put("mission", playbook.path("name").asText());
     spec.set("metadata", metadata);
-    return runs.start(spec, key, user);
+    JsonNode seconds = playbook.path("depths").path(depth).path("wall_seconds");
+    return runs.start(spec, key, user, seconds.canConvertToInt() && seconds.isNumber() ? seconds.asInt() : null);
   }
 
   private static boolean declares(JsonNode playbook, String name) {

@@ -41,6 +41,8 @@ export const KIND_LABELS: Record<string, string> = {
   fab_release: 'Fabrication release',
   security_finding_triage: 'Security finding',
   effect_release: 'Effect release',
+  workflow_gate: 'Workflow question',
+  run_failed: 'Failed run',
 };
 
 const MESSAGES: Record<string, string> = {

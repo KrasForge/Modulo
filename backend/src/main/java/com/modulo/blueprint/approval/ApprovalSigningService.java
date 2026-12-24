@@ -98,6 +98,25 @@ public class ApprovalSigningService {
     }
   }
 
+  /** Signs a text that names its own format, such as a domain event. The receiver knows the key already. */
+  public Map<String, Object> signText(String statement) {
+    if (privateKey == null) throw new IllegalStateException("approval signing is not configured");
+    try {
+      var envelope = new LinkedHashMap<String, Object>();
+      envelope.put("formatVersion", 1);
+      envelope.put("algorithm", "Ed25519");
+      envelope.put("keyId", keyId);
+      envelope.put("statement", statement);
+      envelope.put(
+          "signature",
+          Base64.getEncoder().encodeToString(sign(statement.getBytes(StandardCharsets.UTF_8))));
+      return envelope;
+    } catch (GeneralSecurityException failure) {
+      throw new ApprovalFailure(
+          org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "APPROVAL_SIGNING_FAILED");
+    }
+  }
+
   public String signDecision(UUID decision) {
     if (privateKey == null) return "UNSIGNED";
     try {

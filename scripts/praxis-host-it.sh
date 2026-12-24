@@ -7,7 +7,9 @@
 # and local executors, mutual TLS and a delegating Modulo client; then runs
 # PraxisHostIntegrationTest, PraxisStreamHostIntegrationTest (MODULO-01) and
 # PraxisSignedDecisionHostIntegrationTest (MODULO-02: an Ed25519 decision signer, a human
-# effect policy and a loopback message_send receiver). The last two need Docker.
+# effect policy and a loopback message_send receiver) and PraxisTriggerHostIntegrationTest
+# (#68: signed events start workflows; the host is killed and started again; skipped by a host
+# without triggers). All but the first need Docker.
 #
 # Usage: scripts/praxis-host-it.sh [path-to-praxis-checkout]
 # Without a path, krasforge/praxis is cloned at PRAXIS_REF. Needs uv, openssl and Maven.
@@ -20,12 +22,11 @@ HOOK_PORT="${PRAXIS_IT_HOOK_PORT:-18444}"
 WORKER_PORT="${PRAXIS_IT_WORKER_PORT:-18445}"
 REGISTRY_PORT="${PRAXIS_IT_REGISTRY_PORT:-18446}"
 WORK="$(mktemp -d)"
-HOST_PID=""
 HOOK_PID=""
 WORKER_PID=""
 cleanup() {
   if [ -n "$WORKER_PID" ]; then kill "$WORKER_PID" 2>/dev/null || true; wait "$WORKER_PID" 2>/dev/null || true; fi
-  if [ -n "$HOST_PID" ]; then kill "$HOST_PID" 2>/dev/null || true; wait "$HOST_PID" 2>/dev/null || true; fi
+  if [ -f "$WORK/host.sh" ]; then bash "$WORK/host.sh" stop; fi
   if [ -n "$HOOK_PID" ]; then kill "$HOOK_PID" 2>/dev/null || true; wait "$HOOK_PID" 2>/dev/null || true; fi
   rm -rf "$WORK"
 }
@@ -165,15 +166,41 @@ host = "127.0.0.1"
 port = $WORKER_PORT
 EOF
 
+# Signed events and triggers (#68), once the host knows them.
+EVENTS=""
+if grep -q event_signers "$PRAXIS/src/praxis/host/config.py"; then
+  EVENTS=1
+  cat >> host.toml <<EOF
+
+[[event_signers]]
+id = "modulo-outbox"
+client = "modulo"
+public_key = "$SIGN_PUB"
+types = ["modulo.capture.created", "modulo.ledger.imported", "modulo.gate.resolved"]
+EOF
+fi
+
 (cd "$PRAXIS" && uv run -q --with uvicorn python -m praxis.host check --config "$WORK/host.toml")
-(cd "$PRAXIS" && exec uv run -q --with uvicorn python -m praxis.host serve --config "$WORK/host.toml") > host.log 2>&1 &
-HOST_PID=$!
-for _ in $(seq 1 60); do
-  code="$(curl -s -o /dev/null -w '%{http_code}' --cacert ca.pem --cert modulo.pem --key modulo.key "https://127.0.0.1:$PORT/v1/health" || true)"
-  [ "$code" = "401" ] || [ "$code" = "403" ] || [ "$code" = "200" ] && break
+# The test of the triggers kills the host in the middle of its work and starts it again.
+cat > host.sh <<EOF
+set -u
+cd "$WORK"
+if [ "\$1" = stop ]; then
+  kill -9 -- "-\$(cat host.pid)" 2>/dev/null
+  while kill -0 -- "-\$(cat host.pid)" 2>/dev/null; do sleep 0.1; done
+  exit 0
+fi
+cd "$PRAXIS"
+setsid uv run -q --with uvicorn python -m praxis.host serve --config "$WORK/host.toml" >> "$WORK/host.log" 2>&1 < /dev/null &
+echo \$! > "$WORK/host.pid"
+for _ in \$(seq 1 60); do
+  code="\$(curl -s -o /dev/null -w '%{http_code}' --cacert "$WORK/ca.pem" --cert "$WORK/modulo.pem" --key "$WORK/modulo.key" "https://127.0.0.1:$PORT/v1/health")"
+  case "\$code" in 200|401|403) exit 0;; esac
   sleep 1
 done
-if ! kill -0 "$HOST_PID" 2>/dev/null; then cat host.log; exit 1; fi
+exit 1
+EOF
+if ! bash host.sh start; then cat host.log; exit 1; fi
 (cd "$PRAXIS" && exec uv run -q --with uvicorn python -m praxis.host worker --config "$WORK/worker.toml") > worker.log 2>&1 &
 WORKER_PID=$!
 for _ in $(seq 1 60); do
@@ -193,6 +220,7 @@ export PRAXIS_IT_SIGN_KEY="$WORK/sign.key.der" PRAXIS_IT_SIGN_PUB="$WORK/sign.pu
 export PRAXIS_IT_HOOK_URL="http://127.0.0.1:$HOOK_PORT"
 export PRAXIS_IT_REMOTE_EXECUTOR="remote"
 export PRAXIS_IT_ROGUE_CERT="$WORK/rogue.pem" PRAXIS_IT_ROGUE_KEY="$WORK/rogue.key"
+[ -z "$EVENTS" ] || export PRAXIS_IT_RESTART="$WORK/host.sh"
 cd "$ROOT"
-mvn -q -pl backend test -Dtest='PraxisHostIntegrationTest,PraxisStreamHostIntegrationTest,PraxisSignedDecisionHostIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true \
+./mvnw -q -pl backend -am test -Dtest='PraxisHostIntegrationTest,PraxisStreamHostIntegrationTest,PraxisSignedDecisionHostIntegrationTest,PraxisTriggerHostIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true \
   || { echo "--- praxis host log"; tail -50 "$WORK/host.log"; echo "--- worker log"; tail -30 "$WORK/worker.log"; exit 1; }

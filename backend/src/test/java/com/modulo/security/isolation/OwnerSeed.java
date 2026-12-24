@@ -68,6 +68,8 @@ final class OwnerSeed {
     VALUES.put("public.offline_notes.sync_status", "SYNCED");
     VALUES.put("public.plugin_submissions.developer_email", "user-" + B + "@example.test");
     VALUES.put("public.plugin_submissions.status", "PENDING_REVIEW");
+    VALUES.put("public.domain_events.state", "PENDING");
+    VALUES.put("public.praxis_trigger_runs.state", "running");
     VALUES.put("public.workflow_ops_policies.route", "INBOX");
     VALUES.put("public.workflow_runs.state", "SUCCEEDED");
     VALUES.put("public.workflow_steps.state", "SUCCEEDED");

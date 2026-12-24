@@ -31,6 +31,7 @@ that names the one it supersedes and change the old entry's status to
 | [0008](#adr-0008) | Namespaced, versioned plugin state in PostgreSQL | Accepted; implemented with revised limits |
 | [0009a](#adr-0009a) | One shared frontend packaged for Android with Capacitor | Accepted |
 | [0009b](#adr-0009b) | Run-bound human approval contract | Accepted, implemented |
+| [0015](#adr-0015) | What happens in Modulo starts work through signed events | Accepted |
 
 ---
 
@@ -812,3 +813,32 @@ window and write into it, and gets devices, files and reminders only through the
 panels beside a note that come from other plugins each cost a frame. The policy of a frame does
 not cover WebRTC, so a hostile plugin could still reach a host that way; all plugins in the
 catalog are part of this repository.
+
+<a id="adr-0015"></a>
+## 0015 — What happens in Modulo starts work through signed events
+
+**Status:** Accepted (#68).
+
+**Context.** Triggers and schedules ran in Modulo's own workflow engine, which goes away
+(#64). Praxis starts workflows now, so it has to learn what happened here, although either
+side can be down.
+
+**Decision.**
+
+- Three events: `modulo.capture.created`, `modulo.ledger.imported` and `modulo.gate.resolved`.
+  [`DomainEvents`](../../backend/src/main/java/com/modulo/events/DomainEvents.java) writes them to
+  `domain_events` in the transaction of the record, signed with the key for decisions. A
+  rollback takes both away.
+- An event is named after what happened (`capture:note:7`, `ledger:<batch>`,
+  `receipt:<id>`), so it can be sent any number of times. Praxis starts one run.
+- It names its owner. Praxis compares that with the signature and with the user the
+  connection speaks for. A decision names the run that asked, so that Praxis can stop a chain.
+- It carries identities and counts. Note text, amounts and reasons stay in Modulo.
+- Praxis pushes nothing. Modulo looks for the runs of its users' triggers and follows their
+  processes like submitted ones. A gate or a failed run becomes an inbox card.
+- NATS is not used for this: `PluginEventBridge` delivers at most once.
+
+**Consequences.** Saving never waits for Praxis. What was not delivered shows under Triggers.
+Without a signing key or without Praxis no event is written, and none is made up for later.
+An account book that is encrypted on the device yields no event, because the server cannot
+read it.
