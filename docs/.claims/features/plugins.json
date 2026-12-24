@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:065b098dde87af2dc690adf48557a5a8adfb38077c39952972d9c5994b4dc1f9",
+  "claims": [
+    {
+      "id": "claim_366414a1e07949d2ad6c661398923fd6",
+      "statement": "The sandbox of a JAR plugin has no network, an empty environment and no capabilities.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/manager/IsolatedPlugin.java#L235-L237",
+          "version": "repo-lines-v1:sha256:cdea03d42406e5d0a3f5562d1ccd705ec430ba6d8a18911b86f674cafdedc284:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU3NzRiZmExN2I5YmZkODUyMjBiODViNmMxMmRjMTIwOTQ1YjgzZjQ0MDVjYjU2ZmFkNTg2Mjg3ZGNiNjhhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGE1MTcxMTRkZjA1MjIzMjM0ZGU5ODAwNmVmZThhMThjMWE5MmUzZDE2ZDY0ZmVjMGEwZjc1YWRjYzNkODQxZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2FkOTY5MTc0ZjlkY2M0M2RhZDE1NjhmNWJkYTY0ZmIwMzA2NTg0ZTM5OWFhMDdiYWZkYWNmOGJhNmI1MDI3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ5ZjE5YjJhNmI4MDI4YWNhYTkzN2QyMDU4NjI4NjIwNTFmYjViMjc2MTQ1MzFkNzE2NTc3MDdjMDNlN2E1YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c04ba43b2d14c3da53afb29e81900a0",
+      "statement": "The process of a JAR plugin is limited in memory, files and processes.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/manager/IsolatedPlugin.java#L245-L245",
+          "version": "repo-lines-v1:sha256:aa5c63d570ede5c96844e875709e256babfcf69c2f1313b42cbae5d29fce68d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE1YzYzZDU3MGVkZTVjOTY4NDRlODc1NzA5ZTI1NmJhYmZjZjY5YzJmMTMxM2I0MmNiYWU1ZDI5ZmNlNjhkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE1YzYzZDU3MGVkZTVjOTY4NDRlODc1NzA5ZTI1NmJhYmZjZjY5YzJmMTMxM2I0MmNiYWU1ZDI5ZmNlNjhkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc5OWVlODQ5ZmVkZTgxYmMxZjE3ZGIwOTE5OTA5NTg0ZTE4NTUyODE1NzAxZTFjZjRlM2RiMTg2YWMyZTZhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTE5OTc4M2JjYTFiMTZjMjVlOWU4NDhmNDA0MjQ5ODljNWZiZDc4ZDdkNzIwMjE4OGQwN2Q3NjhmNDFlYjAzMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f70c44c54fd44e2cb1c93833c0188997",
+      "statement": "256 events can wait for a JAR plugin.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/manager/IsolatedPlugin.java#L44-L44",
+          "version": "repo-lines-v1:sha256:086bb7d67d50b7d480a21111daa179906da3ee07894cb4d99059323a56de9d57:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg2YmI3ZDY3ZDUwYjdkNDgwYTIxMTExZGFhMTc5OTA2ZGEzZWUwNzg5NGNiNGQ5OTA1OTMyM2E1NmRlOWQ1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg2YmI3ZDY3ZDUwYjdkNDgwYTIxMTExZGFhMTc5OTA2ZGEzZWUwNzg5NGNiNGQ5OTA1OTMyM2E1NmRlOWQ1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdiZTdlZjdmNDc0ZTNlMzAzYTdjMjFhMTI4ZWI0MTUyNWZiMWMyMGU5OTE1YWQ1NTIwNDEwMjk0ODJlMDViZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhiY2MyZTA1ZWE3ZjllYTM0MDg4OGZhODFiNWJjNTUwZjExYjVmYzQxNzIzYjA1ZTNkYzExMWQyOGFiMzViMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_10f9507e16ac4091b6f70de9309e625e",
+      "statement": "The defaults of the sandbox are 384 MB, 10 seconds for a call and 30 seconds to start.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/application.properties#L188-L190",
+          "version": "repo-lines-v1:sha256:10833f1e9cd1f74add0a502b8c9bbe2f9126e952f62c294b94248ea325cfd169:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcxNmYzYmE3OWU4Y2MxMjJmYmIyZDc3NGZmZTZjMzQxZDAwM2QzN2NiMzE0MDAzNzc3MzNkNTkzYmU0OGUwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJlY2ViMjQ2NGU3NGVlZTFlOTQ2ZWFkZjM4MmU4NTY4NjlhZTg1YjZhMjczN2UyNmUxZmRiZDQzYjVkNTRmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI5NmYyNDZjODg1YzA3YzFmMTdhZGU4NzY2ZmIyMDUzNTE0NWI1YzYzMDdjZjNlNzQ0MjViNTQ1NzlkMzA4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhkMWFmYjYyY2FhNzA1NmNkNjQwNDU5YmMwMDIyM2RkMGFlMmYzODg0NGQ0NjlhYzUyZWUyYmVjYjQzOWE2YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_349b5b3aa8094f53a9a4b0e1a28b8691",
+      "statement": "Calls of a plugin without its ID and token are refused.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/grpc/PluginAuthInterceptor.java#L56-L57",
+          "version": "repo-lines-v1:sha256:b64c333e3aef31b9cc4d3883fdf40b8fe0460553738a2062ca89638ce1d52923:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwNjk4YzFkN2MxM2QzZDFlZThmNTk5NGNkM2Q2N2M2MGFmNjFkODljNzI5ZDRmMDQzMGViMDk4YTliN2EwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI0NGE0ODE1MDViMGIyYTc3ZTNlZmQyOGM4NjJkY2U3NjBiODA1ZGE5YTI4NTU4MTAxZmRjYzNkNjNlZGViNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhjMzBmNjYwMmM5NjgyNTFkMDg3MzM5ZGMyZTgxMTIzMGQwMDBlZDA4N2EyYTU5NTM5YjA0NzYxMzhmOGMxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzI3ZDYwOWYxZjIyZDgxYjYwZjY5M2YxMzAwMmZjMmFkZWVhODY3ZmRkOWZlYzY4NTg2MTdjYzMwZDM0NDg0OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a3dd7793d644aa2a3f4a5e9674f888e",
+      "statement": "An external plugin is checked every 30 seconds and marked after three failures.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/manager/ExternalPluginHealthMonitor.java#L35-L35",
+          "version": "repo-lines-v1:sha256:387f6bfde60c86b070147a9c2133da368514287b15d295444c4ce3509e86ca81:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg3ZjZiZmRlNjBjODZiMDcwMTQ3YTljMjEzM2RhMzY4NTE0Mjg3YjE1ZDI5NTQ0NGM0Y2UzNTA5ZTg2Y2E4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg3ZjZiZmRlNjBjODZiMDcwMTQ3YTljMjEzM2RhMzY4NTE0Mjg3YjE1ZDI5NTQ0NGM0Y2UzNTA5ZTg2Y2E4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc4MGNhOGJlMDlhODdiOTcxNzdiM2ZmNWU1NmUxOTg5ZWEwNjM5ZjkwMjlmNTllYzIyNTUzMzgzMGZjZTM5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODE4MTRjY2IzODMyMzUwNDBhYjYyNTI4MDc3MDAwMGYwOGJjNWIyNDZhNWIwMzk4Njc1YmY1OGVlNThjZjAxMSJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/manager/ExternalPluginHealthMonitor.java#L39-L39",
+          "version": "repo-lines-v1:sha256:12e1a9ef0c58860d785ab64feb03ca630f0b337c4770bc6006494f29ff3ef60e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJlMWE5ZWYwYzU4ODYwZDc4NWFiNjRmZWIwM2NhNjMwZjBiMzM3YzQ3NzBiYzYwMDY0OTRmMjlmZjNlZjYwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJlMWE5ZWYwYzU4ODYwZDc4NWFiNjRmZWIwM2NhNjMwZjBiMzM3YzQ3NzBiYzYwMDY0OTRmMjlmZjNlZjYwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODE4MTRjY2IzODMyMzUwNDBhYjYyNTI4MDc3MDAwMGYwOGJjNWIyNDZhNWIwMzk4Njc1YmY1OGVlNThjZjAxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGY0OWE3NDNjZDkzOGVlMTk2NDJjOTNmOGVhMDYxMTBkZjllY2M5ZTM4Yjg3YzgxMzg3OGNhMTRkYzVkM2Q0OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_feecb9f50cc0475f817df22fd1c7f009",
+      "statement": "An image without a pinned digest is refused.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/submission/PluginValidationService.java#L144-L144",
+          "version": "repo-lines-v1:sha256:4cf0c39360545f4c872bfe457c499bbb819e5875b522b7676f6f8c4b00f1e443:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNmMGMzOTM2MDU0NWY0Yzg3MmJmZTQ1N2M0OTliYmI4MTllNTg3NWI1MjJiNzY3NmY2ZjhjNGIwMGYxZTQ0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNmMGMzOTM2MDU0NWY0Yzg3MmJmZTQ1N2M0OTliYmI4MTllNTg3NWI1MjJiNzY3NmY2ZjhjNGIwMGYxZTQ0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ1YmEzZDI3ZDM4YjE2YmNmZTAyYjU2ZGQxZjE4MzUzZmRjNDQzZGQ5NTU2ZjUzZGM3ZmJlYjEyMWU1OTBiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I2OTFiZTE3NjBjMjQ0MzJhNzE3MTJjMDI4YTI5ODZlZjQ1ZGY4NmExOWIyMzZhODFjOTM3NmNkNzZlZGNmZiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

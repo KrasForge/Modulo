@@ -99,8 +99,10 @@ export function NotesView({
   noteFences = [],
   editorActions = [],
 }: NotesViewProps) {
+  // The newest notes can be read and edited while the rest is loading.
+  const partial = data.firstNotes !== undefined;
+  const notes = data.firstNotes ?? data.notes;
   const {
-    notes,
     links,
     updateNote,
     deleteNote,
@@ -115,7 +117,9 @@ export function NotesView({
   useEffect(() => { if (selectedId !== null) setMobileDetailOpen(true); }, [selectedId]);
   const [infoOpen, setInfoOpen] = useState(false);
   // Notion-style hierarchy (parent/order kept client-side) over the note list.
-  const tree = useNoteTree(notes);
+  const wholeTree = useNoteTree(notes);
+  // Moving a note numbers its siblings, so all of them have to be here.
+  const tree = useMemo(() => (partial ? { ...wholeTree, move: () => {} } : wholeTree), [partial, wholeTree]);
 
   const note = useMemo(
     () => selectedId === null ? notes[0] ?? null : notes.find((n) => n.id === selectedId) ?? null,
@@ -150,6 +154,7 @@ export function NotesView({
 
   // Obsidian-style: clicking a [[Missing Note]] link creates it and opens it.
   const createFromLink = async (title: string) => {
+    if (partial) return; // The note may exist and not be here yet.
     const created = await data.createNote(title);
     if (created) {
       openNote(created.id);
@@ -208,6 +213,7 @@ export function NotesView({
         tree={tree}
         selectedId={note?.id ?? selectedId}
         loading={data.loading}
+        partial={partial}
         searchQuery={searchQuery}
         onSearch={onSearch}
         onNewNote={onNewNote}
@@ -279,6 +285,8 @@ function NoteGlyph() {
 // ── Note list column ───────────────────────────────────────────────────────
 
 interface NoteListColumnProps {
+  /** Only the newest notes are here yet. */
+  partial: boolean;
   notes: CoreNote[];
   searchResults: NoteSearchResult[];
   tree: NoteTreeApi;
@@ -292,7 +300,7 @@ interface NoteListColumnProps {
   className?: string;
 }
 
-function NoteListColumn({ notes, searchResults, tree, selectedId, loading, searchQuery, onSearch, onNewNote, onSelect, onAddChild, className }: NoteListColumnProps) {
+function NoteListColumn({ notes, searchResults, tree, selectedId, loading, partial, searchQuery, onSearch, onNewNote, onSelect, onAddChild, className }: NoteListColumnProps) {
   // While filtering, show a flat match list; otherwise the draggable tree.
   const searching = searchQuery.trim().length > 0;
   return (
@@ -331,7 +339,7 @@ function NoteListColumn({ notes, searchResults, tree, selectedId, loading, searc
           )}
         </div>
         <p className="mt-1 px-0.5 text-xxs text-muted-foreground" aria-live="polite">
-          {searching
+          {partial ? 'Loading all notes…' : searching
             ? `${searchResults.length} ${searchResults.length === 1 ? 'match' : 'matches'}`
             : `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`}
         </p>
@@ -346,7 +354,7 @@ function NoteListColumn({ notes, searchResults, tree, selectedId, loading, searc
           </div>
         ) : (searching ? searchResults.length === 0 : notes.length === 0) ? (
           <p className="px-2 pt-2 text-xs text-muted-foreground">
-            {searching ? 'No notes match your search.' : 'No notes yet.'}
+            {partial ? 'Loading all notes…' : searching ? 'No notes match your search.' : 'No notes yet.'}
           </p>
         ) : searching ? (
           searchResults.map(({ note, excerpt }) => (

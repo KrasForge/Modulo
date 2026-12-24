@@ -125,6 +125,20 @@ class ShareControllerTest {
     }
 
     @Test
+    @DisplayName("renderShared shows HTML of the note as text and allows no script")
+    void renderHostileNote() {
+        note.setContent("**bold** <script>alert(1)</script>\n\n<img src=x onerror=alert(2)>\n\n[go](javascript:alert(3))");
+        when(tokenRepository.findByToken("abc123")).thenReturn(Optional.of(token));
+        when(noteRepository.findByIdAndUserId(1L, 1L)).thenReturn(Optional.of(note));
+
+        ResponseEntity<String> resp = controller.renderShared("abc123", null, new MockHttpServletRequest());
+
+        assertThat(resp.getBody()).contains("<strong>bold</strong>", "&lt;script&gt;", "&lt;img")
+            .doesNotContain("<script", "<img", "javascript:");
+        assertThat(resp.getHeaders().getFirst("Content-Security-Policy")).startsWith("default-src 'none';");
+    }
+
+    @Test
     @DisplayName("renderShared returns 200 HTML for valid active token")
     void renderValid() {
         when(tokenRepository.findByToken("abc123")).thenReturn(Optional.of(token));

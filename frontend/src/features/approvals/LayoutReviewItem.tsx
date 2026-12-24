@@ -1,27 +1,12 @@
-import { useState } from 'react';
+import { DecisionForm } from './DecisionForm';
 import { layoutReviews, measure, picture, VIEWS, type StoredReview } from './layoutReviews';
 
-const field = 'border border-border bg-background px-3 py-2 text-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 const SIDES = ['baseline', 'proposal'] as const;
 const NAMES = { baseline: 'Baseline', proposal: 'Proposal' };
 
 /** One card for a pair of layouts: both renders, every measurement before and after, and the cited rules. */
 export function LayoutReviewItem({ review, onDecided }: { review: StoredReview; onDecided: (text: string) => void }) {
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const { card, title, createdAt } = review.value;
-  const reasonId = `layout-reason-${review.key}`;
-  async function decide(accepted: boolean) {
-    if (busy || !reason.trim()) return;
-    setBusy(true); setError('');
-    try {
-      await layoutReviews.decide(review, accepted, reason.trim());
-      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to record the decision.');
-    } finally { setBusy(false); }
-  }
   return <li className="py-4">
     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Layout review</p>
     <p className="font-medium">{title}</p>
@@ -52,12 +37,9 @@ export function LayoutReviewItem({ review, onDecided }: { review: StoredReview; 
       </li>)}</ul>
     </section>}
     <p className="mt-3 text-sm text-muted-foreground">{card.scope}</p>
-    {error && <p role="alert" className="my-2">{error}</p>}
-    <label htmlFor={reasonId} className="mt-2 block text-sm">Reason (required)</label>
-    <textarea id={reasonId} className={`${field} min-h-16 w-full max-w-xl`} value={reason} maxLength={2000} disabled={busy} onChange={e => setReason(e.target.value)} />
-    <div className="mt-2 flex gap-2">
-      <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(true)}>Accept proposal</button>
-      <button className={field} disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Reject proposal</button>
-    </div>
+    <DecisionForm id={review.key} accept="Accept proposal" reject="Reject proposal" decide={async (accepted, reason) => {
+      await layoutReviews.decide(review, accepted, reason);
+      onDecided(`${accepted ? 'Accepted' : 'Rejected'}: ${title}`);
+    }} />
   </li>;
 }

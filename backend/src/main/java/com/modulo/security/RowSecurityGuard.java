@@ -48,6 +48,10 @@ public class RowSecurityGuard {
           grant select, insert, update, delete on all tables in schema public, application to modulo_request;
           grant usage, select, update on all sequences in schema public, application to modulo_request;
           grant execute on all functions in schema public, application to modulo_request;
+          -- Has no row policy (V43); requests read it through application.search_notes, which has the rights of its owner.
+          if to_regclass('application.note_search') is not null then
+            revoke all on application.note_search from modulo_request;
+          end if;
           if to_regclass('public.modulo_schema_history') is not null then
             revoke insert, update, delete on public.modulo_schema_history from modulo_request;
           end if;

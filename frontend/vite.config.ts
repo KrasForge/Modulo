@@ -6,7 +6,7 @@ import { resolve } from 'path';
 const devInlineScripts: Plugin = {
   name: 'modulo-dev-inline-scripts',
   apply: 'serve',
-  transformIndexHtml: (html) => html.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';"),
+  transformIndexHtml: (html) => html.replace("script-src 'self' ", "script-src 'self' 'unsafe-inline' "),
 };
 
 // https://vitejs.dev/config/

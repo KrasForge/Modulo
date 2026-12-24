@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0df2c9337bd4cf5f2fa4d760a4eb1d96876fe9731011dded189d57020d8119a3",
+  "claims": [
+    {
+      "id": "claim_22370be2045e474b8fafee7303ed4e19",
+      "statement": "Compiled modules are limited to 512 KiB and 512 memory pages.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/wasm/WasmModuleValidator.java#L28-L28",
+          "version": "repo-lines-v1:sha256:0226d1486bd9ab47a4716fd15a317cdbdcda314ec38d2ae7b861d6013b6c5b50:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIyNmQxNDg2YmQ5YWI0N2E0NzE2ZmQxNWEzMTdjZGJkY2RhMzE0ZWMzOGQyYWU3Yjg2MWQ2MDEzYjZjNWI1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIyNmQxNDg2YmQ5YWI0N2E0NzE2ZmQxNWEzMTdjZGJkY2RhMzE0ZWMzOGQyYWU3Yjg2MWQ2MDEzYjZjNWI1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQ1MmM4ZWE0ZThiMmE0MTlkMmY4N2EyN2YxOGE2YTAxNmJhNGIxZGJlOGUzMTMxOWMyNzNhMDJlZDUxZDUwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTM2ODJiOTc0ZDdhMzU3MGMzNDAwY2UzNzJmZTRmODczNTc0YjMyNDgyMWE2OWNlOGU1N2IwZGQ2NDE3NmQxOSJ9"
+        },
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/wasm/WasmModuleValidator.java#L31-L31",
+          "version": "repo-lines-v1:sha256:8572a6debecc3200353aa2865135e6337d004ffaa3f1417460d637a5a27d32de:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODU3MmE2ZGViZWNjMzIwMDM1M2FhMjg2NTEzNWU2MzM3ZDAwNGZmYWEzZjE0MTc0NjBkNjM3YTVhMjdkMzJkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU3MmE2ZGViZWNjMzIwMDM1M2FhMjg2NTEzNWU2MzM3ZDAwNGZmYWEzZjE0MTc0NjBkNjM3YTVhMjdkMzJkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzUyYjgxNGI4NzZiZTQ5ODk5ZTIzZDQ5MzQwZjM5OGU3ODIxYmM3YzYzMzA2NTQ1OGQxNWVhZTE5NDVlNmFiNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmM4ZWIyOGNkMWI0NmM1ZTM3YjM2M2U3OGU4NjlmMGJkYTU0YTIzZDI1NGI0MjI3OWFhNGE1NzVlNThiMDg2OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff138586319945c29d71d30f71982d93",
+      "statement": "ESLint blocks browser storage and names plugin state as the replacement.",
+      "evidence": [
+        {
+          "resource": "repo://frontend/.eslintrc.cjs#L27-L28",
+          "version": "repo-lines-v1:sha256:a18139ecea63603216aa8adea25d0e18d7a584ac8298d199d473ec0751c57f78:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg3ZDM5ZjE3ZmIzZjYxOTY1ODM4MDg5NTcyNDE0YTlkNjJiZDJlM2FkYmRjYzNkYTkxMDg3OGM1ZGFjNzM3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRmMzg3MjIyNjU3ZTNiZjI4YzE5YjhiOTZhOWE3NzAwMWM1MjU5M2U1MzI2ZmFlYzEwM2U1YTRiMWIwZGYyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg4OTYyOWVlYWMyYmI1NWIxODIwYTA4NmE2YmFjYTdiMzY1MDYxMjQ0NzM1MTk0MjYzMDI4YTdmZWJhNWE4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjJjNDJjNzM1ZjA5Y2QzYmM5OTI1M2Y5YzRlNzZlMWZhYWU3ODMyMThiNjk0MWM1NzAxNjA3NmQ2NjE0OWM0ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_acdd3db3d337457ebd4de5d1fdd51ad7",
+      "statement": "The event bridge to NATS exists only when it is switched on.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/plugin/event/PluginEventBridge.java#L41-L41",
+          "version": "repo-lines-v1:sha256:69cd7cef76f3d80e8c62f91d94e12f45cf3cac38bfc844d1c8010a405d6b3a7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjljZDdjZWY3NmYzZDgwZThjNjJmOTFkOTRlMTJmNDVjZjNjYWMzOGJmYzg0NGQxYzgwMTBhNDA1ZDZiM2E3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjljZDdjZWY3NmYzZDgwZThjNjJmOTFkOTRlMTJmNDVjZjNjYWMzOGJmYzg0NGQxYzgwMTBhNDA1ZDZiM2E3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmVlNjQxMDRlMWJjN2RjMjY1MGVhM2M5MjU5ODU2MzY1YmY0OGM1NTZhYmM0YzA5NTczZTQ4YzU0NjFmNjRkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDA2YTgxNDZlNjQ3MTZmZjNhOGEwZTY3ZjA0MmUzODczNGRmMGVmZjgzNjQ1MmQyNWExNDFkNTZhYjhkMjA0MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_75d6ae5592884e27a001bc29019dbb6c",
+      "statement": "An approval request is refused when reviewer and owner are the same person.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/blueprint/approval/ApprovalService.java#L87-L87",
+          "version": "repo-lines-v1:sha256:af530c2ef9423454fe4533ddfeba5a4e9377e5b378de7199076faf8692a91758:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1MzBjMmVmOTQyMzQ1NGZlNDUzM2RkZmViYTVhNGU5Mzc3ZTViMzc4ZGU3MTk5MDc2ZmFmODY5MmE5MTc1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1MzBjMmVmOTQyMzQ1NGZlNDUzM2RkZmViYTVhNGU5Mzc3ZTViMzc4ZGU3MTk5MDc2ZmFmODY5MmE5MTc1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTYxNDU2YjNmMDhhNThjZmQ0ZDFlZTFiZWY3N2ZjN2UzZjMxODQ2OGE4NjUwODk3YjU3Njg1Nzk1YjliZTJhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRmNTczODc4ZmVjZDE3Y2JiMGE5ZDljOThjNmY2OGFmOWU0NmIyMzY4YzZkZjExYTgzNzE4MDFmNDBjMTY5YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_00845d941841468b9462ec5ff58330ac",
+      "statement": "An attachment left in external storage answers 410.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/attachment/AttachmentService.java#L174-L174",
+          "version": "repo-lines-v1:sha256:4e94b385be39fc0461f7f82e7caecbea6a7d81d2828a19161149ae72273f8ef6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5NGIzODViZTM5ZmMwNDYxZjdmODJlN2NhZWNiZWE2YTdkODFkMjgyOGExOTE2MTE0OWFlNzIyNzNmOGVmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5NGIzODViZTM5ZmMwNDYxZjdmODJlN2NhZWNiZWE2YTdkODFkMjgyOGExOTE2MTE0OWFlNzIyNzNmOGVmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2MyZDVkMWMyYjE0YjkwODRkOTMwMDM5NDQ5OWRlNmRiZDFhZjY2MjQzNGNmYmQ4ZGUxNjZjY2M5Yzg4ZjMzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGFjMWExNWY3OTVkNGRmZjM3NTJiNTVjYzdlZWM3NzY1ZDMzYTA5ZTYwMGNmMTE1OTg4MjYzMzlmMmJlM2M4OCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

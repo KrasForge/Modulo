@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Phase 3 exit gate (KrasForge/praxis-harness#9) against real processes; see gate.py.
-# Usage: scripts/phase3-gate/run.sh [path-to-praxis-checkout]
+# Usage: scripts/phase3-gate/run.sh [--desktop] [path-to-praxis-checkout]
+# --desktop approves in the Electron app; it needs a display, the frontend built (frontend/dist), and
+# `npm ci` done in the root and in desktop/ (there also `node node_modules/electron/install.js`).
 # Without a path, krasforge/praxis is fetched at PRAXIS_REF. Needs Docker, uv, openssl, Java 21, Maven.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-PRAXIS_REF="${PRAXIS_REF:-d81448aa8071d53278701de0cd8fe4167665c950}"
+PRAXIS_REF="${PRAXIS_REF:-22fdcee27fd7e05da178633a1a2c49c246189284}"
+DESKTOP=()
+if [ "${1:-}" = "--desktop" ]; then DESKTOP=(--desktop); shift; fi
 PRAXIS="${1:-}"
 if [ -z "$PRAXIS" ]; then
   PRAXIS="$(mktemp -d)/praxis"
@@ -19,4 +23,4 @@ if [ -z "$JAR" ]; then
   JAR="$(ls backend/target/backend-*.jar | head -1)"
 fi
 exec uv run -q --no-project --with websockets --with cryptography python scripts/phase3-gate/gate.py \
-  --praxis "$PRAXIS" --jar "$JAR"
+  --praxis "$PRAXIS" --jar "$JAR" "${DESKTOP[@]}"

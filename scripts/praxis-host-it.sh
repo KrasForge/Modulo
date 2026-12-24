@@ -14,10 +14,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PRAXIS_REF="${PRAXIS_REF:-d81448aa8071d53278701de0cd8fe4167665c950}"
+PRAXIS_REF="${PRAXIS_REF:-22fdcee27fd7e05da178633a1a2c49c246189284}"
 PORT="${PRAXIS_IT_PORT:-18443}"
 HOOK_PORT="${PRAXIS_IT_HOOK_PORT:-18444}"
 WORKER_PORT="${PRAXIS_IT_WORKER_PORT:-18445}"
+REGISTRY_PORT="${PRAXIS_IT_REGISTRY_PORT:-18446}"
 WORK="$(mktemp -d)"
 HOST_PID=""
 HOOK_PID=""
@@ -103,6 +104,13 @@ tls_certfile = "$WORK/server.pem"
 tls_keyfile = "$WORK/server.key"
 tls_client_ca = "$WORK/ca.pem"
 
+[worker_server]
+host = "127.0.0.1"
+port = $REGISTRY_PORT
+tls_certfile = "$WORK/server.pem"
+tls_keyfile = "$WORK/server.key"
+tls_client_ca = "$WORK/ca.pem"
+
 [[clients]]
 id = "modulo"
 token_sha256 = "$DIGEST"
@@ -142,7 +150,7 @@ EOF
 cat > worker.toml <<EOF
 worker_id = "worker-1"
 data_dir = "$WORK/worker-data"
-registry_url = "https://127.0.0.1:$PORT"
+registry_url = "https://127.0.0.1:$REGISTRY_PORT"
 registration_token_env = "PRAXIS_WORKER_TOKEN"
 dispatch_token_sha256 = "$DISPATCH_DIGEST"
 executors = { remote = "local" }

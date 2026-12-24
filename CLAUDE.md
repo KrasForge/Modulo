@@ -2,7 +2,7 @@
 
 Read [AGENTS.md](AGENTS.md) first. Its rules on acceptance, safety and generated
 files apply here too. This file adds the working details a coding agent needs.
-For anything deeper, start at [docs/README.md](docs/README.md).
+For anything deeper, start at [docs/quickstart.md](docs/quickstart.md).
 
 ## Stack
 
@@ -36,7 +36,7 @@ backend/src/main/java/com/modulo/   one package per feature (controller, service
   knowledge/     embeddings, semantic search, Ask Modulo
   cti/           threat-intelligence knowledge base (STIX/MISP, ingest, graph projection)
 shared/          pack manifests and approval canonicalization shared by both sides
-docs/            see docs/README.md; docs/reference/generated/ is machine-written
+docs/            OpenWiki wiki, start at docs/quickstart.md; evidence/ is machine-written
 ```
 
 ## Rules that fail builds
@@ -54,11 +54,11 @@ docs/            see docs/README.md; docs/reference/generated/ is machine-writte
   Plugin data uses plugin state. Device-only documents use
   `services/deviceDocuments`.
 - **Android inventory.** Adding or changing a plugin can make
-  `docs/reference/generated/android/*` stale. Regenerate with
+  `evidence/android/*` stale. Regenerate with
   `npm run inventory:android --workspace=frontend`. CI runs the `:check` variant.
 - **Migrations are additive.** Add a new `V<n>__*.sql`. Never edit a shipped one.
 - **Docs verifiers.** `scripts/verify-*.py` check required headings in
-  `docs/security/incident-response.md`.
+  `INCIDENT-RESPONSE.md`.
 - **This repository is public.** Never commit real addresses, host inventories,
   account or recovery details. Personal infrastructure docs are kept outside Git.
 
@@ -107,13 +107,19 @@ vi.mock('../../features/workspace/workspaceApi', () => ({ notesApi: mockNotesApi
 
 ```sh
 git add <specific files>
-git -c user.email="prod-claude@krasnjanski-mail.com" -c user.name="Ikey168" \
-  commit --no-verify -m "feat(#NNN): description
-
-Co-Authored-By: <the model's attribution line>"
+git -c user.email="<your email>" -c user.name="Ikey168" \
+  commit --no-verify -m "feat(#NNN): description"
 ```
 
 ## Current focus
 
-No epics are open. See [docs/project/roadmap.md](docs/project/roadmap.md) for
-what has shipped and the candidate next work.
+No epics are open. See the [issues](https://github.com/KrasForge/Modulo/issues) for
+planned work.
+
+<!-- OPENWIKI:START -->
+
+## OpenWiki
+
+@AGENTS.md
+
+<!-- OPENWIKI:END -->

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ef74aa0efa4d9672e65ed372cf5a0612ddc230d6ac06bdf9936ab9f3f7afc3f8",
+  "claims": [
+    {
+      "id": "claim_b4842b2c98bd478cb3da74803770e7e7",
+      "statement": "The migration tool knows adopt, migrate and validate.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/java/com/modulo/migration/SchemaMigrationTool.java#L107-L108",
+          "version": "repo-lines-v1:sha256:6abc855fb873dd7a06632e4c28bbffcff54c164c429e02c5a60c1bd425cd541d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNhMTI0YjU0NGE0M2YxOTRhYjU4NjJiYzMyZGQ3OGIwZGNkMzJmOWIzOTVlMTA3NmFiYzE1MDBiY2Y1MGIzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2I4Mzk1YWQyNTcyYWU2MjgyNWU0ZmMwMzEyNDg3NTliMTc5YWMwMWZiOWY5NDc5N2NjZTYwMmZmOWQwZWI1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzRmZDE4MTMyNWIxZjVlNDQyOWExOWQyMWExYTljOWVlNjEyMzkxODE2ZTEyMjYzYjRjYjU3ZDk4OGZjMWFiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ1ZDI4OTAzMzc1MTczNjg0OGEwMjUwYzA4NDg4OTE5ZGNiMThlNmQ1MThmOTllMjYzNjA5MjE0YzFhYWFjYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_81b1663c4f81431ba920995fde0aa2ca",
+      "statement": "The Compose backup runs daily at 02:00.",
+      "evidence": [
+        {
+          "resource": "repo://database/backups/crontab#L6-L6",
+          "version": "repo-lines-v1:sha256:6b7f7f5c8247ff58304188ce05743cf575fb12290d7b997dd5da81cfe58de388:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI3ZjdmNWM4MjQ3ZmY1ODMwNDE4OGNlMDU3NDNjZjU3NWZiMTIyOTBkN2I5OTdkZDVkYTgxY2ZlNThkZTM4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI3ZjdmNWM4MjQ3ZmY1ODMwNDE4OGNlMDU3NDNjZjU3NWZiMTIyOTBkN2I5OTdkZDVkYTgxY2ZlNThkZTM4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWZjOGY4ZWRjYzJlZThmYWFiMzRiZTU5NWU1Y2NjMGMwZGY4Zjg2MzgxMTkwN2EzZTBhNTMyYjU1NjhjOTEyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJlMDdlZDMxZTk4N2VmYzhiNjhhMzI2ZDlhMGI1YzlhYWNhYTBmZDc3MjllNmZmZWFmZTNjNThhOGRkODk0NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_694cda54fb8749e6b8031806454d8939",
+      "statement": "The settings that a direct connection must make are described in the policy migration.",
+      "evidence": [
+        {
+          "resource": "repo://backend/src/main/resources/db/postgresql/V38__Owner_row_level_security.sql#L4-L6",
+          "version": "repo-lines-v1:sha256:416b3b82f874844ba7aae52d359333379575d715cdc3da3df59715b161a58f75:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlY2Q4OThlYzcyOTI4MzRiOWVmZmNhNTc1NjAwZWQwM2UzNTEyMDljM2Y1ZWUwMWNjYWQzYWM4Yjg0Y2ViZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ2ZDYzZmE0NjNjMGQyOWZiZjZlYzIyNmUxYjIwNDc5YzU0YjAzOTlkNWQzMTA5YzljZjliODIyYTAxNTE1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTdhMThjNjEwZDIzZjlkZmU3MmZiZmYwZTRlNjczOWNiODRmNmY1ZDhhYzYzYzBjYzc4NmIzY2QwMmY5ZGYxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDBjMDU1NjE5MDljZGNjOTJiMGM5ODdmMDFjZjg0Yzk5YzVjN2I5ZWVhY2Y2ZjY3OWUxMGVjNmM4ODkxNjJmYiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:14:58.060Z"
+  }
+}

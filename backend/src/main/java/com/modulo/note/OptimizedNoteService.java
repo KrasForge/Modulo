@@ -36,6 +36,9 @@ public class OptimizedNoteService {
     
     @Autowired
     private TagService tagService;
+
+    @Autowired
+    private NoteSearch search;
     
     // Cache configuration
     private static final int DEFAULT_CACHE_SIZE = 20;
@@ -104,7 +107,8 @@ public class OptimizedNoteService {
         }
         
         Pageable pageable = PageRequest.of(page, Math.min(size, SEARCH_RESULTS_LIMIT));
-        return withTags(noteRepository.searchNotesOptimized(query.trim(), pageable));
+        return found(query, NoteSearch.Filter.NONE, pageable)
+            .orElseGet(() -> withTags(noteRepository.searchNotesOptimized(query.trim(), pageable)));
     }
 
     /**
@@ -120,7 +124,21 @@ public class OptimizedNoteService {
                     query, userId, tagName);
         
         Pageable pageable = PageRequest.of(page, Math.min(size, SEARCH_RESULTS_LIMIT));
-        return withTags(noteRepository.findByAdvancedCriteria(query, userId, tagName, fromDate, toDate, pageable));
+        var filter = new NoteSearch.Filter(tagName == null ? List.of() : List.of(tagName), fromDate, toDate);
+        // The caller sees only their own notes, whatever user they name.
+        boolean own = userId == null || userId.equals(users.requireUserId());
+        return (query == null || query.isBlank() || !own ? Optional.<Page<Note>>empty() : found(query, filter, pageable))
+            .orElseGet(() -> withTags(noteRepository.findByAdvancedCriteria(query, userId, tagName, fromDate, toDate, pageable)));
+    }
+
+    /** A page of a text search. Its total stops at {@link NoteSearch#COUNTED}, or at the end of this page if that is later. */
+    private Optional<Page<Note>> found(String query, NoteSearch.Filter filter, Pageable page) {
+        int most = (int) Math.min(Integer.MAX_VALUE, Math.max(NoteSearch.COUNTED, page.getOffset() + page.getPageSize()));
+        return search.ids(users.requireUserId(), query.trim(), filter, most).map(all -> {
+            List<Long> ids = all.stream().skip(page.getOffset()).limit(page.getPageSize()).toList();
+            List<Note> notes = ids.isEmpty() ? List.of() : NoteSearch.inOrder(ids, noteRepository.findAllById(ids));
+            return new org.springframework.data.domain.PageImpl<>(notes, page, all.size());
+        });
     }
 
     /**

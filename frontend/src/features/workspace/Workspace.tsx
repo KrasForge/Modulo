@@ -539,7 +539,8 @@ function WorkspaceShell() {
             workflow list. */}
         {view === 'dashboard' && (phoneLayout ? (
           <PhoneHome
-            notes={data.notes}
+            notes={data.firstNotes ?? data.notes}
+            loading={data.loading && data.notes.length === 0}
             installedPlugins={plugins.installedIds}
             walletAddress={walletAddress}
             userName={user?.name}
@@ -551,7 +552,7 @@ function WorkspaceShell() {
             navigateView={goTo}
           />
         ) : (
-          <DashboardView notes={data.notes} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('blueprints')} onOpenMarketplace={() => goTo('marketplace')} />
+          <DashboardView notes={data.firstNotes ?? data.notes} loading={data.loading && data.notes.length === 0} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('blueprints')} onOpenMarketplace={() => goTo('marketplace')} />
         ))}
         {view === 'recovery' && <WorkspaceRecoveryView data={data} />}
         {view === 'executions' && <ExecutionCenter />}

@@ -11,7 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Findings of audit-core that need a person ({@code audit-core reviewer-cards}). audit-core has no
- * server that could be asked or told, so a file goes in here and signed receipts come out.
+ * server that could be asked or told, so a file goes in here and signed receipts come out,
+ * which {@code audit-core reviewer-decisions} applies.
  */
 @Component
 public class AuditCoreCards {
