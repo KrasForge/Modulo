@@ -2,7 +2,7 @@
   "generatedBy": "frontend/scripts/phoneParity.mjs",
   "note": "Phone-viewport (412x883, touch) sweep of every contributed view with the whole catalog installed against an in-memory plugin-state API. Device runs are recorded by the android-emulator CI job.",
   "summary": {
-    "views": 310,
+    "views": 311,
     "failed": 0,
     "recordViews": 52,
     "persisted": 18
@@ -246,6 +246,16 @@
       "rendered": true,
       "title": "Portfolio",
       "shown": "career-projects",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "simulations",
+      "plugin": "chora-simulations",
+      "rendered": true,
+      "title": "Simulations",
+      "shown": "simulations",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1537,7 +1547,6 @@
       "create": "persisted",
       "control": "Add to Planner (monthly)",
       "namespaces": [
-        "workspace-settings",
         "workspace-life-collections"
       ]
     },
@@ -2072,7 +2081,7 @@
       "create": "persisted",
       "control": "Add media",
       "namespaces": [
-        "workspace-media-library"
+        "workspace-settings"
       ]
     },
     {
@@ -2102,7 +2111,7 @@
       "create": "persisted",
       "control": "Add media",
       "namespaces": [
-        "workspace-settings"
+        "workspace-media-library"
       ]
     },
     {
