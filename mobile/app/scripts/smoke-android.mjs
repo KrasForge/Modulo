@@ -65,6 +65,17 @@ try {
     }
   });
 
+  await step('large-snapshot', async () => {
+    // Three times the window of a SQLite cursor, with characters of two and four bytes.
+    const make = `const partition = 'android-smoke-large', text = ('Ü𝄞a"' + 'x'.repeat(995)).repeat(6000);
+      const snapshot = JSON.stringify({ format: 1, partition, text }), cache = window.Capacitor.Plugins.ModuloStateCache;`;
+    await evaluate(`${make} await cache.save({ partition, snapshot });`);
+    await restart();
+    const same = await evaluate(`${make} const read = (await cache.load({ partition })).snapshot;
+      await cache.save({ partition, snapshot: JSON.stringify({ format: 1, partition }) }); return read === snapshot;`);
+    if (!same) throw new Error('A snapshot over 2 MB did not survive process death');
+  });
+
   await step('secure-store', async () => {
     await evaluate(`await window.Capacitor.Plugins.ModuloSecureStore.set({ key: 'smoke.token', value: 'refresh-123' });`);
     await restart();
