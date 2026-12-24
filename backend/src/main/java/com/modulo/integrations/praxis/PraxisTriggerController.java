@@ -24,9 +24,11 @@ public class PraxisTriggerController {
   private final PraxisTriggerRuns runs;
   private final PraxisEventDeliveries events;
   private final PraxisSubmissions submissions;
+  private final PraxisStandingPermissions permissions;
 
   public PraxisTriggerController(ObjectProvider<PraxisClient> clients, PraxisIdentity identity, PraxisTriggerRuns runs,
-      PraxisEventDeliveries events, PraxisSubmissions submissions) {
+      PraxisEventDeliveries events, PraxisSubmissions submissions, PraxisStandingPermissions permissions) {
+    this.permissions = permissions;
     this.clients = clients;
     this.identity = identity;
     this.runs = runs;
@@ -45,6 +47,7 @@ public class PraxisTriggerController {
     var user = identity.current();
     ObjectNode found = (ObjectNode) client().triggers(user.onBehalfOf());
     if (!found.path("triggers").isEmpty()) runs.watch(user.ownerId());
+    for (JsonNode trigger : found.path("triggers")) ((ObjectNode) trigger).put("permitted", permissions.holds(user.ownerId(), trigger));
     found.putPOJO("open", runs.open(user.ownerId()));
     return found;
   }
@@ -74,9 +77,26 @@ public class PraxisTriggerController {
     return client().switchTrigger(id, body.path("enabled").asBoolean(), identity.current().onBehalfOf());
   }
 
+  /** Whether the runs of a trigger may act in Modulo without asking each time. Praxis says whose trigger it is. */
+  @PostMapping("/triggers/{id}/permission")
+  public Map<String, Object> permit(@PathVariable String id, @RequestBody JsonNode body) {
+    if (!body.path("allowed").isBoolean()) throw new IllegalArgumentException("invalid_trigger");
+    var user = identity.current();
+    for (JsonNode trigger : client().triggers(user.onBehalfOf()).path("triggers")) {
+      if (!trigger.path("id").asText().equals(id)) continue;
+      permissions.set(user.ownerId(), trigger, body.path("digest").asText(), body.path("allowed").asBoolean());
+      runs.watch(user.ownerId());
+      return Map.of("id", id, "permitted", body.path("allowed").asBoolean());
+    }
+    throw new PraxisException(404, "trigger_not_found", null, null);
+  }
+
   @DeleteMapping("/triggers/{id}")
   public JsonNode remove(@PathVariable String id) {
-    return client().removeTrigger(id, identity.current().onBehalfOf());
+    var user = identity.current();
+    JsonNode removed = client().removeTrigger(id, user.onBehalfOf());
+    permissions.forget(user.ownerId(), id);
+    return removed;
   }
 
   @GetMapping("/workflows")

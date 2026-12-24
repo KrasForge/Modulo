@@ -16,7 +16,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PRAXIS_REF="${PRAXIS_REF:-22fdcee27fd7e05da178633a1a2c49c246189284}"
+PRAXIS_REF="${PRAXIS_REF:-67300de7d835fd252e8d5adb549ebb5f29319979}"
 PORT="${PRAXIS_IT_PORT:-18443}"
 HOOK_PORT="${PRAXIS_IT_HOOK_PORT:-18444}"
 WORKER_PORT="${PRAXIS_IT_WORKER_PORT:-18445}"
@@ -126,6 +126,12 @@ public_key = "$SIGN_PUB"
 [[effect_policy]]
 kind = "message_send"
 target = "ops"
+policy = "human"
+approvers = ["modulo/*"]
+
+[[effect_policy]]
+kind = "message_send"
+target = "modulo/commands"
 policy = "human"
 approvers = ["modulo/*"]
 

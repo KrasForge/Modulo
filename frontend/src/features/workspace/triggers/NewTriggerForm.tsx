@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, AlertDescription, Button, Input, Label } from '@/ui';
+import { Alert, AlertDescription, Button, Checkbox, Input, Label } from '@/ui';
 import { PraxisError } from '../../praxis/praxisApi';
 import { EVENTS, fixedValue, reason, triggersApi, type InputSource, type InstalledWorkflow } from './triggersApi';
 
@@ -13,6 +13,7 @@ export function NewTriggerForm({ workflows, onCreated, onInstalled }: { workflow
   const [schedule, setSchedule] = useState('0 7 * * *');
   const [from, setFrom] = useState<Record<string, string>>({});
   const [fixed, setFixed] = useState<Record<string, string>>({});
+  const [permitted, setPermitted] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const workflow = workflows.find((one) => `${one.name}@${one.version}` === chosen) ?? workflows[0];
@@ -33,10 +34,12 @@ export function NewTriggerForm({ workflows, onCreated, onInstalled }: { workflow
       if (source !== FIXED && fields.includes(source)) inputs[input.name] = { event: source };
       else if (text || input.required) inputs[input.name] = { value: fixedValue(input, text) };
     }
-    await triggersApi.create({
+    const created = await triggersApi.create({
       name: name.trim(), workflow: { name: workflow.name, version: workflow.version, digest: workflow.digest }, inputs,
       ...(when === 'cron' ? { kind: 'cron', cron: { schedule: schedule.trim(), time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, missed: 'once' } } : { kind: 'event', event: { type: when } }),
     });
+    // The trigger exists by now. Without the permission it works too, but asks; the list shows which it is.
+    if (permitted) await triggersApi.permit(created, true).catch(() => undefined);
     setName('');
     onCreated();
   });
@@ -64,6 +67,9 @@ export function NewTriggerForm({ workflows, onCreated, onInstalled }: { workflow
           {source === FIXED && <Input aria-label={`${input.name}, value`} className="h-12" required={input.required && input.type !== 'string'} value={fixed[input.name] ?? ''} onChange={(event) => setFixed((now) => ({ ...now, [input.name]: event.target.value }))} />}
         </fieldset>;
       })}
+      <div className="flex min-h-12 items-start gap-3"><Checkbox id="trigger-permitted" className="mt-1" checked={permitted} onCheckedChange={(on) => setPermitted(on === true)} />
+        <Label htmlFor="trigger-permitted" className="font-normal">Let it change things in Modulo without asking on every run
+          <span className="block text-sm text-muted-foreground">Only for this version of the workflow. Questions it asks on purpose and messages to others still come to the inbox.</span></Label></div>
       <Button type="submit" className="min-h-12" disabled={busy || !name.trim()}>{busy ? 'Saving…' : 'Create trigger'}</Button>
     </form>}
     {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}

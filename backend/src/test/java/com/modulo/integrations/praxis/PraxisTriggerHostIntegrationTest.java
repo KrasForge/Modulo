@@ -236,6 +236,56 @@ class PraxisTriggerHostIntegrationTest {
     assertEquals("DELIVERED", jdbc.queryForObject("select state from domain_events where event_id=?", String.class, "receipt:" + receipt.id()));
   }
 
+  @Test void aPermittedWorkflowActsInModuloWithoutAskingAndNowhereElse() throws Exception {
+    var modulo = new Modulo();
+    var approvals = new PraxisApprovals(clients(), null, modulo.submissions, mock(com.modulo.audit.AuditEventService.class), JSON, modulo.signing, new PraxisEffectDecisions(jdbc, JSON));
+    var permissions = new PraxisStandingPermissions(jdbc, approvals, modulo.cards);
+    modulo.runs.setPermissions(permissions);
+    modulo.runs.watch(5);
+    // Its first step writes to Modulo, the second to somebody else.
+    String propose = "import json, os; os.makedirs('.praxis/effects'); json.dump({'schema': 'praxis.effect-proposal', 'schema_version': 1, 'kind': 'message_send', 'target': '%s', "
+        + "'payload': {'text': 'x'}}, open('.praxis/effects/m.json', 'w')); open('out', 'w').write('y')";
+    String node = "[[nodes]]\nid = \"%s\"\nobjective = \"Send\"\nargv = [\"" + System.getenv().getOrDefault("PRAXIS_IT_PYTHON", "/usr/bin/python3") + "\", \"-c\", \"%s\"]\n"
+        + "contract = { required_outputs = [\"out\"] }\n";
+    JsonNode flow = client.installWorkflow("workflow_api = \"v1\"\nname = \"two-messages\"\nversion = \"1.0.0\"\n"
+        + node.formatted("here", propose.formatted("modulo/commands")) + node.formatted("there", propose.formatted("ops")), WHO.onBehalfOf());
+    ObjectNode wanted = JSON.createObjectNode().put("name", "permitted").put("kind", "event");
+    wanted.putObject("event").put("type", DomainEvents.NOTE_SAVED);
+    wanted.set("workflow", JSON.createObjectNode().put("name", "two-messages").put("version", "1.0.0").put("digest", flow.path("digest").asText()));
+    JsonNode made = client.createTrigger(wanted, WHO.onBehalfOf());
+    new TransactionTemplate(modulo.manager).executeWithoutResult(status ->
+        modulo.events.emit(5, DomainEvents.NOTE_SAVED, "permitted-1", Instant.now(), null, JSON.createObjectNode().put("note_id", 1)));
+    modulo.deliveries.deliverDue();
+    BooleanSupplier both = () -> {
+      modulo.runs.followAll();
+      for (String process : jdbc.queryForList("select s.process_id from praxis_submissions s join praxis_trigger_runs r on r.graph_id = split_part(s.idempotency_key, ':', 2) where r.event_id='permitted-1'", String.class)) {
+        client.approvals(process, WHO.onBehalfOf()).path("approvals").forEach(effect -> PraxisInbox.offer(modulo.cards, JSON, 5, process, effect));
+      }
+      return 2 == open();
+    };
+    until(both);
+    // Without a permission nothing moves, nor with one for another version.
+    modulo.runs.followAll();
+    assertEquals(2, open());
+    assertEquals("workflow_changed", assertThrows(PraxisException.class, () -> permissions.set(5, made, "0".repeat(64), true)).code());
+    permissions.set(5, made, flow.path("digest").asText(), true);
+    client.switchTrigger(made.path("id").asText(), false, WHO.onBehalfOf());
+    modulo.runs.followAll();
+    assertEquals(2, open());
+
+    client.switchTrigger(made.path("id").asText(), true, WHO.onBehalfOf());
+    modulo.runs.followAll();
+    assertEquals(List.of("message send → ops"), jdbc.queryForList("select title from inbox_cards where owner_id=5 and state='OPEN' and kind='effect_release'", String.class));
+    String statement = jdbc.queryForObject("select envelope->>'statement' from praxis_effect_decisions where owner_id=5 and status='accepted'", String.class);
+    assertTrue(statement.contains("Standing permission, not reviewed one by one"), statement);
+    permissions.forget(5, made.path("id").asText());
+    assertFalse(permissions.holds(5, made));
+  }
+
+  private static int open() {
+    return jdbc.queryForObject("select count(*) from inbox_cards where owner_id=5 and state='OPEN' and kind='effect_release'", Integer.class);
+  }
+
   @Test void praxisRefusesAnotherOwnerAndAnotherKey() throws Exception {
     var modulo = new Modulo();
     var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();

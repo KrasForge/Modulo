@@ -18,6 +18,7 @@ vi.mock('../../../../services/websocket', () => ({ webSocketService: { subscribe
 const workflow = { name: 'sort-note', version: '1.0.0', digest: 'd'.repeat(64) };
 const trigger = { id: 't1', name: 'captures', kind: 'event', enabled: true, next_due: null, workflow, event: { type: 'modulo.capture.created' } };
 const navigate = vi.fn();
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 const sent = (id: string) => server.calls.filter(([call]) => call === id).map(([, body]) => body);
 
 beforeEach(() => {
@@ -46,6 +47,9 @@ it('shows what is under way, the history, and switches a trigger off', async () 
   fireEvent.click(screen.getByRole('switch', { name: 'captures is on' }));
   await waitFor(() => expect(screen.getByRole('switch', { name: 'captures is on' })).not.toBeChecked());
   expect(sent('POST /triggers/t1/enabled')).toEqual([{ enabled: false }]);
+  server.answers['POST /triggers/t1/permission'] = () => [200, {}];
+  fireEvent.click(screen.getByRole('switch', { name: 'captures acts without asking' }));
+  await waitFor(() => expect(sent('POST /triggers/t1/permission')).toEqual([{ allowed: true, digest: workflow.digest }]));
 });
 
 it('shows the events that wait even while Praxis does not answer', async () => {
@@ -77,6 +81,8 @@ it('creates a trigger from an event field and a fixed value, and says why one is
   fireEvent.change(screen.getByLabelText('kind, value'), { target: { value: 'x' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create trigger' }));
   await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument());
+  // Allowed only once the trigger exists; the one that was refused got nothing.
+  expect(sent('POST /triggers/t1/permission')).toEqual([{ allowed: true, digest: workflow.digest }]);
   expect(sent('POST /triggers')[1]).toMatchObject({ kind: 'cron', cron: { schedule: '0 7 * * *', missed: 'once' }, inputs: { kind: { value: 'x' } } });
 });
 

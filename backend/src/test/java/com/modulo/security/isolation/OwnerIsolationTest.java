@@ -290,6 +290,7 @@ class OwnerIsolationTest {
       Map.entry("PUT /api/cti/taxii/collections/", "{'title':'x','revision':0,'tlpCeiling':'amber','enabled':true}"),
       Map.entry("POST /api/praxis/processes/{id}/control", "{'operation':'cancel'}"),
       Map.entry("POST /api/praxis/triggers/{id}/enabled", "{'enabled':true}"),
+      Map.entry("POST /api/praxis/triggers/{id}/permission", "{'allowed':true}"),
       Map.entry("PUT /api/cti/notes/", "{'revision':0,'kind':'note','body':'x'}"),
       Map.entry("PUT /api/cti/objects/", "{'revision':0,'kind':'actor','name':'x'}"),
       Map.entry("POST /api/cti/objects/{id}/enrich", "{'provider':'crt.sh'}"),

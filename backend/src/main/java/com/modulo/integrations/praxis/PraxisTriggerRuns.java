@@ -49,6 +49,13 @@ public class PraxisTriggerRuns {
     this.json = json;
   }
 
+  private PraxisStandingPermissions permissions;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setPermissions(PraxisStandingPermissions permissions) {
+    this.permissions = permissions;
+  }
+
   /** From now on somebody looks for runs of this owner. */
   public void watch(long owner) {
     jdbc.update("insert into praxis_trigger_owners (owner_id) values (?) on conflict do nothing", owner);
@@ -71,7 +78,8 @@ public class PraxisTriggerRuns {
   }
 
   void follow(PraxisClient client, PraxisIdentity.Principal who) {
-    for (JsonNode trigger : client.triggers(who.onBehalfOf()).path("triggers")) {
+    JsonNode triggers = client.triggers(who.onBehalfOf()).path("triggers");
+    for (JsonNode trigger : triggers) {
       for (JsonNode run : client.trigger(trigger.path("id").asText(), who.onBehalfOf()).path("runs")) {
         if (!run.path("graph_id").isTextual()) continue;
         jdbc.update("insert into praxis_trigger_runs (owner_id, graph_id, trigger_id, trigger_name, event_id, started_at) values (?, ?, ?, ?, ?, ?) "
@@ -88,6 +96,7 @@ public class PraxisTriggerRuns {
         update(who.ownerId(), run.get("graph_id").toString(), "cancelled");
       }
     }
+    if (permissions != null) permissions.release(client, who, triggers);
     var waiting = new HashSet<String>();
     for (JsonNode gate : client.gates(who.onBehalfOf()).path("gates")) {
       NewCard card = gate(json, gate);

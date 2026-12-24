@@ -3,7 +3,7 @@ import { call } from '../../praxis/praxisApi';
 export type TriggerKind = 'event' | 'cron' | 'webhook';
 export type RunState = 'running' | 'waiting' | 'completed' | 'failed' | 'cancelled';
 export interface Trigger {
-  id: string; name: string; kind: TriggerKind; enabled: boolean; next_due: string | null;
+  id: string; name: string; kind: TriggerKind; enabled: boolean; /** Its runs act in Modulo without asking each time. */ permitted?: boolean; next_due: string | null;
   workflow: { name: string; version: string; digest: string };
   event?: { type: string }; cron?: { schedule: string; time_zone: string; missed: string };
 }
@@ -43,6 +43,7 @@ const REASONS: Record<string, string> = {
   trigger_name_in_use: 'A trigger with this name exists already.',
   invalid_schedule: 'This is no schedule. It takes five fields, such as 0 7 * * 1-5.',
   schedule_never_runs: 'This schedule never comes due.',
+  workflow_changed: 'The workflow has changed. Look at it again before you allow it.',
   authority_escalation: 'The workflow needs more than a trigger may give it.',
 };
 export const reason = (code: string): string => REASONS[code] ?? code.replaceAll('_', ' ');
@@ -55,6 +56,7 @@ export const triggersApi = {
   runs: (id: string) => call<{ runs: TriggerRun[] }>(of(id)).then((found) => found.runs),
   create: (trigger: NewTrigger) => call<Trigger>('/triggers', send('POST', trigger)),
   enable: (id: string, enabled: boolean) => call<Trigger>(`${of(id)}/enabled`, send('POST', { enabled })),
+  permit: (trigger: Pick<Trigger, 'id' | 'workflow'>, allowed: boolean) => call<unknown>(`${of(trigger.id)}/permission`, send('POST', { allowed, digest: trigger.workflow.digest })),
   remove: (id: string) => call<unknown>(of(id), send('DELETE')),
   workflows: () => call<{ workflows: InstalledWorkflow[] }>('/workflows').then((found) => found.workflows),
   install: (source: string) => call<InstalledWorkflow>('/workflows', send('POST', { source })),

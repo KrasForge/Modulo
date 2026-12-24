@@ -75,7 +75,10 @@ export function TriggersView({ navigate }: { navigate: (path: string) => void })
               <Switch checked={trigger.enabled} aria-label={`${trigger.name} is on`} onCheckedChange={(enabled) => void change(() => triggersApi.enable(trigger.id, enabled))} />
               <Button size="icon" variant="ghost" className="size-12" aria-label={`Remove ${trigger.name}`} onClick={() => setRemoving(trigger)}><Trash2 /></Button>
             </div>
-            {shown && <div className="border-t border-border px-4 py-3"><Runs trigger={trigger} navigate={navigate} /></div>}
+            {shown && <div className="space-y-3 border-t border-border px-4 py-3">
+              <label className="flex min-h-12 items-center gap-3 text-sm"><Switch checked={trigger.permitted === true} aria-label={`${trigger.name} acts without asking`} onCheckedChange={(allowed) => void change(() => triggersApi.permit(trigger, allowed))} />
+                <span>Changes things in Modulo without asking on every run</span></label>
+              <Runs trigger={trigger} navigate={navigate} /></div>}
           </li>;
         })}</ul>}
     <AlertDialog open={removing !== null} onOpenChange={(shown) => { if (!shown) setRemoving(null); }}><AlertDialogContent>
