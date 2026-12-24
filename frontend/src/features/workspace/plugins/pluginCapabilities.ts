@@ -18,6 +18,8 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   // CTI pack: STIX/MISP export downloads, STIX import picks a file, capsules download.
   'cti-dashboard': ['files.pick', 'files.save'],
   'cti-disclosures': SAVE,
+  // Simulations: opens recordings.
+  'chora-simulations': PICK,
   // Self-hosted integrations that call remote services
   'feeds-reading-inbox': ['remote.fetch'],
   'caldav-sync': ['remote.fetch'],

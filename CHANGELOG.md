@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. See [standa
 
 ### Changed
 
+* **simulations:** add the Simulations plugin with Chora's engine and canvas: drawings that run, and one timeline for runs, Laplace recordings and Praxis tasks. `script-src` now allows `'wasm-unsafe-eval'`.
 * **blueprints:** `action.code.execute` now uses QuickJS-on-WASM exclusively. The Rhino engine and dependency are removed; `wasm` is the default for server, dev, Kubernetes, and Pi deployments. See `docs/reference/wasm-node-abi.md` for the JavaScript semantics differences and hard memory-cap behavior.
 * **knowledge:** add provider-neutral, owner-scoped semantic indexing, hybrid search, reviewable suggested links, and cited local Ask Modulo answers.
 * **plugins:** add digest-pinned marketplace trust evidence, publisher verification history, permission-diff upgrade consent, rollback history, and install-time verification.

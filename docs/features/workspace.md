@@ -52,6 +52,7 @@ They are stored on the server, unsent text included, so they follow you to anoth
 | Planner | A day is the note with the title `2026-07-21`. There is no other storage |
 | Canvas | One record for each board |
 | Database in a note | The note holds only its ID. Deleting the note keeps the data. Copying the block with the same ID shares it |
+| Simulations | Draw a model, run it in the browser and go back and forth through the run. See [Chora](integrations.md#chora-in-the-browser) |
 | Properties | Typed fields of notes, with saved queries as tables, lists, cards or boards |
 | Universal Inbox | Collects captured items. This is not the inbox for [approvals](inbox.md) |
 

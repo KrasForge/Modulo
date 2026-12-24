@@ -69,6 +69,25 @@ twelve months, the fifteen largest recipients and the last fifty bookings. It is
 A Metron belongs to one person. So `MODULO_LEDGER_OWNER_SUBJECT` names the one account that sees it. Everyone else gets `404`. The token
 needs only `metron:read`. `scripts/inbox-upstreams-it.sh` tests against real servers.
 
+## Chora in the browser
+
+The **Simulations** plugin runs [Chora](https://github.com/KrasForge/Chora), a deterministic simulator, inside the page. Nothing is sent to
+a server.
+
+- **Model:** draw stocks, flows and parameters, or add them with the form. Chora says what it read and what it had to guess. You can
+  correct the model as text. The drawing is saved with the workspace.
+- **Recordings:** open a Chora buffer (`chora.viewport-v1`), the writes of a Laplace recording
+  (`{"writes": [{"addr", "len", "answer"}]}`, where `answer` is what `watch_last_write` said), or Praxis events as JSON lines. A Praxis
+  task can also be followed live by its process id.
+
+Every picture has a table with the same data and works with the keyboard. Without WebGL2 you see the table.
+
+The engine is in `frontend/src/vendor/chora`. `pin.json` holds its commit and the SHA-256 of each file. To update it, build
+`web/chora.wasm` in a Chora checkout and run `node scripts/vendorChora.mjs <checkout>` in `frontend`.
+
+WebAssembly needs `'wasm-unsafe-eval'` in `script-src`. That permits compiling WebAssembly, not running JavaScript from text. The app sets
+no headers for cross-origin isolation, because they would block sign-in frames and pictures from other sites.
+
 ## Gmail newsletters
 
 Each user can connect a mailbox read-only. Set `MODULO_GMAIL_CLIENT_ID` and `MODULO_GMAIL_CLIENT_SECRET`, and enter

@@ -42,6 +42,7 @@ server (`online`).
 | `career-portfolio` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `career-profiles` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `career-projects` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
+| `chora-simulations` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | /api/praxis, /api/praxis/processes | queue | P07 | P15 |
 | `cti-actors` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-campaigns` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-dashboard` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/cti | queue | P07 | P15 |

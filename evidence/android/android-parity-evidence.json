@@ -251,6 +251,16 @@
       "overflow": []
     },
     {
+      "view": "simulations",
+      "plugin": "chora-simulations",
+      "rendered": true,
+      "title": "Simulations",
+      "shown": "simulations",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "cti-actors",
       "plugin": "cti-actors",
       "rendered": true,
@@ -2071,7 +2081,7 @@
       "create": "persisted",
       "control": "Add media",
       "namespaces": [
-        "workspace-media-library"
+        "workspace-settings"
       ]
     },
     {
