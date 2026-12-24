@@ -108,9 +108,7 @@ vi.mock('../../features/workspace/workspaceApi', () => ({ notesApi: mockNotesApi
 ```sh
 git add <specific files>
 git -c user.email="prod-claude@krasnjanski-mail.com" -c user.name="Ikey168" \
-  commit --no-verify -m "feat(#NNN): description
-
-Co-Authored-By: <the model's attribution line>"
+  commit --no-verify -m "feat(#NNN): description"
 ```
 
 ## Current focus
