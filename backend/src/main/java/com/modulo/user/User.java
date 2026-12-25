@@ -44,6 +44,9 @@ public class User {
     @Column(name = "oidc_sub")
     private String oidcSubject;
 
+    @Column(name = "jwt_issuer", length = 512)
+    private String jwtIssuer;
+
     @Column(name = "legacy_oauth_email")
     private String legacyOAuthEmail;
 
@@ -226,6 +229,14 @@ public class User {
 
     public void setOidcSubject(String oidcSubject) {
         this.oidcSubject = oidcSubject;
+    }
+
+    public String getJwtIssuer() {
+        return jwtIssuer;
+    }
+
+    public void setJwtIssuer(String jwtIssuer) {
+        this.jwtIssuer = jwtIssuer;
     }
 
     public String getLegacyOAuthEmail() {

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.agents.AgentProposalService;
-import com.modulo.blockchain.BlockchainService;
 import com.modulo.blueprint.BlueprintCapabilityService;
 import com.modulo.blueprint.BlueprintEntry;
 import com.modulo.blueprint.BlueprintNodeRegistry;
@@ -97,11 +96,6 @@ class BlueprintParityTest {
       });
       TagService tags = mock(TagService.class);
       when(tags.createOrGetTag(anyString())).thenAnswer(call -> new Tag(call.<String>getArgument(0)));
-      BlockchainService chain = mock(BlockchainService.class);
-      when(chain.registerNote(any(), any(), any())).thenAnswer(call -> {
-        effects.add("anchor " + call.getArgument(1));
-        return CompletableFuture.completedFuture(Map.of("transactionHash", "0xabc"));
-      });
       ViesService vies = mock(ViesService.class);
       when(vies.check("DE1")).thenReturn(ViesService.ViesResult.valueOf(given.path("services").path("vies").asText("UNAVAILABLE")));
       NoesisBriefService brief = mock(NoesisBriefService.class);
@@ -135,10 +129,16 @@ class BlueprintParityTest {
       // What the model used to answer. Modulo calls none any more; the migrated workflow asks Techne.
       registry.register("parity", BlueprintNodeRegistration.action("action.ai.summarize", 1, "ai:invoke",
           context -> new BlueprintNodeResult(Map.of("summary", "They can, if the house is insulated."), "then")));
-      steps = new ModuloSteps(noteService, tags, chain, vies, brief);
+      steps = spy(new ModuloSteps(noteService, tags, vies, brief));
+      doAnswer(call -> {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> out = (Map<String, Object>) call.callRealMethod();
+        if ("action.note.anchor".equals(call.getArgument(0))) effects.add("anchor " + out.get("txHash"));
+        return out;
+      }).when(steps).run(anyString(), any(), any());
       Map.ofEntries(Map.entry("checkpoints", checkpoints), Map.entry("approvals", approvals), Map.entry("workflowRuns", runs),
           Map.entry("capabilityService", capabilities), Map.entry("noteService", noteService), Map.entry("tagService", tags),
-          Map.entry("blockchainService", chain), Map.entry("scriptSandbox", new WasmScriptSandbox()),
+          Map.entry("scriptSandbox", new WasmScriptSandbox()), Map.entry("moduloSteps", steps),
           Map.entry("viesService", vies), Map.entry("noesisBriefService", brief), Map.entry("objectMapper", json), Map.entry("nodeRegistry", registry))
           .forEach((field, value) -> ReflectionTestUtils.setField(interpreter, field, value));
     }

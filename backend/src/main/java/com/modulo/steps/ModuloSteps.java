@@ -1,6 +1,5 @@
 package com.modulo.steps;
 
-import com.modulo.blockchain.BlockchainService;
 import com.modulo.integrations.noesis.NoesisBriefService;
 import com.modulo.integrations.vies.ViesService;
 import com.modulo.note.NoteService;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ModuloSteps {
   /** What the steps work with. */
-  record Services(NoteService noteService, TagService tagService, BlockchainService blockchainService,
+  record Services(NoteService noteService, TagService tagService,
       ViesService viesService, NoesisBriefService noesisBriefService) {}
 
   public static final Set<String> KNOWN = Set.of("action.note.create", "action.tag.add", "action.note.anchor", "action.noesis.brief",
@@ -27,9 +26,9 @@ public class ModuloSteps {
   private final BookkeepingSteps bookkeeping;
   private final ServiceSteps services;
 
-  public ModuloSteps(NoteService noteService, TagService tagService, BlockchainService blockchainService, ViesService viesService,
+  public ModuloSteps(NoteService noteService, TagService tagService, ViesService viesService,
       NoesisBriefService noesisBriefService) {
-    var shared = new Services(noteService, tagService, blockchainService, viesService, noesisBriefService);
+    var shared = new Services(noteService, tagService, viesService, noesisBriefService);
     this.notes = new NoteSteps(shared);
     this.audit = new AuditSteps(shared);
     this.bookkeeping = new BookkeepingSteps(shared);

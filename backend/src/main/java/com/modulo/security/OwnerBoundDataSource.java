@@ -39,10 +39,20 @@ public class OwnerBoundDataSource extends HikariDataSource {
 
   private void bind(Connection connection, String owner) throws SQLException {
     String role = DatabaseOwner.SYSTEM.equals(owner) ? "none" : requestRole;
+    String issuer = "";
+    String subject = "";
+    int sep = owner == null ? -1 : owner.indexOf('|');
+    if (sep > 0 && sep + 1 < owner.length()) {
+      issuer = owner.substring(0, sep);
+      subject = owner.substring(sep + 1);
+    }
     try (PreparedStatement statement = connection.prepareStatement(
-        "select set_config('role', ?, false), set_config('app.current_owner', ?, false)")) {
+        "select set_config('role', ?, false), set_config('app.current_owner', ?, false),"
+            + " set_config('app.current_jwt_issuer', ?, false), set_config('app.current_jwt_subject', ?, false)")) {
       statement.setString(1, role);
       statement.setString(2, owner);
+      statement.setString(3, issuer);
+      statement.setString(4, subject);
       statement.execute();
     }
   }

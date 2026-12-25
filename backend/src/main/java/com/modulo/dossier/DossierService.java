@@ -35,7 +35,7 @@ public class DossierService {
   private final InboxFeeds feeds;
 
   @Autowired
-  public DossierService(JdbcTemplate jdbc, ObjectMapper json, NoesisInbox noesis, InboxFeeds feeds, @Value("${modulo.dossiers.metron.url:}") String url,
+  public DossierService(JdbcTemplate jdbc, ObjectMapper json, NoesisInbox noesis, InboxFeeds feeds, @Value("${modulo.dossiers.metron.url:http://localhost:8150}") String url,
       @Value("${modulo.dossiers.metron.token-file:}") String token, @Value("${modulo.dossiers.metron.ca-file:}") String ca,
       @Value("${modulo.dossiers.metron.client-cert-file:}") String certificate, @Value("${modulo.dossiers.metron.client-key-file:}") String key) {
     this(jdbc, json, noesis, McpClient.of(json, "modulo.dossiers.metron", new McpClient.Settings(url, token, ca, certificate, key)), feeds);

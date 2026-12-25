@@ -29,7 +29,7 @@ public class NoesisInbox implements InboxConnector {
   private final McpClient noesis;
 
   @Autowired
-  public NoesisInbox(ObjectMapper json, @Value("${modulo.inbox.noesis.url:}") String url,
+  public NoesisInbox(ObjectMapper json, @Value("${modulo.inbox.noesis.url:http://localhost:8100}") String url,
       @Value("${modulo.inbox.noesis.token-file:}") String token, @Value("${modulo.inbox.noesis.ca-file:}") String ca,
       @Value("${modulo.inbox.noesis.client-cert-file:}") String certificate, @Value("${modulo.inbox.noesis.client-key-file:}") String key) {
     this(json, McpClient.of(json, "modulo.inbox.noesis", new McpClient.Settings(url, token, ca, certificate, key)));

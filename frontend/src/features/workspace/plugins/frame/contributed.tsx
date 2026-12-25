@@ -111,7 +111,7 @@ export function framedCatalog(catalog: readonly PluginManifest[]): PluginManifes
   return catalog.map((entry) => (entry.load ? { ...entry, load: async (): Promise<PluginModule> => ({
     activate: (context) => {
       const manifest = manifestOf(entry.id);
-      const wrong = manifest ? manifestProblems(manifest) : ['It has no manifest for plugin_api "v2".'];
+      const wrong = manifest ? manifestProblems(manifest, { allowBuiltinSettings: true }) : ['It has no manifest for plugin_api "v2".'];
       if (wrong.length) throw new Error(wrong.join(' '));
       const parts = framedParts(entry.id);
       parts.views.forEach(context.addView);

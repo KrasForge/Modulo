@@ -33,7 +33,7 @@ public class MetronInbox implements InboxConnector {
   private final McpClient metron;
 
   @Autowired
-  public MetronInbox(ObjectMapper json, @Value("${modulo.inbox.metron.url:}") String url,
+  public MetronInbox(ObjectMapper json, @Value("${modulo.inbox.metron.url:http://localhost:8150}") String url,
       @Value("${modulo.inbox.metron.token-file:}") String token, @Value("${modulo.inbox.metron.ca-file:}") String ca,
       @Value("${modulo.inbox.metron.client-cert-file:}") String certificate, @Value("${modulo.inbox.metron.client-key-file:}") String key) {
     this(json, McpClient.of(json, "modulo.inbox.metron", new McpClient.Settings(url, token, ca, certificate, key)));

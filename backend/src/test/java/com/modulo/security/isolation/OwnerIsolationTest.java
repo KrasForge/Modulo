@@ -72,35 +72,12 @@ class OwnerIsolationTest {
   }
 
   /**
-   * Tables with rows of several owners that have no row policy, and why. Access to them is checked
-   * in the service layer only. A new table must get a policy or a line here.
+   * Strictly non-RLS tables with an owner column, and why. Every owner-scoped table has
+   * ENABLE + FORCE ROW LEVEL SECURITY (V38–V54). A new table must get a policy or a reason here.
    */
   static final Map<String, String> WITHOUT_POLICY = Map.ofEntries(
-      Map.entry("public.approval_grants", "a reviewer reads grants of the owners who named them"),
-      Map.entry("public.approval_requests", "a reviewer decides requests of another owner"),
-      Map.entry("public.approval_decisions", "written by the reviewer, read by the owner"),
-      Map.entry("public.approval_events", "history of a request, seen by both sides"),
-      Map.entry("public.approval_signatures", "belongs to a decision"),
-      Map.entry("public.approval_report_artifacts", "the evidence a reviewer is shown"),
-      Map.entry("public.audit_pack_engagements", "read while a reviewer decides about its report"),
-      Map.entry("public.audit_pack_engagement_records", "belongs to an engagement"),
-      Map.entry("public.workflow_runs", "a decision resumes the run of another owner"),
-      Map.entry("public.workflow_steps", "belongs to a run"),
-      Map.entry("public.workflow_checkpoints", "belongs to a run"),
-      Map.entry("public.workflow_alerts", "written while a run of another owner ends"),
-      Map.entry("public.workflow_ops_policies", "read while a run of another owner ends"),
-      Map.entry("public.workflow_schedules", "belongs to a registry entry"),
-      Map.entry("public.workflow_schedule_jobs", "belongs to a registry entry"),
-      Map.entry("public.plugin_registry", "installed plugins are shared; blueprints are checked by owner"),
-      Map.entry("public.notifications", "a mention notifies another user"),
-      Map.entry("public.audit_events", "written for anonymous and failed requests as well"),
-      Map.entry("public.marketplace_publishers", "the catalog is public"),
-      Map.entry("public.marketplace_installations", "checked while plugins, which are shared, are upgraded"),
-      Map.entry("public.marketplace_trust_reports", "reports are counted across owners"),
-      Map.entry("public.user_auth_providers", "part of the account, read during sign-in"),
-      Map.entry("public.user_custom_attributes", "part of the account, read during sign-in"),
-      Map.entry("public.user_preferences", "part of the account, read during sign-in"),
-      Map.entry("application.note_search", "requests may not read it; application.search_notes checks the owner"));
+      Map.entry("public.marketplace_publishers", "global public marketplace catalog readable across owners"),
+      Map.entry("application.note_search", "direct privileges revoked from modulo_request; read via SECURITY DEFINER application.search_notes"));
 
   @Autowired MockMvc http;
   @Autowired JdbcTemplate application;
@@ -134,7 +111,7 @@ class OwnerIsolationTest {
   @Test void theDatabaseHidesRowsFromAnotherOwnerAndFromNobody() throws Exception {
     var enforced = superuser.queryForList("select n.nspname||'.'||c.relname from pg_class c "
         + "join pg_namespace n on n.oid=c.relnamespace where c.relrowsecurity order by 1", String.class);
-    assertTrue(enforced.size() >= 50, enforced.toString());
+    assertTrue(enforced.size() >= 73, enforced.toString());
     for (String table : enforced) {
       assertEquals(0, RequestIdentity.as("sub-" + OwnerSeed.A, ISSUER, () -> count(table)), table + " as A");
       assertEquals(0, RequestIdentity.as("sub-" + OwnerSeed.B, "https://other.example.test", () -> count(table)), table + " with a foreign issuer");
@@ -142,6 +119,44 @@ class OwnerIsolationTest {
       assertEquals(1, RequestIdentity.as("sub-" + OwnerSeed.B, ISSUER, () -> count(table)), table + " as B");
       assertEquals(1, count(table), table + " as the backend itself");
     }
+  }
+
+  /** PostgreSQL itself binds composite (jwt_issuer, oidc_sub) even if the GUC is set directly. */
+  @Test void postgresEnforcesCompositeJwtIssuerAndSubject() {
+    var matching = superuser.execute((org.springframework.jdbc.core.ConnectionCallback<Long>) conn -> {
+      try (var s = conn.createStatement()) {
+        s.execute("select set_config('app.current_owner', '" + ISSUER + "|sub-" + OwnerSeed.B + "', false)");
+        try (var rs = s.executeQuery("select application.current_owner_id()")) {
+          rs.next();
+          return rs.getObject(1, Long.class);
+        }
+      }
+    });
+    assertEquals(OwnerSeed.B, matching);
+
+    var foreignIssuer = superuser.execute((org.springframework.jdbc.core.ConnectionCallback<Long>) conn -> {
+      try (var s = conn.createStatement()) {
+        s.execute("select set_config('app.current_owner', 'https://other.example.test|sub-" + OwnerSeed.B + "', false)");
+        try (var rs = s.executeQuery("select application.current_owner_id()")) {
+          rs.next();
+          return rs.getObject(1, Long.class);
+        }
+      }
+    });
+    assertNull(foreignIssuer, "foreign jwt_issuer with matching oidc_sub must resolve to null in PostgreSQL");
+
+    var separateGucs = superuser.execute((org.springframework.jdbc.core.ConnectionCallback<Long>) conn -> {
+      try (var s = conn.createStatement()) {
+        s.execute("select set_config('app.current_owner', '', false),"
+            + " set_config('app.current_jwt_issuer', '" + ISSUER + "', false),"
+            + " set_config('app.current_jwt_subject', 'sub-" + OwnerSeed.B + "', false)");
+        try (var rs = s.executeQuery("select application.current_owner_id()")) {
+          rs.next();
+          return rs.getObject(1, Long.class);
+        }
+      }
+    });
+    assertEquals(OwnerSeed.B, separateGucs);
   }
 
   @Autowired com.modulo.note.NoteSearch search;
@@ -269,10 +284,7 @@ class OwnerIsolationTest {
   /** Endpoints with an identifier in the path that answer A although the identifier is B's. */
   private static final Map<String, String> ANSWERED = Map.ofEntries(
       Map.entry("/api/marketplace/trust/", "the marketplace catalog and its history are public"),
-      Map.entry("/api/access-control/notes/{noteId}/", "reads the public chain, not the database"),
-      Map.entry("/api/blockchain/notes/{id}", "reads the public chain, not the database"),
       Map.entry("/api/s/{token}", "whoever has the share token may use it"),
-      Map.entry("/api/renderers/", "no owned data"),
       Map.entry("/api/v2/performance/cache/", "no owned data"),
       Map.entry("/api/notes/tag/{tagName}", "a filter: empty for A"),
       Map.entry("/api/v2/notes/tag/{tagName}", "a filter: empty for A"),
@@ -280,13 +292,10 @@ class OwnerIsolationTest {
       Map.entry("/api/plugins/submissions/developer/{email}", "a filter"),
       Map.entry("/api/workspace-packs/{pack}/", "names a pack of A, which has none"),
       Map.entry("/api/notifications/{id}", "answers 204 whether or not A has such a notification"),
-      Map.entry("/api/plugin/ai-notes-summarization/", "reports 'not found' in its body"),
-      Map.entry("/api/plugins/calendar-task-manager/google-calendar/sync-task/", "a placeholder without effect"));
+      Map.entry("/api/plugin/ai-notes-summarization/", "reports 'not found' in its body"));
 
   /** What these endpoints check before they look whose object it is. With less, a refusal would prove nothing. */
   private static final Map<String, String> BODIES = Map.ofEntries(
-      Map.entry("POST /api/access-control/notes/", "{'granteeAddress':'0x1','permission':'READ','granterAddress':'0x1','revokerAddress':'0x1','ownerAddress':'0x1','public':true}"),
-      Map.entry("PUT /api/blockchain/notes/{id}", "{'newContent':'x'}"),
       Map.entry("PUT /api/cti/taxii/collections/", "{'title':'x','revision':0,'tlpCeiling':'amber','enabled':true}"),
       Map.entry("POST /api/praxis/processes/{id}/control", "{'operation':'cancel'}"),
       Map.entry("POST /api/praxis/triggers/{id}/enabled", "{'enabled':true}"),
@@ -326,13 +335,10 @@ class OwnerIsolationTest {
       Map.entry("DELETE /api/property-queries/{id}", "409: changed or not there, without saying which"),
       Map.entry("POST /api/workflow-runs/{id}/cancel", "409: finished or not there, without saying which"),
       Map.entry("POST /api/workflow-runs/{id}/retry", "409: running or not there, without saying which"),
-      Map.entry("GET /api/plugins/calendar-task-manager/", "400 with 'not found'"),
-      Map.entry("POST /api/plugins/calendar-task-manager/notes/{noteId}/suggest-tasks", "400 with 'not found'"),
       Map.entry("POST /api/plugin/ai-notes-summarization/notes/{noteId}/", "400 with 'not found'"),
       Map.entry("POST /api/inbox/reviews/{kind}/{id}/resolution", "the identifier is no kind of review"),
       Map.entry("PUT /api/plugins/submissions/{submissionId}/resubmit", "needs an upload in two parts"),
       Map.entry("PUT /api/remote/credentials/{key}", "a key of A's own store"),
-      Map.entry("PUT /api/renderers/{rendererId}/enabled", "no owned data"),
       Map.entry("PUT /api/research/noesis/{id}", "makes a new record in A's own store"));
 
   @Test void ownerASeesNothingOfOwnerBOnAnyEndpoint() throws Exception {

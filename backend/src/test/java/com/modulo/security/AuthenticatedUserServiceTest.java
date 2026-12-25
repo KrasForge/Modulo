@@ -54,9 +54,9 @@ class AuthenticatedUserServiceTest {
     }
     @Test void matchingIssuerUsesSubjectAndNeverEmailOrDisplayName() {
         loginJwt(ISSUER, "subject-a");
-        when(users.findByOidcSubject("subject-a")).thenReturn(Optional.of(user(17)));
+        when(users.findByJwtIssuerAndOidcSubject(ISSUER, "subject-a")).thenReturn(Optional.of(user(17)));
         assertEquals(17, service.requireUserId());
-        verify(users).findByOidcSubject("subject-a");
+        verify(users).findByJwtIssuerAndOidcSubject(ISSUER, "subject-a");
         verifyNoMoreInteractions(users);
     }
     @Test void sameSubjectFromAnotherIssuerCannotClaimAccount() {
@@ -78,7 +78,7 @@ class AuthenticatedUserServiceTest {
     }
     @Test void firstRequestFromTrustedIssuerProvisionsBySubjectNotEmail() {
         loginJwt(ISSUER, "new-subject");
-        when(users.findByOidcSubject("new-subject")).thenReturn(Optional.empty());
+        when(users.findByJwtIssuerAndOidcSubject(ISSUER, "new-subject")).thenReturn(Optional.empty());
         when(provisioning.provisionFromBearerToken(any())).thenReturn(user(31));
         assertEquals(31, service.requireUserId());
         verify(provisioning).provisionFromBearerToken(argThat(jwt -> "new-subject".equals(jwt.getSubject())));

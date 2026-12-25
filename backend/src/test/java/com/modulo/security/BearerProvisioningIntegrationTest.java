@@ -40,8 +40,9 @@ class BearerProvisioningIntegrationTest {
         login(token(ISSUER, "oidc-subject-1", "provision-one", "one@example.com", true));
         long first = service.requireUserId();
 
-        User stored = users.findByOidcSubject("oidc-subject-1").orElseThrow();
+        User stored = users.findByJwtIssuerAndOidcSubject(ISSUER, "oidc-subject-1").orElseThrow();
         assertThat(stored.getId()).isEqualTo(first);
+        assertThat(stored.getJwtIssuer()).isEqualTo(ISSUER);
         assertThat(stored.getUsername()).isEqualTo("provision-one");
         assertThat(stored.getEmail()).isEqualTo("one@example.com");
         assertThat(stored.getPrimaryAuthProvider()).isEqualTo(User.AuthProvider.OIDC);

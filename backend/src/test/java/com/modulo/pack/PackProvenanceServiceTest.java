@@ -1,7 +1,5 @@
 package com.modulo.pack;
 
-import com.modulo.config.BlockchainConfig;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,9 +9,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.web3j.crypto.Credentials;
-import org.web3j.protocol.Web3j;
-import org.web3j.tx.gas.StaticGasProvider;
 
 import java.util.Optional;
 
@@ -26,10 +21,6 @@ import static org.mockito.Mockito.*;
 @DisplayName("PackProvenanceService")
 class PackProvenanceServiceTest {
 
-    @Mock Web3j web3j;
-    @Mock Credentials credentials;
-    @Mock StaticGasProvider gasProvider;
-    @Mock BlockchainConfig blockchainConfig;
     @Mock JdbcTemplate jdbc;
     @Mock PackService packService;
 
@@ -46,13 +37,6 @@ class PackProvenanceServiceTest {
 
     private static final String VALID_HASH =
         "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
-
-    @BeforeEach
-    void setUp() {
-        when(credentials.getAddress()).thenReturn("0xAUTHOR");
-        // Default: chain not configured (offline / placeholder mode)
-        when(blockchainConfig.getNoteMonetizationAddress()).thenReturn("");
-    }
 
     // ---- toBytes32 ----
 
@@ -94,7 +78,9 @@ class PackProvenanceServiceTest {
 
     @Test
     void anchorPack_offlineMode_usesPlaceholderAndPersists() {
-        when(packService.getPack("test.pack")).thenReturn(Optional.of(packWith(VALID_HASH, false)));
+        PackEntry entry = packWith(VALID_HASH, false);
+        entry.setAuthorAddress("0xAUTHOR");
+        when(packService.getPack("test.pack")).thenReturn(Optional.of(entry));
         when(jdbc.update(anyString(), any(), any(), any(), any(), any(), any())).thenReturn(1);
 
         var result = service.anchorPack("test.pack");

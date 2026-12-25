@@ -24,14 +24,21 @@ generated: { by: "claude-code", at: "2026-12-24T02:14:58.060Z" }
 
 | Kind | Runs in | Written by |
 | --- | --- | --- |
-| Workspace plugin | The browser | This repository |
-| Internal | The process of the backend | This repository |
-| JAR | A sandboxed process next to the backend | First party, uploaded by an administrator |
-| External | A container of its own, reached over gRPC | Anyone |
+| Workspace UI plugin (`plugin_api = "v2"`) | Sandboxed originless browser iframe (`FrameHost.tsx` / `broker.ts`) | This repository |
+| JAR | A bubblewrap-isolated worker process next to the backend | First party, uploaded by an administrator |
+| External | A container of its own, reached over gRPC (`:9090`) | Anyone |
 
-Code of others never runs in the backend. The reasons are in [ADR 0004](../architecture/decisions.md#adr-0004).
+No plugins run in the backend JVM (`MODULO-INV-05` / `MODULO-206`; see [ADR 0004](../architecture/decisions.md#adr-0004)).
+All plugins declare a `plugin_api = "v2"` manifest. External and JAR plugins may mount strictly into the 6 canonical hubs
+listed in `backend/src/main/resources/plugin/hubs.json` (`time-tasks`, `inbox`, `work`, `knowledge`, `media`, `life`).
+`Settings` is a workspace administration drawer reached only from the account menu and omnibar, never a 7th navbar hub,
+and zero plugins can inject root-level navbar tabs.
 
-## Workspace plugins
+## Workspace UI plugins (`plugin_api = "v2"` iframe containment)
+
+The bundled UI plugins render inside originless `sandbox="allow-scripts"` browser iframes managed by `FrameHost.tsx` and
+`broker.ts`. They hold no direct database credentials, cookies, or parent DOM access; every API call, note read/write,
+state namespace access, and outbound host request is mediated against the plugin's `PluginManifestV2` capability grants.
 
 A plugin is a module with one function:
 

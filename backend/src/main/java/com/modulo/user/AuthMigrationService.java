@@ -63,6 +63,7 @@ public class AuthMigrationService {
                                        boolean linkByEmail, String preferredUsername) {
         String email = claim(claims, "email");
         String subject = claim(claims, "sub");
+        String tokenIssuer = claim(claims, "iss");
         String name = claim(claims, "name");
         if (subject == null || subject.isBlank()) {
             throw new IllegalArgumentException("Authentication has no subject");
@@ -70,18 +71,23 @@ public class AuthMigrationService {
 
         logger.info("Processing authentication for provider: {}, email: {}", provider, email);
 
-        // First, try to find user by provider-specific subject
-        Optional<User> userBySubject = findUserByProviderSubject(provider, subject);
+        // First, try to find user by provider-specific (issuer, subject)
+        Optional<User> userBySubject = findUserByProviderSubject(provider, tokenIssuer, subject);
         if (userBySubject.isPresent()) {
+            User existing = userBySubject.get();
+            if (provider == AuthProvider.OIDC && tokenIssuer != null && !tokenIssuer.isBlank()
+                    && existing.getJwtIssuer() == null) {
+                existing.setJwtIssuer(tokenIssuer);
+            }
             logger.debug("Found user by {} subject: {}", provider, subject);
-            return updateUserLastLogin(userBySubject.get(), provider);
+            return updateUserLastLogin(existing, provider);
         }
 
         // Next, try to find user by email (for migration scenarios)
         Optional<User> userByEmail = email == null ? Optional.empty() : userRepository.findByEmail(email);
         if (userByEmail.isPresent()) {
             if (linkByEmail) {
-                return handleExistingUserMigration(userByEmail.get(), claims, provider, subject);
+                return handleExistingUserMigration(userByEmail.get(), claims, provider, tokenIssuer, subject);
             }
             // Never adopt an existing account on an unverified email; the new account
             // simply does not carry the (already taken) address.
@@ -90,7 +96,7 @@ public class AuthMigrationService {
         }
 
         // Create new user
-        return createNewUser(claims, provider, subject, email, name, preferredUsername);
+        return createNewUser(claims, provider, tokenIssuer, subject, email, name, preferredUsername);
     }
 
     private static String claim(Function<String, Object> claims, String name) {
@@ -99,15 +105,24 @@ public class AuthMigrationService {
     }
 
     /**
-     * Finds user by provider-specific subject
+     * Finds user by provider-specific (issuer, subject)
      */
-    private Optional<User> findUserByProviderSubject(AuthProvider provider, String subject) {
+    private Optional<User> findUserByProviderSubject(AuthProvider provider, String tokenIssuer, String subject) {
         switch (provider) {
             case GOOGLE:
                 return userRepository.findByGoogleSubject(subject);
             case AZURE:
                 return userRepository.findByAzureSubject(subject);
             case OIDC:
+                if (tokenIssuer != null && !tokenIssuer.isBlank()) {
+                    Optional<User> exact = userRepository.findByJwtIssuerAndOidcSubject(tokenIssuer, subject);
+                    if (exact.isPresent()) {
+                        return exact;
+                    }
+                    // Legacy pre-V54 account without jwt_issuer bound yet.
+                    return userRepository.findByOidcSubject(subject)
+                            .filter(u -> u.getJwtIssuer() == null);
+                }
                 return userRepository.findByOidcSubject(subject);
             default:
                 return Optional.empty();
@@ -118,7 +133,8 @@ public class AuthMigrationService {
      * Handles migration of existing users to new authentication provider
      */
     @Transactional
-    private User handleExistingUserMigration(User existingUser, Function<String, Object> claims, AuthProvider provider, String subject) {
+    private User handleExistingUserMigration(User existingUser, Function<String, Object> claims, AuthProvider provider,
+                                             String tokenIssuer, String subject) {
         logger.info("Handling migration for existing user: {} with provider: {}", existingUser.getEmail(), provider);
 
         // Check if user already has this provider configured
@@ -129,9 +145,9 @@ public class AuthMigrationService {
 
         // Handle different migration scenarios
         if (dualAuthEnabled) {
-            return handleDualAuthMigration(existingUser, claims, provider, subject);
+            return handleDualAuthMigration(existingUser, claims, provider, tokenIssuer, subject);
         } else {
-            return handleDirectMigration(existingUser, claims, provider, subject);
+            return handleDirectMigration(existingUser, claims, provider, tokenIssuer, subject);
         }
     }
 
@@ -139,12 +155,16 @@ public class AuthMigrationService {
      * Handles dual-auth period where users can authenticate with both legacy and new providers
      */
     @Transactional
-    private User handleDualAuthMigration(User existingUser, Function<String, Object> claims, AuthProvider provider, String subject) {
+    private User handleDualAuthMigration(User existingUser, Function<String, Object> claims, AuthProvider provider,
+                                         String tokenIssuer, String subject) {
         logger.info("Processing dual-auth migration for user: {} with provider: {}", existingUser.getEmail(), provider);
 
         // Add the new provider to the user's auth providers
         existingUser.addAuthProvider(provider);
         existingUser.setSubjectForProvider(provider, subject);
+        if (provider == AuthProvider.OIDC && tokenIssuer != null && !tokenIssuer.isBlank()) {
+            existingUser.setJwtIssuer(tokenIssuer);
+        }
         existingUser.setLastOAuthProvider(provider);
 
         // Update migration status based on current state
@@ -172,7 +192,8 @@ public class AuthMigrationService {
      * Handles direct migration without dual-auth period
      */
     @Transactional
-    private User handleDirectMigration(User existingUser, Function<String, Object> claims, AuthProvider provider, String subject) {
+    private User handleDirectMigration(User existingUser, Function<String, Object> claims, AuthProvider provider,
+                                       String tokenIssuer, String subject) {
         logger.info("Processing direct migration for user: {} to provider: {}", existingUser.getEmail(), provider);
 
         // Clear existing auth providers and set the new one as primary
@@ -180,6 +201,9 @@ public class AuthMigrationService {
         existingUser.addAuthProvider(provider);
         existingUser.setPrimaryAuthProvider(provider);
         existingUser.setSubjectForProvider(provider, subject);
+        if (provider == AuthProvider.OIDC && tokenIssuer != null && !tokenIssuer.isBlank()) {
+            existingUser.setJwtIssuer(tokenIssuer);
+        }
         existingUser.setLastOAuthProvider(provider);
         existingUser.setMigrationStatus(MigrationStatus.MIGRATED);
         existingUser.setMigrationDate(LocalDateTime.now());
@@ -197,8 +221,8 @@ public class AuthMigrationService {
      * Creates a new user from OAuth authentication
      */
     @Transactional
-    private User createNewUser(Function<String, Object> claims, AuthProvider provider, String subject,
-                               String email, String name, String preferredUsername) {
+    private User createNewUser(Function<String, Object> claims, AuthProvider provider, String tokenIssuer,
+                               String subject, String email, String name, String preferredUsername) {
         logger.info("Creating new user for provider: {}, email: {}", provider, email);
 
         User newUser = new User();
@@ -218,6 +242,9 @@ public class AuthMigrationService {
         newUser.setPrimaryAuthProvider(provider);
         newUser.addAuthProvider(provider);
         newUser.setSubjectForProvider(provider, subject);
+        if (provider == AuthProvider.OIDC && tokenIssuer != null && !tokenIssuer.isBlank()) {
+            newUser.setJwtIssuer(tokenIssuer);
+        }
         newUser.setLastOAuthProvider(provider);
         newUser.setMigrationStatus(MigrationStatus.MIGRATED); // New users are considered migrated
         newUser.setMigrationDate(LocalDateTime.now());

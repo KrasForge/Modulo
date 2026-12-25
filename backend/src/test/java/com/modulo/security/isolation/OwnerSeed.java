@@ -103,8 +103,8 @@ final class OwnerSeed {
 
   static void insert(JdbcTemplate superuser, List<String> tables) {
     for (long id : new long[] {A, B, REVIEWER}) {
-      superuser.update("insert into users(id,username,email,oidc_sub) values (?,?,?,?)",
-          id, "user-" + id, "user-" + id + "@example.test", "sub-" + id);
+      superuser.update("insert into users(id,username,email,oidc_sub,jwt_issuer) values (?,?,?,?,?)",
+          id, "user-" + id, "user-" + id + "@example.test", "sub-" + id, OwnerIsolationTest.ISSUER);
     }
     var failures = new ArrayList<String>();
     for (String table : tables) {

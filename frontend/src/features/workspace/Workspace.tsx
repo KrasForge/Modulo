@@ -98,7 +98,6 @@ import {
   resolveHubTab,
   sectionOfAddress,
   SETTINGS_MODE,
-  sidebarViews,
   throughLens,
   type Lens,
   type ModeInfo,
@@ -354,14 +353,14 @@ function WorkspaceShell() {
     }
   };
 
-  // The rail always holds the six hubs, so that their keys never change. Views without a mode follow them.
+  // The rail always holds strictly the six hubs (MODULO-INV-05): zero plugins can inject root-level navbar tabs.
   const contributedViews = useMemo(() => [...BUILTIN_VIEWS, ...withTabGroups(plugins.contributions.views)], [plugins.contributions.views]);
   const [lens, setLens] = useServerWorkspaceStore<Lens>('navigation', 'lens', 'modulo.workspace.lens', 'standard', (value) => {
     if (!isLens(value)) throw new Error('Invalid lens');
     return value;
   });
   const shownViews = useMemo(() => throughLens(contributedViews, lens), [contributedViews, lens]);
-  const navItems = useMemo<PhoneNavEntry[]>(() => [...HUBS, ...sidebarViews(contributedViews), SETTINGS_MODE], [contributedViews]);
+  const navItems = useMemo<PhoneNavEntry[]>(() => [...HUBS, SETTINGS_MODE], []);
 
   // Views that were merged into another one: old links and bookmarks still land there.
   useEffect(() => {
@@ -540,13 +539,13 @@ function WorkspaceShell() {
         <button type="button" className={RAIL_TARGET} aria-label="Overview" onClick={() => goTo('dashboard')}><ModuloMark /></button>
         <button type="button" className={cn(RAIL_TARGET, 'text-muted-foreground hover:text-foreground')} onClick={() => setCommandOpen(true)} aria-label="Search and commands" title="Search and commands (Ctrl/Cmd+K)"><Search className="size-5" aria-hidden="true" /></button>
         <nav className="flex flex-col gap-2" aria-label="Workspace">
-          {navItems.filter((item) => item.id !== SETTINGS_MODE.id).map((item, index) => (
+          {HUBS.map((item, index) => (
             <RailItem
               key={item.id}
               active={item.id === activeNavId}
               label={item.label}
               icon={item.icon}
-              shortcut={index < HUBS.length ? index + 1 : undefined}
+              shortcut={index + 1}
               count={item.id === 'inbox' ? inboxCount : undefined}
               onClick={() => goToOrTop(item.id)}
             />

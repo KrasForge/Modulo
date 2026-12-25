@@ -105,7 +105,8 @@ public class InboxController {
 
   /** Whoever checks a receipt elsewhere knows the sign-in provider's subject, not Modulo's user ids. */
   private String actor(User user) {
-    return user.getOidcSubject() == null ? "modulo|" + user.getId() : users.trustedIssuer() + "|" + user.getOidcSubject();
+    String issuer = user.getJwtIssuer() != null && !user.getJwtIssuer().isBlank() ? user.getJwtIssuer() : users.trustedIssuer();
+    return user.getOidcSubject() == null ? "modulo|" + user.getId() : issuer + "|" + user.getOidcSubject();
   }
 
   @ExceptionHandler(InboxException.class)

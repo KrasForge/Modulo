@@ -32,6 +32,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     Optional<User> findByOidcSubject(String oidcSubject);
 
+    /**
+     * Find user by composite (jwt_issuer, oidc_sub) principal (MODULO-INV-01)
+     */
+    Optional<User> findByJwtIssuerAndOidcSubject(String jwtIssuer, String oidcSubject);
+
     // NOTE: findByMetaMaskSubject was removed: the User entity has no
     // 'metaMaskSubject' property (MetaMask users are identified by
     // walletAddress), so Spring Data could not derive the query and the

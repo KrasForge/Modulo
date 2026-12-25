@@ -6,6 +6,7 @@ import { followEvents } from '../praxis/praxisApi';
 import { CHORA_PLUGIN_ID } from '../workspace/plugins';
 import { usePluginState } from '../workspace/plugins/usePluginState';
 import { ChoraCanvas, type ChoraSource } from './ChoraCanvas';
+import { demoMorpheGlb } from './morpheGltf';
 import { ParameterSliders } from './ParameterSliders';
 import { RunPlayer } from './RunPlayer';
 import { SketchEditor } from './SketchEditor';
@@ -127,7 +128,7 @@ export function Recordings() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-4">
-        <label className="grid gap-1 text-sm">File: Chora buffer, Laplace recording or Praxis events
+        <label className="grid gap-1 text-sm">File: Chora buffer, Apache Arrow (.arrow), Morphe 3D (.glb/.step), Laplace or Praxis
           <Input type="file" onChange={(event) => void open(event.target.files?.[0])} />
         </label>
         <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); setError(undefined); setShown(undefined); setFollowing(task.trim() || undefined); }}>
@@ -137,6 +138,39 @@ export function Recordings() {
       </div>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {shown && <ChoraCanvas label={shown.name} source={shown.source} />}
+    </div>
+  );
+}
+
+export function MorpheAssemblyPreview() {
+  const [assembly, setAssembly] = useState<{ name: string; buffer: ArrayBuffer; format?: 'glb' | 'gltf' | 'step' }>();
+  const [error, setError] = useState<string>();
+  const open = async (file?: File) => {
+    if (!file) return;
+    try {
+      const buffer = await file.arrayBuffer();
+      const lower = file.name.toLowerCase();
+      const format = lower.endsWith('.step') || lower.endsWith('.stp') ? 'step' : lower.endsWith('.gltf') ? 'gltf' : undefined;
+      setAssembly({ name: file.name, buffer, format });
+      setError(undefined);
+    } catch (reason) {
+      setError(message(reason));
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="grid gap-1 text-sm">Morphe 3D assembly (colliders.glb, .gltf, or .step)
+          <Input type="file" accept=".glb,.gltf,.step,.stp" onChange={(event) => void open(event.target.files?.[0])} />
+        </label>
+        <Button size="sm" variant="outline" onClick={() => { setError(undefined); setAssembly({ name: 'colliders.glb (sample)', buffer: demoMorpheGlb(), format: 'glb' }); }}>
+          Load sample colliders.glb
+        </Button>
+      </div>
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      {assembly
+        ? <ChoraCanvas label={assembly.name} source={{ kind: 'assembly', buffer: assembly.buffer, format: assembly.format, name: assembly.name }} />
+        : <p className="text-sm text-muted-foreground">Open a Morphe <code>colliders.glb</code> or STEP file, or load the sample collider assembly to inspect parts and dimensions in 3D.</p>}
     </div>
   );
 }
@@ -161,9 +195,14 @@ export function SimulationsView() {
       <h1 className="text-xl font-semibold">Simulations</h1>
       {(error ?? state.error) && <Alert variant="destructive"><AlertDescription>The drawing is not saved: {error ?? state.error}</AlertDescription></Alert>}
       <Tabs defaultValue="model">
-        <TabsList><TabsTrigger value="model">Model</TabsTrigger><TabsTrigger value="recordings">Recordings</TabsTrigger></TabsList>
+        <TabsList>
+          <TabsTrigger value="model">Model</TabsTrigger>
+          <TabsTrigger value="recordings">Recordings</TabsTrigger>
+          <TabsTrigger value="morphe">3D Assembly (Morphe)</TabsTrigger>
+        </TabsList>
         <TabsContent value="model"><ModelWorkbench saved={local ?? saved} onSave={setLocal} /></TabsContent>
         <TabsContent value="recordings"><Recordings /></TabsContent>
+        <TabsContent value="morphe"><MorpheAssemblyPreview /></TabsContent>
       </Tabs>
     </div>
   );

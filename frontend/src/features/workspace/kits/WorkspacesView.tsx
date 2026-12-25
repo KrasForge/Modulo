@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, AlertDescription, Badge, Button, cn, EmptyState, Input, Label } from '@/ui';
-import { FolderOpen } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Alert, AlertDescription, Badge, Button, cn, EmptyState, Input, Label, Spinner } from '@/ui';
+import { Box, FolderOpen } from 'lucide-react';
 import type { ContextActions } from '../contexts/useFocusContexts';
 import type { FocusContext } from '../contexts/focusContexts';
 import type { Lens } from '../plugins/modes';
 import type { CoreNote } from '@modulo/core';
 import { kitsApi, type FolderNote, type Kit } from './kitsApi';
+
+const MorpheAssemblyPreview = lazy(() => import('../../chora/SimulationsView').then((m) => ({ default: m.MorpheAssemblyPreview })));
 
 interface Shell {
   contexts: ContextActions;
@@ -57,6 +59,7 @@ export function WorkspacesView({ lens, ...shell }: Shell & { lens: Lens }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [previewSlot, setPreviewSlot] = useState<number | null>(null);
   useEffect(() => {
     let shown = true;
     kitsApi.list().then((found) => { if (shown) setKits(found); }, (reason: Error) => { if (shown) setError(reason.message); });
@@ -98,7 +101,19 @@ export function WorkspacesView({ lens, ...shell }: Shell & { lens: Lens }) {
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="min-h-12" onClick={() => navigate(kit.inbox_queue)}>{kit.inbox_queue === 'gates' ? 'System gates' : 'Personal triage'}</Button>
               {lens === 'standard' && kit.missions.map((mission) => <Button key={mission} variant="outline" className="min-h-12" onClick={() => navigate(`missions?mission=${encodeURIComponent(mission)}`)}>Mission: {mission}</Button>)}
+              {kit.workspace_kind === 'engineering' && (
+                <Button variant="outline" className="min-h-12" aria-expanded={previewSlot === one.slot} onClick={() => setPreviewSlot(previewSlot === one.slot ? null : one.slot)}>
+                  <Box className="mr-2 size-4" aria-hidden />3D Morphe Preview
+                </Button>
+              )}
             </div>
+            {previewSlot === one.slot && (
+              <div className="rounded-md border border-border p-3">
+                <Suspense fallback={<div className="flex items-center gap-2 text-sm"><Spinner /> Loading 3D preview</div>}>
+                  <MorpheAssemblyPreview />
+                </Suspense>
+              </div>
+            )}
             {kit.areas.length > 0 && <p className="text-xs text-muted-foreground">Areas in Noesis: {kit.areas.join(', ')}</p>}
           </li>;
         })}</ul>}

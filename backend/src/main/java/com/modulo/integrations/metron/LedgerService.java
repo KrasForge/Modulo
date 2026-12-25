@@ -54,7 +54,7 @@ public class LedgerService {
   private final String subject;
 
   @Autowired
-  public LedgerService(ObjectMapper json, @Value("${modulo.ledger.owner-subject:}") String subject, @Value("${modulo.ledger.url:}") String url,
+  public LedgerService(ObjectMapper json, @Value("${modulo.ledger.owner-subject:}") String subject, @Value("${modulo.ledger.url:http://localhost:8150}") String url,
       @Value("${modulo.ledger.token-file:}") String token, @Value("${modulo.ledger.ca-file:}") String ca,
       @Value("${modulo.ledger.client-cert-file:}") String certificate, @Value("${modulo.ledger.client-key-file:}") String key,
       @Value("${modulo.ledger.training-asset:}") String training) {

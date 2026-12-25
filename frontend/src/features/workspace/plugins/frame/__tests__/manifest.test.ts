@@ -11,11 +11,12 @@ const make = (capabilities: Partial<PluginCapabilities> = {}, mount: PluginManif
 describe('manifests of plugins', () => {
   it('are all valid', () => {
     expect(all.length).toBeGreaterThan(250);
-    expect(all.flatMap((one) => manifestProblems(one).map((problem) => `${one.id}: ${problem}`))).toEqual([]);
+    expect(all.flatMap((one) => manifestProblems(one, { allowBuiltinSettings: true }).map((problem) => `${one.id}: ${problem}`))).toEqual([]);
   });
   it('are refused with a place that does not exist, so that nothing can stand beside the six hubs', () => {
     const at = (hub: string, sub_tab: string) => manifestProblems(make({}, [{ view: 'x', hub, sub_tab, supported_views: ['table'] }]));
     expect(at('my-own-hub', 'drills')).toEqual(['x: there is no hub "my-own-hub".']);
+    expect(at('settings', 'plugins')).toEqual(['x: there is no hub "settings".']);
     expect(at('', '')).toHaveLength(1);
     expect(at('knowledge', 'calendar')).toEqual(['x: the hub "knowledge" has no part "calendar".']);
   });

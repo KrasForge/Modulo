@@ -36,6 +36,8 @@ public record PluginManifestV2(@JsonProperty(value = "plugin_api", required = tr
   public static final int MOST_CHARS = 64 * 1024;
   private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
   private static final Map<String, List<String>> HUBS = hubs();
+  /** Account-menu administration slots reserved strictly for first-party built-in UI views (not a 7th hub). */
+  private static final List<String> BUILTIN_SETTINGS_TABS = List.of("plugins", "integrations", "workspace-admin", "security");
   private static final Set<String> VIEWS = Set.of("table", "split", "chora_canvas"), KINDS = Set.of("engineering", "creative");
   private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}"),
       SCOPE = Pattern.compile("notes\\.(?:read|write)|entities\\.read|(?:state|workspace|session):(?:\\*|[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127})|api:/api/[A-Za-z0-9_/-]+"),
@@ -76,21 +78,28 @@ public record PluginManifestV2(@JsonProperty(value = "plugin_api", required = tr
 
   /**
    * What is wrong with it, in sentences. An empty list means that it can be installed.
+   * External and JAR plugins may mount strictly into the 6 canonical hubs defined in {@code hubs.json}.
    *
    * @param name the name the plugin gives itself
    * @param permissions what it asks for through v1
    * @param sandboxed whether Modulo runs it itself, in a process that has no network
    */
   public List<String> problems(String name, Collection<String> permissions, boolean sandboxed) {
+    return problems(name, permissions, sandboxed, false);
+  }
+
+  List<String> problems(String name, Collection<String> permissions, boolean sandboxed, boolean allowBuiltinSettings) {
     List<String> wrong = new ArrayList<>();
     if (!"v2".equals(pluginApi)) wrong.add("plugin_api is not \"v2\".");
     if (!ID.matcher(id).matches()) wrong.add("The id has other characters than letters, digits, dots, dashes and underscores.");
     if (!id.equals(name)) wrong.add("The manifest is for \"" + id + "\", but the plugin calls itself \"" + name + "\".");
     for (Mount one : mount) {
-      // The rail holds the hubs only: without one, a view would need an entry of its own there.
+      // The rail holds the 6 hubs only: without one, a view would need an entry of its own there.
       if (one.view() == null || !ID.matcher(one.view()).matches()) wrong.add("A mount has no valid view.");
-      if (one.hub() == null || !HUBS.containsKey(one.hub())) wrong.add(one.view() + ": there is no hub \"" + one.hub() + "\".");
-      else if (one.subTab() == null || !HUBS.get(one.hub()).contains(one.subTab())) wrong.add(one.view() + ": the hub \"" + one.hub() + "\" has no part \"" + one.subTab() + "\".");
+      List<String> allowedTabs = one.hub() == null ? null
+          : allowBuiltinSettings && "settings".equals(one.hub()) ? BUILTIN_SETTINGS_TABS : HUBS.get(one.hub());
+      if (allowedTabs == null) wrong.add(one.view() + ": there is no hub \"" + one.hub() + "\".");
+      else if (one.subTab() == null || !allowedTabs.contains(one.subTab())) wrong.add(one.view() + ": the hub \"" + one.hub() + "\" has no part \"" + one.subTab() + "\".");
       if (one.workspaceKind() != null && !KINDS.contains(one.workspaceKind())) wrong.add(one.view() + ": unknown kind of workspace \"" + one.workspaceKind() + "\".");
       if (one.supportedViews().isEmpty() || !VIEWS.containsAll(one.supportedViews())) wrong.add(one.view() + ": supported_views is empty or has an unknown entry.");
     }
