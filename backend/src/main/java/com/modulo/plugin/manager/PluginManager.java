@@ -47,6 +47,9 @@ public class PluginManager {
 
     @Autowired(required = false)
     private com.modulo.plugin.manifest.PluginTaxonomyValidator taxonomyValidator;
+
+    @Autowired(required = false)
+    private EngineBridgePolicy engineBridgePolicy;
     
     /**
      * Initialize plugin manager on application startup
@@ -400,6 +403,17 @@ public class PluginManager {
         }
     }
     
+    /**
+     * ADR-0013 (MODULO-222) bridge-only sibling engine RPC guard.
+     * Rejects any non-bridge plugin attempting direct mTLS RPC to a sibling engine.
+     */
+    public void assertDirectEngineRpcAllowed(String pluginId, String targetEngine) throws PluginException {
+        if (engineBridgePolicy == null) {
+            throw new PluginException("Direct mTLS engine RPC denied: EngineBridgePolicy is not configured.");
+        }
+        engineBridgePolicy.assertDirectEngineRpcAllowed(pluginId, targetEngine);
+    }
+
     /**
      * Get plugin by ID
      * @param pluginId Plugin ID

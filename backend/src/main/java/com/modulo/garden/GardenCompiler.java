@@ -1,5 +1,8 @@
 package com.modulo.garden;
 
+import com.modulo.plugin.manifest.PluginCustodyPolicy;
+import com.modulo.plugin.manifest.PluginTaxonomyManifest;
+import com.modulo.plugin.manifest.PluginTaxonomyValidator;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -26,12 +29,53 @@ public final class GardenCompiler {
   public static final String PUBLIC = "public_garden";
   static final String PRIVATE_LINK = "(private note)";
 
-  /** @param visibility the note's typed {@code visibility} property, or null */
-  public record Source(long id, String title, String markdown, String visibility, String custodyClass, Boolean publicGardenBlocked) {
+  /**
+   * @param visibility the note's typed {@code visibility} property, or null
+   * @param pluginId optional owning ADR-0013 plugin id (e.g. {@code life.finance_ledger_view})
+   * @param pluginMaxExposure optional explicit {@code max_exposure} ({@code public_eligible},
+   *     {@code personal_private}, {@code tlp_restricted})
+   * @param tlpLevel optional TLP marking ({@code clear}, {@code green}, {@code amber},
+   *     {@code amber+strict}, {@code red})
+   */
+  public record Source(
+      long id,
+      String title,
+      String markdown,
+      String visibility,
+      String custodyClass,
+      Boolean publicGardenBlocked,
+      String pluginId,
+      String pluginMaxExposure,
+      String tlpLevel) {
     public Source(long id, String title, String markdown, String visibility) {
-      this(id, title, markdown, visibility, null, null);
+      this(id, title, markdown, visibility, null, null, null, null, null);
+    }
+
+    public Source(
+        long id,
+        String title,
+        String markdown,
+        String visibility,
+        String custodyClass,
+        Boolean publicGardenBlocked) {
+      this(id, title, markdown, visibility, custodyClass, publicGardenBlocked, null, null, null);
     }
   }
+
+  /**
+   * Representation of a {@code plugin_state} document evaluated for ADR-0013 custody protection
+   * during Public Garden compilation. Records owned by {@code personal_private} or
+   * {@code tlp_restricted} plugins are never exported and their distinctive names withhold leaky
+   * public notes.
+   */
+  public record PluginStateRecord(
+      String namespace,
+      String pluginId,
+      String stateKey,
+      String title,
+      String payloadPreview,
+      String maxExposure,
+      String tlpLevel) {}
 
   /** What else of the workspace has a name that is not for readers. */
   public enum Kind {
@@ -67,6 +111,9 @@ public final class GardenCompiler {
   private static final Pattern CUSTODY_CLASS = Pattern.compile("(?m)^[ \\t]*[\"']?custody_class[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
   private static final Pattern PUBLIC_GARDEN_BLOCKED = Pattern.compile("(?m)^[ \\t]*[\"']?public_garden_blocked[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
   private static final Pattern ALLOW_GARDEN_EXPORT = Pattern.compile("(?m)^[ \\t]*[\"']?allow_(?:public_)?garden_export[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern PLUGIN_ID_HEADER = Pattern.compile("(?m)^[ \\t]*[\"']?(?:plugin_id|owner_plugin|source_plugin)[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern PLUGIN_MAX_EXPOSURE_HEADER = Pattern.compile("(?m)^[ \\t]*[\"']?(?:plugin_max_exposure|max_exposure)[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern TLP_HEADER = Pattern.compile("(?m)^[ \\t]*[\"']?(?:tlp|tlp_level)[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
   private static final Set<String> BLOCKED_CUSTODY_CLASSES = Set.of("engagement_airgap", "owner_private");
   private static final Pattern WIKI = Pattern.compile("!?\\[\\[(.+?)]]", Pattern.DOTALL);
   private static final Pattern COMMENT = Pattern.compile("%%.*?%%", Pattern.DOTALL);
@@ -84,24 +131,57 @@ public final class GardenCompiler {
 
   /** Stored bytes of an attachment by note id and file name. */
   private final BiFunction<Long, String, Optional<byte[]>> attachments;
+  private final PluginTaxonomyValidator taxonomyValidator;
 
   public GardenCompiler(BiFunction<Long, String, Optional<byte[]>> attachments) {
+    this(attachments, defaultTaxonomyValidator());
+  }
+
+  public GardenCompiler(
+      BiFunction<Long, String, Optional<byte[]>> attachments,
+      PluginTaxonomyValidator taxonomyValidator) {
     this.attachments = attachments;
+    this.taxonomyValidator = taxonomyValidator;
+  }
+
+  private static volatile PluginTaxonomyValidator defaultTaxonomyValidator;
+
+  private static PluginTaxonomyValidator defaultTaxonomyValidator() {
+    PluginTaxonomyValidator existing = defaultTaxonomyValidator;
+    if (existing != null) return existing;
+    PluginTaxonomyValidator validator = new PluginTaxonomyValidator();
+    try {
+      validator.loadDefaultDirectory();
+    } catch (Exception ignored) {
+      // Fail-closed: if no manifests loaded, any plugin_id reference is treated as restricted.
+    }
+    defaultTaxonomyValidator = validator;
+    return validator;
   }
 
   /** @param all every note of one owner, private ones included */
   public Garden compile(Collection<Source> all) {
-    return compile(all, Surroundings.NONE);
+    return compile(all, List.of(), Surroundings.NONE);
   }
 
   public Garden compile(Collection<Source> all, Surroundings around) {
-    var labels = around.names().stream().map(one -> slug(one.name())).collect(Collectors.toSet());
-    var open = all.stream().filter(GardenCompiler::isPublic).sorted(Comparator.comparingLong(Source::id))
+    return compile(all, List.of(), around);
+  }
+
+  /**
+   * Compiles eligible public notes while enforcing ADR-009 and ADR-0013 {@code max_exposure}
+   * custody guards across both notes and {@code plugin_state} records.
+   */
+  public Garden compile(
+      Collection<Source> all, Collection<PluginStateRecord> pluginStates, Surroundings around) {
+    Surroundings guardedSurroundings = mergeRestrictedPluginState(pluginStates, around);
+    var labels = guardedSurroundings.names().stream().map(one -> slug(one.name())).collect(Collectors.toSet());
+    var open = all.stream().filter(this::isPublicNote).sorted(Comparator.comparingLong(Source::id))
         .collect(Collectors.toCollection(ArrayList::new));
     var withheld = new TreeMap<Long, Finding>();
     while (true) {
-      var build = render(open, around.hosts(), labels);
-      var names = new PrivateNames(all, open, around);
+      var build = render(open, guardedSurroundings.hosts(), labels);
+      var names = new PrivateNames(all, open, guardedSurroundings);
       var rejected = new ArrayList<Source>();
       for (var note : open) {
         var reasons = new ArrayList<>(names.in(build.visible.get(note.id())));
@@ -129,17 +209,26 @@ public final class GardenCompiler {
   }
 
   /**
-   * Unconditional ADR-009 custody gate: notes compiled from {@code engagement_airgap} or
-   * {@code owner_private} KBs, marked {@code visibility: private_vault}, or carrying
-   * {@code public_garden_blocked: true} / {@code allow_public_garden_export: false}
-   * can never enter {@code GET /api/garden/site.zip} even if another field says {@code public_garden}.
+   * Unconditional ADR-009 and ADR-0013 custody gate: notes compiled from {@code engagement_airgap}
+   * or {@code owner_private} KBs, owned by {@code personal_private} or {@code tlp_restricted}
+   * plugins, carrying TLP above {@code CLEAR}, marked {@code visibility: private_vault}, or
+   * carrying {@code public_garden_blocked: true} / {@code allow_public_garden_export: false} can
+   * never enter {@code GET /api/garden/site.zip} even if another field says {@code public_garden}.
    */
   static boolean isCustodyBlocked(Source note) {
+    return isCustodyBlocked(note, defaultTaxonomyValidator());
+  }
+
+  static boolean isCustodyBlocked(Source note, PluginTaxonomyValidator taxonomyValidator) {
     if (Boolean.TRUE.equals(note.publicGardenBlocked())) return true;
     if (note.custodyClass() != null && BLOCKED_CUSTODY_CLASSES.contains(note.custodyClass().trim().toLowerCase(Locale.ROOT))) {
       return true;
     }
     if (note.visibility() != null && "private_vault".equalsIgnoreCase(note.visibility().trim())) {
+      return true;
+    }
+    if (!PluginCustodyPolicy.isPublicGardenEligible(
+        note.pluginId(), note.pluginMaxExposure(), note.tlpLevel(), taxonomyValidator)) {
       return true;
     }
     var front = FRONTMATTER.matcher(text(note.markdown()));
@@ -161,12 +250,70 @@ public final class GardenCompiler {
     while (visibility.find()) {
       if ("private_vault".equalsIgnoreCase(visibility.group(1).trim())) return true;
     }
+    var pluginIdHeader = PLUGIN_ID_HEADER.matcher(header);
+    while (pluginIdHeader.find()) {
+      if (!PluginCustodyPolicy.isPublicGardenEligible(
+          pluginIdHeader.group(1).trim(), null, null, taxonomyValidator)) {
+        return true;
+      }
+    }
+    var exposureHeader = PLUGIN_MAX_EXPOSURE_HEADER.matcher(header);
+    while (exposureHeader.find()) {
+      if (!PluginCustodyPolicy.isPublicGardenEligible(
+          null, exposureHeader.group(1).trim(), null, taxonomyValidator)) {
+        return true;
+      }
+    }
+    var tlpHeader = TLP_HEADER.matcher(header);
+    while (tlpHeader.find()) {
+      if (!PluginCustodyPolicy.isPublicGardenEligible(
+          null, null, tlpHeader.group(1).trim(), taxonomyValidator)) {
+        return true;
+      }
+    }
     return false;
+  }
+
+  /** Whether a {@code plugin_state} record is structurally barred from Public Garden export. */
+  public boolean isPluginStateCustodyBlocked(PluginStateRecord record) {
+    if (record == null) return true;
+    String effectivePluginId =
+        (record.pluginId() != null && !record.pluginId().isBlank())
+            ? record.pluginId()
+            : record.namespace();
+    return !PluginCustodyPolicy.isPublicGardenEligible(
+        effectivePluginId, record.maxExposure(), record.tlpLevel(), taxonomyValidator);
+  }
+
+  private Surroundings mergeRestrictedPluginState(
+      Collection<PluginStateRecord> pluginStates, Surroundings around) {
+    if (pluginStates == null || pluginStates.isEmpty()) return around;
+    var mergedNames = new ArrayList<Named>(around.names());
+    for (var state : pluginStates) {
+      if (isPluginStateCustodyBlocked(state)) {
+        if (state.title() != null && !state.title().isBlank()) {
+          mergedNames.add(new Named(Kind.JOURNAL, state.title()));
+        }
+        if (state.payloadPreview() != null && !state.payloadPreview().isBlank()) {
+          mergedNames.add(new Named(Kind.JOURNAL, state.payloadPreview()));
+        }
+      }
+    }
+    return new Surroundings(mergedNames, around.hosts());
+  }
+
+  boolean isPublicNote(Source note) {
+    if (isCustodyBlocked(note, taxonomyValidator)) return false;
+    return hasUncontradictedPublicVisibility(note);
   }
 
   /** Public only if custody allows it, a place says so, and no place says otherwise. */
   static boolean isPublic(Source note) {
     if (isCustodyBlocked(note)) return false;
+    return hasUncontradictedPublicVisibility(note);
+  }
+
+  private static boolean hasUncontradictedPublicVisibility(Source note) {
     var declared = new ArrayList<String>();
     if (note.visibility() != null) declared.add(note.visibility());
     var front = FRONTMATTER.matcher(text(note.markdown()));

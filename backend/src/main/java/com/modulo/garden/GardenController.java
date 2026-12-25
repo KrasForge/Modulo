@@ -7,6 +7,8 @@ import com.modulo.garden.GardenCompiler.Kind;
 import com.modulo.garden.GardenCompiler.Named;
 import com.modulo.garden.GardenCompiler.Source;
 import com.modulo.garden.GardenCompiler.Surroundings;
+import com.modulo.plugin.manifest.PluginCustodyPolicy;
+import com.modulo.plugin.manifest.PluginTaxonomyValidator;
 import com.modulo.security.AuthenticatedUserService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -40,12 +42,24 @@ public class GardenController {
   private final AttachmentStore store;
   private final AuthenticatedUserService users;
   private final AuditEventService audit;
+  private final PluginTaxonomyValidator taxonomyValidator;
 
-  public GardenController(JdbcTemplate jdbc, AttachmentStore store, AuthenticatedUserService users, AuditEventService audit) {
+  @org.springframework.beans.factory.annotation.Autowired
+  public GardenController(
+      JdbcTemplate jdbc,
+      AttachmentStore store,
+      AuthenticatedUserService users,
+      AuditEventService audit,
+      PluginTaxonomyValidator taxonomyValidator) {
     this.jdbc = jdbc;
     this.store = store;
     this.users = users;
     this.audit = audit;
+    this.taxonomyValidator = taxonomyValidator;
+  }
+
+  public GardenController(JdbcTemplate jdbc, AttachmentStore store, AuthenticatedUserService users, AuditEventService audit) {
+    this(jdbc, store, users, audit, null);
   }
 
   /** What is published, what is withheld and why. Names private notes, so it is not part of the site. */
@@ -75,7 +89,10 @@ public class GardenController {
                pv.value #>> '{}' as visibility,
                pc.value #>> '{}' as custody_class,
                pb.value #>> '{}' as public_garden_blocked,
-               pa.value #>> '{}' as allow_public_garden_export
+               pa.value #>> '{}' as allow_public_garden_export,
+               pp.value #>> '{}' as plugin_id,
+               pe.value #>> '{}' as plugin_max_exposure,
+               pt.value #>> '{}' as tlp_level
         from application.notes n
         left join note_property_values pv
           on pv.owner_id = n.user_id and pv.note_id = n.note_id and pv.property_key = 'visibility'
@@ -85,6 +102,12 @@ public class GardenController {
           on pb.owner_id = n.user_id and pb.note_id = n.note_id and pb.property_key = 'public_garden_blocked'
         left join note_property_values pa
           on pa.owner_id = n.user_id and pa.note_id = n.note_id and pa.property_key = 'allow_public_garden_export'
+        left join note_property_values pp
+          on pp.owner_id = n.user_id and pp.note_id = n.note_id and pp.property_key = 'plugin_id'
+        left join note_property_values pe
+          on pe.owner_id = n.user_id and pe.note_id = n.note_id and pe.property_key = 'plugin_max_exposure'
+        left join note_property_values pt
+          on pt.owner_id = n.user_id and pt.note_id = n.note_id and pt.property_key = 'tlp_level'
         where n.user_id = ?""",
         (row, i) -> {
           String blockedProp = row.getString("public_garden_blocked");
@@ -96,10 +119,17 @@ public class GardenController {
               row.getString("body"),
               row.getString("visibility"),
               row.getString("custody_class"),
-              blocked);
+              blocked,
+              row.getString("plugin_id"),
+              row.getString("plugin_max_exposure"),
+              row.getString("tlp_level"));
         },
         users.requireUserId());
-    return new GardenCompiler(this::attachment).compile(notes, new Surroundings(names(), Set.of(host)));
+    GardenCompiler compiler =
+        taxonomyValidator != null
+            ? new GardenCompiler(this::attachment, taxonomyValidator)
+            : new GardenCompiler(this::attachment);
+    return compiler.compile(notes, new Surroundings(names(), Set.of(host)));
   }
 
   /** Titles of records and names of files. What only the browser can decrypt is not here; see the journal links. */
@@ -108,10 +138,21 @@ public class GardenController {
     var names = new ArrayList<Named>(jdbc.query("""
         select distinct s.namespace, s.state_key, t.name #>> '{}' as name
         from plugin_state s, lateral jsonb_path_query(s.value, 'lax $.**.title') as t(name)
-        where s.owner_id = ? and not s.deleted and jsonb_typeof(t.name) = 'string'""", (row, i) -> new Named(
-            row.getString("namespace").equals("workspace-media-library") ? Kind.MEDIA
-                : row.getString("state_key").startsWith("journal") || row.getString("namespace").contains("journal") ? Kind.JOURNAL : Kind.RECORD,
-            row.getString("name")), owner));
+        where s.owner_id = ? and not s.deleted and jsonb_typeof(t.name) = 'string'""", (row, i) -> {
+          String namespace = row.getString("namespace");
+          String stateKey = row.getString("state_key");
+          boolean restrictedPlugin =
+              taxonomyValidator != null
+                  && taxonomyValidator.find(namespace).isPresent()
+                  && !PluginCustodyPolicy.isPublicGardenEligible(namespace, null, null, taxonomyValidator);
+          Kind kind =
+              namespace.equals("workspace-media-library")
+                  ? Kind.MEDIA
+                  : restrictedPlugin || stateKey.startsWith("journal") || namespace.contains("journal")
+                      ? Kind.JOURNAL
+                      : Kind.RECORD;
+          return new Named(kind, row.getString("name"));
+        }, owner));
     names.addAll(jdbc.query("select distinct a.original_filename from application.attachments a join application.notes n on n.note_id = a.note_id "
         + "where n.user_id = ?", (row, i) -> new Named(Kind.FILE, row.getString(1)), owner));
     return names;
