@@ -53,6 +53,9 @@ export const KIND_LABELS: Record<string, string> = {
   wiki_sync: 'Wiki sync',
   agent_anomaly: 'Agent anomaly',
   domain_i_alpha_review: 'Domain I alpha review',
+  domain_iv_signoff: 'Domain IV hardware sign-off',
+  enclave_purge_order: 'Enclave purge order',
+  oikos_rollout_gate: 'Oikos rollout gate',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */
@@ -71,6 +74,8 @@ const MESSAGES: Record<string, string> = {
   KeylessCustodyViolation: 'Promotion bundle blocked: keyless research plane forbids private keys, mnemonics, EOA secrets, or relay credentials.',
   CustodyBlockedAuditScope: 'Promotion bundle blocked: target matches an engagement_airgap client audit scope.',
   InvalidDomainIAlphaReview: 'Invalid Domain I alpha-promotion payload.',
+  NdaPdkCustodyViolation: 'Hardware sign-off export blocked (SAB-HW-06): pdk_nda_airgap enforces TLP:RED local-only custody.',
+  InvalidDomainIVSignoff: 'Invalid Domain IV hardware sign-off receipt payload.',
 };
 
 export class InboxCardError extends Error {

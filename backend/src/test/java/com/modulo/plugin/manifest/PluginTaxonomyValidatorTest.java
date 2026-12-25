@@ -202,7 +202,7 @@ class PluginTaxonomyValidatorTest {
   @Test
   void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
     var loaded = validator.loadDefaultDirectory();
-    assertEquals(35, loaded.size(), "Expected 35 first-party manifests, found " + loaded.size());
+    assertEquals(36, loaded.size(), "Expected 36 first-party manifests, found " + loaded.size());
 
     // Verify ADR-0014 (MODULO-224) observability plugins are registered with exact custody & storage contracts
     PluginTaxonomyManifest traceInspector = loaded.get("platform.trace_inspector");
@@ -258,6 +258,26 @@ class PluginTaxonomyValidatorTest {
     PluginTaxonomyManifest praxisBridge = loaded.get("platform.bridge_praxis");
     assertNotNull(praxisBridge, "Missing platform.bridge_praxis manifest");
     assertTrue(praxisBridge.engineBridges().contains("praxis:mev:read"));
+
+    // Verify Domain IV (ADR-0018, MORPHE-117) hardware sign-off card & Morphe/Chora bridge scopes
+    PluginTaxonomyManifest domainIVSignoff = loaded.get("inbox.domain_iv_signoff");
+    assertNotNull(domainIVSignoff, "Missing inbox.domain_iv_signoff manifest");
+    assertEquals("card", domainIVSignoff.archetype());
+    assertEquals("inbox", domainIVSignoff.hub());
+    assertEquals("core_typed", domainIVSignoff.storage());
+    assertEquals("personal_private", domainIVSignoff.maxExposure());
+    assertEquals("first_party", domainIVSignoff.runtime());
+    assertEquals(Boolean.FALSE, domainIVSignoff.offHoursVisible());
+    assertTrue(domainIVSignoff.hasCapability("inbox.emit_signed_decision"));
+    assertTrue(domainIVSignoff.engineBridges().containsAll(List.of("morphe:signoff:read", "chora:physics:read")));
+
+    PluginTaxonomyManifest morpheBridge = loaded.get("platform.bridge_morphe");
+    assertNotNull(morpheBridge, "Missing platform.bridge_morphe manifest");
+    assertTrue(morpheBridge.engineBridges().contains("morphe:signoff:read"));
+
+    PluginTaxonomyManifest choraBridge = loaded.get("platform.bridge_chora");
+    assertNotNull(choraBridge, "Missing platform.bridge_chora manifest");
+    assertTrue(choraBridge.engineBridges().contains("chora:physics:read"));
 
     var archetypes = loaded.values().stream().map(PluginTaxonomyManifest::archetype).collect(java.util.stream.Collectors.toSet());
     var hubs = loaded.values().stream().map(PluginTaxonomyManifest::hub).collect(java.util.stream.Collectors.toSet());

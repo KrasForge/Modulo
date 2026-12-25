@@ -136,9 +136,9 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.platform.map((e) => e.id)).toEqual(['platform.bridge_noesis']);
   });
 
-  it('wires all 35 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
+  it('wires all 36 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
     const manifests = allTaxonomyManifests();
-    expect(manifests.length).toBe(35);
+    expect(manifests.length).toBe(36);
 
     // ADR-0014 (MODULO-224) observability plugins are wired with fail-closed storage & lens rules
     const traceInspector = manifests.find((m) => m.id === 'platform.trace_inspector');
@@ -165,6 +165,16 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(domainIAlpha?.off_hours_visible).toBe(false);
     expect(domainIAlpha?.capabilities).toContain('inbox.emit_signed_decision');
     expect(domainIAlpha?.engine_bridges).toEqual(['praxis:mev:read', 'basanos:fork_delta:read']);
+
+    const domainIVSignoff = manifests.find((m) => m.id === 'inbox.domain_iv_signoff');
+    expect(domainIVSignoff).toBeDefined();
+    expect(domainIVSignoff?.archetype).toBe('card');
+    expect(domainIVSignoff?.hub).toBe('inbox');
+    expect(domainIVSignoff?.storage).toBe('core_typed');
+    expect(domainIVSignoff?.max_exposure).toBe('personal_private');
+    expect(domainIVSignoff?.off_hours_visible).toBe(false);
+    expect(domainIVSignoff?.capabilities).toContain('inbox.emit_signed_decision');
+    expect(domainIVSignoff?.engine_bridges).toEqual(['morphe:signoff:read', 'chora:physics:read']);
 
     // Every manifest passes validator with 0 problems
     for (const manifest of manifests) {
@@ -201,6 +211,7 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(isTaxonomyPluginVisibleInLens('inbox.basanos_finding_triage', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.agent_anomaly', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.domain_i_alpha_review', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('inbox.domain_iv_signoff', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('life.finance_ledger_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('media.leisure_packs_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('knowledge.chora_graph_explorer', 'off-hours')).toBe(true);

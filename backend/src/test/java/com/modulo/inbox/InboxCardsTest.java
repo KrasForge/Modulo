@@ -73,17 +73,48 @@ class InboxCardsTest {
   }
 
   @Test
-  void flywayV57MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
-    Path migration = Path.of("src/main/resources/db/postgresql/V57__Domain_i_alpha_review_inbox_kind.sql");
+  void acceptsDomainIVSignoffAndLifeOsInboxCards() throws Exception {
+    assertTrue(InboxCards.OUTCOMES.containsKey("domain_iv_signoff"));
+    assertEquals(List.of("APPROVED", "REJECTED"), InboxCards.OUTCOMES.get("domain_iv_signoff"));
+    assertTrue(InboxCards.OUTCOMES.containsKey("enclave_purge_order"));
+    assertTrue(InboxCards.OUTCOMES.containsKey("oikos_rollout_gate"));
+
+    var payload = json.readTree("""
+        {
+          "schema": "aristoteles.morphe.signoff_receipt-v1",
+          "capsule_id": "hw_changes/2026-12-dma-iommu-v2",
+          "custody_mode": "open_pdk_local"
+        }
+        """);
+
+    var card = new InboxCards.NewCard(
+        "morphe",
+        "hw_changes/2026-12-dma-iommu-v2",
+        "domain_iv_signoff",
+        "Domain IV Tier 3 Hardware Sign-Off",
+        "STA setup +0.18ns, DRC 0, LVS 0.",
+        "modulo://approvals/hw-2026-0094",
+        "b".repeat(64),
+        payload);
+
+    assertDoesNotThrow(() -> InboxCards.validate(card));
+  }
+
+  @Test
+  void flywayV58MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
+    Path migration = Path.of("src/main/resources/db/postgresql/V58__Domain_iv_signoff_and_life_os_inbox.sql");
     if (!Files.exists(migration)) {
-      migration = Path.of("backend/src/main/resources/db/postgresql/V57__Domain_i_alpha_review_inbox_kind.sql");
+      migration = Path.of("backend/src/main/resources/db/postgresql/V58__Domain_iv_signoff_and_life_os_inbox.sql");
     }
-    assertTrue(Files.exists(migration), "Missing V57 Flyway migration: " + migration);
+    assertTrue(Files.exists(migration), "Missing V58 Flyway migration: " + migration);
     String sql = Files.readString(migration, StandardCharsets.UTF_8);
-    assertTrue(sql.contains("'domain_i_alpha_review'"), "V57 migration must allow domain_i_alpha_review kind");
-    assertTrue(sql.contains("'agent_anomaly'"), "V57 migration must retain agent_anomaly kind");
+    assertTrue(sql.contains("'domain_iv_signoff'"), "V58 migration must allow domain_iv_signoff kind");
+    assertTrue(sql.contains("'enclave_purge_order'"), "V58 migration must allow enclave_purge_order kind");
+    assertTrue(sql.contains("'oikos_rollout_gate'"), "V58 migration must allow oikos_rollout_gate kind");
+    assertTrue(sql.contains("'domain_i_alpha_review'"), "V58 migration must retain domain_i_alpha_review kind");
+    assertTrue(sql.contains("'agent_anomaly'"), "V58 migration must retain agent_anomaly kind");
     for (String kind : InboxCards.OUTCOMES.keySet()) {
-      assertTrue(sql.contains("'" + kind + "'"), "V57 migration dropped kind: " + kind);
+      assertTrue(sql.contains("'" + kind + "'"), "V58 migration dropped kind: " + kind);
     }
   }
 }

@@ -12,7 +12,8 @@
   "storage": "stateless_projector",
   "max_exposure": "personal_private",
   "engine_bridges": [
-    "chora:viewport:read"
+    "chora:viewport:read",
+    "chora:physics:read"
   ],
   "capabilities": [
     "mtls.engine_rpc"

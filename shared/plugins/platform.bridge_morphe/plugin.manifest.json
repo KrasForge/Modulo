@@ -13,7 +13,8 @@
   "max_exposure": "personal_private",
   "engine_bridges": [
     "morphe:bom:read",
-    "morphe:fab:read"
+    "morphe:fab:read",
+    "morphe:signoff:read"
   ],
   "capabilities": [
     "mtls.engine_rpc",

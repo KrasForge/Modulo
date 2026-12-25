@@ -196,6 +196,24 @@ public class InboxService {
         airGapExport.put("decidedAt", decidedAt);
         envelope.put("airGapExport", airGapExport);
       }
+    } else if (DomainIVSignoffCards.KIND.equals(card.kind())) {
+      // Domain IV (MORPHE-117, SAB-HW-06): emit an Ed25519-signed modulo.approval.decision.v1
+      // hardware sign-off receipt pinned to card.artifactSha256(), honoring pdk_nda_airgap TLP:RED lock.
+      DomainIVSignoffCards.assertNdaPdkCustody(card.payload());
+      Map<String, Object> decisionEnvelope =
+          signing.signStatement(domainIVApprovalDecisionStatement(receipt, card, actor, outcome, rationale, decidedAt));
+      envelope.put("approvalDecision", decisionEnvelope);
+      var hwSignoff = new LinkedHashMap<String, Object>();
+      boolean ndaLocked = DomainIVSignoffCards.isNdaPdkAirgap(card.payload());
+      hwSignoff.put("schema", DomainIVSignoffCards.SCHEMA);
+      hwSignoff.put("decisionId", receipt.toString());
+      hwSignoff.put("keyId", decisionEnvelope.get("keyId"));
+      hwSignoff.put("artifactSha256", card.artifactSha256());
+      hwSignoff.put("custodyMode", DomainIVSignoffCards.resolveCustodyMode(card.payload()));
+      hwSignoff.put("tlpCeiling", ndaLocked ? "TLP:RED" : "TLP:AMBER");
+      hwSignoff.put("localOnlyCustody", ndaLocked);
+      hwSignoff.put("decidedAt", decidedAt);
+      envelope.put("hardwareSignoff", hwSignoff);
     }
     jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
         + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, card.id(), card.revision(), outcome, rationale,
@@ -433,6 +451,39 @@ public class InboxService {
     fields.put("commentDigest", ApprovalService.hash(rationale));
     fields.put("decidedAt", decidedAt);
     fields.put("idempotencyKey", "domain-i-" + receipt);
+    return fields;
+  }
+
+  /**
+   * Builds the canonical {@code modulo.approval.decision.v1} statement fields for
+   * {@code inbox.domain_iv_signoff} cards (`MORPHE-117`), pinning {@code evidenceDigest}
+   * strictly to {@code card.artifactSha256()}.
+   */
+  private static Map<String, String> domainIVApprovalDecisionStatement(
+      UUID receipt, InboxCard card, String actor, String outcome, String rationale, String decidedAt) {
+    String capsuleId =
+        card.payload() != null && card.payload().hasNonNull("capsuleId")
+            ? card.payload().path("capsuleId").asText("").strip()
+            : card.externalId();
+    if (capsuleId.isEmpty()) capsuleId = card.externalId();
+    var fields = new LinkedHashMap<String, String>();
+    fields.put("decisionId", receipt.toString());
+    fields.put("requestId", card.id().toString());
+    fields.put("requestRevision", Long.toString(card.revision()));
+    fields.put("runId", "domain-iv:" + capsuleId);
+    fields.put("runAttempt", Long.toString(card.revision()));
+    fields.put("nodeId", DomainIVSignoffCards.PLUGIN_ID);
+    fields.put("blueprintDigest", ApprovalService.hash("domain-iv:" + card.kind() + ":" + card.externalId()));
+    fields.put("evidenceDigest", card.artifactSha256());
+    fields.put("policyDigest", ApprovalService.hash("domain-iv-policy:" + DomainIVSignoffCards.CHECKPOINT));
+    fields.put("nonceDigest", ApprovalService.hash(receipt.toString()));
+    fields.put("checkpoint", DomainIVSignoffCards.CHECKPOINT);
+    fields.put("actor", actor);
+    fields.put("outcome", outcome);
+    fields.put("comment", rationale);
+    fields.put("commentDigest", ApprovalService.hash(rationale));
+    fields.put("decidedAt", decidedAt);
+    fields.put("idempotencyKey", "domain-iv-" + receipt);
     return fields;
   }
 
