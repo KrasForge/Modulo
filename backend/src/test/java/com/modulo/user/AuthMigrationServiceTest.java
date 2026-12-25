@@ -134,6 +134,7 @@ class AuthMigrationServiceTest {
     @Test
     @DisplayName("bearer provisioning creates an OIDC user named by preferred_username")
     void bearerProvisioningCreatesUser() {
+        when(userRepository.findByJwtIssuerAndOidcSubject("http://localhost:8180", "sub-1")).thenReturn(Optional.empty());
         when(userRepository.findByOidcSubject("sub-1")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.empty());
         when(userRepository.existsByUsername("jane")).thenReturn(false);
@@ -142,6 +143,7 @@ class AuthMigrationServiceTest {
 
         assertThat(result.getUsername()).isEqualTo("jane");
         assertThat(result.getEmail()).isEqualTo("jane@example.com");
+        assertThat(result.getJwtIssuer()).isEqualTo("http://localhost:8180");
         assertThat(result.getOidcSubject()).isEqualTo("sub-1");
         assertThat(result.getPrimaryAuthProvider()).isEqualTo(AuthProvider.OIDC);
         assertThat(result.getFirstName()).isEqualTo("Jane");
@@ -153,6 +155,7 @@ class AuthMigrationServiceTest {
         User existing = new User();
         existing.setId(5L);
         existing.setEmail("jane@example.com");
+        when(userRepository.findByJwtIssuerAndOidcSubject("http://localhost:8180", "sub-2")).thenReturn(Optional.empty());
         when(userRepository.findByOidcSubject("sub-2")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(existing));
         when(userRepository.existsByUsername("jane")).thenReturn(true);
@@ -173,6 +176,7 @@ class AuthMigrationServiceTest {
         existing.setEmail("jane@example.com");
         existing.setPrimaryAuthProvider(AuthProvider.GOOGLE);
         existing.addAuthProvider(AuthProvider.GOOGLE);
+        when(userRepository.findByJwtIssuerAndOidcSubject("http://localhost:8180", "sub-3")).thenReturn(Optional.empty());
         when(userRepository.findByOidcSubject("sub-3")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(existing));
         ReflectionTestUtils.setField(service, "dualAuthEnabled", true);
@@ -180,6 +184,7 @@ class AuthMigrationServiceTest {
         User result = service.provisionFromBearerToken(bearer("sub-3", "jane", "jane@example.com", true));
 
         assertThat(result).isSameAs(existing);
+        assertThat(result.getJwtIssuer()).isEqualTo("http://localhost:8180");
         assertThat(result.getOidcSubject()).isEqualTo("sub-3");
         assertThat(result.hasAuthProvider(AuthProvider.GOOGLE)).isTrue();
         assertThat(result.getMigrationStatus()).isEqualTo(MigrationStatus.DUAL_AUTH);

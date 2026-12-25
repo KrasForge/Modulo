@@ -65,13 +65,13 @@ public class AuthenticatedUserService {
             String tokenIssuer = jwt.getClaimAsString("iss");
             String subject = jwt.getSubject();
             if (!issuer.isBlank() && issuer.equals(tokenIssuer) && subject != null && !subject.isBlank()) {
-                resolved = users.findByOidcSubject(subject);
+                resolved = users.findByJwtIssuerAndOidcSubject(tokenIssuer, subject);
                 if (resolved.isEmpty()) {
                     provisioningLock.lock();
                     try {
-                        resolved = users.findByOidcSubject(subject);
+                        resolved = users.findByJwtIssuerAndOidcSubject(tokenIssuer, subject);
                         if (resolved.isEmpty()) {
-                            resolved = Optional.of(provisioning.provisionFromBearerToken(jwt));
+                            resolved = Optional.of(DatabaseOwner.asSystem(() -> provisioning.provisionFromBearerToken(jwt)));
                         }
                     } finally {
                         provisioningLock.unlock();
@@ -85,7 +85,14 @@ public class AuthenticatedUserService {
                 switch (oauth.getAuthorizedClientRegistrationId()) {
                     case "google": resolved = users.findByGoogleSubject(subject); break;
                     case "azure": resolved = users.findByAzureSubject(subject); break;
-                    case "oidc": resolved = users.findByOidcSubject(subject); break;
+                    case "oidc": {
+                        Object iss = oauth.getPrincipal().getAttribute("iss");
+                        String tokenIssuer = iss != null && !iss.toString().isBlank() ? iss.toString().trim() : issuer;
+                        resolved = !tokenIssuer.isBlank()
+                                ? users.findByJwtIssuerAndOidcSubject(tokenIssuer, subject)
+                                : users.findByOidcSubject(subject);
+                        break;
+                    }
                     default: break;
                 }
             }
