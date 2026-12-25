@@ -233,7 +233,7 @@ const ALLOWED_ATTESTATION_KEYS = new Set([
 
 const PLUGIN_ID_RE = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_-]{1,127}$/;
 const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const ENGINE_BRIDGE_RE = /^(noesis|chora|praxis|metron|basanos|morphe):[a-z0-9_*:-]+$/;
+const ENGINE_BRIDGE_RE = /^(noesis|chora|praxis|metron|basanos|morphe|logos):[a-z0-9_*:-]+$/;
 const ADR_REF_RE = /^ADR-\d{3,4}$/;
 const ROUTE_RE = /^\/app\/[a-z0-9/_-]+$/;
 const SHA256_RE = /^sha256:[0-9a-f]{64}$/;

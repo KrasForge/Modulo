@@ -29,6 +29,33 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
     "manifest_api": "modulo.plugin-v1",
+    "id": "inbox.agent_anomaly",
+    "version": "1.0.0",
+    "title": "Agent Anomaly Triage Card",
+    "description": "Actionable Inbox card enqueued by Praxis when a live agent trajectory breaches cost, retry-loop, tool-error, or Scrubber thresholds.",
+    "archetype": "card",
+    "hub": "inbox",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "core_typed",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "praxis:traces:read"
+    ],
+    "capabilities": [
+      "inbox.emit_signed_decision",
+      "core.note.read",
+      "outbox.enqueue_praxis_trigger"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0014",
+    "route": "/app/approvals",
+    "nav_order": 45
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
     "id": "inbox.basanos_finding_triage",
     "version": "1.0.0",
     "title": "Basanos Finding Triage Card",
@@ -587,6 +614,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "engine_bridges": [
       "noesis:kb:*:read",
       "noesis:evidence:read",
+      "noesis:receipts:read",
       "noesis:wiki:read",
       "noesis:entities:read",
       "noesis:claims:read"
@@ -615,6 +643,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "engine_bridges": [
       "praxis:schedules:read",
       "praxis:effects:read",
+      "praxis:traces:read",
       "praxis:runs:write"
     ],
     "capabilities": [
@@ -674,6 +703,35 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "replaces_blueprint": false,
     "owner_isolation_verified": true,
     "nav_order": 75
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "platform.trace_inspector",
+    "version": "1.0.0",
+    "title": "Trace Inspector",
+    "description": "Read-only OTLP span waterfall projector over Praxis traces.parquet and VictoriaTraces Jaeger traces with zero PostgreSQL writes.",
+    "archetype": "surface",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "praxis:traces:read",
+      "noesis:receipts:read",
+      "logos:receipts:read"
+    ],
+    "capabilities": [
+      "ui.hub_panel",
+      "ui.viewkit_canvas",
+      "core.note.open"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0014",
+    "route": "/app/traces",
+    "nav_order": 30
   },
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",

@@ -14,6 +14,7 @@
   "engine_bridges": [
     "praxis:schedules:read",
     "praxis:effects:read",
+    "praxis:traces:read",
     "praxis:runs:write"
   ],
   "capabilities": [

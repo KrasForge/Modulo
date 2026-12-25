@@ -1,0 +1,27 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "inbox.agent_anomaly",
+  "version": "1.0.0",
+  "title": "Agent Anomaly Triage Card",
+  "description": "Actionable Inbox card enqueued by Praxis when a live agent trajectory breaches cost, retry-loop, tool-error, or Scrubber thresholds.",
+  "archetype": "card",
+  "hub": "inbox",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "praxis:traces:read"
+  ],
+  "capabilities": [
+    "inbox.emit_signed_decision",
+    "core.note.read",
+    "outbox.enqueue_praxis_trigger"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0014",
+  "route": "/app/approvals",
+  "nav_order": 45
+}

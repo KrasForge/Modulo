@@ -42,7 +42,9 @@ class EngineBridgePolicyTest {
         "security.stix_taxii_ingest", // ingest
         "knowledge.public_garden_exporter", // publish
         "platform.hook_capture_triage", // hook
-        "life.finance_ledger_view" // surface
+        "life.finance_ledger_view", // surface
+        "platform.trace_inspector", // ADR-0014 read-only surface
+        "inbox.agent_anomaly" // ADR-0014 inbox card
     )) {
       PluginException ex = assertThrows(
           PluginException.class,
@@ -78,6 +80,15 @@ class EngineBridgePolicyTest {
     PluginTaxonomyManifest choraBridge =
         policy.resolveDelegatedBridge("knowledge.chora_graph_explorer", "chora", "chora:viewport:read");
     assertEquals("platform.bridge_chora", choraBridge.id());
+
+    // ADR-0014 Trace Inspector routes strictly through registered Praxis & Noesis bridges
+    PluginTaxonomyManifest praxisBridge =
+        policy.resolveDelegatedBridge("platform.trace_inspector", "praxis", "praxis:traces:read");
+    assertEquals("platform.bridge_praxis", praxisBridge.id());
+
+    PluginTaxonomyManifest noesisReceiptBridge =
+        policy.resolveDelegatedBridge("platform.trace_inspector", "noesis", "noesis:receipts:read");
+    assertEquals("platform.bridge_noesis", noesisReceiptBridge.id());
 
     // Undeclared scope is rejected fail-closed
     PluginException undeclared = assertThrows(
