@@ -16,7 +16,6 @@ import {
   type WorkspaceNote,
   type WorkspaceTag,
 } from '../features/workspace/types';
-import { listBlueprints as bpList } from '../features/blueprint/blueprintService';
 import type { ModuloCoreAPI } from './ModuloCoreAPI';
 import type {
   BlueprintInvokeOptions,
@@ -236,21 +235,14 @@ export class CoreAPIImpl implements ModuloCoreAPI {
     return this.bus.on(event, listener);
   }
 
-  // ── Blueprint invocation ──────────────────────────────────────────────────
+  // ── Blueprint invocation (retired per ADR 0012; workflows run in Praxis) ──
 
   async listBlueprints(): Promise<BlueprintListItem[]> {
-    return bpList();
+    return [];
   }
 
   async invokeBlueprint(opts: BlueprintInvokeOptions): Promise<void> {
-    const res = await fetch(`/api/blueprints/${encodeURIComponent(opts.name)}/run`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: opts.inputs ? JSON.stringify(opts.inputs) : undefined,
-    });
-    if (!res.ok && res.status !== 404) {
-      throw new Error(`invokeBlueprint failed: ${res.status} ${res.statusText}`);
-    }
+    throw new Error(`Legacy Blueprint "${opts.name}" cannot be executed: Blueprints were retired in favor of Praxis (ADR 0012).`);
   }
 
   // ── Capability awareness ──────────────────────────────────────────────────

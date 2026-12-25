@@ -157,7 +157,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Inbox
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
-  workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', blueprints: 'automation', contexts: 'parked',
+  workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', contexts: 'parked',
   'hobby-production': 'creative', 'music-track-lab': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',

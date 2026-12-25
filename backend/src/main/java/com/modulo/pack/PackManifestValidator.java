@@ -1,7 +1,6 @@
 package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.*;
-import com.modulo.blueprint.BlueprintNodeRegistry;
 import java.util.*;
 
 public final class PackManifestValidator {
@@ -40,15 +39,24 @@ public final class PackManifestValidator {
           "demoData",
           "notes:write");
 
+  /**
+   * Declarative approval-policy nodes still accepted in pack review definitions
+   * (used by {@code ReportReviews}; never executed by a Blueprint runtime — ADR 0012).
+   * Legacy executable nodes ({@code action.code.execute}, {@code action.wasm.execute}, etc.) are refused.
+   */
+  private static final Set<String> DECLARATIVE_REVIEW_NODES =
+      Set.of(
+          "trigger.manual",
+          "action.approval.request",
+          "logic.approval.wait",
+          "logic.approval.result");
+
+  private static final Map<String, String> DECLARATIVE_NODE_CAPABILITIES =
+      Map.of("action.approval.request", "approval:request");
+
   public record Validation(boolean ok, String reason, List<String> order) {}
 
   public static Validation validate(PackManifest manifest) {
-    return validate(manifest, BlueprintNodeRegistry.coreOnly());
-  }
-
-  /** Validate against the live node registry so installed plugins can extend blueprint IR. */
-  public static Validation validate(PackManifest manifest, BlueprintNodeRegistry nodeRegistry) {
-    if (nodeRegistry == null) nodeRegistry = BlueprintNodeRegistry.coreOnly();
     try {
       if (manifest == null
           || manifest.getManifestVersion() == null
@@ -161,8 +169,9 @@ public final class PackManifestValidator {
                 || !node.path("type").isTextual()) return fail("INVALID_BLUEPRINT_IR");
             String nodeType = node.get("type").asText();
             int nodeVersion = node.path("nodeVersion").asInt(1);
-            String cap = nodeRegistry.capability(nodeType, nodeVersion).orElse(null);
-            if (!nodeRegistry.isKnown(nodeType, nodeVersion)) return fail("UNKNOWN_BLUEPRINT_NODE");
+            if (nodeVersion != 1 || !DECLARATIVE_REVIEW_NODES.contains(nodeType))
+              return fail("UNKNOWN_BLUEPRINT_NODE");
+            String cap = DECLARATIVE_NODE_CAPABILITIES.get(nodeType);
             if (cap != null && !caps.contains(cap)) return fail("UNDECLARED_CAPABILITY");
           }
           for (var edge : ir.get("edges"))

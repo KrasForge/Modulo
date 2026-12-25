@@ -5,9 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CoreNote } from '@modulo/core';
 import { PhoneHome } from '../mobile/PhoneHome';
 
-vi.mock('../../blueprint/blueprintService', () => ({
-  listBlueprints: vi.fn(async () => []),
-}));
 vi.mock('../../executions/runService', () => ({
   getRunSummary: vi.fn(async () => ({ counts: [] })),
 }));

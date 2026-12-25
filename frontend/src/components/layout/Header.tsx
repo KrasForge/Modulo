@@ -30,7 +30,7 @@ import {
 const PRIMARY_LINKS = [
   { label: 'Dashboard', to: '/app/dashboard' },
   { label: 'Marketplace', to: '/app/marketplace' },
-  { label: 'Blueprints', to: '/app/blueprints' },
+  { label: 'Missions', to: '/app/missions' },
   { label: 'Notes', to: '/app/notes' },
 ] as const;
 

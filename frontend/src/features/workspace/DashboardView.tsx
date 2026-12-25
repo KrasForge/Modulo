@@ -3,10 +3,9 @@ import { listRuns, getRunSummary, type WorkflowRun } from '../executions/runServ
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Store, FileText, ArrowRight } from 'lucide-react';
 import type { CoreNote } from '@modulo/core';
-import { Badge, Button, Separator, Skeleton, cn } from '@/ui';
+import { Badge, Button, Separator, cn } from '@/ui';
 import { isAnchored, relativeTime } from './workspaceUtils';
 import { PLUGINS } from './plugins';
-import { listBlueprints, type BlueprintListItem } from '../blueprint/blueprintService';
 
 interface DashboardViewProps {
   notes: CoreNote[];
@@ -49,21 +48,6 @@ export function DashboardView({ notes, loading, installedPlugins, walletAddress,
       .catch(() => {if(!controller.signal.aborted) setRunError(true);});
     return () => controller.abort();
   },[]);
-  const [workflows, setWorkflows] = useState<BlueprintListItem[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    listBlueprints()
-      .then((list) => {
-        if (!cancelled) setWorkflows(list);
-      })
-      .catch(() => {
-        if (!cancelled) setWorkflows([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const anchoredCount = useMemo(() => notes.filter(isAnchored).length, [notes]);
 
@@ -126,73 +110,35 @@ export function DashboardView({ notes, loading, installedPlugins, walletAddress,
           </p>
         </header>
 
-        {/* Workflows: the centerpiece — full-width flat rows, no card chrome. */}
+        {/* Missions & automation: runs in Praxis (ADR 0012). */}
         <section className="mb-10" aria-label="Workflows">
           <SectionRule
-            label="Workflows"
+            label="Missions & Automation"
             right={
               <button
                 type="button"
                 onClick={onOpenBlueprints}
                 className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                open editor <ArrowRight className="size-3.5" />
+                open missions <ArrowRight className="size-3.5" />
               </button>
             }
           />
-          {workflows === null && (
-            <div className="flex flex-col gap-px">
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
-            </div>
-          )}
-          {workflows !== null && workflows.length === 0 && (
-            <button
-              type="button"
-              onClick={onOpenBlueprints}
-              className="group flex w-full flex-col items-center gap-3 rounded-md border border-dashed border-border-strong px-6 py-12 text-center transition-colors hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="font-mono text-sm text-muted-foreground">
-                <span className="text-primary">$</span> create your first workflow
-              </span>
-              <span className="max-w-md text-xs text-muted-foreground">
-                Automate your workspace — tag notes on save, summarize them, anchor them on-chain.
-              </span>
-              <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-primary-hover group-hover:underline">
-                Open the editor <ArrowRight className="size-3.5" />
-              </span>
-            </button>
-          )}
-          {workflows !== null && workflows.length > 0 && (
-            <ul className="divide-y divide-border">
-              {workflows.map((w) => (
-                <li key={w.id}>
-                  <button
-                    type="button"
-                    onClick={onOpenBlueprints}
-                    className="group flex w-full items-center gap-4 px-2 py-3.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <span className="relative flex size-2 shrink-0">
-                      <span className="absolute inline-flex h-full w-full rounded-full bg-primary/40" />
-                      <span className="relative inline-flex size-2 rounded-full bg-primary" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{w.name}</span>
-                      {w.description && (
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{w.description}</span>
-                      )}
-                    </span>
-                    <span className="hidden shrink-0 font-mono text-xxs text-muted-foreground sm:block">v{w.version}</span>
-                    <span className="w-16 shrink-0 text-right font-mono text-xxs text-muted-foreground">
-                      {relativeTime(w.updatedAt)}
-                    </span>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <button
+            type="button"
+            onClick={onOpenBlueprints}
+            className="group flex w-full flex-col items-center gap-3 rounded-md border border-dashed border-border-strong px-6 py-8 text-center transition-colors hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="font-mono text-sm text-muted-foreground">
+              <span className="text-primary">$</span> run missions and triggers in Praxis
+            </span>
+            <span className="max-w-md text-xs text-muted-foreground">
+              Workflows and automated briefings execute in Praxis and Techne via signed domain events.
+            </span>
+            <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-primary-hover group-hover:underline">
+              Open Missions <ArrowRight className="size-3.5" />
+            </span>
+          </button>
         </section>
 
         <div className="grid grid-cols-1 gap-10 md:grid-cols-[1fr_260px]">

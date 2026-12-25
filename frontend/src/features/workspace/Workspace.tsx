@@ -8,7 +8,7 @@ import { WorkspaceRecoveryView } from './WorkspaceRecoveryView';
 import { WorkspaceRecordView } from './WorkspaceRecordView';
 import { useWorkspaceIndex } from './useWorkspaceIndex';
 import { flushNoteDrafts, hasUnsavedNotes } from './noteDrafts';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -115,9 +115,6 @@ import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { withTabGroups } from './plugins/tabGroups';
 import type { WorkspaceViewProps } from './plugins/types';
 import { useCoreWorkspace } from './useCoreWorkspace';
-
-// Heavy React Flow editor loads on demand when the Blueprints view is opened.
-const BlueprintEditor = lazy(() => import('../blueprint/editor/BlueprintEditor'));
 import { mergeWithWikiLinks } from './deriveWikiLinks';
 
 // Which plugin backs a given view id, so a not-installed view can offer to
@@ -477,12 +474,12 @@ function WorkspaceShell() {
             onOpenNote={openNote}
             onNewNote={() => void handleNewNote()}
             onOpenSearch={() => setCommandOpen(true)}
-            onOpenBlueprints={() => goTo('blueprints')}
+            onOpenBlueprints={() => goTo('missions')}
             onOpenMarketplace={() => goTo('marketplace')}
             navigateView={goTo}
           />
         ) : (
-          <DashboardView notes={data.firstNotes ?? data.notes} loading={data.loading && data.notes.length === 0} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('blueprints')} onOpenMarketplace={() => goTo('marketplace')} />
+          <DashboardView notes={data.firstNotes ?? data.notes} loading={data.loading && data.notes.length === 0} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('missions')} onOpenMarketplace={() => goTo('marketplace')} />
         ))}
         {builtinId === 'recovery' && <WorkspaceRecoveryView data={data} />}
         {builtinId === 'executions' && <ExecutionCenter />}
@@ -499,11 +496,6 @@ function WorkspaceShell() {
         {builtinId === 'packs' && <WorkspacePacks />}
         {builtinId === 'pack-studio' && <PackStudio />}
         {builtinId === 'marketplace' && <MarketplaceView />}
-        {builtinId === 'blueprints' && (
-          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted-foreground">Loading editor…</div>}>
-            <BlueprintEditor extraNodes={plugins.contributions.blueprintNodes} />
-          </Suspense>
-        )}
   </>;
 
   return (

@@ -32,10 +32,6 @@ vi.mock('../../features/workspace/workspaceApi', () => ({
   linksApi: mockLinksApi,
 }));
 
-vi.mock('../../features/blueprint/blueprintService', () => ({
-  listBlueprints: vi.fn().mockResolvedValue([]),
-}));
-
 // ── Fixture helpers ───────────────────────────────────────────────────────────
 
 function makeWsNote(id: number, title = 'T', tags: { id: string; name: string }[] = []) {

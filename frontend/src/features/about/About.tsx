@@ -21,7 +21,7 @@ const CAPABILITIES: Capability[] = [
   },
   {
     title: 'Accountable automation',
-    desc: 'Visual Blueprint workflows whose every run is recorded step by step, and which can pause for a signed human approval.',
+    desc: 'Workflows and missions run in Praxis and Techne via signed domain events, with step-by-step receipts and Ed25519 human approvals.',
     icon: <GraphIcon size={18} className="text-primary-hover" />,
   },
   {
@@ -34,7 +34,7 @@ const CAPABILITIES: Capability[] = [
 const PRINCIPLES: string[] = [
   'Your data lives on your server and belongs to your account, never in browser storage.',
   'Search and Ask Modulo run locally. Note text reaches a remote model only through AI summaries, which are off until you configure them.',
-  'Custom code runs in a WebAssembly sandbox, and third-party backend plugins run outside the core in their own containers.',
+  'Workflows run outside Modulo in Praxis and Techne sandboxes, and third-party backend plugins run outside the core in their own containers.',
   'The marketplace shows signatures, SBOMs and scan results before you install or upgrade anything.',
   'Optional services such as the graph database or on-chain anchoring can be down without stopping your notes.',
 ];
@@ -119,11 +119,11 @@ const About: React.FC = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                  Backend: Spring Boot with PostgreSQL and a durable workflow engine
+                  Backend: Spring Boot with PostgreSQL, row-level security, and a transactional domain events outbox
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                  Sandbox: QuickJS on WebAssembly for user code in workflows
+                  Automation: Praxis v2 process graphs and Techne playbooks over mutual TLS (ADR 0012)
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />

@@ -22,11 +22,6 @@ async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
 export const listRuns = (params: URLSearchParams, signal?: AbortSignal) => read<RunPage>(`?${params}`, signal);
 export const getRun = (id: string, signal?: AbortSignal, stepPage = 0) => read<RunDetail>(`/${encodeURIComponent(id)}?stepPage=${stepPage}`, signal);
 export const getRunSummary = (signal?: AbortSignal) => read<{ counts: {state: string; count: number}[] }>('/summary', signal);
-export function editorRunLink(run: WorkflowRun, node?: string) {
-  const query = new URLSearchParams({ blueprint: run.blueprint_name ?? '', run: run.id });
-  if (node) query.set('node', node);
-  return `/app/blueprints?${query}`;
-}
 export function safeSummary(raw: string): string {
   try {
     const value = JSON.parse(raw);
@@ -34,14 +29,4 @@ export function safeSummary(raw: string): string {
     const types = Object.entries(value.types ?? {}).filter(([key,count]) => ['null','number','boolean','text','collection','object','reference'].includes(key) && Number.isSafeInteger(count));
     return `${fields} fields${types.length ? ` · ${types.map(([key,count]) => `${count} ${key}`).join(', ')}` : ''} · Values redacted`;
   } catch { return 'Values redacted'; }
-}
-
-export async function cancelRun(id: string) {
-  const response=await fetch(`/api/workflow-runs/${encodeURIComponent(id)}/cancel`,{method:'POST'});
-  if(!response.ok) throw new Error('This run can no longer be cancelled. Refresh its status.');
-}
-export async function retryRun(id: string,requestId: string,checkpoint: number,confirmSideEffects: boolean): Promise<string> {
-  const response=await fetch(`/api/workflow-runs/${encodeURIComponent(id)}/retry`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,checkpoint,confirmSideEffects})});
-  if(!response.ok) throw new Error('Retry unavailable: the checkpoint may have changed, the run may still be active, or side-effect confirmation is required.');
-  const result=await response.json() as {id:string};return result.id;
 }

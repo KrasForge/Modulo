@@ -1,9 +1,6 @@
 package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.BlueprintCapabilityService;
-import com.modulo.blueprint.BlueprintNodeRegistry;
-import com.modulo.blueprint.interpreter.BlueprintIRGraph;
 import com.modulo.util.LogSanitizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,8 +33,6 @@ public class PackService {
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ObjectMapper objectMapper;
-    @Autowired private BlueprintCapabilityService capabilityService;
-    @Autowired(required = false) private BlueprintNodeRegistry nodeRegistry;
 
     // In-memory registry: packId -> version
     private final Map<String, SemVer> installedVersions = new ConcurrentHashMap<>();
@@ -139,7 +134,7 @@ public class PackService {
     public PackCheck install(PackManifest manifest) {
         PackCheck c;
 
-        var contract=PackManifestValidator.validate(manifest, nodeRegistry);
+        var contract=PackManifestValidator.validate(manifest);
         if(!contract.ok())return PackCheck.fail(contract.reason());
         c = validateManifest(manifest); if (!c.ok()) return c;
         if(Integer.valueOf(2).equals(manifest.getManifestVersion()))return PackCheck.fail("V2_REQUIRES_WORKSPACE_INSTALL_PLAN");
@@ -212,9 +207,9 @@ public class PackService {
             );
         }
 
-        // Sync capability grants for the pack (initially ungrated)
+        // Sync capability grants for the pack (initially ungranted)
         List<String> caps = deriveCaps(manifest);
-        capabilityService.syncPermissions(registryId, new LinkedHashSet<>(caps));
+        syncPermissions(registryId, new LinkedHashSet<>(caps));
 
         // Update in-memory registry
         installedVersions.put(manifest.getId(), SemVer.parseOrThrow(manifest.getVersion()));
@@ -370,6 +365,31 @@ public class PackService {
             },
             RUNTIME, STATUS_ACTIVE
         ).stream().filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    private void syncPermissions(Long pluginId, Set<String> required) {
+        Map<String, Boolean> existing = new LinkedHashMap<>();
+        jdbc.query(
+            "SELECT permission, granted FROM plugin_permissions WHERE plugin_id = ?",
+            rs -> { existing.put(rs.getString("permission"), rs.getBoolean("granted")); },
+            pluginId
+        );
+        Set<String> toAdd = new LinkedHashSet<>(required);
+        toAdd.removeAll(existing.keySet());
+        Set<String> toRemove = new LinkedHashSet<>(existing.keySet());
+        toRemove.removeAll(required);
+        for (String cap : toAdd) {
+            jdbc.update(
+                "INSERT INTO plugin_permissions (plugin_id, permission, granted, created_at) VALUES (?, ?, false, ?)",
+                pluginId, cap, LocalDateTime.now()
+            );
+        }
+        for (String cap : toRemove) {
+            jdbc.update(
+                "DELETE FROM plugin_permissions WHERE plugin_id = ? AND permission = ?",
+                pluginId, cap
+            );
+        }
     }
 
     private List<String> deriveCaps(PackManifest manifest) {

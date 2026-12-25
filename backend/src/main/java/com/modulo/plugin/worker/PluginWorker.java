@@ -6,7 +6,6 @@ import com.modulo.plugin.api.PluginInfo;
 import com.modulo.plugin.event.EventEnvelopeCodec;
 import com.modulo.plugin.grpc.*;
 import com.modulo.plugin.manager.PluginEventHandler;
-import com.modulo.plugin.api.BlueprintNodeProvider;
 import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
@@ -65,9 +64,6 @@ public final class PluginWorker extends PluginServiceGrpc.PluginServiceImplBase 
       if (one.getClass().getClassLoader() == loader) found.add(one);
     }
     if (found.size() != 1) throw new IllegalArgumentException("a plugin has exactly one implementation of Plugin, this one has " + found.size());
-    if (found.get(0) instanceof BlueprintNodeProvider) {
-      throw new IllegalArgumentException("a JAR plugin cannot add Blueprint nodes, because they would run in the backend");
-    }
     return found.get(0);
   }
 
