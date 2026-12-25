@@ -9,6 +9,8 @@ import { localReviews } from './localReviews';
 import { describeTarget, PROPOSAL_NAMESPACE, type AgentProposal } from './agentProposals';
 import { INBOX_DECIDED, InboxCardError, inboxCards, isAbout, type CardOutcome, type InboxCard } from './inboxCards';
 import { InboxCardItem } from './InboxCardItem';
+import { BasanosFindingTriageCard } from './BasanosFindingTriageCard';
+import { isBasanosTriageCard } from './basanosTriage';
 import { LAYOUT_REVIEW_NAMESPACE, type StoredReview } from './layoutReviews';
 import { LayoutReviewItem } from './LayoutReviewItem';
 import { SIMULATION_CARD_NAMESPACE, type StoredCard } from './simulationCards';
@@ -113,7 +115,9 @@ export function ApprovalInbox() {
       {layoutNotice && <p role="status" className="my-2 text-sm">{layoutNotice}</p>}
       {loading ? <p role="status">Loading approvals…</p> : !merged.length ? <p role="status">{artifact ? 'No open decision about this artifact.' : 'No approvals match this filter.'}</p> : <ul className="divide-y divide-border border-y border-border">
         {merged.map(entry => entry.source === 'card'
-          ? <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
+          ? (isBasanosTriageCard(entry.card)
+            ? <BasanosFindingTriageCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
+            : <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />)
           : entry.source === 'layout'
           ? <LayoutReviewItem key={`layout-${entry.review.key}`} review={entry.review} onDecided={decided} />
           : entry.source === 'simulation'

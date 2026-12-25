@@ -90,6 +90,15 @@ class EngineBridgePolicyTest {
         policy.resolveDelegatedBridge("platform.trace_inspector", "noesis", "noesis:receipts:read");
     assertEquals("platform.bridge_noesis", noesisReceiptBridge.id());
 
+    // ADR-0015 Basanos finding triage & p4 --leads-only prioritization route strictly through platform.bridge_basanos
+    PluginTaxonomyManifest basanosFindingsBridge =
+        policy.resolveDelegatedBridge("inbox.basanos_finding_triage", "basanos", "basanos:findings:read");
+    assertEquals("platform.bridge_basanos", basanosFindingsBridge.id());
+
+    PluginTaxonomyManifest basanosLeadsBridge =
+        policy.resolveDelegatedBridge("inbox.basanos_finding_triage", "basanos", "basanos:leads:read");
+    assertEquals("platform.bridge_basanos", basanosLeadsBridge.id());
+
     // Undeclared scope is rejected fail-closed
     PluginException undeclared = assertThrows(
         PluginException.class,

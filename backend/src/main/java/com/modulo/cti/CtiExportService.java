@@ -105,10 +105,13 @@ public class CtiExportService {
     List<Map<String, Object>> relationships = new ArrayList<>();
     for (var rel : cti.allRelationships(owner))
       if (kept.contains((UUID) rel.get("sourceId")) && kept.contains((UUID) rel.get("targetId"))
+          && PluginCustodyPolicy.isOutboundCtiExportAllowed(null, null, (String) rel.get("tlp"), options.tlpCeiling())
           && CtiTaxonomy.tlpRank((String) rel.get("tlp")) <= ceiling) relationships.add(rel);
     List<Map<String, Object>> notes = new ArrayList<>();
     for (var note : cti.allNotes(owner))
-      if (kept.contains((UUID) note.get("objectId")) && CtiTaxonomy.tlpRank((String) note.get("tlp")) <= ceiling) notes.add(note);
+      if (kept.contains((UUID) note.get("objectId"))
+          && PluginCustodyPolicy.isOutboundCtiExportAllowed(null, null, (String) note.get("tlp"), options.tlpCeiling())
+          && CtiTaxonomy.tlpRank((String) note.get("tlp")) <= ceiling) notes.add(note);
     List<Map<String, Object>> sightings = new ArrayList<>();
     for (var sighting : cti.sightings(owner, null)) if (kept.contains((UUID) sighting.get("objectId"))) sightings.add(sighting);
     return new Selection(objects, relationships, notes, sightings);

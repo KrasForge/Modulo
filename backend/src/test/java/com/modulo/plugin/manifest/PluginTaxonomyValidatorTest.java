@@ -228,6 +228,20 @@ class PluginTaxonomyValidatorTest {
     assertTrue(agentAnomaly.hasCapability("inbox.emit_signed_decision"));
     assertTrue(agentAnomaly.hasCapability("outbox.enqueue_praxis_trigger"));
 
+    // Verify ADR-0015 (BASANOS-235/249/250) Basanos triage card & bridge scopes
+    PluginTaxonomyManifest basanosTriage = loaded.get("inbox.basanos_finding_triage");
+    assertNotNull(basanosTriage, "Missing inbox.basanos_finding_triage manifest");
+    assertEquals("card", basanosTriage.archetype());
+    assertEquals("inbox", basanosTriage.hub());
+    assertEquals("tlp_restricted", basanosTriage.maxExposure());
+    assertTrue(basanosTriage.engineBridges().containsAll(List.of("basanos:findings:read", "basanos:leads:read")));
+    assertTrue(basanosTriage.hasCapability("inbox.emit_signed_decision"));
+
+    PluginTaxonomyManifest basanosBridge = loaded.get("platform.bridge_basanos");
+    assertNotNull(basanosBridge, "Missing platform.bridge_basanos manifest");
+    assertTrue(basanosBridge.engineBridges().containsAll(
+        List.of("basanos:findings:read", "basanos:leads:read", "basanos:disclosures:read")));
+
     var archetypes = loaded.values().stream().map(PluginTaxonomyManifest::archetype).collect(java.util.stream.Collectors.toSet());
     var hubs = loaded.values().stream().map(PluginTaxonomyManifest::hub).collect(java.util.stream.Collectors.toSet());
     assertEquals(PluginTaxonomyValidator.ARCHETYPES, archetypes, "All 7 archetypes must be represented");

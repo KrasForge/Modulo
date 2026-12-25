@@ -60,6 +60,10 @@ const MESSAGES: Record<string, string> = {
   CardAlreadyResolved: 'It was already decided differently.',
   CardWithdrawn: 'The system it came from no longer needs this decision.',
   SigningNotConfigured: 'This server has no signing key for decisions. An operator has to set one up.',
+  SignatureTampered: 'The signed decision envelope failed Ed25519 integrity verification.',
+  InvalidLeadSelection: 'Lead selection is invalid: a lead cannot be both prioritized and deferred.',
+  UnknownLeadId: 'One or more selected lead IDs do not match this checkpoint artifact.',
+  TlpCeilingViolation: 'Disclosure blocked: one or more findings exceed the target feed TLP ceiling.',
 };
 
 export class InboxCardError extends Error {
@@ -77,6 +81,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export interface LeadSelectionOptions {
+  prioritizedLeadIds?: string[];
+  deferredLeadIds?: string[];
+}
+
 export const inboxCards = {
   waiting: (signal?: AbortSignal) => request<{ waiting: number }>('/count', { signal }).then((found) => (Number.isFinite(found?.waiting) ? found.waiting : 0)),
   open: async (signal?: AbortSignal) => {
@@ -84,11 +93,17 @@ export const inboxCards = {
     if (!Array.isArray(found?.cards)) throw new InboxCardError(502, '');
     return { cards: found.cards, outcomes: found.outcomes ?? {} };
   },
-  resolve: (card: InboxCard, outcome: CardOutcome, rationale: string) =>
+  resolve: (card: InboxCard, outcome: CardOutcome, rationale: string, leadSelection?: LeadSelectionOptions) =>
     request<CardReceipt>(`/cards/${encodeURIComponent(card.id)}/resolution`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ outcome, artifactSha256: card.artifactSha256, rationale }),
+      body: JSON.stringify({
+        outcome,
+        artifactSha256: card.artifactSha256,
+        rationale,
+        ...(leadSelection?.prioritizedLeadIds ? { prioritizedLeadIds: leadSelection.prioritizedLeadIds } : {}),
+        ...(leadSelection?.deferredLeadIds ? { deferredLeadIds: leadSelection.deferredLeadIds } : {}),
+      }),
     }),
 };
 

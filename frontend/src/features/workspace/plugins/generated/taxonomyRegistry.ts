@@ -59,7 +59,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "id": "inbox.basanos_finding_triage",
     "version": "1.0.0",
     "title": "Basanos Finding Triage Card",
-    "description": "Inbox decision card for triaging Basanos smart-contract security audit findings.",
+    "description": "Inbox decision card for triaging Basanos multi-substrate security findings (p7) and p4 --leads-only exploit-candidate prioritization checkpoints.",
     "archetype": "card",
     "hub": "inbox",
     "off_hours_visible": false,
@@ -67,7 +67,8 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "storage": "core_typed",
     "max_exposure": "tlp_restricted",
     "engine_bridges": [
-      "basanos:findings:read"
+      "basanos:findings:read",
+      "basanos:leads:read"
     ],
     "capabilities": [
       "inbox.emit_signed_decision",
@@ -507,7 +508,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "id": "platform.bridge_basanos",
     "version": "1.0.0",
     "title": "Basanos Engine Bridge",
-    "description": "Typed mTLS RPC bridge to Basanos security verification and finding streams.",
+    "description": "Typed mTLS RPC bridge to Basanos multi-substrate verification, p4 leads checkpoints, finding streams, and TLP-capped disclosures.",
     "archetype": "bridge",
     "hub": "platform",
     "off_hours_visible": true,
@@ -515,7 +516,9 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "storage": "stateless_projector",
     "max_exposure": "tlp_restricted",
     "engine_bridges": [
-      "basanos:findings:read"
+      "basanos:findings:read",
+      "basanos:leads:read",
+      "basanos:disclosures:read"
     ],
     "capabilities": [
       "mtls.engine_rpc",
