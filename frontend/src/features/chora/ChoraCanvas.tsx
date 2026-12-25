@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, AlertDescription, Spinner } from '@/ui';
 import { fromViewport, type Frame, type Timeline } from '@/vendor/chora';
+import { arrowTableToPicture, readArrowIpc } from './arrowIpc';
+import { AssemblyPicture } from './AssemblyPicture';
 import { FieldPicture } from './FieldPicture';
 import { GraphPicture, type GraphData } from './GraphPicture';
+import { parseMorpheAssembly, type MorpheScene } from './morpheGltf';
 import { TimelinePicture } from './TimelinePicture';
 import { message, simulator } from './simulator';
 
 export type ChoraSource =
   | { kind: 'frame'; buffer: ArrayBuffer }
+  | { kind: 'arrow'; buffer: ArrayBuffer }
+  | { kind: 'assembly'; buffer: ArrayBuffer; format?: 'glb' | 'gltf' | 'step'; name?: string }
+  | { kind: 'assembly-scene'; scene: MorpheScene }
   | { kind: 'graph'; graph: GraphData }
   | { kind: 'timeline'; timeline: Timeline }
   | { kind: 'field'; size: [number, number]; values: Float32Array };
@@ -23,7 +29,13 @@ export interface ChoraCanvasProps {
   fallback?: ReactNode;
 }
 
-function fromFrame(frame: Frame): Exclude<ChoraSource, { kind: 'frame' }> {
+type ResolvedPicture =
+  | { kind: 'graph'; graph: GraphData }
+  | { kind: 'timeline'; timeline: Timeline }
+  | { kind: 'field'; size: [number, number]; values: Float32Array }
+  | { kind: 'assembly-scene'; scene: MorpheScene };
+
+function fromFrame(frame: Frame): ResolvedPicture {
   const s = frame.sections;
   if (frame.kind === 'timeline') return { kind: 'timeline', timeline: fromViewport(frame) };
   if (frame.kind === 'field') {
@@ -41,25 +53,46 @@ function fromFrame(frame: Frame): Exclude<ChoraSource, { kind: 'frame' }> {
   };
 }
 
-/** Chora's pictures: graphs with up to a million nodes, timelines that go back and forth, and fields. */
+/** Chora's pictures: graphs with up to a million nodes, timelines, fields, zero-copy Arrow IPC buffers, and 3D Morphe assemblies. */
 export function ChoraCanvas({ label, source, tick, onTick, fallback }: ChoraCanvasProps) {
   const [frame, setFrame] = useState<Frame>();
-  const [error, setError] = useState<string>();
+  const [frameError, setFrameError] = useState<string>();
   const buffer = source.kind === 'frame' ? source.buffer : undefined;
   useEffect(() => {
     setFrame(undefined);
-    setError(undefined);
+    setFrameError(undefined);
     if (!buffer) return;
     let stale = false;
     simulator().then(({ client }) => client.viewport(buffer))
       .then((read) => { if (!stale) setFrame(read); })
-      .catch((reason: unknown) => { if (!stale) setError(message(reason)); });
+      .catch((reason: unknown) => { if (!stale) setFrameError(message(reason)); });
     return () => { stale = true; };
   }, [buffer]);
-  const picture = useMemo(() => (source.kind === 'frame' ? frame && fromFrame(frame) : source), [source, frame]);
-  if (error) return <div className="space-y-2">{fallback}<Alert variant="destructive"><AlertDescription>This file cannot be shown: {error}</AlertDescription></Alert></div>;
-  if (!picture) return <div role="status" className="flex items-center gap-2 p-4 text-sm"><Spinner /> Loading the picture</div>;
+
+  const resolved = useMemo<{ picture?: ResolvedPicture; error?: string }>(() => {
+    if (source.kind === 'frame') return { picture: frame && fromFrame(frame), error: frameError };
+    if (source.kind === 'arrow') {
+      try {
+        return { picture: arrowTableToPicture(readArrowIpc(source.buffer)) };
+      } catch (reason) {
+        return { error: message(reason) };
+      }
+    }
+    if (source.kind === 'assembly') {
+      try {
+        return { picture: { kind: 'assembly-scene', scene: parseMorpheAssembly(source.buffer, source.name ?? label, source.format) } };
+      } catch (reason) {
+        return { error: message(reason) };
+      }
+    }
+    return { picture: source };
+  }, [source, frame, frameError, label]);
+
+  if (resolved.error) return <div className="space-y-2">{fallback}<Alert variant="destructive"><AlertDescription>This file cannot be shown: {resolved.error}</AlertDescription></Alert></div>;
+  if (!resolved.picture) return <div role="status" className="flex items-center gap-2 p-4 text-sm"><Spinner /> Loading the picture</div>;
+  const { picture } = resolved;
   if (picture.kind === 'graph') return <GraphPicture label={label} graph={picture.graph} fallback={fallback} />;
   if (picture.kind === 'field') return <FieldPicture label={label} size={picture.size} values={picture.values} fallback={fallback} />;
+  if (picture.kind === 'assembly-scene') return <AssemblyPicture label={label} scene={picture.scene} fallback={fallback} />;
   return <TimelinePicture label={label} timeline={picture.timeline} tick={tick} onTick={onTick} fallback={fallback} />;
 }
