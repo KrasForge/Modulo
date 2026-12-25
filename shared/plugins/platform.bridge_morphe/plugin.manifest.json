@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "platform.bridge_morphe",
+  "version": "1.0.0",
+  "title": "Morphe Engine Bridge",
+  "description": "Typed mTLS RPC bridge to Morphe hardware design BOM and fabrication services.",
+  "archetype": "bridge",
+  "hub": "platform",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "morphe:bom:read",
+    "morphe:fab:read"
+  ],
+  "capabilities": [
+    "mtls.engine_rpc",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 60
+}

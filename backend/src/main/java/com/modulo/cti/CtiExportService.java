@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.plugin.manifest.PluginCustodyPolicy;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -62,6 +63,11 @@ public class CtiExportService {
       tlpCeiling = CtiTaxonomy.tlp(tlpCeiling == null ? "green" : tlpCeiling);
     }
 
+    /** Enforces monotonic TLP progression (CLEAR < GREEN < AMBER < AMBER+STRICT < RED). */
+    public static String enforceMonotonicTlp(String currentTlp, String targetTlp) {
+      return PluginCustodyPolicy.assertMonotonicTlp(currentTlp, targetTlp);
+    }
+
     /** Legacy four-field form: IOC-only filtering on, which is the safe default for a sharing export. */
     public Options(String tlpCeiling, boolean includeVictims, Set<UUID> scope) {
       this(tlpCeiling, includeVictims, scope, true);
@@ -83,6 +89,13 @@ public class CtiExportService {
       String kind = (String) object.get("kind");
       if (!CtiTaxonomy.KNOWLEDGE_KINDS.contains(kind)) continue;
       if ("victim".equals(kind) && !options.includeVictims()) continue;
+      JsonNode attrs = (JsonNode) object.get("attributes");
+      String custodyClass = attrs == null ? null : attrs.path("custodyClass").asText(null);
+      String maxExposure = attrs == null ? null : attrs.path("maxExposure").asText(null);
+      if (!PluginCustodyPolicy.isOutboundCtiExportAllowed(
+          maxExposure, custodyClass, (String) object.get("tlp"), options.tlpCeiling())) {
+        continue;
+      }
       if (CtiTaxonomy.tlpRank((String) object.get("tlp")) > ceiling) continue;
       if (options.scope() != null && !options.scope().contains((UUID) object.get("id"))) continue;
       if (options.iocOnly() && !shareableIoc(object, kind)) continue;

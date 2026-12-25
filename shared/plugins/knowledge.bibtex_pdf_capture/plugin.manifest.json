@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "knowledge.bibtex_pdf_capture",
+  "version": "1.0.0",
+  "title": "BibTeX & PDF Capture Importer",
+  "description": "Bounded bibliographic and PDF metadata importer into @modulo/core notes.",
+  "archetype": "ingest",
+  "hub": "knowledge",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "noesis:kb:*:read"
+  ],
+  "capabilities": [
+    "core.note.read",
+    "core.note.stage_draft",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 55
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "life.health_training_view",
+  "version": "1.0.0",
+  "title": "Health & Training",
+  "description": "Strength training, endurance sessions, nutrition, and recovery tracking.",
+  "archetype": "surface",
+  "hub": "life",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "plugin_state_v1",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "metron:life_metrics:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "core.note.read"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "route": "/app/health-tracker",
+  "nav_order": 10
+}

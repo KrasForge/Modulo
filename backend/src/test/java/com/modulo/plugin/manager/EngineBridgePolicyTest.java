@@ -1,0 +1,94 @@
+package com.modulo.plugin.manager;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.modulo.plugin.api.PluginException;
+import com.modulo.plugin.manifest.PluginTaxonomyManifest;
+import com.modulo.plugin.manifest.PluginTaxonomyValidator;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * ADR-0013 (MODULO-222) tests enforcing that ONLY registered {@code archetype = "bridge"}
+ * first-party plugins ({@code platform.bridge_*}) may invoke direct mTLS sibling engine RPC.
+ */
+class EngineBridgePolicyTest {
+
+  private PluginTaxonomyValidator validator;
+  private EngineBridgePolicy policy;
+
+  @BeforeEach
+  void setUp() throws Exception {
+    validator = new PluginTaxonomyValidator();
+    validator.loadDefaultDirectory();
+    policy = new EngineBridgePolicy(validator);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"noesis", "chora", "praxis", "metron", "basanos", "morphe"})
+  void registeredBridgePluginsMayInvokeTheirOwnSiblingEngine(String engine) {
+    assertDoesNotThrow(() -> policy.assertDirectEngineRpcAllowed("platform.bridge_" + engine, engine));
+  }
+
+  @Test
+  void nonBridgePluginsAreRejectedFromDirectMtlsEngineRpc() {
+    for (String nonBridge : List.of(
+        "knowledge.chora_graph_explorer", // surface
+        "knowledge.noesis_evidence_block", // block
+        "inbox.praxis_effect_release", // card
+        "security.stix_taxii_ingest", // ingest
+        "knowledge.public_garden_exporter", // publish
+        "platform.hook_capture_triage", // hook
+        "life.finance_ledger_view" // surface
+    )) {
+      PluginException ex = assertThrows(
+          PluginException.class,
+          () -> policy.assertDirectEngineRpcAllowed(nonBridge, "noesis"));
+      assertTrue(ex.getMessage().contains("only archetype=\"bridge\""), nonBridge + ": " + ex.getMessage());
+    }
+  }
+
+  @Test
+  void bridgeCannotCrossCallDifferentSiblingEngineOrUnknownEngine() {
+    PluginException wrongEngine = assertThrows(
+        PluginException.class,
+        () -> policy.assertDirectEngineRpcAllowed("platform.bridge_chora", "noesis"));
+    assertTrue(wrongEngine.getMessage().contains("expected \"platform.bridge_noesis\""), wrongEngine.getMessage());
+
+    PluginException unknownEngine = assertThrows(
+        PluginException.class,
+        () -> policy.assertDirectEngineRpcAllowed("platform.bridge_noesis", "rogue_engine"));
+    assertTrue(unknownEngine.getMessage().contains("Unknown sibling engine"), unknownEngine.getMessage());
+
+    PluginException unregistered = assertThrows(
+        PluginException.class,
+        () -> policy.assertDirectEngineRpcAllowed("platform.bridge_fake", "noesis"));
+    assertTrue(unregistered.getMessage().contains("not registered"), unregistered.getMessage());
+  }
+
+  @Test
+  void nonBridgePluginsRouteDelegatedCallsThroughRegisteredBridgeOnlyWithinDeclaredScopes() throws Exception {
+    PluginTaxonomyManifest bridge =
+        policy.resolveDelegatedBridge("knowledge.chora_graph_explorer", "noesis", "noesis:kb:main:read");
+    assertEquals("platform.bridge_noesis", bridge.id());
+
+    PluginTaxonomyManifest choraBridge =
+        policy.resolveDelegatedBridge("knowledge.chora_graph_explorer", "chora", "chora:viewport:read");
+    assertEquals("platform.bridge_chora", choraBridge.id());
+
+    // Undeclared scope is rejected fail-closed
+    PluginException undeclared = assertThrows(
+        PluginException.class,
+        () -> policy.resolveDelegatedBridge("life.home_inventory_view", "noesis", "noesis:kb:main:read"));
+    assertTrue(undeclared.getMessage().contains("did not declare engine_bridges scope"), undeclared.getMessage());
+
+    // Media plugin can never reach Noesis
+    PluginException mediaLeak = assertThrows(
+        PluginException.class,
+        () -> policy.resolveDelegatedBridge("media.leisure_packs_view", "noesis", "noesis:kb:main:read"));
+    assertTrue(mediaLeak.getMessage().contains("did not declare engine_bridges scope"), mediaLeak.getMessage());
+  }
+}

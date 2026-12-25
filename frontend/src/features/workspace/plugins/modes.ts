@@ -389,3 +389,12 @@ export function modeOfView(views: ViewContribution[], viewId: string): string | 
 export function resolveHubTab(tabs: ViewContribution[], _mode: string, last: string | null = null): ViewContribution | undefined {
   return tabs.find((t) => t.id === last) ?? tabs[0];
 }
+
+export {
+  allTaxonomyManifests,
+  isTaxonomyPluginVisibleInLens,
+  taxonomyEntriesByArchetype,
+  taxonomyEntriesForHub,
+  taxonomyEntryFor,
+  taxonomyRegistryForLens,
+} from './taxonomyRegistryLookup';

@@ -44,6 +44,15 @@ public class PluginManager {
 
     @Autowired(required = false)
     private com.modulo.plugin.trust.MarketplaceTrustService marketplaceTrust;
+
+    @Autowired(required = false)
+    private com.modulo.plugin.manifest.PluginTaxonomyValidator taxonomyValidator;
+
+    @Autowired(required = false)
+    private EngineBridgePolicy engineBridgePolicy;
+
+    @Autowired(required = false)
+    private com.modulo.plugin.worker.SandboxedKataAdmissionGuard kataAdmissionGuard;
     
     /**
      * Initialize plugin manager on application startup
@@ -53,6 +62,10 @@ public class PluginManager {
         logger.info("Initializing Plugin Manager");
         
         try {
+            if (taxonomyValidator != null) {
+                taxonomyValidator.loadDefaultDirectory();
+            }
+
             // Load and start registered plugins
             loadRegisteredPlugins();
             
@@ -228,6 +241,12 @@ public class PluginManager {
             }
 
             validatePlugin(proxy);
+            if (taxonomyValidator != null && kataAdmissionGuard != null) {
+                var taxonomy = taxonomyValidator.find(pluginId);
+                if (taxonomy.isPresent() && taxonomy.get().isSandboxedKata()) {
+                    kataAdmissionGuard.admit(taxonomy.get(), config);
+                }
+            }
             if (!securityManager.canInstallPlugin(pluginId, proxy.getRequiredPermissions())) {
                 throw new PluginException("Insufficient permissions to install external plugin: " + pluginId);
             }
@@ -394,6 +413,17 @@ public class PluginManager {
     }
     
     /**
+     * ADR-0013 (MODULO-222) bridge-only sibling engine RPC guard.
+     * Rejects any non-bridge plugin attempting direct mTLS RPC to a sibling engine.
+     */
+    public void assertDirectEngineRpcAllowed(String pluginId, String targetEngine) throws PluginException {
+        if (engineBridgePolicy == null) {
+            throw new PluginException("Direct mTLS engine RPC denied: EngineBridgePolicy is not configured.");
+        }
+        engineBridgePolicy.assertDirectEngineRpcAllowed(pluginId, targetEngine);
+    }
+
+    /**
      * Get plugin by ID
      * @param pluginId Plugin ID
      * @return Plugin instance or null if not found
@@ -547,6 +577,20 @@ public class PluginManager {
         }
         
         if (plugin instanceof ExternalPluginProxy proxy) checkManifest(proxy);
+
+        // ADR-0013 admission hook: if a modulo.plugin-v1 taxonomy manifest is registered for this
+        // plugin, re-verify its archetype-to-capability contract fail-closed before activation.
+        if (taxonomyValidator != null) {
+            var taxonomy = taxonomyValidator.find(info.getName());
+            if (taxonomy.isPresent()) {
+                List<String> taxonomyProblems = taxonomyValidator.validate(taxonomy.get());
+                if (!taxonomyProblems.isEmpty()) {
+                    throw new PluginException(
+                        "Plugin " + info.getName() + " failed ADR-0013 taxonomy admission: "
+                            + String.join(" ", taxonomyProblems));
+                }
+            }
+        }
 
         // Validate capabilities
         List<String> capabilities = plugin.getCapabilities();

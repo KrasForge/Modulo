@@ -1,0 +1,23 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "security.age_disclosure_capsule",
+  "version": "1.0.0",
+  "title": "Age-Encrypted Disclosure Capsule Exporter",
+  "description": "Deterministic disclosure capsule builder with TLP ceiling checks and custody redaction.",
+  "archetype": "publish",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "tlp_restricted",
+  "engine_bridges": [],
+  "capabilities": [
+    "core.note.read",
+    "export.static_bundle",
+    "export.tlp_feed"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 65
+}

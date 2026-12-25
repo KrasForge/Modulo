@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "inbox.noesis_entity_match",
+  "version": "1.0.0",
+  "title": "Noesis Entity Match Card",
+  "description": "Inbox decision card for adjudicating candidate Noesis entity merges.",
+  "archetype": "card",
+  "hub": "inbox",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "noesis:entities:read"
+  ],
+  "capabilities": [
+    "inbox.emit_signed_decision",
+    "core.note.read",
+    "core.note.open"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 20
+}

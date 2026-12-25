@@ -1,0 +1,22 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "knowledge.public_garden_exporter",
+  "version": "1.0.0",
+  "title": "Public Garden Static Exporter",
+  "description": "Deterministic fail-closed compiler exporting public_eligible notes to GET /api/garden/site.zip.",
+  "archetype": "publish",
+  "hub": "knowledge",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "public_eligible",
+  "engine_bridges": [],
+  "capabilities": [
+    "core.note.read",
+    "export.static_bundle"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 60
+}
