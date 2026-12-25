@@ -47,16 +47,43 @@ class InboxCardsTest {
   }
 
   @Test
-  void flywayV56MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
-    Path migration = Path.of("src/main/resources/db/postgresql/V56__Agent_anomaly_inbox_kind.sql");
+  void acceptsDomainIAlphaReviewInboxCardWithYesNoOutcomes() throws Exception {
+    assertTrue(InboxCards.OUTCOMES.containsKey("domain_i_alpha_review"));
+    assertEquals(List.of("APPROVED", "REJECTED"), InboxCards.OUTCOMES.get("domain_i_alpha_review"));
+
+    var payload = json.readTree("""
+        {
+          "schema": "aristoteles.mev.alpha_review/v1",
+          "specId": "alpha-base-lt03-20261225-01",
+          "alphaSpecSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+        """);
+
+    var card = new InboxCards.NewCard(
+        "praxis",
+        "alpha-base-lt03-20261225-01",
+        "domain_i_alpha_review",
+        "Domain I Alpha Promotion: LT-03",
+        "Net EV positive under +1tx slip and P75 bribe haircut.",
+        "mev/alpha-base-lt03-20261225-01/mev.alpha_spec-v1.json",
+        "a".repeat(64),
+        payload);
+
+    assertDoesNotThrow(() -> InboxCards.validate(card));
+  }
+
+  @Test
+  void flywayV57MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
+    Path migration = Path.of("src/main/resources/db/postgresql/V57__Domain_i_alpha_review_inbox_kind.sql");
     if (!Files.exists(migration)) {
-      migration = Path.of("backend/src/main/resources/db/postgresql/V56__Agent_anomaly_inbox_kind.sql");
+      migration = Path.of("backend/src/main/resources/db/postgresql/V57__Domain_i_alpha_review_inbox_kind.sql");
     }
-    assertTrue(Files.exists(migration), "Missing V56 Flyway migration: " + migration);
+    assertTrue(Files.exists(migration), "Missing V57 Flyway migration: " + migration);
     String sql = Files.readString(migration, StandardCharsets.UTF_8);
-    assertTrue(sql.contains("'agent_anomaly'"), "V56 migration must allow agent_anomaly kind");
+    assertTrue(sql.contains("'domain_i_alpha_review'"), "V57 migration must allow domain_i_alpha_review kind");
+    assertTrue(sql.contains("'agent_anomaly'"), "V57 migration must retain agent_anomaly kind");
     for (String kind : InboxCards.OUTCOMES.keySet()) {
-      assertTrue(sql.contains("'" + kind + "'"), "V56 migration dropped kind: " + kind);
+      assertTrue(sql.contains("'" + kind + "'"), "V57 migration dropped kind: " + kind);
     }
   }
 }

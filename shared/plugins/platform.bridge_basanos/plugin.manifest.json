@@ -14,7 +14,8 @@
   "engine_bridges": [
     "basanos:findings:read",
     "basanos:leads:read",
-    "basanos:disclosures:read"
+    "basanos:disclosures:read",
+    "basanos:fork_delta:read"
   ],
   "capabilities": [
     "mtls.engine_rpc",

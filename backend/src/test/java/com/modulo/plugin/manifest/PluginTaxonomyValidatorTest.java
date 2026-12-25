@@ -202,7 +202,7 @@ class PluginTaxonomyValidatorTest {
   @Test
   void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
     var loaded = validator.loadDefaultDirectory();
-    assertEquals(34, loaded.size(), "Expected 34 first-party manifests, found " + loaded.size());
+    assertEquals(35, loaded.size(), "Expected 35 first-party manifests, found " + loaded.size());
 
     // Verify ADR-0014 (MODULO-224) observability plugins are registered with exact custody & storage contracts
     PluginTaxonomyManifest traceInspector = loaded.get("platform.trace_inspector");
@@ -240,7 +240,24 @@ class PluginTaxonomyValidatorTest {
     PluginTaxonomyManifest basanosBridge = loaded.get("platform.bridge_basanos");
     assertNotNull(basanosBridge, "Missing platform.bridge_basanos manifest");
     assertTrue(basanosBridge.engineBridges().containsAll(
-        List.of("basanos:findings:read", "basanos:leads:read", "basanos:disclosures:read")));
+        List.of("basanos:findings:read", "basanos:leads:read", "basanos:disclosures:read", "basanos:fork_delta:read")));
+
+    // Verify Domain I v3.0 (MEV-112) alpha-promotion review card & Praxis/Basanos read bridge scopes
+    PluginTaxonomyManifest domainIAlpha = loaded.get("inbox.domain_i_alpha_review");
+    assertNotNull(domainIAlpha, "Missing inbox.domain_i_alpha_review manifest");
+    assertEquals("card", domainIAlpha.archetype());
+    assertEquals("inbox", domainIAlpha.hub());
+    assertEquals("core_typed", domainIAlpha.storage());
+    assertEquals("personal_private", domainIAlpha.maxExposure());
+    assertEquals("first_party", domainIAlpha.runtime());
+    assertEquals(Boolean.FALSE, domainIAlpha.offHoursVisible());
+    assertTrue(domainIAlpha.hasCapability("inbox.emit_signed_decision"));
+    assertTrue(domainIAlpha.hasCapability("outbox.enqueue_praxis_trigger"));
+    assertTrue(domainIAlpha.engineBridges().containsAll(List.of("praxis:mev:read", "basanos:fork_delta:read")));
+
+    PluginTaxonomyManifest praxisBridge = loaded.get("platform.bridge_praxis");
+    assertNotNull(praxisBridge, "Missing platform.bridge_praxis manifest");
+    assertTrue(praxisBridge.engineBridges().contains("praxis:mev:read"));
 
     var archetypes = loaded.values().stream().map(PluginTaxonomyManifest::archetype).collect(java.util.stream.Collectors.toSet());
     var hubs = loaded.values().stream().map(PluginTaxonomyManifest::hub).collect(java.util.stream.Collectors.toSet());

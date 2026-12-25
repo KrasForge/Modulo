@@ -34,6 +34,7 @@ public class InboxController {
   private final AuditEventService audit;
   private final BasanosDecisionVerifier decisionVerifier;
   private final BasanosDisclosureGuard disclosureGuard;
+  private final DomainIAlphaReviewCards domainIAlphaReviews;
 
   @Autowired
   public InboxController(
@@ -43,7 +44,8 @@ public class InboxController {
       AuthenticatedUserService users,
       AuditEventService audit,
       BasanosDecisionVerifier decisionVerifier,
-      BasanosDisclosureGuard disclosureGuard) {
+      BasanosDisclosureGuard disclosureGuard,
+      DomainIAlphaReviewCards domainIAlphaReviews) {
     this.inbox = inbox;
     this.audits = audits;
     this.reviews = reviews;
@@ -51,6 +53,18 @@ public class InboxController {
     this.audit = audit;
     this.decisionVerifier = decisionVerifier;
     this.disclosureGuard = disclosureGuard;
+    this.domainIAlphaReviews = domainIAlphaReviews;
+  }
+
+  public InboxController(
+      InboxService inbox,
+      AuditCoreCards audits,
+      LocalReviews reviews,
+      AuthenticatedUserService users,
+      AuditEventService audit,
+      BasanosDecisionVerifier decisionVerifier,
+      BasanosDisclosureGuard disclosureGuard) {
+    this(inbox, audits, reviews, users, audit, decisionVerifier, disclosureGuard, new DomainIAlphaReviewCards(inbox));
   }
 
   public InboxController(
@@ -59,7 +73,15 @@ public class InboxController {
       LocalReviews reviews,
       AuthenticatedUserService users,
       AuditEventService audit) {
-    this(inbox, audits, reviews, users, audit, new BasanosDecisionVerifier(new ObjectMapper()), new BasanosDisclosureGuard());
+    this(
+        inbox,
+        audits,
+        reviews,
+        users,
+        audit,
+        new BasanosDecisionVerifier(new ObjectMapper()),
+        new BasanosDisclosureGuard(),
+        new DomainIAlphaReviewCards(inbox));
   }
 
   public record VerifyBasanosReceiptRequest(
@@ -67,6 +89,18 @@ public class InboxController {
       @JsonAlias("artifact_sha256") String artifactSha256,
       @JsonAlias("card_id") UUID cardId,
       @JsonAlias("trusted_key_id") String trustedKeyId) {}
+
+  public record VerifiedAirGapExportReceipt(
+      String format,
+      String decisionId,
+      String keyId,
+      String actor,
+      String outcome,
+      String artifactSha256,
+      String checkpoint,
+      String rationale,
+      String decidedAt,
+      boolean exportAuthorized) {}
 
   @GetMapping("/cards")
   public Map<String, Object> list(@RequestParam(defaultValue = "OPEN") String state,
@@ -127,6 +161,58 @@ public class InboxController {
   public DisclosureExportResult exportBasanosDisclosure(@RequestBody DisclosureExportRequest request) {
     users.requireUserId();
     return disclosureGuard.export(request);
+  }
+
+  /**
+   * Domain I v3.0 (`MEV-112`): imports and validates an {@code aristoteles.mev.alpha_review/v1}
+   * keyless alpha-promotion bundle routed to {@code modulo://inbox/domain_i_alpha_review},
+   * enforcing the fail-closed Keyless Custody Guard.
+   */
+  @PostMapping("/domain-i/alpha-review")
+  public InboxCard importDomainIAlphaReview(@RequestBody JsonNode bundle) {
+    return domainIAlphaReviews.take(users.requireUserId(), bundle);
+  }
+
+  /**
+   * Domain I v3.0 (`MEV-112`): verifies an Ed25519-signed {@code modulo.approval.decision.v1}
+   * (or {@code modulo.signoff-v1} carrying {@code approvalDecision}) air-gap export receipt
+   * pinned to {@code artifact_sha256}, rejecting tampered/drifted {@code artifact_sha256} with
+   * HTTP {@code 409 ArtifactDrift}.
+   */
+  @PostMapping("/domain-i/verify-receipt")
+  public VerifiedAirGapExportReceipt verifyDomainIAirGapReceipt(@RequestBody VerifyBasanosReceiptRequest request) {
+    if (request == null) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidDecisionEnvelope");
+    String expectedSha = request.artifactSha256();
+    if (request.cardId() != null) {
+      InboxCard card = inbox.get(users.requireUserId(), request.cardId());
+      if (!DomainIAlphaReviewCards.KIND.equals(card.kind())) {
+        throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidDomainIAlphaReview");
+      }
+      if (expectedSha != null && !expectedSha.isBlank()) {
+        String cleanExpected = BasanosDecisionVerifier.stripShaPrefix(expectedSha);
+        if (!card.artifactSha256().equals(cleanExpected)) {
+          throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
+        }
+      }
+      expectedSha = card.artifactSha256();
+    }
+    BasanosDecisionVerifier.VerifiedDecision verified =
+        decisionVerifier.verifyBasanosReceipt(request.envelope(), expectedSha, request.trustedKeyId());
+    if (!DomainIAlphaReviewCards.AIRGAP_EXPORT_CHECKPOINT.equals(verified.checkpoint())
+        && !DomainIAlphaReviewCards.KIND.equals(verified.checkpoint())) {
+      throw new InboxException(HttpStatus.BAD_REQUEST, "UnsupportedDecisionFormat");
+    }
+    return new VerifiedAirGapExportReceipt(
+        verified.format(),
+        verified.decisionId(),
+        verified.keyId(),
+        verified.actor(),
+        verified.outcome(),
+        verified.artifactSha256(),
+        verified.checkpoint(),
+        verified.rationale(),
+        verified.decidedAt(),
+        "APPROVED".equals(verified.outcome()));
   }
 
   /** Signed decisions for a system that fetches them; {@code after} is the last one it has. */

@@ -175,6 +175,27 @@ public class InboxService {
       envelope.put(
           "approvalDecision",
           signing.signStatement(approvalDecisionStatement(receipt, card, actor, outcome, rationale, decidedAt)));
+    } else if (DomainIAlphaReviewCards.KIND.equals(card.kind())) {
+      // Domain I v3.0 (MEV-112): emit an Ed25519-signed modulo.approval.decision.v1 air-gap export
+      // receipt pinned to card.artifactSha256() as evidenceDigest.
+      Map<String, Object> decisionEnvelope =
+          signing.signStatement(domainIApprovalDecisionStatement(receipt, card, actor, outcome, rationale, decidedAt));
+      envelope.put("approvalDecision", decisionEnvelope);
+      if ("APPROVED".equals(outcome)) {
+        var airGapExport = new LinkedHashMap<String, Object>();
+        airGapExport.put("schema", DomainIAlphaReviewCards.AIRGAP_EXPORT_RECEIPT_SCHEMA);
+        airGapExport.put("exportAuthorized", true);
+        airGapExport.put("boundary", "air_gapped_export");
+        airGapExport.put("keylessResearchPlane", true);
+        airGapExport.put("decisionId", receipt.toString());
+        airGapExport.put("keyId", decisionEnvelope.get("keyId"));
+        airGapExport.put("artifactSha256", card.artifactSha256());
+        airGapExport.put("alphaSpecSha256", DomainIAlphaReviewCards.extractAlphaSpecSha256(card.payload()));
+        airGapExport.put("choraWitnessRef", DomainIAlphaReviewCards.extractChoraWitnessRef(card.payload()));
+        airGapExport.put("logosSafetyReceipt", DomainIAlphaReviewCards.extractLogosSafetyReceipt(card.payload()));
+        airGapExport.put("decidedAt", decidedAt);
+        envelope.put("airGapExport", airGapExport);
+      }
     }
     jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
         + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, card.id(), card.revision(), outcome, rationale,
@@ -379,6 +400,39 @@ public class InboxService {
     fields.put("commentDigest", ApprovalService.hash(rationale));
     fields.put("decidedAt", decidedAt);
     fields.put("idempotencyKey", "basanos-" + receipt);
+    return fields;
+  }
+
+  /**
+   * Builds the canonical {@code modulo.approval.decision.v1} statement fields for
+   * {@code inbox.domain_i_alpha_review} cards (`MEV-112`), pinning {@code evidenceDigest}
+   * strictly to {@code card.artifactSha256()} across the air-gapped export boundary.
+   */
+  private static Map<String, String> domainIApprovalDecisionStatement(
+      UUID receipt, InboxCard card, String actor, String outcome, String rationale, String decidedAt) {
+    String specId =
+        card.payload() != null && card.payload().hasNonNull("specId")
+            ? card.payload().path("specId").asText("").strip()
+            : card.externalId();
+    if (specId.isEmpty()) specId = card.externalId();
+    var fields = new LinkedHashMap<String, String>();
+    fields.put("decisionId", receipt.toString());
+    fields.put("requestId", card.id().toString());
+    fields.put("requestRevision", Long.toString(card.revision()));
+    fields.put("runId", "domain-i:" + specId);
+    fields.put("runAttempt", Long.toString(card.revision()));
+    fields.put("nodeId", DomainIAlphaReviewCards.PLUGIN_ID);
+    fields.put("blueprintDigest", ApprovalService.hash("domain-i:" + card.kind() + ":" + card.externalId()));
+    fields.put("evidenceDigest", card.artifactSha256());
+    fields.put("policyDigest", ApprovalService.hash("domain-i-policy:" + DomainIAlphaReviewCards.AIRGAP_EXPORT_CHECKPOINT));
+    fields.put("nonceDigest", ApprovalService.hash(receipt.toString()));
+    fields.put("checkpoint", DomainIAlphaReviewCards.AIRGAP_EXPORT_CHECKPOINT);
+    fields.put("actor", actor);
+    fields.put("outcome", outcome);
+    fields.put("comment", rationale);
+    fields.put("commentDigest", ApprovalService.hash(rationale));
+    fields.put("decidedAt", decidedAt);
+    fields.put("idempotencyKey", "domain-i-" + receipt);
     return fields;
   }
 

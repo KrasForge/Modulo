@@ -82,6 +82,34 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
     "manifest_api": "modulo.plugin-v1",
+    "id": "inbox.domain_i_alpha_review",
+    "version": "1.0.0",
+    "title": "Domain I MEV Alpha Promotion Review",
+    "description": "Actionable Inbox card for Domain I v3.0 keyless alpha-promotion review rendering sim_scorecard.json, fork-delta summaries, mev.alpha_spec-v1 digests, and Ed25519-signed air-gap export receipts.",
+    "archetype": "card",
+    "hub": "inbox",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "core_typed",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "praxis:mev:read",
+      "basanos:fork_delta:read"
+    ],
+    "capabilities": [
+      "inbox.emit_signed_decision",
+      "core.note.read",
+      "outbox.enqueue_praxis_trigger"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0013",
+    "route": "/app/approvals",
+    "nav_order": 50
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
     "id": "inbox.morphe_fab_release",
     "version": "1.0.0",
     "title": "Morphe Fabrication Release Card",
@@ -518,7 +546,8 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "engine_bridges": [
       "basanos:findings:read",
       "basanos:leads:read",
-      "basanos:disclosures:read"
+      "basanos:disclosures:read",
+      "basanos:fork_delta:read"
     ],
     "capabilities": [
       "mtls.engine_rpc",
@@ -647,6 +676,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
       "praxis:schedules:read",
       "praxis:effects:read",
       "praxis:traces:read",
+      "praxis:mev:read",
       "praxis:runs:write"
     ],
     "capabilities": [

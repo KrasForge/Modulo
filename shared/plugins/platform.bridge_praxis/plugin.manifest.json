@@ -15,6 +15,7 @@
     "praxis:schedules:read",
     "praxis:effects:read",
     "praxis:traces:read",
+    "praxis:mev:read",
     "praxis:runs:write"
   ],
   "capabilities": [
