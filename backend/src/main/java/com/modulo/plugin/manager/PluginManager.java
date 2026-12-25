@@ -50,6 +50,9 @@ public class PluginManager {
 
     @Autowired(required = false)
     private EngineBridgePolicy engineBridgePolicy;
+
+    @Autowired(required = false)
+    private com.modulo.plugin.worker.SandboxedKataAdmissionGuard kataAdmissionGuard;
     
     /**
      * Initialize plugin manager on application startup
@@ -238,6 +241,12 @@ public class PluginManager {
             }
 
             validatePlugin(proxy);
+            if (taxonomyValidator != null && kataAdmissionGuard != null) {
+                var taxonomy = taxonomyValidator.find(pluginId);
+                if (taxonomy.isPresent() && taxonomy.get().isSandboxedKata()) {
+                    kataAdmissionGuard.admit(taxonomy.get(), config);
+                }
+            }
             if (!securityManager.canInstallPlugin(pluginId, proxy.getRequiredPermissions())) {
                 throw new PluginException("Insufficient permissions to install external plugin: " + pluginId);
             }
