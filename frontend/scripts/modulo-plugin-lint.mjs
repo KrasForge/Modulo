@@ -16,6 +16,8 @@ const __dirname = dirname(__filename);
 const repoRoot = resolve(__dirname, '..', '..');
 const pluginsRoot = resolve(repoRoot, 'shared', 'plugins');
 const schemaFile = resolve(pluginsRoot, 'modulo.plugin-v1.json');
+const schemaV2File = resolve(pluginsRoot, 'modulo.plugin-manifest-v2.json');
+const closedWorldRegistryFile = resolve(pluginsRoot, 'closed-world-registry-200.json');
 const generatedFile = resolve(
   repoRoot,
   'frontend',
@@ -28,7 +30,89 @@ const generatedFile = resolve(
 );
 
 const SCHEMA_ID = 'https://krasforge.local/schemas/modulo.plugin-v1.json';
+const SCHEMA_V2_ID = 'https://aristoteles.local/schemas/modulo.plugin-manifest-v2.json';
+const CLOSED_WORLD_REGISTRY_SCHEMA = 'aristoteles.modulo.closed_world_registry-v1';
+const CLOSED_WORLD_CAP = 200;
 const MANIFEST_API_V1 = 'modulo.plugin-v1';
+
+export const CLOSED_WORLD_PACK_QUOTAS = {
+  notes: 14,
+  knowledge: 14,
+  execution: 14,
+  inbox: 12,
+  engineering: 16,
+  security_intel: 12,
+  workflows: 14,
+  data_science: 12,
+  finance: 14,
+  legal_gov: 10,
+  vitality: 14,
+  comms: 14,
+  media: 12,
+  physical: 8,
+  lab_bench: 6,
+  core_ops: 14,
+};
+
+const VALID_V2_PLUGIN_TYPES = ['INTERNAL', 'WASM', 'EXTERNAL'];
+const VALID_V2_CUSTODY_ROLES = [
+  'core_vault_entity',
+  'stateless_projector',
+  'reviewer_gate',
+  'protocol_bridge',
+  'workflow_operator',
+];
+const VALID_V2_TLPS = ['TLP:RED', 'TLP:AMBER', 'TLP:CLEAR'];
+const VALID_V2_ENCLAVES = [
+  'personal_vault',
+  'engagement_airgap',
+  'pdk_nda_airgap',
+  'internal_eng',
+  'public_publish',
+];
+const VALID_V2_SURFACES = ['view', 'node', 'mcp', 'widget'];
+const V2_PLUGIN_ID_RE = /^[a-z][a-z0-9_]*\.[a-z0-9][a-z0-9_]{1,127}$/;
+const V2_ADR_ID_RE = /^ADR-\d{4,}$/;
+const FORBIDDEN_DIRECT_DB_FS_IMPORTS = new Set([
+  'pg',
+  'pg-native',
+  'postgres',
+  'postgresql',
+  'psycopg',
+  'psycopg2',
+  'psycopg3',
+  'asyncpg',
+  'sqlx',
+  'diesel',
+  'neo4j',
+  'neo4j-driver',
+  'py2neo',
+  'std::fs',
+  'tokio::fs',
+  'node:fs',
+  'fs',
+  'fs/promises',
+  'java.nio.file.files',
+  'java.io.file',
+  'java.sql',
+  'org.postgresql',
+]);
+const FORBIDDEN_WASI_PREFIXES = [
+  'wasi_snapshot_preview1',
+  'wasi_unstable',
+  'wasi:io',
+  'wasi:filesystem',
+  'wasi:sockets',
+  'wasi:http',
+  'wasi:cli',
+  'fd_write',
+  'fd_read',
+  'path_open',
+  'sock_open',
+  'sock_accept',
+  'sock_recv',
+  'sock_send',
+];
 
 const VALID_ARCHETYPES = ['surface', 'block', 'card', 'bridge', 'ingest', 'publish', 'hook'];
 const UI_HUBS = ['time_tasks', 'inbox', 'work_missions', 'knowledge', 'media', 'life'];
@@ -318,6 +402,319 @@ export function validateManifest(raw) {
   return problems;
 }
 
+function isValidAdrAmendment(amendment) {
+  return Boolean(
+    amendment &&
+      typeof amendment === 'object' &&
+      typeof amendment.adrId === 'string' &&
+      V2_ADR_ID_RE.test(amendment.adrId.trim()) &&
+      typeof amendment.justification === 'string' &&
+      amendment.justification.trim().length >= 16 &&
+      amendment.cannotUseCustomEntityBuilder190 === true &&
+      amendment.cannotUseWasmPolyglotRunner084 === true &&
+      amendment.cannotUseDeclarativeProtocolBridge092 === true,
+  );
+}
+
+export function checkDirectDbFsBypass(pluginId, imports) {
+  const violations = [];
+  if (!Array.isArray(imports)) return violations;
+  for (const raw of imports) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const normalized = raw.trim().toLowerCase();
+    if (normalized.startsWith('@modulo/core')) continue;
+    if (
+      FORBIDDEN_DIRECT_DB_FS_IMPORTS.has(normalized) ||
+      normalized.startsWith('std::fs::') ||
+      normalized.startsWith('tokio::fs::') ||
+      normalized.startsWith('java.sql.') ||
+      normalized.startsWith('java.nio.file.') ||
+      normalized.startsWith('org.postgresql.') ||
+      normalized.startsWith('neo4j-driver/') ||
+      normalized.startsWith('pg/')
+    ) {
+      violations.push({
+        code: 'DIRECT_DB_FS_BYPASS_FORBIDDEN',
+        pluginId,
+        message: `Direct DB/FS import "${raw.trim()}" bypasses @modulo/core custody traits (SAB-LIFE-03).`,
+      });
+    }
+  }
+  return violations;
+}
+
+export function validateClosedWorldPlugin(manifest, adrAmendment = null) {
+  const violations = [];
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return [{ code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR', pluginId: '<null>', message: 'Manifest must be an object.' }];
+  }
+  const id = typeof manifest.id === 'string' ? manifest.id : '<missing-id>';
+  const amended = isValidAdrAmendment(adrAmendment);
+
+  if (!Number.isInteger(manifest.plugin_number) || manifest.plugin_number < 1) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: id,
+      message: 'plugin_number must be an integer >= 1.',
+    });
+  } else if (manifest.plugin_number > CLOSED_WORLD_CAP && !amended) {
+    violations.push({
+      code: 'CLOSED_WORLD_PLUGIN_201_BLOCKED',
+      pluginId: id,
+      message: `Plugin #${manifest.plugin_number} exceeds closed-world cap (${CLOSED_WORLD_CAP}); explicit ADR amendment required.`,
+    });
+  }
+
+  if (typeof manifest.id !== 'string' || !V2_PLUGIN_ID_RE.test(manifest.id)) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: id,
+      message: `Invalid plugin id "${String(manifest.id)}".`,
+    });
+  }
+
+  if (typeof manifest.pack !== 'string' || !(manifest.pack in CLOSED_WORLD_PACK_QUOTAS)) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: id,
+      message: `Invalid pack "${String(manifest.pack)}".`,
+    });
+  } else if (typeof manifest.id === 'string' && !manifest.id.startsWith(`${manifest.pack}.`)) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: id,
+      message: `Plugin id "${manifest.id}" must share prefix with pack "${manifest.pack}".`,
+    });
+  }
+
+  const runtime = manifest.runtime;
+  const custody = manifest.custody;
+  if (!runtime || typeof runtime !== 'object') {
+    violations.push({ code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR', pluginId: id, message: 'runtime object is required.' });
+  } else {
+    if (!VALID_V2_PLUGIN_TYPES.includes(runtime.plugin_type)) {
+      violations.push({
+        code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+        pluginId: id,
+        message: `Invalid runtime.plugin_type "${String(runtime.plugin_type)}".`,
+      });
+    }
+    if (runtime.plugin_type === 'WASM') {
+      if (!Number.isInteger(runtime.wasm_fuel_limit) || runtime.wasm_fuel_limit <= 0) {
+        violations.push({
+          code: 'WASM_AMBIENT_AUTHORITY_FORBIDDEN',
+          pluginId: id,
+          message: 'WASM plugin must declare bounded runtime.wasm_fuel_limit > 0.',
+        });
+      }
+      if (!custody || custody.allow_outbound_network !== false) {
+        violations.push({
+          code: 'WASM_AMBIENT_AUTHORITY_FORBIDDEN',
+          pluginId: id,
+          message: 'WASM plugin must declare custody.allow_outbound_network === false.',
+        });
+      }
+      if (runtime.wasm_target && runtime.wasm_target !== 'wasm32-unknown-unknown') {
+        violations.push({
+          code: 'WASM_AMBIENT_AUTHORITY_FORBIDDEN',
+          pluginId: id,
+          message: 'WASM plugin target must be wasm32-unknown-unknown.',
+        });
+      }
+      if (Array.isArray(runtime.wasi_imports)) {
+        for (const imp of runtime.wasi_imports) {
+          const low = String(imp).trim().toLowerCase();
+          if (
+            low &&
+            (low.includes('wasi') ||
+              FORBIDDEN_WASI_PREFIXES.some((p) => low === p || low.startsWith(`${p}.`) || low.startsWith(`${p}/`)))
+          ) {
+            violations.push({
+              code: 'WASM_AMBIENT_AUTHORITY_FORBIDDEN',
+              pluginId: id,
+              message: `WASM plugin forbids WASI net/fs import "${String(imp)}".`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  if (!custody || typeof custody !== 'object') {
+    violations.push({ code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR', pluginId: id, message: 'custody object is required.' });
+  } else {
+    if (!VALID_V2_CUSTODY_ROLES.includes(custody.role)) {
+      violations.push({
+        code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+        pluginId: id,
+        message: `Invalid custody.role "${String(custody.role)}".`,
+      });
+    }
+    if (!VALID_V2_TLPS.includes(custody.default_tlp)) {
+      violations.push({
+        code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+        pluginId: id,
+        message: `Invalid custody.default_tlp "${String(custody.default_tlp)}".`,
+      });
+    }
+    for (const enclaveField of ['allowed_enclaves', 'forbidden_enclaves']) {
+      if (!Array.isArray(custody[enclaveField])) {
+        violations.push({
+          code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+          pluginId: id,
+          message: `custody.${enclaveField} must be an array.`,
+        });
+      } else {
+        for (const e of custody[enclaveField]) {
+          if (!VALID_V2_ENCLAVES.includes(e)) {
+            violations.push({
+              code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+              pluginId: id,
+              message: `Invalid enclave "${String(e)}" in custody.${enclaveField}.`,
+            });
+          }
+        }
+      }
+    }
+    if (custody.role === 'stateless_projector') {
+      if (
+        custody.sql_write === true ||
+        (Array.isArray(custody.sql_write_permissions) && custody.sql_write_permissions.length > 0)
+      ) {
+        violations.push({
+          code: 'STATELESS_PROJECTOR_WRITE_FORBIDDEN',
+          pluginId: id,
+          message: 'stateless_projector plugin is strictly read-only and may not declare SQL write permissions.',
+        });
+      }
+    }
+    if (Array.isArray(custody.direct_imports)) {
+      violations.push(...checkDirectDbFsBypass(id, custody.direct_imports));
+    }
+  }
+
+  if (!manifest.surfaces || !Array.isArray(manifest.surfaces.declared) || manifest.surfaces.declared.length === 0) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: id,
+      message: 'surfaces.declared must contain at least one valid surface.',
+    });
+  } else {
+    for (const s of manifest.surfaces.declared) {
+      if (!VALID_V2_SURFACES.includes(s)) {
+        violations.push({
+          code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+          pluginId: id,
+          message: `Invalid surface "${String(s)}".`,
+        });
+      }
+    }
+  }
+
+  if (!manifest.telemetry || manifest.telemetry.otlp_zero_content !== true) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: id,
+      message: 'telemetry.otlp_zero_content must be true.',
+    });
+  }
+
+  return violations;
+}
+
+export function validateClosedWorldRegistry(registry, adrAmendment = null) {
+  const violations = [];
+  if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
+    return [{ code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR', pluginId: '<registry>', message: 'Registry must be an object.' }];
+  }
+  if (registry.schema !== CLOSED_WORLD_REGISTRY_SCHEMA) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: '<registry>',
+      message: `Registry schema must equal "${CLOSED_WORLD_REGISTRY_SCHEMA}".`,
+    });
+  }
+  if (!Array.isArray(registry.plugins)) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: '<registry>',
+      message: 'Registry plugins must be an array.',
+    });
+    return violations;
+  }
+
+  const amended = isValidAdrAmendment(adrAmendment);
+  if (registry.plugins.length > CLOSED_WORLD_CAP && !amended) {
+    violations.push({
+      code: 'CLOSED_WORLD_PLUGIN_201_BLOCKED',
+      pluginId: `#${CLOSED_WORLD_CAP + 1}`,
+      message: `Closed-world cap (${CLOSED_WORLD_CAP}) exceeded (${registry.plugins.length} plugins); explicit ADR amendment required.`,
+    });
+  } else if (registry.plugins.length < CLOSED_WORLD_CAP) {
+    violations.push({
+      code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+      pluginId: '<registry>',
+      message: `Expected exact ${CLOSED_WORLD_CAP} plugins, found ${registry.plugins.length}.`,
+    });
+  }
+
+  const seenNumbers = new Set();
+  const seenIds = new Set();
+  const packCounts = {};
+  for (const plugin of registry.plugins) {
+    violations.push(...validateClosedWorldPlugin(plugin, adrAmendment));
+    const id = typeof plugin?.id === 'string' ? plugin.id : '<missing-id>';
+    if (Number.isInteger(plugin?.plugin_number)) {
+      if (seenNumbers.has(plugin.plugin_number)) {
+        violations.push({
+          code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+          pluginId: id,
+          message: `Duplicate plugin_number #${plugin.plugin_number}.`,
+        });
+      }
+      seenNumbers.add(plugin.plugin_number);
+    }
+    if (typeof plugin?.id === 'string') {
+      if (seenIds.has(plugin.id)) {
+        violations.push({
+          code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+          pluginId: id,
+          message: `Duplicate plugin id "${plugin.id}".`,
+        });
+      }
+      seenIds.add(plugin.id);
+    }
+    if (typeof plugin?.pack === 'string') {
+      packCounts[plugin.pack] = (packCounts[plugin.pack] ?? 0) + 1;
+    }
+  }
+
+  for (let n = 1; n <= CLOSED_WORLD_CAP; n += 1) {
+    if (!seenNumbers.has(n)) {
+      violations.push({
+        code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+        pluginId: `#${n}`,
+        message: `Missing canonical plugin slot #${String(n).padStart(3, '0')}.`,
+      });
+    }
+  }
+
+  if (!amended) {
+    for (const [pack, quota] of Object.entries(CLOSED_WORLD_PACK_QUOTAS)) {
+      const actual = packCounts[pack] ?? 0;
+      if (actual !== quota) {
+        violations.push({
+          code: 'CLOSED_WORLD_REGISTRY_INTEGRITY_ERROR',
+          pluginId: pack,
+          message: `Pack "${pack}" must contain exact ${quota} plugins, found ${actual}.`,
+        });
+      }
+    }
+  }
+
+  return violations;
+}
+
 function discoverManifestFiles(dir) {
   if (!existsSync(dir)) return [];
   const results = [];
@@ -410,6 +807,33 @@ function main() {
     }
   }
 
+  // Validate ADR-0020 v2 schema and 200-plugin closed-world registry when present
+  let closedWorldCount = 0;
+  if (existsSync(schemaV2File)) {
+    try {
+      const schemaV2 = JSON.parse(readFileSync(schemaV2File, 'utf8'));
+      if (schemaV2.$id !== SCHEMA_V2_ID) {
+        errors.push(`${relative(repoRoot, schemaV2File)}: $id must equal "${SCHEMA_V2_ID}".`);
+      }
+    } catch (err) {
+      errors.push(`${relative(repoRoot, schemaV2File)}: invalid JSON (${err.message})`);
+    }
+  }
+  if (existsSync(closedWorldRegistryFile)) {
+    try {
+      const registry = JSON.parse(readFileSync(closedWorldRegistryFile, 'utf8'));
+      const registryViolations = validateClosedWorldRegistry(registry);
+      for (const v of registryViolations) {
+        errors.push(`${relative(repoRoot, closedWorldRegistryFile)} [${v.code}] ${v.pluginId}: ${v.message}`);
+      }
+      if (Array.isArray(registry.plugins)) {
+        closedWorldCount = registry.plugins.length;
+      }
+    } catch (err) {
+      errors.push(`${relative(repoRoot, closedWorldRegistryFile)}: invalid JSON (${err.message})`);
+    }
+  }
+
   if (errors.length > 0) {
     for (const error of errors) console.error(`ERROR: ${error}`);
     console.error(`modulo-plugin-lint failed: ${errors.length} error(s) across ${files.length} manifest(s).`);
@@ -427,7 +851,9 @@ function main() {
 
   console.log(
     `modulo-plugin-lint passed: ${manifests.length} manifest(s) valid, 0 errors ` +
-      `(ui_hubs=${manifests.length - byHub.platform}, platform=${byHub.platform}, off_hours_ui=${offHoursCount}).`,
+      `(ui_hubs=${manifests.length - byHub.platform}, platform=${byHub.platform}, off_hours_ui=${offHoursCount}` +
+      (closedWorldCount > 0 ? `, closed_world_v2=${closedWorldCount}/200` : '') +
+      ').',
   );
   if (manifests.length > 0) {
     const hubSummary = UI_HUBS.map((h) => `${HUB_TO_MODE_ID[h]}=${byHub[h]}`).join(', ');

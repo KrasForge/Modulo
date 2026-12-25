@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aristoteles.local/schemas/modulo.plugin-manifest-v2.json",
+  "title": "Modulo Closed-World Plugin Manifest v2 (ADR-0020)",
+  "description": "Normative @modulo/core manifest contract governing all 200 canonical Modulo plugins (#001-#200) across 16 installable packs, enforcing closure against plugin #201, stateless_projector read-only semantics, WASM zero-ambient-authority, and zero direct DB/FS bypass.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "plugin_number",
+    "id",
+    "pack",
+    "version",
+    "runtime",
+    "custody",
+    "surfaces",
+    "legacy_aliases",
+    "telemetry"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://aristoteles.local/schemas/modulo.plugin-manifest-v2.json"
+    },
+    "plugin_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Canonical closed-world plugin slot (#001 through #200). Plugin #201 is blocked unless accompanied by an explicit ADR amendment."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9_]{1,127}$",
+      "description": "Canonical <pack>.<slug> plugin identifier."
+    },
+    "pack": {
+      "type": "string",
+      "enum": [
+        "notes",
+        "knowledge",
+        "execution",
+        "inbox",
+        "engineering",
+        "security_intel",
+        "workflows",
+        "data_science",
+        "finance",
+        "legal_gov",
+        "vitality",
+        "comms",
+        "media",
+        "physical",
+        "lab_bench",
+        "core_ops"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin_type",
+        "wasm_fuel_limit",
+        "external_nats_subject_prefix"
+      ],
+      "properties": {
+        "plugin_type": {
+          "type": "string",
+          "enum": ["INTERNAL", "WASM", "EXTERNAL"]
+        },
+        "wasm_fuel_limit": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "external_nats_subject_prefix": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z0-9._-]+$"
+        },
+        "wasm_target": {
+          "type": ["string", "null"],
+          "const": "wasm32-unknown-unknown"
+        },
+        "wasi_imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "custody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "default_tlp",
+        "allowed_enclaves",
+        "forbidden_enclaves",
+        "allow_cloud_llm",
+        "allow_outbound_network",
+        "requires_ed25519_signature"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "core_vault_entity",
+            "stateless_projector",
+            "reviewer_gate",
+            "protocol_bridge",
+            "workflow_operator"
+          ]
+        },
+        "default_tlp": {
+          "type": "string",
+          "enum": ["TLP:RED", "TLP:AMBER", "TLP:CLEAR"]
+        },
+        "allowed_enclaves": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "personal_vault",
+              "engagement_airgap",
+              "pdk_nda_airgap",
+              "internal_eng",
+              "public_publish"
+            ]
+          }
+        },
+        "forbidden_enclaves": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "personal_vault",
+              "engagement_airgap",
+              "pdk_nda_airgap",
+              "internal_eng",
+              "public_publish"
+            ]
+          }
+        },
+        "allow_cloud_llm": {
+          "type": "boolean"
+        },
+        "allow_outbound_network": {
+          "type": "boolean"
+        },
+        "requires_ed25519_signature": {
+          "type": "boolean"
+        },
+        "sql_write_permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "direct_imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "surfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared",
+        "views",
+        "workflow_nodes",
+        "mcp_tools",
+        "widgets"
+      ],
+      "properties": {
+        "declared": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["view", "node", "mcp", "widget"]
+          }
+        },
+        "views": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "workflow_nodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "mcp_tools": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "widgets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "legacy_aliases": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["otlp_zero_content", "span_prefix"],
+      "properties": {
+        "otlp_zero_content": {
+          "type": "boolean",
+          "const": true
+        },
+        "span_prefix": {
+          "type": "string",
+          "pattern": "^aristoteles\\.modulo\\.[a-z][a-z0-9_]*\\.[a-z0-9][a-z0-9_]*$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "properties": { "plugin_type": { "const": "WASM" } },
+            "required": ["plugin_type"]
+          }
+        },
+        "required": ["runtime"]
+      },
+      "then": {
+        "properties": {
+          "runtime": {
+            "properties": {
+              "wasm_fuel_limit": { "type": "integer", "minimum": 1 },
+              "wasi_imports": { "maxItems": 0 }
+            }
+          },
+          "custody": {
+            "properties": {
+              "allow_outbound_network": { "const": false }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "custody": {
+            "properties": { "role": { "const": "stateless_projector" } },
+            "required": ["role"]
+          }
+        },
+        "required": ["custody"]
+      },
+      "then": {
+        "properties": {
+          "custody": {
+            "properties": {
+              "sql_write_permissions": { "maxItems": 0 }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

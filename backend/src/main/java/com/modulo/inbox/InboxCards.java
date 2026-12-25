@@ -27,7 +27,10 @@ public class InboxCards {
       Map.entry("run_failed", List.of("WAIVED")), Map.entry("agent_proposal", YES_NO), Map.entry("layout_review", YES_NO),
       Map.entry("simulation_card", YES_NO), Map.entry("operational_alert", List.of("WAIVED")),
       Map.entry("wiki_sync", YES_NO), Map.entry("agent_anomaly", ANY),
-      Map.entry("domain_i_alpha_review", YES_NO));
+      Map.entry("domain_i_alpha_review", YES_NO),
+      Map.entry("domain_iv_signoff", YES_NO),
+      Map.entry("enclave_purge_order", YES_NO),
+      Map.entry("oikos_rollout_gate", YES_NO));
 
   private final JdbcTemplate jdbc;
 
@@ -92,6 +95,9 @@ public class InboxCards {
     if (payload(card).length() > 65_536) throw new InboxException(HttpStatus.PAYLOAD_TOO_LARGE, "InboxCardTooLarge");
     if (DomainIAlphaReviewCards.KIND.equals(card.kind())) {
       DomainIAlphaReviewCards.assertKeylessCustody(card.payload());
+    }
+    if (DomainIVSignoffCards.KIND.equals(card.kind())) {
+      DomainIVSignoffCards.assertNdaPdkCustody(card.payload());
     }
   }
 

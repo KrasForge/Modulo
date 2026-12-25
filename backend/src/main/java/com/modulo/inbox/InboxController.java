@@ -35,6 +35,7 @@ public class InboxController {
   private final BasanosDecisionVerifier decisionVerifier;
   private final BasanosDisclosureGuard disclosureGuard;
   private final DomainIAlphaReviewCards domainIAlphaReviews;
+  private final DomainIVSignoffCards domainIVSignoffs;
 
   @Autowired
   public InboxController(
@@ -45,7 +46,8 @@ public class InboxController {
       AuditEventService audit,
       BasanosDecisionVerifier decisionVerifier,
       BasanosDisclosureGuard disclosureGuard,
-      DomainIAlphaReviewCards domainIAlphaReviews) {
+      DomainIAlphaReviewCards domainIAlphaReviews,
+      DomainIVSignoffCards domainIVSignoffs) {
     this.inbox = inbox;
     this.audits = audits;
     this.reviews = reviews;
@@ -54,6 +56,28 @@ public class InboxController {
     this.decisionVerifier = decisionVerifier;
     this.disclosureGuard = disclosureGuard;
     this.domainIAlphaReviews = domainIAlphaReviews;
+    this.domainIVSignoffs = domainIVSignoffs;
+  }
+
+  public InboxController(
+      InboxService inbox,
+      AuditCoreCards audits,
+      LocalReviews reviews,
+      AuthenticatedUserService users,
+      AuditEventService audit,
+      BasanosDecisionVerifier decisionVerifier,
+      BasanosDisclosureGuard disclosureGuard,
+      DomainIAlphaReviewCards domainIAlphaReviews) {
+    this(
+        inbox,
+        audits,
+        reviews,
+        users,
+        audit,
+        decisionVerifier,
+        disclosureGuard,
+        domainIAlphaReviews,
+        new DomainIVSignoffCards(inbox));
   }
 
   public InboxController(
@@ -64,7 +88,16 @@ public class InboxController {
       AuditEventService audit,
       BasanosDecisionVerifier decisionVerifier,
       BasanosDisclosureGuard disclosureGuard) {
-    this(inbox, audits, reviews, users, audit, decisionVerifier, disclosureGuard, new DomainIAlphaReviewCards(inbox));
+    this(
+        inbox,
+        audits,
+        reviews,
+        users,
+        audit,
+        decisionVerifier,
+        disclosureGuard,
+        new DomainIAlphaReviewCards(inbox),
+        new DomainIVSignoffCards(inbox));
   }
 
   public InboxController(
@@ -81,7 +114,8 @@ public class InboxController {
         audit,
         new BasanosDecisionVerifier(new ObjectMapper()),
         new BasanosDisclosureGuard(),
-        new DomainIAlphaReviewCards(inbox));
+        new DomainIAlphaReviewCards(inbox),
+        new DomainIVSignoffCards(inbox));
   }
 
   public record VerifyBasanosReceiptRequest(
@@ -213,6 +247,43 @@ public class InboxController {
         verified.rationale(),
         verified.decidedAt(),
         "APPROVED".equals(verified.outcome()));
+  }
+
+  public record DomainIVExportRequest(
+      @JsonAlias("card_id") UUID cardId,
+      @JsonAlias("target_tlp") String targetTlp,
+      @JsonAlias("external_channel") boolean externalChannel) {}
+
+  /**
+   * Domain IV (`MORPHE-117`, `SAB-HW-06`): imports and validates an
+   * {@code aristoteles.morphe.signoff_receipt-v1} hardware sign-off card, locking
+   * {@code pdk_nda_airgap} payloads to {@code TLP:RED} local-only custody.
+   */
+  @PostMapping("/domain-iv/signoff")
+  public InboxCard importDomainIVSignoff(@RequestBody JsonNode receipt) {
+    return domainIVSignoffs.take(users.requireUserId(), receipt);
+  }
+
+  /**
+   * Domain IV (`SAB-HW-06`): enforces {@code pdk_nda_airgap} {@code TLP:RED} local-only custody,
+   * rejecting any {@code TLP:AMBER} / {@code TLP:GREEN} / {@code TLP:CLEAR} or external export with
+   * HTTP {@code 403 NdaPdkCustodyViolation}.
+   */
+  @PostMapping("/domain-iv/signoff/export")
+  public Map<String, Object> exportDomainIVSignoff(@RequestBody DomainIVExportRequest request) {
+    if (request == null || request.cardId() == null) {
+      throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidDomainIVSignoff");
+    }
+    InboxCard card = inbox.get(users.requireUserId(), request.cardId());
+    if (!DomainIVSignoffCards.KIND.equals(card.kind())) {
+      throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidDomainIVSignoff");
+    }
+    DomainIVSignoffCards.assertExportAllowed(card.payload(), request.targetTlp(), request.externalChannel());
+    return Map.of(
+        "cardId", card.id(),
+        "custodyMode", DomainIVSignoffCards.resolveCustodyMode(card.payload()),
+        "targetTlp", Objects.toString(request.targetTlp(), "TLP:RED"),
+        "exportAllowed", true);
   }
 
   /** Signed decisions for a system that fetches them; {@code after} is the last one it has. */

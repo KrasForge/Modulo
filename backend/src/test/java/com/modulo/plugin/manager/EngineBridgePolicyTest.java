@@ -45,7 +45,8 @@ class EngineBridgePolicyTest {
         "life.finance_ledger_view", // surface
         "platform.trace_inspector", // ADR-0014 read-only surface
         "inbox.agent_anomaly", // ADR-0014 inbox card
-        "inbox.domain_i_alpha_review" // Domain I v3.0 (MEV-112) inbox card
+        "inbox.domain_i_alpha_review", // Domain I v3.0 (MEV-112) inbox card
+        "inbox.domain_iv_signoff" // Domain IV (ADR-0018, MORPHE-117) inbox card
     )) {
       PluginException ex = assertThrows(
           PluginException.class,
@@ -108,6 +109,15 @@ class EngineBridgePolicyTest {
     PluginTaxonomyManifest domainIBasanosBridge =
         policy.resolveDelegatedBridge("inbox.domain_i_alpha_review", "basanos", "basanos:fork_delta:read");
     assertEquals("platform.bridge_basanos", domainIBasanosBridge.id());
+
+    // Domain IV (MORPHE-117) hardware sign-off card routes strictly through Morphe & Chora bridges
+    PluginTaxonomyManifest domainIVMorpheBridge =
+        policy.resolveDelegatedBridge("inbox.domain_iv_signoff", "morphe", "morphe:signoff:read");
+    assertEquals("platform.bridge_morphe", domainIVMorpheBridge.id());
+
+    PluginTaxonomyManifest domainIVChoraBridge =
+        policy.resolveDelegatedBridge("inbox.domain_iv_signoff", "chora", "chora:physics:read");
+    assertEquals("platform.bridge_chora", domainIVChoraBridge.id());
 
     // Undeclared scope is rejected fail-closed
     PluginException undeclared = assertThrows(

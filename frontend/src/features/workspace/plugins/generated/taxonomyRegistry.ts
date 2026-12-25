@@ -110,6 +110,34 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
     "manifest_api": "modulo.plugin-v1",
+    "id": "inbox.domain_iv_signoff",
+    "version": "1.0.0",
+    "title": "Domain IV Hardware Sign-Off & Tapeout",
+    "description": "Actionable Inbox card for Domain IV (MORPHE-117, ADR-0018) hardware sign-off rendering PPA deltas, STA slack histograms, DRC/LVS counts, Chora thermal/droop margins, and TLP:RED pdk_nda_airgap custody locks.",
+    "archetype": "card",
+    "hub": "inbox",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "core_typed",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "morphe:signoff:read",
+      "chora:physics:read"
+    ],
+    "capabilities": [
+      "inbox.emit_signed_decision",
+      "core.note.read",
+      "outbox.enqueue_praxis_trigger"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0018",
+    "route": "/app/approvals",
+    "nav_order": 55
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
     "id": "inbox.morphe_fab_release",
     "version": "1.0.0",
     "title": "Morphe Fabrication Release Card",
@@ -571,7 +599,8 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "storage": "stateless_projector",
     "max_exposure": "personal_private",
     "engine_bridges": [
-      "chora:viewport:read"
+      "chora:viewport:read",
+      "chora:physics:read"
     ],
     "capabilities": [
       "mtls.engine_rpc"
@@ -620,7 +649,8 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "max_exposure": "personal_private",
     "engine_bridges": [
       "morphe:bom:read",
-      "morphe:fab:read"
+      "morphe:fab:read",
+      "morphe:signoff:read"
     ],
     "capabilities": [
       "mtls.engine_rpc",
