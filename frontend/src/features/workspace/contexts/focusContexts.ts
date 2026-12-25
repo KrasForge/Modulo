@@ -43,11 +43,25 @@ export interface FocusContext {
   /** The name of its git working copy at Techne, and the check that comes next. */
   repository?: string;
   nextVerification?: string;
+  /** Canonical Context capsule fields for parked Techne runs and git snapshots (optional for backward compatibility). */
+  runId?: string;
+  gitDiffHash?: string;
+  nextVerificationCommand?: string;
   /** The working copy as it was when this was parked last. */
   worktree?: WorktreeState;
 }
 
-export type ContextExtras = Pick<FocusContext, 'workspace'>;
+export type ContextExtras = Pick<FocusContext, 'workspace' | 'runId' | 'repository' | 'gitDiffHash' | 'nextVerification' | 'nextVerificationCommand'>;
+
+/** Extracts the active/parked mission run id from the capsule or legacy `/app/praxis-tasks?task=...` path. */
+export function runIdOf(context: Pick<FocusContext, 'runId' | 'place'>): string | undefined {
+  const explicit = context.runId?.trim();
+  if (explicit) return explicit;
+  const queryIndex = context.place.path.indexOf('?');
+  if (queryIndex < 0 || !context.place.path.startsWith('/app/praxis-tasks')) return undefined;
+  const fromPath = new URLSearchParams(context.place.path.slice(queryIndex + 1)).get('task')?.trim();
+  return fromPath || undefined;
+}
 
 export interface FocusContexts {
   active: number | null;
@@ -69,6 +83,9 @@ export function validateContexts(value: unknown): FocusContexts {
     || new Set(raw.contexts.map((one) => one?.slot)).size !== raw.contexts.length
     || raw.contexts.some((one) => !isSlot(one?.slot) || typeof one.name !== 'string' || typeof one.nextStep !== 'string'
       || typeof one.leftAt !== 'string' || (one.parked !== undefined && typeof one.parked !== 'string')
+      || (one.runId !== undefined && typeof one.runId !== 'string')
+      || (one.gitDiffHash !== undefined && typeof one.gitDiffHash !== 'string')
+      || (one.nextVerificationCommand !== undefined && typeof one.nextVerificationCommand !== 'string')
       || (one.workspace !== undefined && (typeof one.workspace?.id !== 'string' || typeof one.workspace.kit?.name !== 'string')) || typeof one.place?.path !== 'string' || !one.place.path.startsWith('/app')
       || !Array.isArray(one.place.scroll) || !Array.isArray(one.place.drafts));
   if (wrong) throw new Error('Invalid contexts');

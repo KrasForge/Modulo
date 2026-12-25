@@ -132,4 +132,53 @@ class MissionControllerTest {
     status = 500;
     mvc.perform(get("/api/missions")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("techne_unavailable"));
   }
+
+  @Test void pausesRunningMissionAtTurnBoundaryAndResumesSuspendedMission() throws Exception {
+    when(runs.inspect("run-42", USER)).thenReturn(
+        json.createObjectNode().put("process_id", "run-42").put("attempt_id", "att-1").put("state", "running"),
+        json.createObjectNode().put("process_id", "run-42").put("attempt_id", "att-1").put("state", "suspended"));
+    when(runs.control("run-42", "att-1", "suspend", USER)).thenReturn(json.createObjectNode().put("accepted", true));
+    when(runs.control("run-42", "att-1", "resume", USER)).thenReturn(json.createObjectNode().put("accepted", true));
+
+    mvc.perform(post("/api/missions/run-42/pause"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.process_id").value("run-42"))
+        .andExpect(jsonPath("$.status").value("harness_paused"))
+        .andExpect(jsonPath("$.state").value("suspended"))
+        .andExpect(jsonPath("$.paused").value(true));
+    verify(runs).control("run-42", "att-1", "suspend", USER);
+
+    mvc.perform(post("/api/missions/run-42/resume"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.process_id").value("run-42"))
+        .andExpect(jsonPath("$.status").value("resumed"))
+        .andExpect(jsonPath("$.state").value("running"))
+        .andExpect(jsonPath("$.resumed").value(true));
+    verify(runs).control("run-42", "att-1", "resume", USER);
+  }
+
+  @Test void pauseAndResumeDegradeGracefullyForInactiveStatesAndRejectBadRunIds() throws Exception {
+    when(runs.inspect("run-done", USER)).thenReturn(
+        json.createObjectNode().put("process_id", "run-done").put("attempt_id", "att-9").put("state", "completed"));
+    when(runs.inspect("run-paused", USER)).thenReturn(
+        json.createObjectNode().put("process_id", "run-paused").put("attempt_id", "att-2").put("state", "suspended"));
+
+    mvc.perform(post("/api/missions/run-done/pause"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.paused").value(false))
+        .andExpect(jsonPath("$.state").value("completed"));
+    mvc.perform(post("/api/missions/run-done/resume"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resumed").value(false))
+        .andExpect(jsonPath("$.state").value("completed"));
+    mvc.perform(post("/api/missions/run-paused/pause"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.paused").value(true))
+        .andExpect(jsonPath("$.status").value("harness_paused"));
+    verify(runs, never()).control(anyString(), anyString(), anyString(), any());
+
+    mvc.perform(post("/api/missions/bad!id/pause"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("invalid_run_id"));
+  }
 }

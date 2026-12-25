@@ -40,4 +40,16 @@ public class PraxisRuns {
     streams.subscribe(user.ownerId(), process, user.onBehalfOf());
     return receipt;
   }
+
+  public JsonNode inspect(String processId, PraxisIdentity.Principal user) {
+    PraxisClient client = clients.getIfAvailable();
+    if (client == null) throw new PraxisException(503, "praxis_not_configured", null, null);
+    return client.inspect(processId, user.onBehalfOf());
+  }
+
+  public JsonNode control(String processId, String attemptId, String operation, PraxisIdentity.Principal user) {
+    PraxisClient client = clients.getIfAvailable();
+    if (client == null) throw new PraxisException(503, "praxis_not_configured", null, null);
+    return client.control(processId, attemptId, operation, null, "self", user.onBehalfOf());
+  }
 }

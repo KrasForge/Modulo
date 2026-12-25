@@ -48,6 +48,18 @@ public class MissionController {
     return missions.start(user, key, body.path("mission").asText(""), body.path("inputs"), body.path("depth").asText(""));
   }
 
+  /** Requests a turn-boundary pause ({@code harness_paused}) for a running mission bound to a parked Context capsule. */
+  @PostMapping("/{runId}/pause")
+  public JsonNode pause(@PathVariable String runId) {
+    return missions.pause(identity.current(), runId);
+  }
+
+  /** Requests resumption of a paused mission bound to a resumed Context capsule. */
+  @PostMapping("/{runId}/resume")
+  public JsonNode resume(@PathVariable String runId) {
+    return missions.resume(identity.current(), runId);
+  }
+
   @RestControllerAdvice(assignableTypes = MissionController.class)
   static class Errors extends PraxisErrors {}
 }

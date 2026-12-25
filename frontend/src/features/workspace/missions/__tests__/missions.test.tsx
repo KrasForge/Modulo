@@ -150,3 +150,62 @@ it('reads the depth and the inputs', () => {
   expect(matchingSlash('/pa', [{ verb: '/park', hint: '', run: () => undefined }])).toHaveLength(1);
   expect(matchingSlash('/parking lot', [{ verb: '/park', hint: '', run: () => undefined }])).toHaveLength(0);
 });
+
+it('parks an active mission run with harness_paused, frees the Sophrosyne WIP slot, enforces WIP ceiling on resume, and resumes the run', async () => {
+  const withRun = start({ ...NO_CONTEXTS, limit: 1 }, 'Audit Vault', place('/app/praxis-tasks?task=run-99'), 't1', { runId: 'run-99', repository: 'lamp' })!;
+  store.value = withRun;
+  server.answers['POST /api/missions/run-99/pause'] = () => [200, { process_id: 'run-99', attempt_id: 'att-1', state: 'suspended', status: 'harness_paused', paused: true }];
+  server.answers['POST /api/missions/run-99/resume'] = () => [200, { process_id: 'run-99', attempt_id: 'att-1', state: 'running', status: 'resumed', resumed: true }];
+  server.answers['POST /api/capsules/state'] = () => [200, record];
+  server.answers['POST /api/capsules/comparison'] = () => [200, { same: true, differences: [], now: record, next_verification: 'cargo test' }];
+
+  render(<Shell query="" />);
+  const palette = () => slashCommands({ contexts, lens: 'standard', navigate: () => undefined, notify: (title, description) => notes.push([title, description]) }, []);
+
+  // 1. /park pauses the active Techne run, snapshots gitDiffHash + nextVerificationCommand, and frees the WIP slot.
+  matchingSlash('/park cargo test', palette())[0].command.run('cargo test');
+  await waitFor(() => expect(server.calls.some((call) => call.path === 'POST /api/missions/run-99/pause')).toBe(true));
+  await waitFor(() => expect((store.value as FocusContexts).contexts[0].gitDiffHash).toBe(record.changes_sha256));
+  const parkedState = store.value as FocusContexts;
+  expect(parkedState.active).toBeNull();
+  expect(parkedState.contexts[0]).toMatchObject({
+    runId: 'run-99',
+    gitDiffHash: record.changes_sha256,
+    nextVerificationCommand: 'cargo test',
+    nextVerification: 'cargo test',
+  });
+  expect(parkedState.contexts[0].parked).toBeTruthy();
+
+  // 2. Starting another context occupies the single Sophrosyne WIP slot; /resume 1 must refuse and prompt to /park.
+  contexts.begin('Other Work', '/app/notes');
+  await waitFor(() => expect((store.value as FocusContexts).active).toBe(2));
+  matchingSlash('/resume 1', palette())[0].command.run('1');
+  expect(notes.at(-1)?.[0]).toBe('No room to resume it');
+  expect(notes.at(-1)?.[1]).toContain('/park');
+  expect(server.calls.filter((call) => call.path === 'POST /api/missions/run-99/resume')).toHaveLength(0);
+  expect((store.value as FocusContexts).contexts.find((one) => one.slot === 1)?.parked).toBeTruthy();
+
+  // 3. Parking slot 2 frees the WIP slot; /resume 1 now succeeds and resumes the paused mission run.
+  matchingSlash('/park', palette())[0].command.run('');
+  await waitFor(() => expect((store.value as FocusContexts).active).toBeNull());
+  matchingSlash('/resume 1', palette())[0].command.run('1');
+  await waitFor(() => expect(server.calls.some((call) => call.path === 'POST /api/missions/run-99/resume')).toBe(true));
+  expect((store.value as FocusContexts).active).toBe(1);
+  expect((store.value as FocusContexts).contexts.find((one) => one.slot === 1)?.parked).toBeUndefined();
+});
+
+it('degrades gracefully on /park when Praxis pause endpoint is offline and still frees the WIP slot', async () => {
+  store.value = start({ ...NO_CONTEXTS, limit: 1 }, 'Offline Run', place('/app/praxis-tasks?task=run-offline'), 't1', { runId: 'run-offline' })!;
+  server.answers['POST /api/missions/run-offline/pause'] = () => [503, { code: 'praxis_unavailable' }];
+
+  render(<Shell query="" />);
+  contexts.parkContext(1, 'pytest -q');
+  await waitFor(() => expect(server.calls.some((call) => call.path === 'POST /api/missions/run-offline/pause')).toBe(true));
+  const state = store.value as FocusContexts;
+  expect(state.active).toBeNull();
+  expect(state.contexts[0].parked).toBeTruthy();
+  expect(state.contexts[0].nextVerificationCommand).toBe('pytest -q');
+  // The freed WIP slot can immediately accept a new context.
+  contexts.begin('Follow-up', '/app/notes');
+  await waitFor(() => expect((store.value as FocusContexts).active).toBe(2));
+});
