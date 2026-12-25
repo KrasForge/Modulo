@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
-import { Button, Input } from '@/ui';
+import { Badge, Button, Input } from '@/ui';
+import { useAskesisDraftQueue } from './askesisInternalize';
+import { IntakeSessionPill } from './IntakeSessionPill';
 import { KnowledgeProvider, type Preferences } from './KnowledgeProvider';
 
 interface Hit { noteId: number; title: string; excerpt: string; score: number; lexicalScore: number; vectorScore: number; provider: string; model: string }
@@ -15,8 +17,11 @@ async function request<T>(path: string, signal: AbortSignal, body?: unknown, met
   return response.json();
 }
 
-export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
-  noteId?: number; onSelect: (id: number) => void; onLinksChanged: () => Promise<void>;
+export function KnowledgePanel({ noteId, onSelect, onLinksChanged, onParkToContext }: {
+  noteId?: number;
+  onSelect: (id: number) => void;
+  onLinksChanged: () => Promise<void>;
+  onParkToContext?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -27,6 +32,7 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const askesisDrafts = useAskesisDraftQueue();
   const active = useRef<AbortController>();
   useEffect(() => {
     setHits([]); setAnswer(undefined); setSuggestions([]); setError(''); setNotice('');
@@ -51,7 +57,9 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
   }
   function cancel() { active.current?.abort(); setBusy(false); setNotice('Request cancelled.'); }
 
-  return <details open={open} onToggle={e => setOpen(e.currentTarget.open)} className="shrink-0 border-b border-border px-4 py-2">
+  return <div className="shrink-0 space-y-2 border-b border-border px-4 py-2">
+    <IntakeSessionPill compact onParkToContext={onParkToContext ? () => onParkToContext() : undefined} />
+    <details open={open} onToggle={e => setOpen(e.currentTarget.open)}>
     <summary className="cursor-pointer text-sm">Search knowledge and Ask Modulo</summary>
     <div className="max-h-[50vh] space-y-3 overflow-y-auto py-3 text-sm">
       <p>{preferences?.provider_mode === 'REMOTE' ? 'Noesis receives the text of your notes and searches.' : 'Note text stays on this server.'} Answers quote your notes and link to their sources.</p>
@@ -59,6 +67,14 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
         const value = await request<Preferences>('preferences', signal, next, 'PUT');
         if (!signal.aborted) { setPreferences(value); setAnswer(undefined); setHits([]); setSuggestions([]); }
       })} />
+      {askesisDrafts.length > 0 && (
+        <div aria-label="Askesis draft queue" className="flex flex-wrap items-center gap-2 rounded border border-border bg-surface/60 px-2.5 py-1.5 text-xs">
+          <Badge variant="outline">Askesis drafts: {askesisDrafts.length}</Badge>
+          <span className="text-muted-foreground">
+            {askesisDrafts.filter((item) => item.kind === 'fsrs_card').length} FSRS · {askesisDrafts.filter((item) => item.kind === 'brier_forecast').length} Brier
+          </span>
+        </div>
+      )}
       <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); void run(async signal => {
         const result = await request<Hit[]>(`search?q=${encodeURIComponent(query)}&limit=20`, signal);
         if (!signal.aborted) { setHits(result); setAnswer(undefined); setNotice(!result.length ? 'No matching notes.' : preferences?.provider_mode === 'REMOTE' && result[0].provider !== 'noesis' ? 'Found without Noesis, which gave no answer.' : ''); }
@@ -102,5 +118,6 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged }: {
           })}>{['Accept link', 'Reject link', 'Dismiss'][index]}</Button>)}</div>
       </li>)}</ul>
     </div>
-  </details>;
+  </details>
+  </div>;
 }

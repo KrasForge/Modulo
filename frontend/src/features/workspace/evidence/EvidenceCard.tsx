@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { GraduationCap } from 'lucide-react';
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/ui';
+import {
+  internalizeEvidenceToAskesis,
+  stageAskesisDrafts,
+  type StageDraftHook,
+} from '../../knowledge/askesisInternalize';
 import { spanAddress } from '../shell/omnibar';
 import type { NoteFenceProps } from '../plugins/types';
 import { describeChange, evidenceApi, parseEvidenceFence, recorded, type Citation, type Evidence, type Vintages } from './evidence';
+import { OriginCollapseDrawer } from './OriginCollapseDrawer';
 
 const TONE = { SUPPORTED: 'success', REFUTED: 'destructive' } as const;
 const isWeb = (url: string | null): url is string => /^https?:\/\//i.test(url ?? '');
@@ -70,8 +77,108 @@ function Comparison({ card, onClose }: { card: Evidence; onClose: () => void }) 
   );
 }
 
+function InternalizeButton({ card, stageDraftHook }: { card: Evidence; stageDraftHook?: StageDraftHook }) {
+  const [stagedMessage, setStagedMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleInternalize = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const result = internalizeEvidenceToAskesis(card, { includeBrierForecast: true });
+      if (result.items.length === 0) {
+        setStagedMessage('No non-retracted spans available to internalize.');
+        return;
+      }
+      await stageAskesisDrafts(result.items, {
+        bundleSha256: card.bundleSha256,
+        stageDraftHook,
+      });
+      const fsrsCount = result.fsrsCards.length;
+      const forecastCount = result.forecastCards.length;
+      setStagedMessage(
+        `Staged ${fsrsCount} FSRS ${fsrsCount === 1 ? 'card' : 'cards'}`
+        + (forecastCount > 0 ? ` + ${forecastCount} Brier ${forecastCount === 1 ? 'forecast' : 'forecasts'}` : '')
+        + ' to Askesis draft queue.',
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not stage Askesis cards.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() => void handleInternalize()}
+      >
+        <GraduationCap className="size-3.5" aria-hidden="true" />
+        {busy ? 'Staging…' : 'Internalize to Askesis'}
+      </Button>
+      {stagedMessage && (
+        <span data-testid="askesis-staged-notice" className="text-xs text-success">
+          {stagedMessage}
+        </span>
+      )}
+      {error && <span role="alert" className="text-xs text-destructive">{error}</span>}
+    </>
+  );
+}
+
+export interface NoesisEvidenceCardProps {
+  evidence: Evidence;
+  defaultOriginsOpen?: boolean;
+  stageDraftHook?: StageDraftHook;
+  onDownload?: (sha256: string) => void;
+}
+
+/**
+ * Direct structured `noesis-evidence` card renderer for Knowledge & `NoesisRecordPanel` surfaces,
+ * including the Domain III v2.2 Origin Badge, Origin-Collapse Drawer, offline `locator.v1` preview,
+ * and 1-click Askesis FSRS/Brier internalization.
+ */
+export function NoesisEvidenceCard({
+  evidence,
+  defaultOriginsOpen = false,
+  stageDraftHook,
+  onDownload,
+}: NoesisEvidenceCardProps) {
+  return (
+    <section aria-label={`Evidence: ${evidence.claim}`} className="mb-3 space-y-3 rounded-lg border border-border-strong bg-surface p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 font-medium text-foreground">{evidence.claim}</p>
+        <Badge variant={TONE[evidence.verdict as keyof typeof TONE] ?? 'secondary'}>{evidence.verdict}</Badge>
+      </div>
+      <OriginCollapseDrawer evidence={evidence} defaultOpen={defaultOriginsOpen} />
+      <p className="text-xs text-muted-foreground">
+        {evidence.effectiveOrigins} independent {evidence.effectiveOrigins === 1 ? 'origin' : 'origins'}, {evidence.minIndependentOrigins} needed · as of {recorded(evidence.recordedAt)}
+        {evidence.area && ` · area ${evidence.area}`}{evidence.contradictions > 0 && ` · ${evidence.contradictions} contradicting`}
+      </p>
+      {evidence.citations.length > 0 ? (
+        <ul className="space-y-3">{evidence.citations.map((one) => <Quote key={`${one.pubId}:${one.startChar}`} one={one} />)}</ul>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">Noesis has no passage that supports or refutes this.</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <InternalizeButton card={evidence} stageDraftHook={stageDraftHook} />
+        {onDownload && (
+          <Button type="button" size="sm" variant="ghost" title={evidence.bundleSha256} onClick={() => onDownload(evidence.bundleSha256)}>
+            Download evidence
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** A ```noesis-evidence block: the claim, the quotes it rests on, and a warning once these changed. */
-export function EvidenceCard({ source }: NoteFenceProps) {
+export function EvidenceCard({ source, stageDraftHook }: NoteFenceProps & { stageDraftHook?: StageDraftHook }) {
   const { claim, area } = parseEvidenceFence(source);
   const [found, setFound] = useState<{ mayCheck: boolean; card: Evidence | null } | null>(null);
   const [problem, setProblem] = useState('');
@@ -132,6 +239,7 @@ export function EvidenceCard({ source }: NoteFenceProps) {
         </div>
       )}
       {card && <>
+        <OriginCollapseDrawer evidence={card} />
         <p className="text-xs text-muted-foreground">
           {card.effectiveOrigins} independent {card.effectiveOrigins === 1 ? 'origin' : 'origins'}, {card.minIndependentOrigins} needed · as of {recorded(card.recordedAt)}
           {area && ` · area ${area}`}{card.contradictions > 0 && ` · ${card.contradictions} contradicting`}
@@ -143,6 +251,7 @@ export function EvidenceCard({ source }: NoteFenceProps) {
       {problem && <p role="alert" className="text-[13px] text-destructive">{problem}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {button}
+        {card && <InternalizeButton card={card} stageDraftHook={stageDraftHook} />}
         {card && <Button size="sm" variant="ghost" title={card.bundleSha256} onClick={() => void download(card.bundleSha256)}>Download evidence</Button>}
       </div>
       {comparing && card && <Comparison card={card} onClose={() => setComparing(false)} />}
