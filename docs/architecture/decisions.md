@@ -145,3 +145,13 @@ screens.
 - The owner is set on the connection when it leaves the pool. A setting for each transaction would miss statements outside of one.
 - A new table with an owner needs a policy in its migration, or a reason in `OwnerIsolationTest`.
 - Details: [Row-level security](security-model.md#row-level-security)
+
+## ADR 0012
+
+**Legacy in-app Blueprint execution is retired; workflows run in Praxis (`ProcessGraph` v2) and Techne profiles via the transactional `domain_events` outbox.** Supersedes **ADR 0003** and updates the trigger justification in **ADR 0002** (while keeping notes, links, tags and users as core types of `@modulo/core`).
+
+- Reason: running arbitrary graphs, QuickJS-on-WASM scripts (`quickjs4j`), and raw WebAssembly modules (`chicory`) inside Modulo duplicated the sandboxed orchestration, lease fencing, and receipt verification that **Praxis** and **Techne** already provide across the KrasForge system (`MODULO-203`, issue #64).
+- **ADR 0002 update:** Notes, links, tags and users remain core types of `@modulo/core` because the owner-scoped PostgreSQL `domain_events` outbox (`V46__Domain_events.sql`, `DomainEvents`) emits signed `praxis.event.v1` envelopes (`modulo.note.saved`, `modulo.link.created`, `modulo.capture.created`, `modulo.ledger.imported`, `modulo.gate.resolved`) and enforces typed core capabilities, replacing in-JVM `trigger.note.saved` Blueprint handlers.
+- **ADR 0003 superseded:** `backend/src/main/java/com/modulo/blueprint/`, `services/script-sandbox-plugin/`, `quickjs4j`, `chicory`, and `frontend/src/features/blueprint/editor/` are removed. `NoLegacyExecutionTest` enforces that no Blueprint runtime, script evaluator, or direct model call remains in `backend/src/main/`.
+- **Continuity and archival:** Applied Flyway migrations and historical `workflow_runs` / `approval_*` tables stay intact and read-only queryable (`/api/workflow-runs`). Ed25519 approval receipts (`ADR 0009b`, `ReportReviews`), offline evidence bundle verification (`scripts/verify-evidence-bundle.py`), and migration/archive tools (`tools/blueprint_migrator/`, `tools/legacy_runs/`) remain supported.
+- **Code:** `backend/src/main/java/com/modulo/events/DomainEvents.java`, `backend/src/main/java/com/modulo/integrations/praxis/PraxisEventDeliveries.java`, `backend/src/test/java/com/modulo/NoLegacyExecutionTest.java`
