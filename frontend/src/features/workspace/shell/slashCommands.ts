@@ -20,16 +20,48 @@ export function slashCommands({ contexts, lens, navigate, notify }: Shell, missi
       if (slot === undefined) notify('Nothing is parked');
       else contexts.resume(slot);
     } },
+    // Studying and weekly planning are quiet operator routines that stay available in Off-Hours.
+    { verb: '/drill', hint: 'review what is due, in one deck or all', run: (deck) => navigate(drillPath(deck)) },
+    { verb: '/review-week', hint: 'weekly planning brief across fitness, finance, drills and ROI', run: (week) =>
+      navigate(`workspace-briefings${week ? `?week=${encodeURIComponent(week)}` : ''}`) },
   ];
-  // Studying is work of a kind, but Off-Hours hides only engineering and queues; a drill at night is one's own choice.
-  own.push({ verb: '/drill', hint: 'review what is due, in one deck or all', run: (deck) => navigate(drillPath(deck)) });
   if (lens === 'off-hours') return own;
-  own.push({ verb: '/bom-source', hint: 'what the stock has for the parts list of a project', run: (project) => navigate(`electronics-orders${project ? `?check=${encodeURIComponent(project)}` : ''}`) });
+
+  own.push(
+    { verb: '/bom-source', hint: 'what the stock has for the parts list of a project', run: (project) =>
+      navigate(`electronics-orders${project ? `?check=${encodeURIComponent(project)}` : ''}`) },
+    { verb: '/fab-release', hint: 'review a manufacturing candidate release and sign off', run: (project) =>
+      navigate(`approvals?kind=fab_release${project ? `&project=${encodeURIComponent(project)}` : ''}`) },
+    { verb: '/dr-drill', hint: 'inspect or run the disaster-recovery verification drill', run: (profile) =>
+      navigate(`scheduled-runs?workflow=dr-drill${profile ? `&profile=${encodeURIComponent(profile)}` : ''}`) },
+    { verb: '/rotate-trust', hint: 'guided CA, SOPS and receipt-key rollover runbook', run: (scope) =>
+      navigate(`triggers?workflow=rotate-trust${scope ? `&scope=${encodeURIComponent(scope)}` : ''}`) },
+    { verb: '/triage-capture', hint: 'triage unfiled captures into inbox proposals', run: (rest) =>
+      navigate(`triage${rest ? `?query=${encodeURIComponent(rest)}` : ''}`) },
+    { verb: '/ledger-reconcile', hint: 'reconcile bank exports in the owner-isolated finance ledger', run: (rest) =>
+      navigate(`wealth-cashflow?reconcile=${rest ? encodeURIComponent(rest) : '1'}`) },
+  );
+
   // A mission costs money, so the command fills in the form and somebody still presses Start.
-  return [...own, ...missions.filter((mission) => mission.command).map((mission) => ({ verb: mission.command!, hint: mission.description, run: (rest: string) => {
-    const { ask, depth } = readMissionText(rest);
-    navigate(`missions?${new URLSearchParams({ mission: mission.name, ...(ask ? { ask } : {}), ...(depth ? { depth } : {}) })}`);
-  } }))];
+  // Deduplicate by verb so built-in deterministic commands and catalog entries never appear twice.
+  const seen = new Set(own.map((command) => command.verb.toLowerCase()));
+  const dynamic: SlashCommand[] = [];
+  for (const mission of missions) {
+    const verb = mission.command?.trim();
+    if (!verb) continue;
+    const key = verb.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dynamic.push({
+      verb,
+      hint: mission.description,
+      run: (rest: string) => {
+        const { ask, depth } = readMissionText(rest);
+        navigate(`missions?${new URLSearchParams({ mission: mission.name, ...(ask ? { ask } : {}), ...(depth ? { depth } : {}) })}`);
+      },
+    });
+  }
+  return [...own, ...dynamic];
 }
 
 /** The missions are asked for when the palette opens for the first time. */

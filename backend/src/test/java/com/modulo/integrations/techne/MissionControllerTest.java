@@ -74,6 +74,22 @@ class MissionControllerTest {
     assertEquals(1, asked.get());
   }
 
+  @Test void exposesFullCanonicalTechneSlashCatalogueWithoutLeakingCapabilities() throws Exception {
+    String body = mvc.perform(get("/api/missions")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    var root = json.readTree(body);
+    var commands = new java.util.LinkedHashSet<String>();
+    for (var mission : root.path("missions")) {
+      assertFalse(mission.has("capabilities"));
+      assertFalse(mission.has("submit"));
+      if (mission.path("command").isTextual()) commands.add(mission.path("command").asText());
+    }
+    assertEquals(
+        java.util.Set.of("/audit", "/bounty-scout", "/autopsy", "/patch-verify", "/hunt",
+            "/implement", "/verify-spec", "/sim-system", "/stress-test", "/doc-repo",
+            "/research", "/onboard-pack", "/backfill", "/sentinel", "/co-design", "/capacity-tune"),
+        commands);
+  }
+
   @Test void whatAMissionMayDoComesFromTheCatalogueAndNotFromTheBrowser() throws Exception {
     mvc.perform(mission("{\"mission\":\"epistemic-researcher\",\"depth\":\"deep\",\"inputs\":{\"question\":\"Why  is\\nthe sky blue?\"},"
         + "\"capabilities\":[{\"resource\":\"*\"}],\"metadata\":{\"harness\":{\"profile\":\"other\"}},\"executor\":\"local\"}")).andExpect(status().isOk());
