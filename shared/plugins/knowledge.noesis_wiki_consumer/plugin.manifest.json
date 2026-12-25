@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "knowledge.noesis_wiki_consumer",
+  "version": "1.0.0",
+  "title": "Noesis Wiki Consumer",
+  "description": "Idempotent consumer staging compiled Noesis wiki pages into @modulo/core notes with expectedVersion checks.",
+  "archetype": "ingest",
+  "hub": "knowledge",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "public_eligible",
+  "engine_bridges": [
+    "noesis:wiki:read"
+  ],
+  "capabilities": [
+    "core.note.read",
+    "core.note.stage_draft",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 50
+}

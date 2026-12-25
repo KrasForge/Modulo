@@ -1,0 +1,28 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "platform.bridge_noesis",
+  "version": "1.0.0",
+  "title": "Noesis Engine Bridge",
+  "description": "Typed mTLS RPC bridge to Noesis (:8101) for knowledge bases, claims, evidence, and compiled wiki reads.",
+  "archetype": "bridge",
+  "hub": "platform",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "noesis:kb:*:read",
+    "noesis:evidence:read",
+    "noesis:wiki:read",
+    "noesis:entities:read",
+    "noesis:claims:read"
+  ],
+  "capabilities": [
+    "mtls.engine_rpc",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 10
+}

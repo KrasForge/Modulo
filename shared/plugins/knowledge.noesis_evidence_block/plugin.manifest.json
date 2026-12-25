@@ -1,0 +1,24 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "knowledge.noesis_evidence_block",
+  "version": "1.0.0",
+  "title": "Noesis Evidence Fence Block",
+  "description": "Deterministic read-only Markdown fence renderer for signed Noesis evidence receipts.",
+  "archetype": "block",
+  "hub": "knowledge",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "public_eligible",
+  "engine_bridges": [
+    "noesis:evidence:read"
+  ],
+  "capabilities": [
+    "ui.markdown_fence",
+    "core.note.read"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 40
+}

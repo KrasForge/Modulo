@@ -1,0 +1,23 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "security.stix_taxii_ingest",
+  "version": "1.0.0",
+  "title": "STIX/TAXII CTI Importer",
+  "description": "Bounded idempotent STIX 2.1 / TAXII importer with monotonic TLP enforcement.",
+  "archetype": "ingest",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "isolated_schema",
+  "max_exposure": "tlp_restricted",
+  "engine_bridges": [],
+  "capabilities": [
+    "core.note.stage_draft",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0011",
+  "nav_order": 50
+}

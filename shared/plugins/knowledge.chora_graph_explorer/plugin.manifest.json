@@ -1,0 +1,27 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "knowledge.chora_graph_explorer",
+  "version": "1.0.0",
+  "title": "Chora Bitemporal Graph Explorer",
+  "description": "Interactive CHORAVP1 bitemporal knowledge graph canvas backed by Noesis and Chora viewports.",
+  "archetype": "surface",
+  "hub": "knowledge",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "noesis:kb:*:read",
+    "chora:viewport:read"
+  ],
+  "capabilities": [
+    "ui.viewkit_canvas",
+    "core.note.open",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "route": "/app/canvas",
+  "nav_order": 20
+}

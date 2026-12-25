@@ -1,0 +1,24 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "platform.hook_capture_triage",
+  "version": "1.0.0",
+  "title": "Capture Triage Event Hook",
+  "description": "Declarative event-to-outbox router forwarding modulo.capture.created to Praxis capture_triage.v2.",
+  "archetype": "hook",
+  "hub": "platform",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "praxis:runs:write"
+  ],
+  "capabilities": [
+    "outbox.enqueue_praxis_trigger",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": true,
+  "owner_isolation_verified": true,
+  "nav_order": 70
+}

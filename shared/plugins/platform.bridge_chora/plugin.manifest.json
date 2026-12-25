@@ -1,0 +1,23 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "platform.bridge_chora",
+  "version": "1.0.0",
+  "title": "Chora Engine Bridge",
+  "description": "Typed mTLS RPC bridge to Chora for CHORAVP1 bitemporal graph viewport streaming.",
+  "archetype": "bridge",
+  "hub": "platform",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "chora:viewport:read"
+  ],
+  "capabilities": [
+    "mtls.engine_rpc"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 20
+}

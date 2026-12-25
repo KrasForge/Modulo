@@ -1,0 +1,24 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "engineering.morphe_bom_embed",
+  "version": "1.0.0",
+  "title": "Morphe BOM Embed Block",
+  "description": "Deterministic bill-of-materials Markdown embed for Morphe hardware assemblies.",
+  "archetype": "block",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "morphe:bom:read"
+  ],
+  "capabilities": [
+    "ui.markdown_fence",
+    "core.note.read"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 40
+}

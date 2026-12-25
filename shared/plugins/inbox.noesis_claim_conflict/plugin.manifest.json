@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "inbox.noesis_claim_conflict",
+  "version": "1.0.0",
+  "title": "Noesis Claim Conflict Card",
+  "description": "Inbox decision card for resolving bitemporal Noesis claim contradictions.",
+  "archetype": "card",
+  "hub": "inbox",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "noesis:claims:read"
+  ],
+  "capabilities": [
+    "inbox.emit_signed_decision",
+    "core.note.read",
+    "core.note.open"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 25
+}

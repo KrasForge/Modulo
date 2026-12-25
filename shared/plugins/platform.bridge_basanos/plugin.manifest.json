@@ -1,0 +1,24 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "platform.bridge_basanos",
+  "version": "1.0.0",
+  "title": "Basanos Engine Bridge",
+  "description": "Typed mTLS RPC bridge to Basanos security verification and finding streams.",
+  "archetype": "bridge",
+  "hub": "platform",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "tlp_restricted",
+  "engine_bridges": [
+    "basanos:findings:read"
+  ],
+  "capabilities": [
+    "mtls.engine_rpc",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": true,
+  "owner_isolation_verified": true,
+  "nav_order": 50
+}

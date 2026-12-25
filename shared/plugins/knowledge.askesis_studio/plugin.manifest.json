@@ -1,0 +1,27 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "knowledge.askesis_studio",
+  "version": "1.0.0",
+  "title": "Askesis Drill Studio",
+  "description": "FSRS spaced-repetition drill and mastery workbench backed by Noesis knowledge bases.",
+  "archetype": "surface",
+  "hub": "knowledge",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "noesis:kb:*:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "core.note.read",
+    "core.note.open",
+    "core.note.stage_draft"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "route": "/app/drills",
+  "nav_order": 30
+}

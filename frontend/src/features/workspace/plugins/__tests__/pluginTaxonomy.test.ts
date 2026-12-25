@@ -3,9 +3,18 @@ import {
   buildSixHubNavRegistry,
   filterRegistryForLens,
   isCapabilityAllowedForArchetype,
+  VALID_ARCHETYPES,
+  VALID_HUBS,
   validatePluginTaxonomyManifest,
   type PluginTaxonomyManifest,
 } from '../pluginTaxonomy';
+import {
+  allTaxonomyManifests,
+  isTaxonomyPluginVisibleInLens,
+  taxonomyEntriesByArchetype,
+  taxonomyEntriesForHub,
+  taxonomyRegistryForLens,
+} from '../taxonomyRegistryLookup';
 
 const VALID_SURFACE: PluginTaxonomyManifest = {
   $schema: 'https://krasforge.local/schemas/modulo.plugin-v1.json',
@@ -125,5 +134,52 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.hubs.knowledge.map((e) => e.id)).toEqual(['knowledge.chora_graph_explorer']);
     expect(offHours.hubs.work_missions).toEqual([]);
     expect(offHours.platform.map((e) => e.id)).toEqual(['platform.bridge_noesis']);
+  });
+
+  it('wires all 32 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
+    const manifests = allTaxonomyManifests();
+    expect(manifests.length).toBeGreaterThanOrEqual(32);
+
+    // Every manifest passes validator with 0 problems
+    for (const manifest of manifests) {
+      expect(validatePluginTaxonomyManifest(manifest), manifest.id).toEqual([]);
+    }
+
+    // All 7 archetypes and all 6 hubs + platform are covered
+    expect(new Set(manifests.map((m) => m.archetype))).toEqual(new Set(VALID_ARCHETYPES));
+    expect(new Set(manifests.map((m) => m.hub))).toEqual(new Set(VALID_HUBS));
+
+    // Mode ID aliases (`time-tasks`, `work`) resolve identically to canonical hub IDs
+    expect(taxonomyEntriesForHub('time-tasks').map((e) => e.id)).toEqual(
+      taxonomyEntriesForHub('time_tasks').map((e) => e.id),
+    );
+    expect(taxonomyEntriesForHub('work').map((e) => e.id)).toEqual(
+      taxonomyEntriesForHub('work_missions').map((e) => e.id),
+    );
+
+    // All 6 bridge plugins live headless in platform
+    const bridges = taxonomyEntriesByArchetype('bridge');
+    expect(bridges.map((b) => b.id).sort()).toEqual([
+      'platform.bridge_basanos',
+      'platform.bridge_chora',
+      'platform.bridge_metron',
+      'platform.bridge_morphe',
+      'platform.bridge_noesis',
+      'platform.bridge_praxis',
+    ]);
+
+    // Off-Hours Focus Lens hides work/engineering queues & cards while preserving personal hubs
+    expect(isTaxonomyPluginVisibleInLens('security.cti_workbench', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('inbox.praxis_effect_release', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('inbox.basanos_finding_triage', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('life.finance_ledger_view', 'off-hours')).toBe(true);
+    expect(isTaxonomyPluginVisibleInLens('media.leisure_packs_view', 'off-hours')).toBe(true);
+    expect(isTaxonomyPluginVisibleInLens('knowledge.chora_graph_explorer', 'off-hours')).toBe(true);
+
+    const offHours = taxonomyRegistryForLens('off-hours');
+    expect(offHours.hubs.work_missions).toEqual([]);
+    expect(offHours.hubs.life.length).toBe(3);
+    expect(offHours.hubs.media.length).toBe(1);
+    expect(offHours.platform.length).toBe(9);
   });
 });

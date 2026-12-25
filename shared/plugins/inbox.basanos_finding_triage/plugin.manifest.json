@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "inbox.basanos_finding_triage",
+  "version": "1.0.0",
+  "title": "Basanos Finding Triage Card",
+  "description": "Inbox decision card for triaging Basanos smart-contract security audit findings.",
+  "archetype": "card",
+  "hub": "inbox",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "tlp_restricted",
+  "engine_bridges": [
+    "basanos:findings:read"
+  ],
+  "capabilities": [
+    "inbox.emit_signed_decision",
+    "core.note.read",
+    "outbox.enqueue_praxis_trigger"
+  ],
+  "replaces_blueprint": true,
+  "owner_isolation_verified": true,
+  "nav_order": 30
+}

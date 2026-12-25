@@ -1,0 +1,26 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "inbox.praxis_effect_release",
+  "version": "1.0.0",
+  "title": "Praxis Effect Release Card",
+  "description": "Actionable Inbox approval card emitting signed Ed25519 modulo.approval.decision.v1 receipts for Praxis effect gates.",
+  "archetype": "card",
+  "hub": "inbox",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "praxis:effects:read"
+  ],
+  "capabilities": [
+    "inbox.emit_signed_decision",
+    "core.note.read",
+    "outbox.enqueue_praxis_trigger"
+  ],
+  "replaces_blueprint": true,
+  "owner_isolation_verified": true,
+  "route": "/app/approvals",
+  "nav_order": 10
+}

@@ -198,4 +198,40 @@ class PluginTaxonomyValidatorTest {
     assertEquals(1, loaded.size());
     assertTrue(validator.find("knowledge.chora_graph_explorer").isPresent());
   }
+
+  @Test
+  void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
+    var loaded = validator.loadDefaultDirectory();
+    assertTrue(loaded.size() >= 32, "Expected at least 32 first-party manifests, found " + loaded.size());
+
+    var archetypes = loaded.values().stream().map(PluginTaxonomyManifest::archetype).collect(java.util.stream.Collectors.toSet());
+    var hubs = loaded.values().stream().map(PluginTaxonomyManifest::hub).collect(java.util.stream.Collectors.toSet());
+    assertEquals(PluginTaxonomyValidator.ARCHETYPES, archetypes, "All 7 archetypes must be represented");
+    assertEquals(PluginTaxonomyValidator.HUBS, hubs, "All 6 UI hubs + platform must be represented");
+
+    // Verify all 6 sibling engine bridges are registered as first_party bridge plugins
+    for (String bridgeId : List.of(
+        "platform.bridge_noesis",
+        "platform.bridge_chora",
+        "platform.bridge_praxis",
+        "platform.bridge_metron",
+        "platform.bridge_basanos",
+        "platform.bridge_morphe")) {
+      PluginTaxonomyManifest bridge = loaded.get(bridgeId);
+      assertNotNull(bridge, "Missing bridge manifest: " + bridgeId);
+      assertEquals("bridge", bridge.archetype());
+      assertEquals("platform", bridge.hub());
+      assertEquals("stateless_projector", bridge.storage());
+      assertTrue(bridge.hasCapability("mtls.engine_rpc"));
+    }
+
+    // Verify non-bridge plugins never hold mtls.engine_rpc
+    for (PluginTaxonomyManifest manifest : loaded.values()) {
+      if (!"bridge".equals(manifest.archetype())) {
+        assertFalse(
+            manifest.hasCapability("mtls.engine_rpc"),
+            "Non-bridge plugin must not hold mtls.engine_rpc: " + manifest.id());
+      }
+    }
+  }
 }

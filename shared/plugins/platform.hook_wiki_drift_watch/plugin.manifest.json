@@ -1,0 +1,25 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "platform.hook_wiki_drift_watch",
+  "version": "1.0.0",
+  "title": "Wiki Drift Watch Hook",
+  "description": "Declarative event-to-outbox router detecting managed wiki drift and enqueuing Praxis sync checks.",
+  "archetype": "hook",
+  "hub": "platform",
+  "off_hours_visible": true,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "public_eligible",
+  "engine_bridges": [
+    "noesis:wiki:read",
+    "praxis:runs:write"
+  ],
+  "capabilities": [
+    "outbox.enqueue_praxis_trigger",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "nav_order": 75
+}
