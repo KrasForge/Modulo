@@ -26,7 +26,8 @@ public class InboxCards {
       Map.entry("fab_release", ANY), Map.entry("effect_release", ANY), Map.entry("workflow_gate", YES_NO),
       Map.entry("run_failed", List.of("WAIVED")), Map.entry("agent_proposal", YES_NO), Map.entry("layout_review", YES_NO),
       Map.entry("simulation_card", YES_NO), Map.entry("operational_alert", List.of("WAIVED")),
-      Map.entry("wiki_sync", YES_NO), Map.entry("agent_anomaly", ANY));
+      Map.entry("wiki_sync", YES_NO), Map.entry("agent_anomaly", ANY),
+      Map.entry("domain_i_alpha_review", YES_NO));
 
   private final JdbcTemplate jdbc;
 
@@ -89,6 +90,9 @@ public class InboxCards {
     if (!valid || (card.externalId() + card.title() + card.summary() + card.artifactRef()).indexOf('\0') >= 0
         || payload(card).contains("\\u0000")) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidInboxCard");
     if (payload(card).length() > 65_536) throw new InboxException(HttpStatus.PAYLOAD_TOO_LARGE, "InboxCardTooLarge");
+    if (DomainIAlphaReviewCards.KIND.equals(card.kind())) {
+      DomainIAlphaReviewCards.assertKeylessCustody(card.payload());
+    }
   }
 
   /** Cuts text of another system to what a card holds. */

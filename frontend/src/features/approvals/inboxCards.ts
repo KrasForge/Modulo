@@ -23,6 +23,9 @@ export interface InboxCard {
 /** What became of a decision in the system it was for; null when that system is not told. */
 export interface CardReceipt {
   id: string;
+  outcome?: CardOutcome;
+  artifactSha256?: string;
+  envelope?: Record<string, unknown>;
   delivery: { state: 'PENDING' | 'DELIVERED' | 'REFUSED'; error: string | null } | null;
 }
 
@@ -49,6 +52,7 @@ export const KIND_LABELS: Record<string, string> = {
   operational_alert: 'Alert',
   wiki_sync: 'Wiki sync',
   agent_anomaly: 'Agent anomaly',
+  domain_i_alpha_review: 'Domain I alpha review',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */
@@ -64,6 +68,9 @@ const MESSAGES: Record<string, string> = {
   InvalidLeadSelection: 'Lead selection is invalid: a lead cannot be both prioritized and deferred.',
   UnknownLeadId: 'One or more selected lead IDs do not match this checkpoint artifact.',
   TlpCeilingViolation: 'Disclosure blocked: one or more findings exceed the target feed TLP ceiling.',
+  KeylessCustodyViolation: 'Promotion bundle blocked: keyless research plane forbids private keys, mnemonics, EOA secrets, or relay credentials.',
+  CustodyBlockedAuditScope: 'Promotion bundle blocked: target matches an engagement_airgap client audit scope.',
+  InvalidDomainIAlphaReview: 'Invalid Domain I alpha-promotion payload.',
 };
 
 export class InboxCardError extends Error {
