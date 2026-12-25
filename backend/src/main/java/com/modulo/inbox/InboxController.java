@@ -1,7 +1,13 @@
 package com.modulo.inbox;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.audit.AuditEventService;
+import com.modulo.garden.BasanosDisclosureGuard;
+import com.modulo.garden.BasanosDisclosureGuard.DisclosureExportRequest;
+import com.modulo.garden.BasanosDisclosureGuard.DisclosureExportResult;
+import com.modulo.garden.BasanosDisclosureGuard.TlpDisclosureException;
 import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.inbox.InboxService.Receipt;
 import com.modulo.inbox.InboxService.Resolution;
@@ -9,8 +15,10 @@ import com.modulo.security.AuthenticatedUserService;
 import com.modulo.user.User;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,14 +32,41 @@ public class InboxController {
   private final LocalReviews reviews;
   private final AuthenticatedUserService users;
   private final AuditEventService audit;
+  private final BasanosDecisionVerifier decisionVerifier;
+  private final BasanosDisclosureGuard disclosureGuard;
 
-  public InboxController(InboxService inbox, AuditCoreCards audits, LocalReviews reviews, AuthenticatedUserService users, AuditEventService audit) {
+  @Autowired
+  public InboxController(
+      InboxService inbox,
+      AuditCoreCards audits,
+      LocalReviews reviews,
+      AuthenticatedUserService users,
+      AuditEventService audit,
+      BasanosDecisionVerifier decisionVerifier,
+      BasanosDisclosureGuard disclosureGuard) {
     this.inbox = inbox;
     this.audits = audits;
     this.reviews = reviews;
     this.users = users;
     this.audit = audit;
+    this.decisionVerifier = decisionVerifier;
+    this.disclosureGuard = disclosureGuard;
   }
+
+  public InboxController(
+      InboxService inbox,
+      AuditCoreCards audits,
+      LocalReviews reviews,
+      AuthenticatedUserService users,
+      AuditEventService audit) {
+    this(inbox, audits, reviews, users, audit, new BasanosDecisionVerifier(new ObjectMapper()), new BasanosDisclosureGuard());
+  }
+
+  public record VerifyBasanosReceiptRequest(
+      JsonNode envelope,
+      @JsonAlias("artifact_sha256") String artifactSha256,
+      @JsonAlias("card_id") UUID cardId,
+      @JsonAlias("trusted_key_id") String trustedKeyId) {}
 
   @GetMapping("/cards")
   public Map<String, Object> list(@RequestParam(defaultValue = "OPEN") String state,
@@ -50,10 +85,48 @@ public class InboxController {
     return inbox.put(users.requireUserId(), card);
   }
 
-  /** The {@code reviewer-cards.json} of audit-core, all cards of one engagement. */
+  /** The {@code reviewer-cards.json} of audit-core, all cards of one engagement (p7 or p4 --leads-only). */
   @PostMapping("/audit-core")
   public Map<String, Object> importAudit(@RequestBody JsonNode file) {
     return Map.of("cards", audits.take(users.requireUserId(), file));
+  }
+
+  /** ADR-0015 (`BASANOS-235`): imports a {@code p4} {@code --leads-only} clustered {@code exploit-candidates.json} checkpoint. */
+  @PostMapping("/basanos/leads")
+  public Map<String, Object> importBasanosLeads(@RequestBody JsonNode file) {
+    return Map.of("cards", audits.takeLeadsCheckpoint(users.requireUserId(), file));
+  }
+
+  /**
+   * ADR-0015 (`BASANOS-249`): verifies Ed25519 signature integrity ({@code modulo.approval.decision.v1} /
+   * {@code modulo.signoff-v1}) and {@code artifact_sha256} binding against a target finding digest
+   * or owned Inbox card, failing closed with HTTP {@code 409 ArtifactDrift} on digest tampering/drift.
+   */
+  @PostMapping("/basanos/verify-receipt")
+  public BasanosDecisionVerifier.VerifiedDecision verifyBasanosReceipt(@RequestBody VerifyBasanosReceiptRequest request) {
+    if (request == null) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidDecisionEnvelope");
+    String expectedSha = request.artifactSha256();
+    if (request.cardId() != null) {
+      InboxCard card = inbox.get(users.requireUserId(), request.cardId());
+      if (expectedSha != null && !expectedSha.isBlank()) {
+        String cleanExpected = BasanosDecisionVerifier.stripShaPrefix(expectedSha);
+        if (!card.artifactSha256().equals(cleanExpected)) {
+          throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
+        }
+      }
+      expectedSha = card.artifactSha256();
+    }
+    return decisionVerifier.verifyBasanosReceipt(request.envelope(), expectedSha, request.trustedKeyId());
+  }
+
+  /**
+   * ADR-0015 (`BASANOS-250`): TLP-capped disclosure export gate for Basanos findings. Strictly blocks
+   * {@code TLP:RED} findings from {@code TLP:GREEN} / {@code TLP:CLEAR} (and all outbound) feeds.
+   */
+  @PostMapping("/basanos/disclosures/export")
+  public DisclosureExportResult exportBasanosDisclosure(@RequestBody DisclosureExportRequest request) {
+    users.requireUserId();
+    return disclosureGuard.export(request);
   }
 
   /** Signed decisions for a system that fetches them; {@code after} is the last one it has. */
@@ -112,5 +185,11 @@ public class InboxController {
   @ExceptionHandler(InboxException.class)
   ResponseEntity<Map<String, String>> refused(InboxException refusal) {
     return ResponseEntity.status(refusal.getStatusCode()).body(Map.of("code", refusal.getReason()));
+  }
+
+  @ExceptionHandler(TlpDisclosureException.class)
+  ResponseEntity<Map<String, Object>> tlpRefused(TlpDisclosureException refusal) {
+    return ResponseEntity.status(refusal.getStatusCode())
+        .body(Map.of("code", Objects.toString(refusal.getReason(), "TlpCeilingViolation"), "blocked", refusal.blocked()));
   }
 }

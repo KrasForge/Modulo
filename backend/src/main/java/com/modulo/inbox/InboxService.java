@@ -1,8 +1,10 @@
 package com.modulo.inbox;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.approval.ApprovalService;
 import com.modulo.approval.ApprovalSigningService;
 import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.events.DomainEvents;
@@ -54,7 +56,16 @@ public class InboxService {
     this.connectors = connectors.stream().collect(Collectors.toMap(InboxConnector::source, Function.identity()));
   }
 
-  public record Resolution(String outcome, String artifactSha256, String rationale) {}
+  public record Resolution(
+      String outcome,
+      @JsonAlias("artifact_sha256") String artifactSha256,
+      String rationale,
+      @JsonAlias("prioritized_lead_ids") List<String> prioritizedLeadIds,
+      @JsonAlias("deferred_lead_ids") List<String> deferredLeadIds) {
+    public Resolution(String outcome, String artifactSha256, String rationale) {
+      this(outcome, artifactSha256, rationale, null, null);
+    }
+  }
 
   public record Receipt(UUID id, UUID cardId, long cardRevision, String outcome, String rationale,
       String artifactSha256, String artifactChecked, JsonNode envelope, Instant createdAt, Delivery delivery) {}
@@ -109,21 +120,22 @@ public class InboxService {
    * system cannot be asked. Repeating a resolution returns its receipt.
    */
   public Receipt resolve(long owner, String actor, UUID id, Resolution wanted) {
-    String rationale = rationale(wanted.rationale());
     if (wanted.artifactSha256() == null) throw new InboxException(HttpStatus.BAD_REQUEST, "ArtifactDigestRequired");
+    String submittedSha = normalizeSubmittedDigest(wanted.artifactSha256());
     InboxCard seen = get(owner, id);
     if (!outcomes(seen).contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
-    var earlier = replay(owner, seen, wanted, rationale);
+    String rationale = bindLeadPrioritization(seen, rationale(wanted.rationale()), wanted.prioritizedLeadIds(), wanted.deferredLeadIds());
+    var earlier = replay(owner, seen, wanted, submittedSha, rationale);
     if (earlier.isPresent()) return earlier.get();
-    requireSame(seen, wanted.artifactSha256());
+    requireSame(seen, submittedSha);
     if (!signing.configured()) throw new InboxException(HttpStatus.SERVICE_UNAVAILABLE, "SigningNotConfigured");
     // Outside the transaction: the other system may take seconds, and must not hold the row lock.
     boolean asked = askUpstream(owner, seen);
     Receipt signed = transaction.execute(status -> {
       InboxCard card = find(owner, id, " for update");
-      var concurrent = replay(owner, card, wanted, rationale);
+      var concurrent = replay(owner, card, wanted, submittedSha, rationale);
       if (concurrent.isPresent()) return concurrent.get();
-      requireSame(card, wanted.artifactSha256());
+      requireSame(card, submittedSha);
       if (card.revision() != seen.revision()) throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
       UUID receipt = sign(owner, card, actor, wanted.outcome(), rationale, asked ? "upstream" : "card");
       if (asked && connectors.get(card.source()).takes(card.kind(), wanted.outcome())) {
@@ -154,7 +166,16 @@ public class InboxService {
   /** Within a transaction that holds the card. */
   private UUID sign(long owner, InboxCard card, String actor, String outcome, String rationale, String checked) {
     UUID receipt = UUID.randomUUID();
-    var envelope = signing.signoff(statement(receipt, card, actor, outcome, rationale, checked));
+    String decidedAt = new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now());
+    var envelope = new LinkedHashMap<String, Object>(
+        signing.signoff(statement(receipt, card, actor, outcome, rationale, checked, decidedAt)));
+    // ADR-0015 (BASANOS-249): Basanos finding triage cards also carry an Ed25519
+    // modulo.approval.decision.v1 envelope pinned directly to card.artifactSha256() as evidenceDigest.
+    if ("security_finding_triage".equals(card.kind())) {
+      envelope.put(
+          "approvalDecision",
+          signing.signStatement(approvalDecisionStatement(receipt, card, actor, outcome, rationale, decidedAt)));
+    }
     jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
         + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, card.id(), card.revision(), outcome, rationale,
         card.artifactSha256(), checked, write(envelope));
@@ -199,17 +220,97 @@ public class InboxService {
     return allowed.stream().filter(names::contains).toList();
   }
 
-  private Optional<Receipt> replay(long owner, InboxCard card, Resolution wanted, String rationale) {
+  private Optional<Receipt> replay(long owner, InboxCard card, Resolution wanted, String submittedSha, String rationale) {
     if (card.state().equals("OPEN")) return Optional.empty();
     if (card.state().equals("WITHDRAWN")) throw new InboxException(HttpStatus.CONFLICT, "CardWithdrawn");
     var receipt = receiptOf(owner, card.id(), card.revision()).orElseThrow();
-    if (receipt.outcome().equals(wanted.outcome()) && receipt.artifactSha256().equals(wanted.artifactSha256())
+    if (receipt.outcome().equals(wanted.outcome()) && receipt.artifactSha256().equals(submittedSha)
         && receipt.rationale().equals(rationale)) return Optional.of(receipt);
     throw new InboxException(HttpStatus.CONFLICT, "CardAlreadyResolved");
   }
 
+  private static String normalizeSubmittedDigest(String raw) {
+    String trimmed = raw.strip();
+    return trimmed.startsWith("sha256:") ? trimmed.substring("sha256:".length()) : trimmed;
+  }
+
   private static void requireSame(InboxCard card, String sha256) {
-    if (!card.artifactSha256().equals(sha256)) throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
+    if (!card.artifactSha256().equals(sha256)) {
+      throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
+    }
+    JsonNode payloadDigest = card.payload() == null ? null : card.payload().path("artifact").path("sha256");
+    if (payloadDigest != null && payloadDigest.isTextual() && !payloadDigest.asText().isBlank()) {
+      String expectedFromPayload = normalizeSubmittedDigest(payloadDigest.asText());
+      if (!expectedFromPayload.equals(card.artifactSha256()) || !expectedFromPayload.equals(sha256)) {
+        throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
+      }
+    }
+  }
+
+  /**
+   * Validates optional {@code p4} {@code --leads-only} cluster/lead selections and deterministically
+   * binds them into the signed rationale so Ed25519 receipts commit to prioritized vs deferred leads.
+   */
+  private static String bindLeadPrioritization(
+      InboxCard card, String baseRationale, List<String> prioritizedLeadIds, List<String> deferredLeadIds) {
+    List<String> prioritized = cleanLeadIds(prioritizedLeadIds);
+    List<String> deferred = cleanLeadIds(deferredLeadIds);
+    if (prioritized.isEmpty() && deferred.isEmpty()) {
+      return baseRationale;
+    }
+    var prioritizedSet = new LinkedHashSet<>(prioritized);
+    for (String id : deferred) {
+      if (prioritizedSet.contains(id)) {
+        throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidLeadSelection");
+      }
+    }
+    JsonNode clusters = card.payload() == null ? null : card.payload().path("clusters");
+    if (clusters != null && clusters.isArray() && !clusters.isEmpty()) {
+      var knownIds = new HashSet<String>();
+      for (JsonNode cluster : clusters) {
+        String clusterId = cluster.path("id").asText("").strip();
+        if (!clusterId.isEmpty()) knownIds.add(clusterId);
+        JsonNode candidates = cluster.path("candidates");
+        if (candidates.isArray()) {
+          for (JsonNode candidate : candidates) {
+            String candidateId = candidate.path("id").asText("").strip();
+            if (!candidateId.isEmpty()) knownIds.add(candidateId);
+          }
+        }
+      }
+      for (String id : prioritized) {
+        if (!knownIds.contains(id)) throw new InboxException(HttpStatus.BAD_REQUEST, "UnknownLeadId");
+      }
+      for (String id : deferred) {
+        if (!knownIds.contains(id)) throw new InboxException(HttpStatus.BAD_REQUEST, "UnknownLeadId");
+      }
+    }
+    String tag =
+        "[leads: prioritize="
+            + String.join(",", prioritized)
+            + "; defer="
+            + String.join(",", deferred)
+            + "]";
+    if (baseRationale.contains(tag)) {
+      return baseRationale;
+    }
+    String combined = Normalizer.normalize(baseRationale + " " + tag, Normalizer.Form.NFC);
+    if (combined.length() > 2000) {
+      throw new InboxException(HttpStatus.BAD_REQUEST, "RationaleRequired");
+    }
+    return combined;
+  }
+
+  private static List<String> cleanLeadIds(List<String> raw) {
+    if (raw == null || raw.isEmpty()) return List.of();
+    var unique = new LinkedHashSet<String>();
+    for (String item : raw) {
+      if (item == null || item.isBlank()) {
+        throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidLeadSelection");
+      }
+      unique.add(Normalizer.normalize(item.strip(), Normalizer.Form.NFC));
+    }
+    return List.copyOf(unique);
   }
 
   private boolean askUpstream(long owner, InboxCard card) {
@@ -228,7 +329,8 @@ public class InboxService {
     throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
   }
 
-  private static Map<String, String> statement(UUID receipt, InboxCard card, String actor, String outcome, String rationale, String checked) {
+  private static Map<String, String> statement(
+      UUID receipt, InboxCard card, String actor, String outcome, String rationale, String checked, String decidedAt) {
     var fields = new LinkedHashMap<String, String>();
     fields.put("receipt_id", receipt.toString());
     fields.put("card_id", card.id().toString());
@@ -241,7 +343,42 @@ public class InboxService {
     fields.put("outcome", outcome);
     fields.put("principal", actor);
     fields.put("rationale", rationale);
-    fields.put("decided_at", new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now()));
+    fields.put("decided_at", decidedAt);
+    return fields;
+  }
+
+  /**
+   * Builds the canonical {@code modulo.approval.decision.v1} statement fields for
+   * {@code inbox.basanos_finding_triage} cards (`BASANOS-249`), binding {@code evidenceDigest}
+   * strictly to {@code card.artifactSha256()}.
+   */
+  private static Map<String, String> approvalDecisionStatement(
+      UUID receipt, InboxCard card, String actor, String outcome, String rationale, String decidedAt) {
+    boolean leadsOnly = AuditCoreCards.isLeadsOnlyCard(card.payload());
+    String checkpoint = leadsOnly ? "basanos_p4_leads_only" : "basanos_finding_triage";
+    String engagement =
+        card.payload() != null && card.payload().hasNonNull("engagement")
+            ? card.payload().path("engagement").asText("").strip()
+            : "";
+    String runId = engagement.isEmpty() ? card.externalId() : engagement + ":" + card.externalId();
+    var fields = new LinkedHashMap<String, String>();
+    fields.put("decisionId", receipt.toString());
+    fields.put("requestId", card.id().toString());
+    fields.put("requestRevision", Long.toString(card.revision()));
+    fields.put("runId", runId);
+    fields.put("runAttempt", Long.toString(card.revision()));
+    fields.put("nodeId", "inbox.basanos_finding_triage");
+    fields.put("blueprintDigest", ApprovalService.hash("basanos:" + card.kind() + ":" + card.externalId()));
+    fields.put("evidenceDigest", card.artifactSha256());
+    fields.put("policyDigest", ApprovalService.hash("basanos-policy:" + checkpoint));
+    fields.put("nonceDigest", ApprovalService.hash(receipt.toString()));
+    fields.put("checkpoint", checkpoint);
+    fields.put("actor", actor);
+    fields.put("outcome", outcome);
+    fields.put("comment", rationale);
+    fields.put("commentDigest", ApprovalService.hash(rationale));
+    fields.put("decidedAt", decidedAt);
+    fields.put("idempotencyKey", "basanos-" + receipt);
     return fields;
   }
 

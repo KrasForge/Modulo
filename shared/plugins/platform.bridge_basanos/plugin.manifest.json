@@ -4,7 +4,7 @@
   "id": "platform.bridge_basanos",
   "version": "1.0.0",
   "title": "Basanos Engine Bridge",
-  "description": "Typed mTLS RPC bridge to Basanos security verification and finding streams.",
+  "description": "Typed mTLS RPC bridge to Basanos multi-substrate verification, p4 leads checkpoints, finding streams, and TLP-capped disclosures.",
   "archetype": "bridge",
   "hub": "platform",
   "off_hours_visible": true,
@@ -12,7 +12,9 @@
   "storage": "stateless_projector",
   "max_exposure": "tlp_restricted",
   "engine_bridges": [
-    "basanos:findings:read"
+    "basanos:findings:read",
+    "basanos:leads:read",
+    "basanos:disclosures:read"
   ],
   "capabilities": [
     "mtls.engine_rpc",
