@@ -47,6 +47,17 @@ class ClosedWorldRegistryValidatorTest {
     var resolved = validator.findCanonicalPlugin(snapshot, "inbox.domain_iv_signoff");
     assertTrue(resolved.isPresent());
     assertEquals("inbox.morphe_layout_reviewer", resolved.get().path("id").asText());
+
+    // ADR-0017 (MODULO-230) plugins resolve inside the exact 200-plugin closed-world registry
+    assertEquals(
+        "knowledge.chora_graph_explorer",
+        validator.findCanonicalPlugin(snapshot, "knowledge.chora_graph_explorer").orElseThrow().path("id").asText());
+    assertEquals(
+        "engineering.chora_sweep_dashboard",
+        validator.findCanonicalPlugin(snapshot, "engineering.sim_envelope_block").orElseThrow().path("id").asText());
+    assertEquals(
+        "inbox.unified_triage_queue",
+        validator.findCanonicalPlugin(snapshot, "inbox.chora_missing_params").orElseThrow().path("id").asText());
   }
 
   @Test

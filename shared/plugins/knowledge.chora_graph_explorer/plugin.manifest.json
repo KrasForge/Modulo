@@ -4,7 +4,7 @@
   "id": "knowledge.chora_graph_explorer",
   "version": "1.0.0",
   "title": "Chora Bitemporal Graph Explorer",
-  "description": "Interactive CHORAVP1 bitemporal knowledge graph canvas backed by Noesis and Chora viewports.",
+  "description": "Interactive stateless CHORAVP1 64-byte bitemporal knowledge graph canvas backed by Noesis and Chora viewports with zero DB writes.",
   "archetype": "surface",
   "hub": "knowledge",
   "off_hours_visible": true,
@@ -13,7 +13,8 @@
   "max_exposure": "personal_private",
   "engine_bridges": [
     "noesis:kb:*:read",
-    "chora:viewport:read"
+    "chora:viewport:read",
+    "chora:csr:read"
   ],
   "capabilities": [
     "ui.viewkit_canvas",
@@ -22,6 +23,7 @@
   ],
   "replaces_blueprint": false,
   "owner_isolation_verified": true,
+  "adr_reference": "ADR-0017",
   "route": "/app/canvas",
   "nav_order": 20
 }

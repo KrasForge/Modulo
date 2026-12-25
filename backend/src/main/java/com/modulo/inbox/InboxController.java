@@ -36,6 +36,7 @@ public class InboxController {
   private final BasanosDisclosureGuard disclosureGuard;
   private final DomainIAlphaReviewCards domainIAlphaReviews;
   private final DomainIVSignoffCards domainIVSignoffs;
+  private final ChoraMissingParamsCards choraMissingParams;
 
   @Autowired
   public InboxController(
@@ -47,7 +48,8 @@ public class InboxController {
       BasanosDecisionVerifier decisionVerifier,
       BasanosDisclosureGuard disclosureGuard,
       DomainIAlphaReviewCards domainIAlphaReviews,
-      DomainIVSignoffCards domainIVSignoffs) {
+      DomainIVSignoffCards domainIVSignoffs,
+      ChoraMissingParamsCards choraMissingParams) {
     this.inbox = inbox;
     this.audits = audits;
     this.reviews = reviews;
@@ -57,6 +59,30 @@ public class InboxController {
     this.disclosureGuard = disclosureGuard;
     this.domainIAlphaReviews = domainIAlphaReviews;
     this.domainIVSignoffs = domainIVSignoffs;
+    this.choraMissingParams = choraMissingParams;
+  }
+
+  public InboxController(
+      InboxService inbox,
+      AuditCoreCards audits,
+      LocalReviews reviews,
+      AuthenticatedUserService users,
+      AuditEventService audit,
+      BasanosDecisionVerifier decisionVerifier,
+      BasanosDisclosureGuard disclosureGuard,
+      DomainIAlphaReviewCards domainIAlphaReviews,
+      DomainIVSignoffCards domainIVSignoffs) {
+    this(
+        inbox,
+        audits,
+        reviews,
+        users,
+        audit,
+        decisionVerifier,
+        disclosureGuard,
+        domainIAlphaReviews,
+        domainIVSignoffs,
+        new ChoraMissingParamsCards(inbox));
   }
 
   public InboxController(
@@ -284,6 +310,34 @@ public class InboxController {
         "custodyMode", DomainIVSignoffCards.resolveCustodyMode(card.payload()),
         "targetTlp", Objects.toString(request.targetTlp(), "TLP:RED"),
         "exportAllowed", true);
+  }
+
+  public record ChoraBindParametersRequest(
+      @JsonAlias("parameter_bindings") List<ChoraMissingParamsCards.ParameterBinding> parameterBindings) {}
+
+  /**
+   * ADR-0017 ({@code MODULO-230}, {@code CHORA-INV-03}): imports a Chora {@code needs_parameters}
+   * template into Hub 2 Inbox as an {@code inbox.chora_missing_params} card.
+   */
+  @PostMapping("/chora/missing-params")
+  public InboxCard importChoraMissingParams(@RequestBody JsonNode payload) {
+    return choraMissingParams.take(users.requireUserId(), payload);
+  }
+
+  /**
+   * ADR-0017 ({@code MODULO-230}, {@code CHORA-INV-03}): validates and binds missing constants
+   * with explicit {@code source_kind} provenance, rejecting {@code unbound} or disallowed
+   * {@code caller_assumed} bindings fail-closed.
+   */
+  @PostMapping("/chora/missing-params/{id}/bind")
+  public ChoraMissingParamsCards.BoundParametersBundle bindChoraMissingParams(
+      @PathVariable UUID id, @RequestBody ChoraBindParametersRequest request) {
+    InboxCard card = inbox.get(users.requireUserId(), id);
+    if (!ChoraMissingParamsCards.KIND.equals(card.kind())) {
+      throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidChoraMissingParams");
+    }
+    return ChoraMissingParamsCards.validateAndBindParameters(
+        card.payload(), request == null ? List.of() : request.parameterBindings());
   }
 
   /** Signed decisions for a system that fetches them; {@code after} is the last one it has. */

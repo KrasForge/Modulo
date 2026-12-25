@@ -61,9 +61,19 @@ public class InboxService {
       @JsonAlias("artifact_sha256") String artifactSha256,
       String rationale,
       @JsonAlias("prioritized_lead_ids") List<String> prioritizedLeadIds,
-      @JsonAlias("deferred_lead_ids") List<String> deferredLeadIds) {
+      @JsonAlias("deferred_lead_ids") List<String> deferredLeadIds,
+      @JsonAlias("parameter_bindings") List<ChoraMissingParamsCards.ParameterBinding> parameterBindings) {
     public Resolution(String outcome, String artifactSha256, String rationale) {
-      this(outcome, artifactSha256, rationale, null, null);
+      this(outcome, artifactSha256, rationale, null, null, null);
+    }
+
+    public Resolution(
+        String outcome,
+        String artifactSha256,
+        String rationale,
+        List<String> prioritizedLeadIds,
+        List<String> deferredLeadIds) {
+      this(outcome, artifactSha256, rationale, prioritizedLeadIds, deferredLeadIds, null);
     }
   }
 
@@ -125,6 +135,10 @@ public class InboxService {
     InboxCard seen = get(owner, id);
     if (!outcomes(seen).contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
     String rationale = bindLeadPrioritization(seen, rationale(wanted.rationale()), wanted.prioritizedLeadIds(), wanted.deferredLeadIds());
+    ChoraMissingParamsCards.BoundParametersBundle choraBinding =
+        (ChoraMissingParamsCards.KIND.equals(seen.kind()) && "APPROVED".equals(wanted.outcome()))
+            ? ChoraMissingParamsCards.validateAndBindParameters(seen.payload(), wanted.parameterBindings())
+            : null;
     var earlier = replay(owner, seen, wanted, submittedSha, rationale);
     if (earlier.isPresent()) return earlier.get();
     requireSame(seen, submittedSha);
@@ -137,7 +151,7 @@ public class InboxService {
       if (concurrent.isPresent()) return concurrent.get();
       requireSame(card, submittedSha);
       if (card.revision() != seen.revision()) throw new InboxException(HttpStatus.CONFLICT, "ArtifactDrift");
-      UUID receipt = sign(owner, card, actor, wanted.outcome(), rationale, asked ? "upstream" : "card");
+      UUID receipt = sign(owner, card, actor, wanted.outcome(), rationale, asked ? "upstream" : "card", choraBinding);
       if (asked && connectors.get(card.source()).takes(card.kind(), wanted.outcome())) {
         jdbc.update("insert into inbox_deliveries (receipt_id, owner_id) values (?, ?)", receipt, owner);
       }
@@ -158,13 +172,20 @@ public class InboxService {
     return transaction.execute(status -> {
       InboxCard card = find(owner, put(owner, decided).id(), " for update");
       if (!card.state().equals("OPEN")) throw new InboxException(HttpStatus.CONFLICT, "CardAlreadyResolved");
-      sign(owner, card, actor, outcome, rationale, "upstream");
+      sign(owner, card, actor, outcome, rationale, "upstream", null);
       return receiptOf(owner, card.id(), card.revision());
     });
   }
 
   /** Within a transaction that holds the card. */
-  private UUID sign(long owner, InboxCard card, String actor, String outcome, String rationale, String checked) {
+  private UUID sign(
+      long owner,
+      InboxCard card,
+      String actor,
+      String outcome,
+      String rationale,
+      String checked,
+      ChoraMissingParamsCards.BoundParametersBundle choraBinding) {
     UUID receipt = UUID.randomUUID();
     String decidedAt = new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now());
     var envelope = new LinkedHashMap<String, Object>(
@@ -214,6 +235,13 @@ public class InboxService {
       hwSignoff.put("localOnlyCustody", ndaLocked);
       hwSignoff.put("decidedAt", decidedAt);
       envelope.put("hardwareSignoff", hwSignoff);
+    } else if (ChoraMissingParamsCards.KIND.equals(card.kind())) {
+      Map<String, Object> decisionEnvelope =
+          signing.signStatement(choraMissingParamsDecisionStatement(receipt, card, actor, outcome, rationale, decidedAt));
+      envelope.put("approvalDecision", decisionEnvelope);
+      if (choraBinding != null) {
+        envelope.put("choraParameterBinding", choraBinding);
+      }
     }
     jdbc.update("insert into inbox_receipts (id, owner_id, card_id, card_revision, outcome, rationale, artifact_sha256, artifact_checked, envelope) "
         + "values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)", receipt, owner, card.id(), card.revision(), outcome, rationale,
@@ -484,6 +512,34 @@ public class InboxService {
     fields.put("commentDigest", ApprovalService.hash(rationale));
     fields.put("decidedAt", decidedAt);
     fields.put("idempotencyKey", "domain-iv-" + receipt);
+    return fields;
+  }
+
+  private static Map<String, String> choraMissingParamsDecisionStatement(
+      UUID receipt, InboxCard card, String actor, String outcome, String rationale, String decidedAt) {
+    String modelId =
+        card.payload() != null && card.payload().hasNonNull("model_id")
+            ? card.payload().path("model_id").asText("").strip()
+            : card.externalId();
+    if (modelId.isEmpty()) modelId = card.externalId();
+    var fields = new LinkedHashMap<String, String>();
+    fields.put("decisionId", receipt.toString());
+    fields.put("requestId", card.id().toString());
+    fields.put("requestRevision", Long.toString(card.revision()));
+    fields.put("runId", "chora-params:" + modelId);
+    fields.put("runAttempt", Long.toString(card.revision()));
+    fields.put("nodeId", ChoraMissingParamsCards.PLUGIN_ID);
+    fields.put("blueprintDigest", ApprovalService.hash("chora-params:" + card.kind() + ":" + card.externalId()));
+    fields.put("evidenceDigest", card.artifactSha256());
+    fields.put("policyDigest", ApprovalService.hash("chora-params-policy:" + ChoraMissingParamsCards.CHECKPOINT));
+    fields.put("nonceDigest", ApprovalService.hash(receipt.toString()));
+    fields.put("checkpoint", ChoraMissingParamsCards.CHECKPOINT);
+    fields.put("actor", actor);
+    fields.put("outcome", outcome);
+    fields.put("comment", rationale);
+    fields.put("commentDigest", ApprovalService.hash(rationale));
+    fields.put("decidedAt", decidedAt);
+    fields.put("idempotencyKey", "chora-params-" + receipt);
     return fields;
   }
 

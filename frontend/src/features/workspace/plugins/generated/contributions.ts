@@ -2048,6 +2048,14 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "section": "Analysis",
     "icon": Waves
    }
+  ],
+  "noteFences": [
+   {
+    "language": "chora-sim-envelope"
+   },
+   {
+    "language": "chora-receipt"
+   }
   ]
  },
  "noesis-brief": {

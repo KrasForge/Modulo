@@ -30,7 +30,8 @@ public class InboxCards {
       Map.entry("domain_i_alpha_review", YES_NO),
       Map.entry("domain_iv_signoff", YES_NO),
       Map.entry("enclave_purge_order", YES_NO),
-      Map.entry("oikos_rollout_gate", YES_NO));
+      Map.entry("oikos_rollout_gate", YES_NO),
+      Map.entry("chora_missing_params", YES_NO));
 
   private final JdbcTemplate jdbc;
 
@@ -98,6 +99,9 @@ public class InboxCards {
     }
     if (DomainIVSignoffCards.KIND.equals(card.kind())) {
       DomainIVSignoffCards.assertNdaPdkCustody(card.payload());
+    }
+    if (ChoraMissingParamsCards.KIND.equals(card.kind())) {
+      ChoraMissingParamsCards.assertPayloadShape(card.payload());
     }
   }
 

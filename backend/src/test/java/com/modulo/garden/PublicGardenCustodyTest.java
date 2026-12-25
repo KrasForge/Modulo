@@ -339,6 +339,155 @@ class PublicGardenCustodyTest {
     assertTrue(PluginCustodyPolicy.isOutboundCtiExportAllowed("public_eligible", null, "clear", "green"));
   }
 
+  @Test
+  void blocksPersonalPrivateTlpRestrictedAndExploratorySimEnvelopeBlocksFromPublicGarden()
+      throws Exception {
+    Source personalPrivateSimNote =
+        new Source(
+            70L,
+            "Personal Runway Sensitivity Note",
+            """
+            # Quarterly Cashflow Envelope
+
+            ```chora-sim-envelope
+            {
+              "schema": "chora.receipt-v1",
+              "plugin_id": "engineering.sim_envelope_block",
+              "model_id": "life_personal_runway_stress_test",
+              "custody_class": "personal_private",
+              "max_exposure": "personal_private",
+              "tlp": "TLP:RED",
+              "status": "verified_envelope",
+              "output_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+              "note_secret": "personal-sim-secret-marker-4401"
+            }
+            ```
+            """,
+            "public_garden");
+
+    Source tlpRestrictedSimNote =
+        new Source(
+            71L,
+            "Client Protocol Contagion Sweep",
+            """
+            ---
+            visibility: public_garden
+            ---
+            ```chora-sim-envelope
+            {
+              "schema": "chora.receipt-v1",
+              "plugin_id": "engineering.sim_envelope_block",
+              "model_id": "basanos_evm_lending_sweep",
+              "custody_class": "tlp_restricted",
+              "tlp": "TLP:AMBER",
+              "status": "invariant_violated",
+              "note_secret": "tlp-restricted-sim-marker-4402"
+            }
+            ```
+            """,
+            "public_garden");
+
+    Source exploratoryFsrsSimNote =
+        new Source(
+            72L,
+            "Askesis FSRS Forecast Note",
+            """
+            ```chora-receipt
+            {
+              "schema": "chora.receipt-v1",
+              "model_id": "askesis_fsrs_review_load_forecast",
+              "custody_class": "public_eligible",
+              "exploratory_assumptions": true,
+              "note_secret": "exploratory-fsrs-secret-marker-4403"
+            }
+            ```
+            """,
+            "public_garden");
+
+    Source directSimBlockPluginNote =
+        new Source(
+            73L,
+            "Direct Sim Envelope Plugin Owned Note",
+            "Sensitive fan output: sim-plugin-owned-marker-4404",
+            "public_garden",
+            null,
+            null,
+            "engineering.sim_envelope_block",
+            null,
+            null);
+
+    Source missingCustodySimNote =
+        new Source(
+            74L,
+            "Unlabeled Chora Receipt Note",
+            """
+            ```chora-sim-envelope
+            {
+              "schema": "chora.receipt-v1",
+              "model_id": "unlabeled_model",
+              "note_secret": "unlabeled-sim-marker-4405"
+            }
+            ```
+            """,
+            "public_garden");
+
+    Source publicEligibleSimNote =
+        new Source(
+            75L,
+            "Public Harmonic Oscillator Benchmark",
+            """
+            ---
+            plugin_id: knowledge.noesis_managed_wiki
+            plugin_max_exposure: public_eligible
+            tlp: clear
+            visibility: public_garden
+            ---
+            ```chora-sim-envelope
+            {
+              "schema": "chora.receipt-v1",
+              "model_id": "harmonic_oscillator_reference",
+              "custody_class": "public_eligible",
+              "max_exposure": "public_eligible",
+              "tlp": "TLP:CLEAR",
+              "exploratory_assumptions": false,
+              "status": "verified_envelope"
+            }
+            ```
+            """,
+            "public_garden",
+            "public_reference",
+            Boolean.FALSE,
+            "knowledge.noesis_managed_wiki",
+            "public_eligible",
+            "clear");
+
+    Garden garden =
+        compiler.compile(
+            List.of(
+                personalPrivateSimNote,
+                tlpRestrictedSimNote,
+                exploratoryFsrsSimNote,
+                directSimBlockPluginNote,
+                missingCustodySimNote,
+                publicEligibleSimNote));
+
+    assertEquals(
+        List.of("public-harmonic-oscillator-benchmark.html"),
+        garden.pages().stream().map(GardenCompiler.Page::path).toList());
+
+    String allZip = String.join("\n", unzipUtf8(GardenController.zip(garden)).values()).toLowerCase(Locale.ROOT);
+    for (String forbidden :
+        List.of(
+            "personal-sim-secret-marker-4401",
+            "tlp-restricted-sim-marker-4402",
+            "exploratory-fsrs-secret-marker-4403",
+            "sim-plugin-owned-marker-4404",
+            "unlabeled-sim-marker-4405")) {
+      assertFalse(allZip.contains(forbidden), "Restricted sim_envelope_block leaked into site.zip: " + forbidden);
+    }
+    assertTrue(allZip.contains("harmonic_oscillator_reference"));
+  }
+
   private static Map<String, String> unzipUtf8(byte[] zipBytes) throws Exception {
     Map<String, String> files = new LinkedHashMap<>();
     try (var zip = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {

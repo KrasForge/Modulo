@@ -1,0 +1,29 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "inbox.chora_missing_params",
+  "version": "1.0.0",
+  "title": "Chora Missing Parameters Gate",
+  "description": "Actionable Hub 2 Inbox card surfacing Chora needs_parameters templates so operators bind missing constants with explicit source_kind provenance (CHORA-INV-03).",
+  "archetype": "card",
+  "hub": "inbox",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "chora:model:read",
+    "noesis:kb:*:read",
+    "metron:personal_ledger:read"
+  ],
+  "capabilities": [
+    "inbox.emit_signed_decision",
+    "core.note.read",
+    "outbox.enqueue_praxis_trigger"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0017",
+  "route": "/app/approvals",
+  "nav_order": 56
+}

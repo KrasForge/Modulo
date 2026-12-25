@@ -1,0 +1,95 @@
+{
+  "$schema": "https://krasforge.local/schemas/chora.model-v1.json",
+  "schema": "chora.model-v1",
+  "model_id": "life_personal_runway_stress_test",
+  "domain": "life",
+  "title": "Life Personal Runway & Cashflow Stress Test",
+  "description": "Exploratory monthly liquidity runway and drawdown stress test hydrated from Metron personal_ledger snapshots with caller-assumed macro shock parameters.",
+  "mode": "discrete_step",
+  "exploratory_assumptions": true,
+  "custody": {
+    "custody_class": "personal_vault",
+    "max_exposure": "personal_private",
+    "tlp": "TLP:RED",
+    "public_garden_blocked": true,
+    "owner_rls_required": true
+  },
+  "determinism": {
+    "master_seed": 20261225,
+    "trajectories": 512,
+    "horizon_months": 24,
+    "fp_contract": "off",
+    "reduction": "fixed_tree_4"
+  },
+  "provenance_policy": {
+    "allow_caller_assumed": true,
+    "halt_on_unbound": true
+  },
+  "parameters": {
+    "liquid_reserve_eur": {
+      "type": "f64",
+      "value": 36000.0,
+      "unit": "EUR",
+      "source_kind": "metron_attested",
+      "source_ref": "metron://personal_ledger/liquid_reserve"
+    },
+    "monthly_burn_eur": {
+      "type": "f64",
+      "value": 2800.0,
+      "unit": "EUR/month",
+      "source_kind": "metron_attested",
+      "source_ref": "metron://personal_ledger/monthly_burn_p50"
+    },
+    "monthly_income_eur": {
+      "type": "f64",
+      "value": 3400.0,
+      "unit": "EUR/month",
+      "source_kind": "metron_attested",
+      "source_ref": "metron://personal_ledger/monthly_income_p50"
+    },
+    "income_shock_probability": {
+      "type": "f64",
+      "value": 0.12,
+      "unit": "prob/month",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://life/exploratory/income_shock_probability"
+    },
+    "emergency_expense_eur": {
+      "type": "f64",
+      "value": 1500.0,
+      "unit": "EUR",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://life/exploratory/emergency_expense_eur"
+    },
+    "inflation_annual_pct": {
+      "type": "f64",
+      "value": 3.5,
+      "unit": "%/year",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://life/exploratory/inflation_annual_pct"
+    }
+  },
+  "state": {
+    "liquid_reserve": { "type": "f64", "init": "liquid_reserve_eur" },
+    "months_solvent": { "type": "u64", "init": 0 }
+  },
+  "stochastic": {
+    "income_loss_event": { "dist": "bernoulli", "p": "income_shock_probability" },
+    "expense_jitter": { "dist": "lognormal", "mu": 0.0, "sigma": 0.15 }
+  },
+  "transitions": [
+    {
+      "id": "monthly_cashflow",
+      "trigger": "epoch(1_month)",
+      "expr": "liquid_reserve' = liquid_reserve + income_net - burn_inflated - emergency_shock"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "inv_positive_runway_buffer",
+      "expr": "liquid_reserve > 0",
+      "margin_expr": "liquid_reserve"
+    }
+  ],
+  "outputs": ["receipt", "quantiles", "min_violating_witness"]
+}

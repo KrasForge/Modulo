@@ -202,7 +202,7 @@ class PluginTaxonomyValidatorTest {
   @Test
   void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
     var loaded = validator.loadDefaultDirectory();
-    assertEquals(36, loaded.size(), "Expected 36 first-party manifests, found " + loaded.size());
+    assertEquals(38, loaded.size(), "Expected 38 first-party manifests, found " + loaded.size());
 
     // Verify ADR-0014 (MODULO-224) observability plugins are registered with exact custody & storage contracts
     PluginTaxonomyManifest traceInspector = loaded.get("platform.trace_inspector");
@@ -277,7 +277,34 @@ class PluginTaxonomyValidatorTest {
 
     PluginTaxonomyManifest choraBridge = loaded.get("platform.bridge_chora");
     assertNotNull(choraBridge, "Missing platform.bridge_chora manifest");
-    assertTrue(choraBridge.engineBridges().contains("chora:physics:read"));
+    assertTrue(choraBridge.engineBridges().containsAll(
+        List.of("chora:viewport:read", "chora:physics:read", "chora:csr:read", "chora:sweep:read", "chora:receipt:read", "chora:model:read")));
+
+    // Verify ADR-0017 (MODULO-230) Chora stateless projectors & missing-params Inbox card
+    PluginTaxonomyManifest choraExplorer = loaded.get("knowledge.chora_graph_explorer");
+    assertNotNull(choraExplorer, "Missing knowledge.chora_graph_explorer manifest");
+    assertEquals("surface", choraExplorer.archetype());
+    assertEquals("knowledge", choraExplorer.hub());
+    assertEquals("stateless_projector", choraExplorer.storage());
+    assertTrue(choraExplorer.engineBridges().containsAll(List.of("chora:viewport:read", "chora:csr:read")));
+
+    PluginTaxonomyManifest simEnvelopeBlock = loaded.get("engineering.sim_envelope_block");
+    assertNotNull(simEnvelopeBlock, "Missing engineering.sim_envelope_block manifest");
+    assertEquals("block", simEnvelopeBlock.archetype());
+    assertEquals("work_missions", simEnvelopeBlock.hub());
+    assertEquals("stateless_projector", simEnvelopeBlock.storage());
+    assertEquals("personal_private", simEnvelopeBlock.maxExposure());
+    assertTrue(simEnvelopeBlock.hasCapability("ui.markdown_fence"));
+    assertTrue(simEnvelopeBlock.engineBridges().containsAll(List.of("chora:receipt:read", "chora:sweep:read")));
+
+    PluginTaxonomyManifest choraMissingParams = loaded.get("inbox.chora_missing_params");
+    assertNotNull(choraMissingParams, "Missing inbox.chora_missing_params manifest");
+    assertEquals("card", choraMissingParams.archetype());
+    assertEquals("inbox", choraMissingParams.hub());
+    assertEquals("core_typed", choraMissingParams.storage());
+    assertEquals("personal_private", choraMissingParams.maxExposure());
+    assertTrue(choraMissingParams.hasCapability("inbox.emit_signed_decision"));
+    assertTrue(choraMissingParams.engineBridges().contains("chora:model:read"));
 
     var archetypes = loaded.values().stream().map(PluginTaxonomyManifest::archetype).collect(java.util.stream.Collectors.toSet());
     var hubs = loaded.values().stream().map(PluginTaxonomyManifest::hub).collect(java.util.stream.Collectors.toSet());

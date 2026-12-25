@@ -136,9 +136,9 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.platform.map((e) => e.id)).toEqual(['platform.bridge_noesis']);
   });
 
-  it('wires all 36 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
+  it('wires all 38 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
     const manifests = allTaxonomyManifests();
-    expect(manifests.length).toBe(36);
+    expect(manifests.length).toBe(38);
 
     // ADR-0014 (MODULO-224) observability plugins are wired with fail-closed storage & lens rules
     const traceInspector = manifests.find((m) => m.id === 'platform.trace_inspector');
@@ -176,6 +176,24 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(domainIVSignoff?.capabilities).toContain('inbox.emit_signed_decision');
     expect(domainIVSignoff?.engine_bridges).toEqual(['morphe:signoff:read', 'chora:physics:read']);
 
+    const simEnvelopeBlock = manifests.find((m) => m.id === 'engineering.sim_envelope_block');
+    expect(simEnvelopeBlock).toBeDefined();
+    expect(simEnvelopeBlock?.archetype).toBe('block');
+    expect(simEnvelopeBlock?.hub).toBe('work_missions');
+    expect(simEnvelopeBlock?.storage).toBe('stateless_projector');
+    expect(simEnvelopeBlock?.max_exposure).toBe('personal_private');
+    expect(simEnvelopeBlock?.off_hours_visible).toBe(false);
+    expect(simEnvelopeBlock?.capabilities).toContain('ui.markdown_fence');
+
+    const choraMissingParams = manifests.find((m) => m.id === 'inbox.chora_missing_params');
+    expect(choraMissingParams).toBeDefined();
+    expect(choraMissingParams?.archetype).toBe('card');
+    expect(choraMissingParams?.hub).toBe('inbox');
+    expect(choraMissingParams?.storage).toBe('core_typed');
+    expect(choraMissingParams?.max_exposure).toBe('personal_private');
+    expect(choraMissingParams?.off_hours_visible).toBe(false);
+    expect(choraMissingParams?.capabilities).toContain('inbox.emit_signed_decision');
+
     // Every manifest passes validator with 0 problems
     for (const manifest of manifests) {
       expect(validatePluginTaxonomyManifest(manifest), manifest.id).toEqual([]);
@@ -212,6 +230,8 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(isTaxonomyPluginVisibleInLens('inbox.agent_anomaly', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.domain_i_alpha_review', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.domain_iv_signoff', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('engineering.sim_envelope_block', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('inbox.chora_missing_params', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('life.finance_ledger_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('media.leisure_packs_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('knowledge.chora_graph_explorer', 'off-hours')).toBe(true);

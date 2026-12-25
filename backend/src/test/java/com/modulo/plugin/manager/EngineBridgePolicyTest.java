@@ -46,7 +46,9 @@ class EngineBridgePolicyTest {
         "platform.trace_inspector", // ADR-0014 read-only surface
         "inbox.agent_anomaly", // ADR-0014 inbox card
         "inbox.domain_i_alpha_review", // Domain I v3.0 (MEV-112) inbox card
-        "inbox.domain_iv_signoff" // Domain IV (ADR-0018, MORPHE-117) inbox card
+        "inbox.domain_iv_signoff", // Domain IV (ADR-0018, MORPHE-117) inbox card
+        "engineering.sim_envelope_block", // ADR-0017 (MODULO-230) simulation fence block
+        "inbox.chora_missing_params" // ADR-0017 (MODULO-230) missing-params inbox card
     )) {
       PluginException ex = assertThrows(
           PluginException.class,
@@ -118,6 +120,20 @@ class EngineBridgePolicyTest {
     PluginTaxonomyManifest domainIVChoraBridge =
         policy.resolveDelegatedBridge("inbox.domain_iv_signoff", "chora", "chora:physics:read");
     assertEquals("platform.bridge_chora", domainIVChoraBridge.id());
+
+    // ADR-0017 (MODULO-230) Chora projectors & missing-params card route strictly via platform.bridge_chora
+    assertEquals(
+        "platform.bridge_chora",
+        policy.resolveDelegatedBridge("knowledge.chora_graph_explorer", "chora", "chora:csr:read").id());
+    assertEquals(
+        "platform.bridge_chora",
+        policy.resolveDelegatedBridge("engineering.sim_envelope_block", "chora", "chora:receipt:read").id());
+    assertEquals(
+        "platform.bridge_chora",
+        policy.resolveDelegatedBridge("inbox.chora_missing_params", "chora", "chora:model:read").id());
+    assertEquals(
+        "platform.bridge_metron",
+        policy.resolveDelegatedBridge("inbox.chora_missing_params", "metron", "metron:personal_ledger:read").id());
 
     // Undeclared scope is rejected fail-closed
     PluginException undeclared = assertThrows(

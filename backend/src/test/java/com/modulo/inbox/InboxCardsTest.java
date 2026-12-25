@@ -101,20 +101,50 @@ class InboxCardsTest {
   }
 
   @Test
-  void flywayV58MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
-    Path migration = Path.of("src/main/resources/db/postgresql/V58__Domain_iv_signoff_and_life_os_inbox.sql");
+  void acceptsChoraMissingParamsInboxCardWithYesNoOutcomes() throws Exception {
+    assertTrue(InboxCards.OUTCOMES.containsKey("chora_missing_params"));
+    assertEquals(List.of("APPROVED", "REJECTED"), InboxCards.OUTCOMES.get("chora_missing_params"));
+
+    var payload = json.readTree("""
+        {
+          "schema": "chora.needs_parameters-v1",
+          "model_id": "praxis_worktree_flock_contention",
+          "allow_caller_assumed": false,
+          "missing_parameters": [
+            { "key": "flock_timeout_ms", "type": "u64", "status": "unbound" }
+          ]
+        }
+        """);
+
+    var card = new InboxCards.NewCard(
+        "chora",
+        "chora:params:praxis_worktree_flock_contention",
+        "chora_missing_params",
+        "Chora Missing Parameters: praxis_worktree_flock_contention",
+        "Bind flock_timeout_ms with explicit source_kind provenance.",
+        "chora://models/praxis_worktree_flock_contention/needs-parameters",
+        "c".repeat(64),
+        payload);
+
+    assertDoesNotThrow(() -> InboxCards.validate(card));
+  }
+
+  @Test
+  void flywayV59MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
+    Path migration = Path.of("src/main/resources/db/postgresql/V59__Chora_missing_params_inbox_kind.sql");
     if (!Files.exists(migration)) {
-      migration = Path.of("backend/src/main/resources/db/postgresql/V58__Domain_iv_signoff_and_life_os_inbox.sql");
+      migration = Path.of("backend/src/main/resources/db/postgresql/V59__Chora_missing_params_inbox_kind.sql");
     }
-    assertTrue(Files.exists(migration), "Missing V58 Flyway migration: " + migration);
+    assertTrue(Files.exists(migration), "Missing V59 Flyway migration: " + migration);
     String sql = Files.readString(migration, StandardCharsets.UTF_8);
-    assertTrue(sql.contains("'domain_iv_signoff'"), "V58 migration must allow domain_iv_signoff kind");
-    assertTrue(sql.contains("'enclave_purge_order'"), "V58 migration must allow enclave_purge_order kind");
-    assertTrue(sql.contains("'oikos_rollout_gate'"), "V58 migration must allow oikos_rollout_gate kind");
-    assertTrue(sql.contains("'domain_i_alpha_review'"), "V58 migration must retain domain_i_alpha_review kind");
-    assertTrue(sql.contains("'agent_anomaly'"), "V58 migration must retain agent_anomaly kind");
+    assertTrue(sql.contains("'chora_missing_params'"), "V59 migration must allow chora_missing_params kind");
+    assertTrue(sql.contains("'domain_iv_signoff'"), "V59 migration must retain domain_iv_signoff kind");
+    assertTrue(sql.contains("'enclave_purge_order'"), "V59 migration must retain enclave_purge_order kind");
+    assertTrue(sql.contains("'oikos_rollout_gate'"), "V59 migration must retain oikos_rollout_gate kind");
+    assertTrue(sql.contains("'domain_i_alpha_review'"), "V59 migration must retain domain_i_alpha_review kind");
+    assertTrue(sql.contains("'agent_anomaly'"), "V59 migration must retain agent_anomaly kind");
     for (String kind : InboxCards.OUTCOMES.keySet()) {
-      assertTrue(sql.contains("'" + kind + "'"), "V58 migration dropped kind: " + kind);
+      assertTrue(sql.contains("'" + kind + "'"), "V59 migration dropped kind: " + kind);
     }
   }
 }

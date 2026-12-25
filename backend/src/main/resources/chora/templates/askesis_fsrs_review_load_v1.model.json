@@ -1,0 +1,102 @@
+{
+  "$schema": "https://krasforge.local/schemas/chora.model-v1.json",
+  "schema": "chora.model-v1",
+  "model_id": "askesis_fsrs_review_load_forecast",
+  "domain": "askesis",
+  "title": "Askesis FSRS Memory-Stability Review-Load Forecast",
+  "description": "Exploratory FSRS-6 memory-stability decay and daily review-load Monte Carlo forecast enforcing personal_vault owner isolation and daily review cap budgets.",
+  "mode": "discrete_step",
+  "exploratory_assumptions": true,
+  "custody": {
+    "custody_class": "personal_vault",
+    "max_exposure": "personal_private",
+    "tlp": "TLP:RED",
+    "public_garden_blocked": true,
+    "owner_rls_required": true
+  },
+  "determinism": {
+    "master_seed": 20261226,
+    "trajectories": 512,
+    "horizon_days": 30,
+    "fp_contract": "off",
+    "reduction": "fixed_tree_4"
+  },
+  "provenance_policy": {
+    "allow_caller_assumed": true,
+    "halt_on_unbound": true
+  },
+  "parameters": {
+    "active_card_count": {
+      "type": "u64",
+      "value": 420,
+      "unit": "cards",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/active_card_count"
+    },
+    "mean_stability_days": {
+      "type": "f64",
+      "value": 14.5,
+      "unit": "days",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/mean_stability_days"
+    },
+    "mean_difficulty": {
+      "type": "f64",
+      "value": 5.2,
+      "unit": "fsrs_d",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/mean_difficulty"
+    },
+    "target_retention": {
+      "type": "f64",
+      "value": 0.9,
+      "unit": "ratio",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/target_retention"
+    },
+    "new_cards_per_day": {
+      "type": "u64",
+      "value": 12,
+      "unit": "cards/day",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/new_cards_per_day"
+    },
+    "daily_cap_minutes": {
+      "type": "f64",
+      "value": 20.0,
+      "unit": "minutes/day",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/daily_cap_minutes"
+    },
+    "seconds_per_review": {
+      "type": "f64",
+      "value": 18.0,
+      "unit": "seconds",
+      "source_kind": "caller_assumed",
+      "source_ref": "operator://askesis/exploratory/seconds_per_review"
+    }
+  },
+  "state": {
+    "due_cards": { "type": "u64", "init": 0 },
+    "projected_daily_minutes": { "type": "f64", "init": 0.0 },
+    "mean_retrievability": { "type": "f64", "init": 0.9 }
+  },
+  "stochastic": {
+    "lapse_rate_jitter": { "dist": "normal", "mu": 0.0, "sigma": 0.06 }
+  },
+  "transitions": [
+    {
+      "id": "daily_fsrs_decay",
+      "trigger": "epoch(1_day)",
+      "expr": "projected_daily_minutes' = due_cards' * seconds_per_review / 60.0"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "inv_daily_review_within_cap",
+      "expr": "projected_daily_minutes <= daily_cap_minutes",
+      "margin_expr": "daily_cap_minutes - projected_daily_minutes"
+    }
+  ],
+  "outputs": ["receipt", "quantiles", "min_violating_witness"]
+}

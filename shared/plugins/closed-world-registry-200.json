@@ -2175,7 +2175,9 @@
           "unified_triage_queue_widget"
         ]
       },
-      "legacy_aliases": [],
+      "legacy_aliases": [
+        "inbox.chora_missing_params"
+      ],
       "telemetry": {
         "otlp_zero_content": true,
         "span_prefix": "aristoteles.modulo.inbox.unified_triage_queue"
@@ -3048,7 +3050,9 @@
         ],
         "widgets": []
       },
-      "legacy_aliases": [],
+      "legacy_aliases": [
+        "engineering.sim_envelope_block"
+      ],
       "telemetry": {
         "otlp_zero_content": true,
         "span_prefix": "aristoteles.modulo.engineering.chora_sweep_dashboard"
