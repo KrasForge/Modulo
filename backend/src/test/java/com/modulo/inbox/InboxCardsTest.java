@@ -1,0 +1,62 @@
+package com.modulo.inbox;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Unit tests for {@link InboxCards} kind registration and Flyway V56 schema alignment. */
+class InboxCardsTest {
+
+  private final ObjectMapper json = new ObjectMapper();
+
+  @Test
+  void acceptsAgentAnomalyInboxCardWithExpectedTriageOutcomes() throws Exception {
+    assertTrue(InboxCards.OUTCOMES.containsKey("agent_anomaly"));
+    assertEquals(List.of("APPROVED", "REJECTED", "WAIVED"), InboxCards.OUTCOMES.get("agent_anomaly"));
+
+    var payload = json.readTree("""
+        {
+          "schema": "aristoteles.agent-anomaly-v1",
+          "process_id": "proc_01JFX9TEST",
+          "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+          "profile": "epistemic-researcher",
+          "cost_usd": 1.24,
+          "median_cost_usd": 0.42,
+          "duplicate_failing_calls": 2,
+          "scrubber_redactions": 1,
+          "unrecovered_tool_errors": 1
+        }
+        """);
+
+    var card = new InboxCards.NewCard(
+        "praxis",
+        "anomaly:proc_01JFX9TEST",
+        "agent_anomaly",
+        "Agent trajectory anomaly on proc_01JFX9TEST",
+        "Cost exceeded 2x median and Scrubber redacted 1 secret.",
+        "praxis://runs/proc_01JFX9TEST/traces.parquet",
+        "a".repeat(64),
+        payload);
+
+    assertDoesNotThrow(() -> InboxCards.validate(card));
+  }
+
+  @Test
+  void flywayV56MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
+    Path migration = Path.of("src/main/resources/db/postgresql/V56__Agent_anomaly_inbox_kind.sql");
+    if (!Files.exists(migration)) {
+      migration = Path.of("backend/src/main/resources/db/postgresql/V56__Agent_anomaly_inbox_kind.sql");
+    }
+    assertTrue(Files.exists(migration), "Missing V56 Flyway migration: " + migration);
+    String sql = Files.readString(migration, StandardCharsets.UTF_8);
+    assertTrue(sql.contains("'agent_anomaly'"), "V56 migration must allow agent_anomaly kind");
+    for (String kind : InboxCards.OUTCOMES.keySet()) {
+      assertTrue(sql.contains("'" + kind + "'"), "V56 migration dropped kind: " + kind);
+    }
+  }
+}

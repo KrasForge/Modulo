@@ -26,7 +26,7 @@ public class InboxCards {
       Map.entry("fab_release", ANY), Map.entry("effect_release", ANY), Map.entry("workflow_gate", YES_NO),
       Map.entry("run_failed", List.of("WAIVED")), Map.entry("agent_proposal", YES_NO), Map.entry("layout_review", YES_NO),
       Map.entry("simulation_card", YES_NO), Map.entry("operational_alert", List.of("WAIVED")),
-      Map.entry("wiki_sync", YES_NO));
+      Map.entry("wiki_sync", YES_NO), Map.entry("agent_anomaly", ANY));
 
   private final JdbcTemplate jdbc;
 

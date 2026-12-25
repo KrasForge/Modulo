@@ -48,6 +48,7 @@ export const KIND_LABELS: Record<string, string> = {
   simulation_card: 'Failed simulation',
   operational_alert: 'Alert',
   wiki_sync: 'Wiki sync',
+  agent_anomaly: 'Agent anomaly',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */

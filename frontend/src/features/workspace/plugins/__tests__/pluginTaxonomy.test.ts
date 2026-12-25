@@ -136,9 +136,25 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.platform.map((e) => e.id)).toEqual(['platform.bridge_noesis']);
   });
 
-  it('wires all 32 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
+  it('wires all 34 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
     const manifests = allTaxonomyManifests();
-    expect(manifests.length).toBeGreaterThanOrEqual(32);
+    expect(manifests.length).toBe(34);
+
+    // ADR-0014 (MODULO-224) observability plugins are wired with fail-closed storage & lens rules
+    const traceInspector = manifests.find((m) => m.id === 'platform.trace_inspector');
+    expect(traceInspector).toBeDefined();
+    expect(traceInspector?.archetype).toBe('surface');
+    expect(traceInspector?.hub).toBe('work_missions');
+    expect(traceInspector?.storage).toBe('stateless_projector');
+    expect(traceInspector?.off_hours_visible).toBe(false);
+    expect(traceInspector?.capabilities).not.toContain('mtls.engine_rpc');
+
+    const agentAnomaly = manifests.find((m) => m.id === 'inbox.agent_anomaly');
+    expect(agentAnomaly).toBeDefined();
+    expect(agentAnomaly?.archetype).toBe('card');
+    expect(agentAnomaly?.hub).toBe('inbox');
+    expect(agentAnomaly?.storage).toBe('core_typed');
+    expect(agentAnomaly?.off_hours_visible).toBe(false);
 
     // Every manifest passes validator with 0 problems
     for (const manifest of manifests) {
@@ -170,8 +186,10 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
 
     // Off-Hours Focus Lens hides work/engineering queues & cards while preserving personal hubs
     expect(isTaxonomyPluginVisibleInLens('security.cti_workbench', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('platform.trace_inspector', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.praxis_effect_release', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.basanos_finding_triage', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('inbox.agent_anomaly', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('life.finance_ledger_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('media.leisure_packs_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('knowledge.chora_graph_explorer', 'off-hours')).toBe(true);

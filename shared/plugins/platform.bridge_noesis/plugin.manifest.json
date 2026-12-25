@@ -14,6 +14,7 @@
   "engine_bridges": [
     "noesis:kb:*:read",
     "noesis:evidence:read",
+    "noesis:receipts:read",
     "noesis:wiki:read",
     "noesis:entities:read",
     "noesis:claims:read"

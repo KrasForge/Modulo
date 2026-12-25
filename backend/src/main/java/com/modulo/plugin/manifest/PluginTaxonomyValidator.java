@@ -108,7 +108,7 @@ public class PluginTaxonomyValidator {
       Pattern.compile(
           "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$");
   private static final Pattern ENGINE_BRIDGE_SCOPE =
-      Pattern.compile("^(noesis|chora|praxis|metron|basanos|morphe):[a-z0-9_*:-]+$");
+      Pattern.compile("^(noesis|chora|praxis|metron|basanos|morphe|logos):[a-z0-9_*:-]+$");
   private static final Pattern ADR_REF = Pattern.compile("^ADR-\\d{3,4}$");
   private static final Pattern ROUTE = Pattern.compile("^/app/[a-z0-9/_-]+$");
   private static final Pattern SHA256_DIGEST = Pattern.compile("^sha256:[0-9a-f]{64}$");

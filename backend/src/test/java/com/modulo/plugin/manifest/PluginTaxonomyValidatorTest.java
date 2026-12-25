@@ -202,7 +202,31 @@ class PluginTaxonomyValidatorTest {
   @Test
   void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
     var loaded = validator.loadDefaultDirectory();
-    assertTrue(loaded.size() >= 32, "Expected at least 32 first-party manifests, found " + loaded.size());
+    assertEquals(34, loaded.size(), "Expected 34 first-party manifests, found " + loaded.size());
+
+    // Verify ADR-0014 (MODULO-224) observability plugins are registered with exact custody & storage contracts
+    PluginTaxonomyManifest traceInspector = loaded.get("platform.trace_inspector");
+    assertNotNull(traceInspector, "Missing platform.trace_inspector manifest");
+    assertEquals("surface", traceInspector.archetype());
+    assertEquals("work_missions", traceInspector.hub());
+    assertEquals("stateless_projector", traceInspector.storage());
+    assertEquals("personal_private", traceInspector.maxExposure());
+    assertEquals("first_party", traceInspector.runtime());
+    assertEquals(Boolean.FALSE, traceInspector.offHoursVisible());
+    assertFalse(traceInspector.hasCapability("mtls.engine_rpc"));
+    assertTrue(traceInspector.engineBridges().containsAll(
+        List.of("praxis:traces:read", "noesis:receipts:read", "logos:receipts:read")));
+
+    PluginTaxonomyManifest agentAnomaly = loaded.get("inbox.agent_anomaly");
+    assertNotNull(agentAnomaly, "Missing inbox.agent_anomaly manifest");
+    assertEquals("card", agentAnomaly.archetype());
+    assertEquals("inbox", agentAnomaly.hub());
+    assertEquals("core_typed", agentAnomaly.storage());
+    assertEquals("personal_private", agentAnomaly.maxExposure());
+    assertEquals("first_party", agentAnomaly.runtime());
+    assertEquals(Boolean.FALSE, agentAnomaly.offHoursVisible());
+    assertTrue(agentAnomaly.hasCapability("inbox.emit_signed_decision"));
+    assertTrue(agentAnomaly.hasCapability("outbox.enqueue_praxis_trigger"));
 
     var archetypes = loaded.values().stream().map(PluginTaxonomyManifest::archetype).collect(java.util.stream.Collectors.toSet());
     var hubs = loaded.values().stream().map(PluginTaxonomyManifest::hub).collect(java.util.stream.Collectors.toSet());
