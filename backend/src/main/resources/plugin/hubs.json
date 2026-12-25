@@ -33,11 +33,5 @@
   "finance",
   "inventory",
   "journal"
- ],
- "settings": [
-  "plugins",
-  "integrations",
-  "workspace-admin",
-  "security"
  ]
 }

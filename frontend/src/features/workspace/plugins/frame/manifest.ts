@@ -1,4 +1,4 @@
-import { SUB_TABS, HUB_MODES } from '../modes';
+import { HUBS, HUB_MODES, SUB_TABS } from '../modes';
 import type { Capability } from '../../../../platform/capabilities';
 
 /** Forms in which a view can be shown. `chora_canvas` needs the canvas of Chora. */
@@ -47,12 +47,13 @@ const HOST = /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/;
 const METRON_VIEW = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?$/;
 
 /** What is wrong with a manifest, in sentences. An empty list means that it can be installed. */
-export function manifestProblems(manifest: PluginManifestV2): string[] {
+export function manifestProblems(manifest: PluginManifestV2, options: { allowBuiltinSettings?: boolean } = {}): string[] {
   const wrong: string[] = [];
+  const allowedHubs = options.allowBuiltinSettings ? HUB_MODES : HUBS;
   if (manifest.plugin_api !== 'v2') wrong.push('plugin_api is not "v2".');
   for (const mount of manifest.mount) {
-    // The rail holds the hubs only: without one, a view would need an entry of its own there.
-    if (!HUB_MODES.some((hub) => hub.id === mount.hub)) wrong.push(`${mount.view}: there is no hub "${mount.hub}".`);
+    // The rail holds the 6 hubs only: without one, a view would need an entry of its own there.
+    if (!allowedHubs.some((hub) => hub.id === mount.hub)) wrong.push(`${mount.view}: there is no hub "${mount.hub}".`);
     else if (!SUB_TABS[mount.hub].some((tab) => tab.id === mount.sub_tab)) wrong.push(`${mount.view}: the hub "${mount.hub}" has no part "${mount.sub_tab}".`);
     if (mount.workspace_kind && !['engineering', 'creative'].includes(mount.workspace_kind)) wrong.push(`${mount.view}: unknown kind of workspace "${mount.workspace_kind}".`);
     if (!mount.supported_views.length || mount.supported_views.some((view) => !VIEWS.includes(view))) wrong.push(`${mount.view}: supported_views is empty or has an unknown entry.`);

@@ -18,7 +18,7 @@ for (const name of ['window', 'document', 'navigator', 'localStorage', 'sessionS
   Object.defineProperty(globalThis, name, { configurable: true, value: dom.window[name] });
 }
 const { CATALOG } = await import('../src/features/workspace/plugins/catalog');
-const { canonicalMode, HUB_MODES, placedMode, SUB_TABS, subTabOf, workspaceKind } = await import('../src/features/workspace/plugins/modes');
+const { canonicalMode, HUBS, placedMode, SUB_TABS, subTabOf, workspaceKind } = await import('../src/features/workspace/plugins/modes');
 const { manifestProblems } = await import('../src/features/workspace/plugins/frame/manifest');
 
 const frontend = resolve(import.meta.dirname, '..');
@@ -75,7 +75,7 @@ for (const plugin of CATALOG) {
       device: plugin.capabilities ?? [],
     },
   };
-  problems.push(...manifestProblems(manifest).map((one) => `${plugin.id}: ${one}`));
+  problems.push(...manifestProblems(manifest, { allowBuiltinSettings: true }).map((one) => `${plugin.id}: ${one}`));
   manifests.push(manifest);
 }
 for (const id of Object.keys(grants)) if (!manifests.some((one) => one.id === id)) problems.push(`grants.json names ${id}, which is no plugin.`);
@@ -103,8 +103,8 @@ const body = JSON.stringify(contributions, null, 1).replace(/"\\u0001(\w+)\\u000
 const files: Record<string, string> = {
   'contributions.ts': `// Written by scripts/pluginManifests.ts. Do not edit.\nimport {\n  ${[...icons].sort().join(', ')},\n} from 'lucide-react';\nimport type { Contributed } from '../frame/contributed';\n\nexport const CONTRIBUTIONS: Record<string, Contributed> = ${body};\n`,
   'manifests.json': `${JSON.stringify(manifests, null, 1)}\n`,
-  // For the server, which checks the manifests of its own plugins (com.modulo.plugin.manifest).
-  '../../../../../../backend/src/main/resources/plugin/hubs.json': `${JSON.stringify(Object.fromEntries(HUB_MODES.map((hub) => [hub.id, SUB_TABS[hub.id].map((tab) => tab.id)])), null, 1)}\n`,
+  // For the server, which checks the manifests of its own plugins (com.modulo.plugin.manifest): strictly the 6 hubs.
+  '../../../../../../backend/src/main/resources/plugin/hubs.json': `${JSON.stringify(Object.fromEntries(HUBS.map((hub) => [hub.id, SUB_TABS[hub.id].map((tab) => tab.id)])), null, 1)}\n`,
 };
 if (process.argv.includes('--check')) {
   for (const [name, text] of Object.entries(files)) if (!existsSync(resolve(generated, name)) || readFileSync(resolve(generated, name), 'utf8') !== text) problems.push(`${name.split('/').at(-1)} is old: run scripts/pluginManifests.ts.`);

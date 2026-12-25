@@ -18,9 +18,17 @@ class PluginManifestV2Test {
 
   /** Both sides have the same rules, so what the frontend writes must be valid here. */
   @Test void theManifestsOfAllInterfacePluginsAreValidHereToo() throws Exception {
+    JsonNode hubs = new ObjectMapper().readTree(PluginManifestV2.class.getResourceAsStream("/plugin/hubs.json"));
+    assertEquals(6, hubs.size(), "hubs.json must expose strictly the 6 canonical hubs");
+    assertFalse(hubs.has("settings"), "settings is an account-menu drawer, not a 7th hub");
     JsonNode all = new ObjectMapper().readTree(Path.of("../frontend/src/features/workspace/plugins/generated/manifests.json").toFile());
     assertTrue(all.size() > 200);
-    for (JsonNode one : all) assertEquals(List.of(), PluginManifestV2.parse(one.toString()).problems(one.get("id").asText(), List.of(), false), one.get("id").asText());
+    for (JsonNode one : all) assertEquals(List.of(), PluginManifestV2.parse(one.toString()).problems(one.get("id").asText(), List.of(), false, true), one.get("id").asText());
+  }
+
+  @Test void externalPluginsCannotMountIntoSettingsOrSeventhHub() {
+    refused("there is no hub \"settings\"", problems(GOOD.replace("\"media\"", "\"settings\"").replace("\"games\"", "\"plugins\"")));
+    refused("there is no hub \"custom-root\"", problems(GOOD.replace("\"media\"", "\"custom-root\"").replace("\"games\"", "\"main\"")));
   }
 
   @Test void permissionsNeedAScope() {

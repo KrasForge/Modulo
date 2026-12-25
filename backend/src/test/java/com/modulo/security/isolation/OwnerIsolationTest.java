@@ -287,7 +287,6 @@ class OwnerIsolationTest {
       Map.entry("/api/access-control/notes/{noteId}/", "reads the public chain, not the database"),
       Map.entry("/api/blockchain/notes/{id}", "reads the public chain, not the database"),
       Map.entry("/api/s/{token}", "whoever has the share token may use it"),
-      Map.entry("/api/renderers/", "no owned data"),
       Map.entry("/api/v2/performance/cache/", "no owned data"),
       Map.entry("/api/notes/tag/{tagName}", "a filter: empty for A"),
       Map.entry("/api/v2/notes/tag/{tagName}", "a filter: empty for A"),
@@ -295,8 +294,7 @@ class OwnerIsolationTest {
       Map.entry("/api/plugins/submissions/developer/{email}", "a filter"),
       Map.entry("/api/workspace-packs/{pack}/", "names a pack of A, which has none"),
       Map.entry("/api/notifications/{id}", "answers 204 whether or not A has such a notification"),
-      Map.entry("/api/plugin/ai-notes-summarization/", "reports 'not found' in its body"),
-      Map.entry("/api/plugins/calendar-task-manager/google-calendar/sync-task/", "a placeholder without effect"));
+      Map.entry("/api/plugin/ai-notes-summarization/", "reports 'not found' in its body"));
 
   /** What these endpoints check before they look whose object it is. With less, a refusal would prove nothing. */
   private static final Map<String, String> BODIES = Map.ofEntries(
@@ -341,13 +339,10 @@ class OwnerIsolationTest {
       Map.entry("DELETE /api/property-queries/{id}", "409: changed or not there, without saying which"),
       Map.entry("POST /api/workflow-runs/{id}/cancel", "409: finished or not there, without saying which"),
       Map.entry("POST /api/workflow-runs/{id}/retry", "409: running or not there, without saying which"),
-      Map.entry("GET /api/plugins/calendar-task-manager/", "400 with 'not found'"),
-      Map.entry("POST /api/plugins/calendar-task-manager/notes/{noteId}/suggest-tasks", "400 with 'not found'"),
       Map.entry("POST /api/plugin/ai-notes-summarization/notes/{noteId}/", "400 with 'not found'"),
       Map.entry("POST /api/inbox/reviews/{kind}/{id}/resolution", "the identifier is no kind of review"),
       Map.entry("PUT /api/plugins/submissions/{submissionId}/resubmit", "needs an upload in two parts"),
       Map.entry("PUT /api/remote/credentials/{key}", "a key of A's own store"),
-      Map.entry("PUT /api/renderers/{rendererId}/enabled", "no owned data"),
       Map.entry("PUT /api/research/noesis/{id}", "makes a new record in A's own store"));
 
   @Test void ownerASeesNothingOfOwnerBOnAnyEndpoint() throws Exception {

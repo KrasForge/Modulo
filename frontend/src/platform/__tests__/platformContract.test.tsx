@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
 const platform = vi.hoisted(() => {
   window.__MODULO_CONFIG__ = { serverOrigin: 'https://modulo.example.com', oidcIssuer: 'https://modulo.example.com/sso' };
   return { name: 'android' };
@@ -9,7 +8,6 @@ import { CAPABILITIES, capabilityGaps, capabilityStatus, platformKind } from '..
 import { desktopServices } from '../desktop';
 import { CATALOG } from '../../features/workspace/plugins/catalog';
 import { PluginRuntime } from '../../features/workspace/plugins/runtime';
-import RenderedNoteDisplay from '../../features/notes/RenderedNoteDisplay';
 
 afterEach(() => { platform.name = 'android'; delete (window as { moduloDesktop?: unknown }).moduloDesktop; });
 
@@ -61,13 +59,4 @@ describe('full plugin runtime on Android', () => {
     await runtime.dispose();
     // Walks the whole catalog; under a full parallel suite this exceeds the 10 s default.
   }, 60_000);
-});
-
-describe('untrusted rendered content', () => {
-  it('runs interactive output in a cross-origin sandbox without bridge access', () => {
-    const { container } = render(<RenderedNoteDisplay content="<script>parent.Capacitor</script>" mimeType="text/html" isInteractive metadata={{}} rendererId="test" />);
-    const frame = container.querySelector('iframe')!;
-    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
-    expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
-  });
 });
