@@ -3,6 +3,8 @@ import { Alert, AlertDescription, Spinner } from '@/ui';
 import { fromViewport, type Frame, type Timeline } from '@/vendor/chora';
 import { arrowTableToPicture, readArrowIpc } from './arrowIpc';
 import { AssemblyPicture } from './AssemblyPicture';
+import { BitemporalGraphScrubber } from './BitemporalGraphScrubber';
+import type { BitemporalKgData } from './bitemporalKg';
 import { FieldPicture } from './FieldPicture';
 import { GraphPicture, type GraphData } from './GraphPicture';
 import { parseMorpheAssembly, type MorpheScene } from './morpheGltf';
@@ -15,6 +17,7 @@ export type ChoraSource =
   | { kind: 'assembly'; buffer: ArrayBuffer; format?: 'glb' | 'gltf' | 'step'; name?: string }
   | { kind: 'assembly-scene'; scene: MorpheScene }
   | { kind: 'graph'; graph: GraphData }
+  | { kind: 'bitemporal-kg'; data: BitemporalKgData; initialValidAt?: string; initialAsOf?: string }
   | { kind: 'timeline'; timeline: Timeline }
   | { kind: 'field'; size: [number, number]; values: Float32Array };
 
@@ -25,12 +28,17 @@ export interface ChoraCanvasProps {
   /** The position on a timeline. Without it the canvas keeps its own. */
   tick?: number;
   onTick?: (tick: number) => void;
+  /** Optional controlled bitemporal scrubbing coordinates for `bitemporal-kg` sources. */
+  validAt?: string;
+  asOf?: string;
+  onBitemporalChange?: (next: { validAt: string; asOf: string }) => void;
   /** Shown when the browser cannot draw, for example a still picture. The table is there in any case. */
   fallback?: ReactNode;
 }
 
 type ResolvedPicture =
   | { kind: 'graph'; graph: GraphData }
+  | { kind: 'bitemporal-kg'; data: BitemporalKgData; initialValidAt?: string; initialAsOf?: string }
   | { kind: 'timeline'; timeline: Timeline }
   | { kind: 'field'; size: [number, number]; values: Float32Array }
   | { kind: 'assembly-scene'; scene: MorpheScene };
@@ -53,8 +61,8 @@ function fromFrame(frame: Frame): ResolvedPicture {
   };
 }
 
-/** Chora's pictures: graphs with up to a million nodes, timelines, fields, zero-copy Arrow IPC buffers, and 3D Morphe assemblies. */
-export function ChoraCanvas({ label, source, tick, onTick, fallback }: ChoraCanvasProps) {
+/** Chora's pictures: graphs with up to a million nodes, bitemporal KGs, timelines, fields, zero-copy Arrow IPC buffers, and 3D Morphe assemblies. */
+export function ChoraCanvas({ label, source, tick, onTick, validAt, asOf, onBitemporalChange, fallback }: ChoraCanvasProps) {
   const [frame, setFrame] = useState<Frame>();
   const [frameError, setFrameError] = useState<string>();
   const buffer = source.kind === 'frame' ? source.buffer : undefined;
@@ -92,6 +100,20 @@ export function ChoraCanvas({ label, source, tick, onTick, fallback }: ChoraCanv
   if (!resolved.picture) return <div role="status" className="flex items-center gap-2 p-4 text-sm"><Spinner /> Loading the picture</div>;
   const { picture } = resolved;
   if (picture.kind === 'graph') return <GraphPicture label={label} graph={picture.graph} fallback={fallback} />;
+  if (picture.kind === 'bitemporal-kg') {
+    return (
+      <BitemporalGraphScrubber
+        label={label}
+        data={picture.data}
+        validAt={validAt}
+        asOf={asOf}
+        initialValidAt={picture.initialValidAt}
+        initialAsOf={picture.initialAsOf}
+        onBitemporalChange={onBitemporalChange}
+        fallback={fallback}
+      />
+    );
+  }
   if (picture.kind === 'field') return <FieldPicture label={label} size={picture.size} values={picture.values} fallback={fallback} />;
   if (picture.kind === 'assembly-scene') return <AssemblyPicture label={label} scene={picture.scene} fallback={fallback} />;
   return <TimelinePicture label={label} timeline={picture.timeline} tick={tick} onTick={onTick} fallback={fallback} />;

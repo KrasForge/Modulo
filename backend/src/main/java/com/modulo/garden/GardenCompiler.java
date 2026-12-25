@@ -27,7 +27,11 @@ public final class GardenCompiler {
   static final String PRIVATE_LINK = "(private note)";
 
   /** @param visibility the note's typed {@code visibility} property, or null */
-  public record Source(long id, String title, String markdown, String visibility) {}
+  public record Source(long id, String title, String markdown, String visibility, String custodyClass, Boolean publicGardenBlocked) {
+    public Source(long id, String title, String markdown, String visibility) {
+      this(id, title, markdown, visibility, null, null);
+    }
+  }
 
   /** What else of the workspace has a name that is not for readers. */
   public enum Kind {
@@ -60,6 +64,10 @@ public final class GardenCompiler {
 
   private static final Pattern FRONTMATTER = Pattern.compile("\\A\\uFEFF?---[ \\t]*\\r?\\n(.*?)^---[ \\t]*(?:\\r?\\n|\\z)", Pattern.DOTALL | Pattern.MULTILINE);
   private static final Pattern VISIBILITY = Pattern.compile("(?m)^[ \\t]*[\"']?visibility[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern CUSTODY_CLASS = Pattern.compile("(?m)^[ \\t]*[\"']?custody_class[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern PUBLIC_GARDEN_BLOCKED = Pattern.compile("(?m)^[ \\t]*[\"']?public_garden_blocked[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Pattern ALLOW_GARDEN_EXPORT = Pattern.compile("(?m)^[ \\t]*[\"']?allow_(?:public_)?garden_export[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
+  private static final Set<String> BLOCKED_CUSTODY_CLASSES = Set.of("engagement_airgap", "owner_private");
   private static final Pattern WIKI = Pattern.compile("!?\\[\\[(.+?)]]", Pattern.DOTALL);
   private static final Pattern COMMENT = Pattern.compile("%%.*?%%", Pattern.DOTALL);
   private static final Pattern OWN_FILE = Pattern.compile("/api/files/(\\d+)/([A-Za-z0-9._-]+)");
@@ -120,8 +128,45 @@ public final class GardenCompiler {
     }
   }
 
-  /** Public only if a place says so and no place says otherwise. */
+  /**
+   * Unconditional ADR-009 custody gate: notes compiled from {@code engagement_airgap} or
+   * {@code owner_private} KBs, marked {@code visibility: private_vault}, or carrying
+   * {@code public_garden_blocked: true} / {@code allow_public_garden_export: false}
+   * can never enter {@code GET /api/garden/site.zip} even if another field says {@code public_garden}.
+   */
+  static boolean isCustodyBlocked(Source note) {
+    if (Boolean.TRUE.equals(note.publicGardenBlocked())) return true;
+    if (note.custodyClass() != null && BLOCKED_CUSTODY_CLASSES.contains(note.custodyClass().trim().toLowerCase(Locale.ROOT))) {
+      return true;
+    }
+    if (note.visibility() != null && "private_vault".equalsIgnoreCase(note.visibility().trim())) {
+      return true;
+    }
+    var front = FRONTMATTER.matcher(text(note.markdown()));
+    if (!front.find()) return false;
+    String header = front.group(1);
+    var custody = CUSTODY_CLASS.matcher(header);
+    while (custody.find()) {
+      if (BLOCKED_CUSTODY_CLASSES.contains(custody.group(1).trim().toLowerCase(Locale.ROOT))) return true;
+    }
+    var blocked = PUBLIC_GARDEN_BLOCKED.matcher(header);
+    while (blocked.find()) {
+      if ("true".equalsIgnoreCase(blocked.group(1).trim())) return true;
+    }
+    var allowExport = ALLOW_GARDEN_EXPORT.matcher(header);
+    while (allowExport.find()) {
+      if ("false".equalsIgnoreCase(allowExport.group(1).trim())) return true;
+    }
+    var visibility = VISIBILITY.matcher(header);
+    while (visibility.find()) {
+      if ("private_vault".equalsIgnoreCase(visibility.group(1).trim())) return true;
+    }
+    return false;
+  }
+
+  /** Public only if custody allows it, a place says so, and no place says otherwise. */
   static boolean isPublic(Source note) {
+    if (isCustodyBlocked(note)) return false;
     var declared = new ArrayList<String>();
     if (note.visibility() != null) declared.add(note.visibility());
     var front = FRONTMATTER.matcher(text(note.markdown()));

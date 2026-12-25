@@ -87,6 +87,12 @@ public class ConflictResolutionService {
                     noteId, expectedVersion, note.getVersion());
             throw new ObjectOptimisticLockingFailureException(Note.class, noteId);
         }
+
+        // ADR-009 / MODULO-214: unchanged wiki sync or no-op edits must create 0 extra note revisions.
+        if (isUnchanged(note, title, content, markdownContent, tagNames)) {
+            log.debug("Skipping no-op update for note {} at version {}", noteId, note.getVersion());
+            return note;
+        }
         
         // Update note fields
         if (title != null) {
@@ -112,6 +118,20 @@ public class ConflictResolutionService {
         log.info("Successfully updated note {} to version {}", noteId, savedNote.getVersion());
         
         return savedNote;
+    }
+
+    private static boolean isUnchanged(Note note, String title, String content, String markdownContent, List<String> tagNames) {
+        if (title != null && !java.util.Objects.equals(title, note.getTitle())) return false;
+        if (content != null && !java.util.Objects.equals(content, note.getContent())) return false;
+        if (markdownContent != null && !java.util.Objects.equals(markdownContent, note.getMarkdownContent())) return false;
+        if (tagNames != null) {
+            java.util.Set<String> currentTags = note.getTags() == null
+                ? java.util.Set.of()
+                : note.getTags().stream().map(Tag::getName).collect(Collectors.toSet());
+            java.util.Set<String> incomingTags = new java.util.HashSet<>(tagNames);
+            if (!currentTags.equals(incomingTags)) return false;
+        }
+        return true;
     }
     
     /**

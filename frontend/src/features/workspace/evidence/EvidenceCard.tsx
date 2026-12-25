@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GraduationCap } from 'lucide-react';
+import { Database, GraduationCap } from 'lucide-react';
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/ui';
 import {
   internalizeEvidenceToAskesis,
@@ -8,7 +8,18 @@ import {
 } from '../../knowledge/askesisInternalize';
 import { spanAddress } from '../shell/omnibar';
 import type { NoteFenceProps } from '../plugins/types';
-import { describeChange, evidenceApi, parseEvidenceFence, recorded, type Citation, type Evidence, type Vintages } from './evidence';
+import {
+  buildKbEvidenceRoute,
+  describeChange,
+  evidenceApi,
+  kbAssertionAddress,
+  parseEvidenceFence,
+  recorded,
+  type Citation,
+  type Evidence,
+  type EvidenceKbRouting,
+  type Vintages,
+} from './evidence';
 import { OriginCollapseDrawer } from './OriginCollapseDrawer';
 
 const TONE = { SUPPORTED: 'success', REFUTED: 'destructive' } as const;
@@ -136,18 +147,20 @@ export interface NoesisEvidenceCardProps {
   defaultOriginsOpen?: boolean;
   stageDraftHook?: StageDraftHook;
   onDownload?: (sha256: string) => void;
+  onOpenKb?: (kbId: string, assertionId?: string) => void;
 }
 
 /**
  * Direct structured `noesis-evidence` card renderer for Knowledge & `NoesisRecordPanel` surfaces,
- * including the Domain III v2.2 Origin Badge, Origin-Collapse Drawer, offline `locator.v1` preview,
- * and 1-click Askesis FSRS/Brier internalization.
+ * including the Domain III v2.2 Origin Badge, Origin-Collapse Drawer, ADR-009 KB routing badges,
+ * offline `locator.v1` preview, and 1-click Askesis FSRS/Brier internalization.
  */
 export function NoesisEvidenceCard({
   evidence,
   defaultOriginsOpen = false,
   stageDraftHook,
   onDownload,
+  onOpenKb,
 }: NoesisEvidenceCardProps) {
   return (
     <section aria-label={`Evidence: ${evidence.claim}`} className="mb-3 space-y-3 rounded-lg border border-border-strong bg-surface p-4">
@@ -155,7 +168,7 @@ export function NoesisEvidenceCard({
         <p className="min-w-0 flex-1 font-medium text-foreground">{evidence.claim}</p>
         <Badge variant={TONE[evidence.verdict as keyof typeof TONE] ?? 'secondary'}>{evidence.verdict}</Badge>
       </div>
-      <OriginCollapseDrawer evidence={evidence} defaultOpen={defaultOriginsOpen} />
+      <OriginCollapseDrawer evidence={evidence} defaultOpen={defaultOriginsOpen} onOpenKb={onOpenKb} />
       <p className="text-xs text-muted-foreground">
         {evidence.effectiveOrigins} independent {evidence.effectiveOrigins === 1 ? 'origin' : 'origins'}, {evidence.minIndependentOrigins} needed · as of {recorded(evidence.recordedAt)}
         {evidence.area && ` · area ${evidence.area}`}{evidence.contradictions > 0 && ` · ${evidence.contradictions} contradicting`}
@@ -177,24 +190,32 @@ export function NoesisEvidenceCard({
   );
 }
 
-/** A ```noesis-evidence block: the claim, the quotes it rests on, and a warning once these changed. */
-export function EvidenceCard({ source, stageDraftHook }: NoteFenceProps & { stageDraftHook?: StageDraftHook }) {
-  const { claim, area } = parseEvidenceFence(source);
+/** A ```noesis-evidence block: the claim, the quotes it rests on, ADR-009 KB routing, and a warning once these changed. */
+export function EvidenceCard({
+  source,
+  stageDraftHook,
+  onOpenKb,
+}: NoteFenceProps & { stageDraftHook?: StageDraftHook; onOpenKb?: (kbId: string, assertionId?: string) => void }) {
+  const { claim, area, kbId, assertionId } = parseEvidenceFence(source);
+  const routing: EvidenceKbRouting | undefined = kbId || assertionId
+    ? { ...(kbId ? { kbId } : {}), ...(assertionId ? { assertionId } : {}) }
+    : undefined;
   const [found, setFound] = useState<{ mayCheck: boolean; card: Evidence | null } | null>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [comparing, setComparing] = useState(false);
   const shown = useRef('');
-  shown.current = `${claim}\n${area}`;
+  shown.current = `${claim}\n${area}\n${kbId ?? ''}\n${assertionId ?? ''}`;
 
   useEffect(() => {
     if (!claim) return;
     let current = true;
     setFound(null);
     setProblem('');
-    evidenceApi.find(claim, area).then((f) => current && setFound(f), (e: Error) => current && setProblem(e.message));
+    const req = routing ? evidenceApi.find(claim, area, routing) : evidenceApi.find(claim, area);
+    req.then((f) => current && setFound(f), (e: Error) => current && setProblem(e.message));
     return () => { current = false; };
-  }, [claim, area]);
+  }, [claim, area, kbId, assertionId]);
 
   if (!claim) return <p className="mb-4 text-sm text-warning">This evidence block needs a line “claim: …” with one plain sentence.</p>;
 
@@ -203,7 +224,7 @@ export function EvidenceCard({ source, stageDraftHook }: NoteFenceProps & { stag
     setBusy(true);
     setProblem('');
     try {
-      const card = await evidenceApi.check(claim, area);
+      const card = routing ? await evidenceApi.check(claim, area, routing) : await evidenceApi.check(claim, area);
       if (shown.current === asked) setFound({ mayCheck: true, card });
     } catch (error) {
       if (shown.current === asked) setProblem((error as Error).message);
@@ -221,6 +242,8 @@ export function EvidenceCard({ source, stageDraftHook }: NoteFenceProps & { stag
     }
   };
   const card = found?.card;
+  const resolvedKbId = card?.kbId ?? kbId ?? null;
+  const resolvedAssertionId = card?.assertionId ?? assertionId ?? null;
   const button = found?.mayCheck && (
     <Button size="sm" variant={card && !card.change ? 'ghost' : 'primary'} disabled={busy} onClick={() => void check()}>
       {busy ? 'Checking…' : card ? 'Check again' : 'Check with Noesis'}
@@ -232,6 +255,32 @@ export function EvidenceCard({ source, stageDraftHook }: NoteFenceProps & { stag
         <p className="min-w-0 flex-1 font-medium text-foreground">{claim}</p>
         {card && <Badge variant={TONE[card.verdict as keyof typeof TONE] ?? 'secondary'}>{card.verdict}</Badge>}
       </div>
+      {!card && resolvedKbId && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {onOpenKb ? (
+            <button
+              type="button"
+              data-testid="evidence-kb-route"
+              data-route={buildKbEvidenceRoute(resolvedKbId, resolvedAssertionId ?? undefined)}
+              onClick={() => onOpenKb(resolvedKbId, resolvedAssertionId ?? undefined)}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-primary hover:bg-muted"
+            >
+              <Database className="size-3" aria-hidden="true" />
+              KB: {resolvedKbId}
+            </button>
+          ) : (
+            <Badge variant="outline" data-testid="evidence-kb-route" className="gap-1 font-normal">
+              <Database className="size-3 text-primary" aria-hidden="true" />
+              KB: {resolvedKbId}
+            </Badge>
+          )}
+          {resolvedAssertionId && (
+            <code data-testid="evidence-assertion-id" className="text-[11px] text-muted-foreground">
+              {kbAssertionAddress(resolvedKbId, resolvedAssertionId)}
+            </code>
+          )}
+        </div>
+      )}
       {card?.change && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded border border-warning/50 bg-warning/10 px-3 py-2 text-[13px]">
           <span>{describeChange(card.change, card.verdict)}</span>
@@ -239,10 +288,15 @@ export function EvidenceCard({ source, stageDraftHook }: NoteFenceProps & { stag
         </div>
       )}
       {card && <>
-        <OriginCollapseDrawer evidence={card} />
+        <OriginCollapseDrawer
+          evidence={card}
+          kbId={resolvedKbId}
+          assertionId={resolvedAssertionId}
+          onOpenKb={onOpenKb}
+        />
         <p className="text-xs text-muted-foreground">
           {card.effectiveOrigins} independent {card.effectiveOrigins === 1 ? 'origin' : 'origins'}, {card.minIndependentOrigins} needed · as of {recorded(card.recordedAt)}
-          {area && ` · area ${area}`}{card.contradictions > 0 && ` · ${card.contradictions} contradicting`}
+          {area && ` · area ${area}`}{resolvedKbId && ` · kb ${resolvedKbId}`}{card.contradictions > 0 && ` · ${card.contradictions} contradicting`}
         </p>
         <ul className="space-y-3">{card.citations.map((one) => <Quote key={`${one.pubId}:${one.startChar}`} one={one} />)}</ul>
         {card.citations.length === 0 && <p className="text-[13px] text-muted-foreground">Noesis has no passage that supports or refutes this.</p>}

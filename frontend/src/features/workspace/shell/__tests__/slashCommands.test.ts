@@ -39,6 +39,10 @@ const DOMAIN_III_VERBS = [
   '/internalize',
   '/audit-drift',
   '/curate-kb',
+  '/kb-create',
+  '/kg-extract',
+  '/kg-link-analysis',
+  '/kb-wiki',
 ] as const;
 
 const ALL_EXPECTED_STANDARD_VERBS = [
@@ -114,6 +118,7 @@ describe('slashCommands', () => {
       '/bom-source', '/fab-release', '/dr-drill', '/rotate-trust', '/triage-capture', '/ledger-reconcile',
       '/intake', '/brief', '/survey', '/research', '/decide', '/resolve', '/reconcile-claim',
       '/compose-dossier', '/publish-release', '/internalize', '/audit-drift', '/curate-kb',
+      '/kb-create', '/kg-extract', '/kg-link-analysis', '/kb-wiki',
       '/audit', '/implement', '/co-design',
     ]) {
       expect(matchingSlash(hidden, commands)).toHaveLength(0);
@@ -221,6 +226,27 @@ describe('slashCommands', () => {
 
     run('/curate-kb entity-matches');
     expect(navigate).toHaveBeenLastCalledWith('noesis-maintenance?mode=maintenance&workflow=curate-kb&ask=entity-matches');
+
+    // ADR-009 KB / KG slash workflows
+    run('/kb-create mev_hooks_2026 /srv/corpora/v4-hooks');
+    expect(navigate).toHaveBeenLastCalledWith(
+      'noesis-maintenance?mode=maintenance&workflow=kb-create&kb=mev_hooks_2026&ask=mev_hooks_2026+%2Fsrv%2Fcorpora%2Fv4-hooks',
+    );
+
+    run('/kg-extract mev_hooks_2026');
+    expect(navigate).toHaveBeenLastCalledWith(
+      'noesis-maintenance?mode=maintenance&workflow=kg-extract&kb=mev_hooks_2026&ask=mev_hooks_2026',
+    );
+
+    run('/kg-link-analysis mev_hooks_2026 PoolManager');
+    expect(navigate).toHaveBeenLastCalledWith(
+      'information-intake?mode=exploration&workflow=kg-link-analysis&kb=mev_hooks_2026&ask=mev_hooks_2026+PoolManager',
+    );
+
+    run('/kb-wiki mev_hooks_2026 --filter cluster:hooks');
+    expect(navigate).toHaveBeenLastCalledWith(
+      'noesis-creation?mode=creation&workflow=kb-wiki&kb=mev_hooks_2026&ask=mev_hooks_2026+--filter+cluster%3Ahooks',
+    );
 
     run('/audit vault-v2 --depth campaign');
     expect(navigate).toHaveBeenLastCalledWith('missions?mission=security-auditor&ask=vault-v2&depth=campaign');

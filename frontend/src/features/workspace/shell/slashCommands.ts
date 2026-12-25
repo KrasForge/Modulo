@@ -49,9 +49,13 @@ function buildDomainIIIWorkflows({ navigate, notify }: Pick<Shell, 'navigate' | 
 
       const modeId = workflow.mode === 'auto' ? 'exploration' : workflow.mode;
       startIntakeSession({ mode: modeId, intent: trimmed, workflow: workflow.verb });
+      const kbWorkflows = new Set(['/kb-create', '/kg-extract', '/kg-link-analysis', '/kb-wiki']);
+      const firstToken = kbWorkflows.has(workflow.verb) && trimmed ? trimmed.split(/\s+/)[0] : '';
+      const kbId = firstToken && !firstToken.startsWith('-') ? firstToken : '';
       const params = new URLSearchParams({
         mode: modeId,
         workflow: workflow.verb.slice(1),
+        ...(kbId ? { kb: kbId } : {}),
         ...(trimmed ? { ask: trimmed } : {}),
       });
       navigate(`${workflow.targetView}?${params}`);
