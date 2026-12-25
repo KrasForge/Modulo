@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect, useRef, useState } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { ContextsView } from '../ContextsView';
-import { NO_CONTEXTS, readChord, start, validateContexts, type FocusContexts, type Place } from '../focusContexts';
+import { NO_CONTEXTS, readChord, runIdOf, start, validateContexts, type FocusContexts, type Place } from '../focusContexts';
 import { useFocusContexts } from '../useFocusContexts';
 
 const saved = vi.hoisted(() => ({ value: null as unknown }));
@@ -146,4 +146,23 @@ test('keys keep their number, and damaged data is refused', () => {
   expect(key({ ctrlKey: true })).toBeNull();
   expect(key({ shiftKey: false })).toBeNull();
   expect(key({ repeat: true })).toBeNull();
+});
+
+test('context capsules validate optional runId, gitDiffHash, and nextVerificationCommand backward-compatibly', () => {
+  const legacyPlace: Place = { path: '/app/praxis-tasks?task=legacy-run-7', label: 'Legacy', noteId: null, editMode: false, search: '', scroll: [], focus: null, drafts: [] };
+  const legacyState = start(NO_CONTEXTS, 'Legacy', legacyPlace, '2026-12-20T00:00:00Z')!;
+  expect(validateContexts(legacyState)).toBe(legacyState);
+  expect(runIdOf(legacyState.contexts[0])).toBe('legacy-run-7');
+
+  const capsuleState = start(NO_CONTEXTS, 'Modern', legacyPlace, '2026-12-25T00:00:00Z', {
+    runId: 'run-21',
+    gitDiffHash: 'a'.repeat(64),
+    nextVerificationCommand: 'mise run check',
+  })!;
+  expect(validateContexts(capsuleState)).toBe(capsuleState);
+  expect(runIdOf(capsuleState.contexts[0])).toBe('run-21');
+
+  expect(() => validateContexts({ ...capsuleState, contexts: [{ ...capsuleState.contexts[0], runId: 123 as unknown as string }] })).toThrow();
+  expect(() => validateContexts({ ...capsuleState, contexts: [{ ...capsuleState.contexts[0], gitDiffHash: null as unknown as string }] })).toThrow();
+  expect(() => validateContexts({ ...capsuleState, contexts: [{ ...capsuleState.contexts[0], nextVerificationCommand: [] as unknown as string }] })).toThrow();
 });

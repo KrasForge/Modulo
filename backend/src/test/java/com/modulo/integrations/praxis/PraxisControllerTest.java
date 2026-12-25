@@ -141,6 +141,24 @@ class PraxisControllerTest {
   }
 
   @Test
+  void harnessExecutorSupportsSuspendAndResumeControls() throws Exception {
+    when(client.inspect("p-h", "user-42")).thenReturn(
+        process("harness", "running", false, null),
+        process("harness", "suspended", false, null));
+    when(client.control("p-h", "a-1", "suspend", null, "self", "user-42")).thenReturn(json.createObjectNode().put("ok", true));
+    when(client.control("p-h", "a-1", "resume", null, "self", "user-42")).thenReturn(json.createObjectNode().put("ok", true));
+
+    mvc.perform(post("/api/praxis/processes/p-h/control").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"operation\":\"suspend\",\"attemptId\":\"a-1\"}"))
+        .andExpect(status().isOk());
+    mvc.perform(post("/api/praxis/processes/p-h/control").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"operation\":\"resume\",\"attemptId\":\"a-1\"}"))
+        .andExpect(status().isOk());
+    verify(client).control("p-h", "a-1", "suspend", null, "self", "user-42");
+    verify(client).control("p-h", "a-1", "resume", null, "self", "user-42");
+  }
+
+  @Test
   void praxisConflictsPassThroughAndItsAuthenticationFailuresDoNotLookLikeASessionProblem() throws Exception {
     when(client.inspect("p-1", "user-42")).thenReturn(process("fake", "running", false, null));
     when(client.control(eq("p-1"), eq("stale"), eq("cancel"), any(), eq("self"), eq("user-42")))

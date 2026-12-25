@@ -1132,6 +1132,344 @@
     }
    },
    "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:audit-core/scope_recon" },
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:chora/hunt_econ" }
+   ],
+   "command": "/bounty-scout",
+   "critic": true,
+   "depths": {
+    "deep": { "cost_usd": 8.0, "input_tokens": 2500000, "subagents": 4, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Fast delta security assay on newly upgraded proxies, hooks, or client releases.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111101",
+   "inputs": [
+    { "description": "Target contract, proxy, or release diff", "max_length": 65536, "name": "target", "required": true, "type": "string" }
+   ],
+   "name": "bounty-scout",
+   "phases": ["orient", "triage", "prove"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "security-auditor",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111101",
+      "task_class": "security-auditor"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:slither/storage_layout" },
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:logos/check_contract_drift" }
+   ],
+   "command": "/patch-verify",
+   "critic": true,
+   "depths": {
+    "deep": { "cost_usd": 6.0, "input_tokens": 2000000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Differential upgrade audit replaying PoCs and checking storage layout and contract drift.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111102",
+   "inputs": [
+    { "description": "Repository and commit range to verify", "max_length": 65536, "name": "target", "required": true, "type": "string" }
+   ],
+   "name": "patch-verify",
+   "phases": ["diff", "replay", "report"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "security-auditor",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111102",
+      "task_class": "security-auditor"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:laplace/summarize_syscalls" }
+   ],
+   "command": "/hunt",
+   "critic": false,
+   "depths": {
+    "deep": { "cost_usd": 5.0, "input_tokens": 1500000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Static YARA/AST scan and air-gapped install-hook detonation for supply-chain hunting.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111103",
+   "inputs": [
+    { "description": "Package or threat indicator", "max_length": 65536, "name": "indicator", "required": true, "type": "string" }
+   ],
+   "name": "hunt",
+   "phases": ["scan", "detonate", "ingest"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "security-auditor",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111103",
+      "task_class": "security-auditor"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:logos/run_model_check" },
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:logos/run_z3_check" }
+   ],
+   "command": "/verify-spec",
+   "critic": true,
+   "depths": {
+    "campaign": { "cost_usd": 12.0, "input_tokens": 4000000, "subagents": 4, "wall_seconds": 7200 },
+    "deep": { "cost_usd": 5.0, "input_tokens": 1500000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Verifies TLA+, Lean, SMT-LIB, or policy specifications with Logos and lowers counterexamples.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111104",
+   "inputs": [
+    { "description": "Model or policy file to verify", "max_length": 65536, "name": "model", "required": true, "type": "string" }
+   ],
+   "name": "formal-verifier",
+   "phases": ["check", "refute"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "formal-verifier",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111104",
+      "task_class": "formal-verifier"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:chora/simulate_scenario" }
+   ],
+   "command": "/sim-system",
+   "critic": false,
+   "depths": {
+    "campaign": { "cost_usd": 12.0, "input_tokens": 4000000, "subagents": 4, "wall_seconds": 7200 },
+    "deep": { "cost_usd": 6.0, "input_tokens": 2000000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Compiles and sweeps a Chora stock-and-flow model and delivers interactive canvas visuals.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111105",
+   "inputs": [
+    { "description": "Chora model or topology sketch", "max_length": 65536, "name": "model", "required": true, "type": "string" }
+   ],
+   "name": "systems-modeler",
+   "phases": ["validate", "sweep", "explain"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "systems-modeler",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111105",
+      "task_class": "systems-modeler"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:chora/simulate_scenario" },
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:logos/run_model_check" }
+   ],
+   "command": "/stress-test",
+   "critic": false,
+   "depths": {
+    "campaign": { "cost_usd": 15.0, "input_tokens": 5000000, "subagents": 6, "wall_seconds": 7200 },
+    "deep": { "cost_usd": 6.0, "input_tokens": 2000000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Couples Logos discrete deadlock checks with Chora Monte Carlo tail-risk sweeps.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111106",
+   "inputs": [
+    { "description": "Mechanism or worker pool to stress-test", "max_length": 65536, "name": "target", "required": true, "type": "string" }
+   ],
+   "name": "stress-tester",
+   "phases": ["model", "sweep", "report"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "systems-modeler",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111106",
+      "task_class": "systems-modeler"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:noesis/claims" }
+   ],
+   "command": "/doc-repo",
+   "critic": true,
+   "depths": {
+    "deep": { "cost_usd": 5.0, "input_tokens": 1800000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Extracts AST/CLI skeletons and writes Noesis-verified repository documentation.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111107",
+   "inputs": [
+    { "description": "Repository to document", "max_length": 65536, "name": "repo", "required": true, "type": "string" }
+   ],
+   "name": "repo-documenter",
+   "phases": ["extract", "write", "verify"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "epistemic-researcher",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111107",
+      "task_class": "epistemic-researcher"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:metron/get_contract_and_schema" }
+   ],
+   "command": "/onboard-pack",
+   "critic": true,
+   "depths": {
+    "deep": { "cost_usd": 6.0, "input_tokens": 2000000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Scaffolds and validates a Metron data pack with license and row-conservation checks.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111108",
+   "inputs": [
+    { "description": "Subject area for the new pack", "max_length": 65536, "name": "area", "required": true, "type": "string" }
+   ],
+   "name": "data-engineer",
+   "phases": ["scaffold", "validate", "promote"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "data-engineer",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111108",
+      "task_class": "data-engineer"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:metron/list_assets_and_lineage" }
+   ],
+   "command": "/backfill",
+   "critic": false,
+   "depths": {
+    "campaign": { "cost_usd": 10.0, "input_tokens": 3000000, "subagents": 4, "wall_seconds": 7200 },
+    "deep": { "cost_usd": 4.0, "input_tokens": 1200000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 0.5, "input_tokens": 200000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Plans and executes sandboxed Metron partition backfills with approval gates above 24 partitions.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111109",
+   "inputs": [
+    { "description": "Assets and partition range to backfill", "max_length": 65536, "name": "assets", "required": true, "type": "string" }
+   ],
+   "name": "backfill-orchestrator",
+   "phases": ["plan", "execute"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "data-engineer",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111109",
+      "task_class": "data-engineer"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:noesis/search" }
+   ],
+   "command": "/sentinel",
+   "critic": false,
+   "depths": {
+    "recon": { "cost_usd": 0.5, "input_tokens": 200000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Polls watch sets for silent web edits, upgrade events, and tripped Metron circuits.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111110",
+   "inputs": [
+    { "description": "Watch set to poll", "max_length": 65536, "name": "watch_set", "required": true, "type": "string" }
+   ],
+   "name": "sentinel-watcher",
+   "phases": ["poll", "alert"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "epistemic-researcher",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111110",
+      "task_class": "epistemic-researcher"
+     }
+    }
+   },
+   "version": "2"
+  },
+  {
+   "capabilities": [
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:chora/simulate_scenario" },
+    { "actions": ["execute"], "resource": "executor", "scope": "mcp:metron/query_published_vintage" }
+   ],
+   "command": "/capacity-tune",
+   "critic": false,
+   "depths": {
+    "deep": { "cost_usd": 5.0, "input_tokens": 1500000, "subagents": 2, "wall_seconds": 3600 },
+    "recon": { "cost_usd": 1.0, "input_tokens": 400000, "subagents": 0, "wall_seconds": 600 }
+   },
+   "description": "Simulates host PSI and concurrency caps in Chora and stages a signed Oikos config diff.",
+   "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+   "inputs": [
+    { "description": "Host profile to tune", "max_length": 65536, "name": "host", "required": true, "type": "string" }
+   ],
+   "name": "capacity-tuner",
+   "phases": ["collect", "simulate", "stage"],
+   "result": { "additionalProperties": false, "properties": { "summary": { "type": "string" } }, "required": ["summary"], "type": "object" },
+   "submit": {
+    "executor": "harness",
+    "metadata": {
+     "harness": {
+      "profile": "systems-modeler",
+      "profile_sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "task_class": "systems-modeler"
+     }
+    }
+   },
+   "version": "2"
   }
  ],
  "schema": "techne.catalogue-v1"

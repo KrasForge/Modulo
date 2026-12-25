@@ -43,7 +43,7 @@ function MissionForm({ mission, ask, depth: wanted, contexts, onStarted }: {
       const { process_id: process } = await missionsApi.start(mission.name, depth, inputs, key);
       setKey(`mission-${randomId(16)}`);
       const title = `${mission.command ?? mission.name} ${String(Object.values(inputs)[0] ?? '')}`.replace(/\s+/g, ' ').trim();
-      if (ownContext) contexts.begin(title, `/app/praxis-tasks?task=${encodeURIComponent(process)}`);
+      if (ownContext) contexts.begin(title, `/app/praxis-tasks?task=${encodeURIComponent(process)}`, { runId: process });
       else onStarted(process);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The mission did not start.');

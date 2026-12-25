@@ -216,6 +216,43 @@ class DomainEventsTest {
     assertEquals(0, count());
   }
 
+  @Test void blueprintReplacementOutboxEmittersWriteSignedDeduplicatedEvents() throws Exception {
+    Instant at = Instant.parse("2026-12-25T18:30:00Z");
+    var transaction = new TransactionTemplate(manager);
+    transaction.executeWithoutResult(status -> {
+      assertEquals("capture:para:cap-42", events.captureCreated(1, "para", "cap-42", "Receipt", 99L, at));
+      assertEquals("capture:para:cap-42", events.captureCreated(1, "para", "cap-42", "Receipt", 99L, at));
+      assertEquals("ledger.reconcile:checking:batch-2026-12", events.ledgerReconcileRequested(1, "Checking", "batch-2026-12", at));
+      assertEquals("ledger.reconcile:checking:batch-2026-12", events.ledgerReconcileRequested(1, "checking", "batch-2026-12", at));
+      assertEquals("ledger.reconcile:all:2026-12-25", events.ledgerReconcileRequested(1, null, null, at));
+      assertEquals("review.week:2026-W52", events.reviewWeekRequested(1, null, at));
+      assertEquals("review.week:2026-W52", events.reviewWeekRequested(1, "2026-W52", at));
+    });
+
+    var found = statements();
+    assertEquals(List.of("capture:para:cap-42", "ledger.reconcile:checking:batch-2026-12",
+        "ledger.reconcile:all:2026-12-25", "review.week:2026-W52"),
+        found.stream().map(e -> e.path("event_id").asText()).toList());
+    assertEquals(List.of(DomainEvents.CAPTURE_CREATED, DomainEvents.LEDGER_RECONCILE_REQUESTED,
+        DomainEvents.LEDGER_RECONCILE_REQUESTED, DomainEvents.REVIEW_WEEK_REQUESTED),
+        found.stream().map(e -> e.path("type").asText()).toList());
+    assertEquals(json.readTree("{\"source\":\"para\",\"capture_id\":\"cap-42\",\"kind\":\"Receipt\",\"note_id\":99}"),
+        found.get(0).path("data"));
+    assertEquals(json.readTree("{\"scope\":\"checking\",\"window\":\"batch-2026-12\",\"owner_private\":true,\"batch_id\":\"batch-2026-12\"}"),
+        found.get(1).path("data"));
+    assertEquals(json.readTree("{\"scope\":\"all\",\"window\":\"2026-12-25\",\"owner_private\":true}"),
+        found.get(2).path("data"));
+    assertEquals(json.readTree("{\"week\":\"2026-W52\",\"respect_off_hours\":true}"),
+        found.get(3).path("data"));
+
+    for (String rawEnvelope : jdbc.queryForList("select envelope::text from domain_events order by id", String.class)) {
+      JsonNode envelope = json.readTree(rawEnvelope);
+      assertTrue(ApprovalSigningService.verify(pair.getPublic(),
+          envelope.path("statement").asText().getBytes(StandardCharsets.UTF_8),
+          Base64.getDecoder().decode(envelope.path("signature").asText())));
+    }
+  }
+
   private void write(String namespace, long version, String value) {
     store.put("personal", namespace, namespace.startsWith("workspace-") ? "data" : "records", version, "modulo.migration", 1, value);
   }

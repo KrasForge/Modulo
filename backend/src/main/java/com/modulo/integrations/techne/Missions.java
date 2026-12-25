@@ -3,6 +3,7 @@ package com.modulo.integrations.techne;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.integrations.praxis.PraxisClient;
 import com.modulo.integrations.praxis.PraxisException;
 import com.modulo.integrations.praxis.PraxisIdentity;
 import com.modulo.integrations.praxis.PraxisRuns;
@@ -51,6 +52,54 @@ public class Missions {
     spec.set("metadata", metadata);
     JsonNode seconds = playbook.path("depths").path(depth).path("wall_seconds");
     return runs.start(spec, key, user, seconds.canConvertToInt() && seconds.isNumber() ? seconds.asInt() : null);
+  }
+
+  /**
+   * Requests a turn-boundary pause ({@code harness_paused}) for an active mission run when its
+   * Context capsule is parked. Already-suspended runs return idempotently; finished runs degrade gracefully.
+   */
+  public JsonNode pause(PraxisIdentity.Principal user, String runId) {
+    requireRunId(runId);
+    JsonNode current = runs.inspect(runId, user);
+    String state = current.path("state").asText("");
+    String attemptId = current.path("attempt_id").asText("");
+    ObjectNode reply = json.createObjectNode().put("process_id", runId).put("attempt_id", attemptId);
+    if ("suspended".equals(state)) {
+      return reply.put("state", "suspended").put("status", "harness_paused").put("paused", true);
+    }
+    if ("running".equals(state) || "pending".equals(state)) {
+      if (attemptId.isBlank()) throw new PraxisException(502, "praxis_invalid_response", null, null);
+      JsonNode control = runs.control(runId, attemptId, "suspend", user);
+      reply.put("state", "suspended").put("status", "harness_paused").put("paused", true);
+      if (control != null) reply.set("control", control);
+      return reply;
+    }
+    return reply.put("state", state).put("status", state.isEmpty() ? "inactive" : state).put("paused", false);
+  }
+
+  /**
+   * Requests resumption of a paused mission run when its Context capsule is resumed.
+   * Already-running or finished runs degrade gracefully without error.
+   */
+  public JsonNode resume(PraxisIdentity.Principal user, String runId) {
+    requireRunId(runId);
+    JsonNode current = runs.inspect(runId, user);
+    String state = current.path("state").asText("");
+    String attemptId = current.path("attempt_id").asText("");
+    ObjectNode reply = json.createObjectNode().put("process_id", runId).put("attempt_id", attemptId);
+    if ("suspended".equals(state)) {
+      if (attemptId.isBlank()) throw new PraxisException(502, "praxis_invalid_response", null, null);
+      JsonNode control = runs.control(runId, attemptId, "resume", user);
+      reply.put("state", "running").put("status", "resumed").put("resumed", true);
+      if (control != null) reply.set("control", control);
+      return reply;
+    }
+    String status = ("running".equals(state) || "pending".equals(state)) ? "already_running" : (state.isEmpty() ? "inactive" : state);
+    return reply.put("state", state).put("status", status).put("resumed", false);
+  }
+
+  private static void requireRunId(String runId) {
+    if (runId == null || !PraxisClient.PROCESS_ID.matcher(runId).matches()) throw new IllegalArgumentException("invalid_run_id");
   }
 
   private static boolean declares(JsonNode playbook, String name) {

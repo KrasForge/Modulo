@@ -82,7 +82,11 @@ export function ContextsView({ contexts: { state, ready, update, resume, parkCon
                   <Field value={one.nextStep} label={`Next step of context ${one.slot}`} placeholder="Next step" onSave={(nextStep) => change(one.slot, { nextStep })} />
                   {(worktrees || one.repository) && <>
                     <Field value={one.repository ?? ''} label={`Working copy of context ${one.slot}`} placeholder="Working copy, by its name at Techne" onSave={(repository) => change(one.slot, { repository: repository.trim() || undefined })} />
-                    <Field value={one.nextVerification ?? ''} label={`Next check of context ${one.slot}`} placeholder="Next check, such as pytest -q" onSave={(nextVerification) => change(one.slot, { nextVerification: nextVerification.trim() || undefined })} />
+                    <Field value={one.nextVerificationCommand ?? one.nextVerification ?? ''} label={`Next check of context ${one.slot}`} placeholder="Next check, such as pytest -q"
+                      onSave={(nextVerification) => {
+                        const clean = nextVerification.trim() || undefined;
+                        change(one.slot, { nextVerification: clean, nextVerificationCommand: clean });
+                      }} />
                   </>}
                 </div>
                 {one.parked && one.repository && <p className="break-all text-xs text-muted-foreground">{one.worktree

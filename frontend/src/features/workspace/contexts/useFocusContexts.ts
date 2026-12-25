@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useServerWorkspaceStore, type StoreUpdate } from '../useWorkspaceStore';
-import { capture, inProgress, isFull, leave, NO_CONTEXTS, park, readChord, restore, SLOTS, start, validateContexts, type ContextExtras, type FocusContexts, type Place } from './focusContexts';
+import { missionsApi } from '../missions/missionsApi';
+import { capture, inProgress, isFull, leave, NO_CONTEXTS, park, readChord, restore, runIdOf, SLOTS, start, validateContexts, type ContextExtras, type FocusContexts, type Place } from './focusContexts';
 import { capsules, type WorktreeState } from './capsule';
 import type { Resumed } from './CapsuleNotice';
 
@@ -81,10 +82,11 @@ export function useFocusContexts(shell: Shell): ContextActions {
     const overview = now.where.path.startsWith(`/app/${CONTEXTS_VIEW}`);
     if (slot === list.active && !overview) return now.notify(`This is context ${slot}: ${target.name}`);
     if (target.parked && isFull({ ...list, contexts: list.contexts.filter((one) => one.slot !== slot) })) {
-      return now.notify('No room to resume it', `Park or finish one of the ${inProgress(list).length} in progress first.`);
+      return now.notify('No room to resume it', `WIP ceiling (${inProgress(list).length}/${list.limit ?? SLOTS}) reached. Run /park or finish one in progress first.`);
     }
     const place = overview ? null : here();
     const at = new Date().toISOString();
+    const runId = target.parked ? runIdOf(target) : undefined;
     update((current) => {
       const left = place ? leave(current, place, at) : current;
       return { ...left, active: slot, contexts: left.contexts.map((one) => (one.slot === slot ? { ...one, parked: undefined } : one)) };
@@ -95,6 +97,16 @@ export function useFocusContexts(shell: Shell): ContextActions {
     now.notify(`${slot}: ${target.name}`, target.nextStep || undefined);
     if (target.parked && target.worktree) compare(slot, target.name, target.worktree);
     else setResumed(null);
+    if (runId) {
+      void missionsApi.resume(runId).then(
+        (result) => {
+          if (result.resumed) latest.current.shell.notify(`Resumed run for ${target.name}`, `Run ${runId} is active again.`);
+        },
+        () => {
+          // Degrade gracefully when Praxis/Techne is offline or the run already finished.
+        },
+      );
+    }
   }, [compare, here, update]);
 
   const startHere = useCallback(() => {
@@ -114,17 +126,43 @@ export function useFocusContexts(shell: Shell): ContextActions {
     if (!loaded || !target || target.parked) return;
     const place = slot === list.active ? here() : null;
     const at = new Date().toISOString();
-    const check = nextVerification?.trim() || target.nextVerification || '';
+    const check = nextVerification?.trim() || target.nextVerificationCommand || target.nextVerification || '';
+    const runId = runIdOf(target);
     update((current) => {
       const parked = park(current, slot, place, at);
-      return { ...parked, contexts: parked.contexts.map((one) => (one.slot === slot ? { ...one, nextVerification: check || undefined } : one)) };
+      return {
+        ...parked,
+        contexts: parked.contexts.map((one) => (one.slot === slot
+          ? {
+            ...one,
+            ...(runId ? { runId } : {}),
+            nextVerification: check || undefined,
+            nextVerificationCommand: check || undefined,
+          }
+          : one)),
+      };
     });
     setResumed((current) => (current?.slot === slot ? null : current));
     now.notify(`Parked: ${target.name}`, `Alt+Shift+${slot} brings it back.`);
+    if (runId) {
+      void missionsApi.pause(runId).then(
+        (result) => {
+          if (result.paused) latest.current.shell.notify(`Paused run for ${target.name}`, 'Checkpointed at turn boundary (harness_paused).');
+        },
+        () => {
+          // Degrade gracefully when Praxis/Techne is offline or no active run exists: the WIP slot is already freed.
+        },
+      );
+    }
     if (!target.repository) return;
     // Only this parking may be completed: it could have been resumed or parked again in the meantime.
     void capsules.record(target.repository, check).then(
-      (worktree) => update((current) => ({ ...current, contexts: current.contexts.map((one) => (one.slot === slot && one.parked === at ? { ...one, worktree } : one)) })),
+      (worktree) => update((current) => ({
+        ...current,
+        contexts: current.contexts.map((one) => (one.slot === slot && one.parked === at
+          ? { ...one, worktree, gitDiffHash: worktree.changes_sha256 }
+          : one)),
+      })),
       (error: unknown) => latest.current.shell.notify(`The working copy of ${target.name} was not recorded`, error instanceof Error ? error.message : undefined, true));
   }, [here, update]);
 
