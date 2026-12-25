@@ -1,0 +1,384 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "title": "Modulo Plugin Manifest (modulo.plugin-v1)",
+  "description": "Canonical ADR-0013 four-axis plugin taxonomy and fail-closed capability contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_api",
+    "id",
+    "version",
+    "title",
+    "archetype",
+    "hub",
+    "off_hours_visible",
+    "runtime",
+    "storage",
+    "max_exposure",
+    "capabilities",
+    "owner_isolation_verified"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://krasforge.local/schemas/modulo.plugin-v1.json"
+    },
+    "manifest_api": {
+      "type": "string",
+      "const": "modulo.plugin-v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_-]{1,127}$",
+      "description": "Namespaced plugin identifier (e.g., knowledge.chora_graph_explorer)."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "archetype": {
+      "type": "string",
+      "enum": [
+        "surface",
+        "block",
+        "card",
+        "bridge",
+        "ingest",
+        "publish",
+        "hook"
+      ]
+    },
+    "hub": {
+      "type": "string",
+      "enum": [
+        "time_tasks",
+        "inbox",
+        "work_missions",
+        "knowledge",
+        "media",
+        "life",
+        "platform"
+      ]
+    },
+    "off_hours_visible": {
+      "type": "boolean"
+    },
+    "runtime": {
+      "type": "string",
+      "enum": [
+        "first_party",
+        "sandboxed_kata"
+      ],
+      "description": "Core is never a plugin runtime; only first_party and sandboxed_kata are permitted."
+    },
+    "storage": {
+      "type": "string",
+      "enum": [
+        "stateless_projector",
+        "core_typed",
+        "plugin_state_v1",
+        "isolated_schema"
+      ]
+    },
+    "max_exposure": {
+      "type": "string",
+      "enum": [
+        "public_eligible",
+        "personal_private",
+        "tlp_restricted"
+      ]
+    },
+    "engine_bridges": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(noesis|chora|praxis|metron|basanos|morphe):[a-z0-9_*:-]+$"
+      },
+      "default": []
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "ui.hub_panel",
+          "ui.viewkit_canvas",
+          "ui.markdown_fence",
+          "inbox.emit_signed_decision",
+          "inbox.enqueue_card",
+          "core.note.read",
+          "core.note.open",
+          "core.note.stage_draft",
+          "outbox.enqueue_praxis_trigger",
+          "mtls.engine_rpc",
+          "export.static_bundle",
+          "export.tlp_feed",
+          "oikos_egress_fetch"
+        ]
+      }
+    },
+    "replaces_blueprint": {
+      "type": "boolean",
+      "default": false
+    },
+    "owner_isolation_verified": {
+      "type": "boolean"
+    },
+    "adr_reference": {
+      "type": "string",
+      "pattern": "^ADR-\\d{3,4}$"
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^/app/[a-z0-9/_-]+$"
+    },
+    "nav_order": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "sandbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image_reference",
+        "image_digest",
+        "signature_attestation",
+        "host_mounts",
+        "egress_allowlist"
+      ],
+      "properties": {
+        "runtime_class": {
+          "type": "string",
+          "const": "kata-clh"
+        },
+        "image_reference": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:[._/-][a-z0-9]+)*(?::[0-9]+)?(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)+@sha256:[0-9a-f]{64}$"
+        },
+        "image_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signature_attestation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cosign_bundle_digest",
+            "signing_identity",
+            "oidc_issuer",
+            "kyverno_policy_verified"
+          ],
+          "properties": {
+            "cosign_bundle_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "signing_identity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "oidc_issuer": {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            "kyverno_policy_verified": {
+              "type": "boolean",
+              "const": true
+            }
+          }
+        },
+        "host_mounts": {
+          "type": "array",
+          "maxItems": 0,
+          "items": {
+            "type": "string"
+          }
+        },
+        "egress_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "archetype": { "const": "surface" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "hub": { "not": { "const": "platform" } },
+          "capabilities": {
+            "items": {
+              "enum": [
+                "ui.hub_panel",
+                "ui.viewkit_canvas",
+                "inbox.enqueue_card",
+                "core.note.read",
+                "core.note.open",
+                "core.note.stage_draft",
+                "outbox.enqueue_praxis_trigger"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "archetype": { "const": "block" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "hub": { "not": { "const": "platform" } },
+          "capabilities": {
+            "items": {
+              "enum": [
+                "ui.markdown_fence",
+                "core.note.read",
+                "core.note.open"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "archetype": { "const": "card" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "hub": { "const": "inbox" },
+          "capabilities": {
+            "items": {
+              "enum": [
+                "inbox.emit_signed_decision",
+                "core.note.read",
+                "core.note.open",
+                "outbox.enqueue_praxis_trigger"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "archetype": { "const": "bridge" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "hub": { "const": "platform" },
+          "storage": { "const": "stateless_projector" },
+          "runtime": { "const": "first_party" },
+          "capabilities": {
+            "contains": { "const": "mtls.engine_rpc" },
+            "items": {
+              "enum": [
+                "mtls.engine_rpc",
+                "outbox.enqueue_praxis_trigger",
+                "inbox.enqueue_card"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "archetype": { "const": "ingest" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "enum": [
+                "core.note.read",
+                "core.note.open",
+                "core.note.stage_draft",
+                "inbox.enqueue_card",
+                "oikos_egress_fetch"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "archetype": { "const": "publish" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "enum": [
+                "core.note.read",
+                "core.note.open",
+                "export.static_bundle",
+                "export.tlp_feed",
+                "oikos_egress_fetch"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "archetype": { "const": "hook" } }, "required": ["archetype"] },
+      "then": {
+        "properties": {
+          "hub": { "const": "platform" },
+          "capabilities": {
+            "items": {
+              "enum": [
+                "outbox.enqueue_praxis_trigger",
+                "inbox.enqueue_card"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "runtime": { "const": "sandboxed_kata" } }, "required": ["runtime"] },
+      "then": {
+        "required": ["sandbox"],
+        "properties": {
+          "storage": { "not": { "const": "isolated_schema" } },
+          "capabilities": {
+            "items": { "not": { "const": "mtls.engine_rpc" } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "storage": { "const": "isolated_schema" } }, "required": ["storage"] },
+      "then": {
+        "required": ["adr_reference"],
+        "properties": {
+          "runtime": { "const": "first_party" },
+          "owner_isolation_verified": { "const": true }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "hub": { "const": "media" } }, "required": ["hub"] },
+      "then": {
+        "properties": {
+          "engine_bridges": {
+            "items": { "not": { "pattern": "^noesis:" } }
+          }
+        }
+      }
+    }
+  ]
+}

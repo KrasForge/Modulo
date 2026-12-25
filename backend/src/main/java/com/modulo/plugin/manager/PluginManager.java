@@ -44,6 +44,9 @@ public class PluginManager {
 
     @Autowired(required = false)
     private com.modulo.plugin.trust.MarketplaceTrustService marketplaceTrust;
+
+    @Autowired(required = false)
+    private com.modulo.plugin.manifest.PluginTaxonomyValidator taxonomyValidator;
     
     /**
      * Initialize plugin manager on application startup
@@ -53,6 +56,10 @@ public class PluginManager {
         logger.info("Initializing Plugin Manager");
         
         try {
+            if (taxonomyValidator != null) {
+                taxonomyValidator.loadDefaultDirectory();
+            }
+
             // Load and start registered plugins
             loadRegisteredPlugins();
             
@@ -547,6 +554,20 @@ public class PluginManager {
         }
         
         if (plugin instanceof ExternalPluginProxy proxy) checkManifest(proxy);
+
+        // ADR-0013 admission hook: if a modulo.plugin-v1 taxonomy manifest is registered for this
+        // plugin, re-verify its archetype-to-capability contract fail-closed before activation.
+        if (taxonomyValidator != null) {
+            var taxonomy = taxonomyValidator.find(info.getName());
+            if (taxonomy.isPresent()) {
+                List<String> taxonomyProblems = taxonomyValidator.validate(taxonomy.get());
+                if (!taxonomyProblems.isEmpty()) {
+                    throw new PluginException(
+                        "Plugin " + info.getName() + " failed ADR-0013 taxonomy admission: "
+                            + String.join(" ", taxonomyProblems));
+                }
+            }
+        }
 
         // Validate capabilities
         List<String> capabilities = plugin.getCapabilities();

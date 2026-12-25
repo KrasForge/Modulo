@@ -1,0 +1,201 @@
+package com.modulo.plugin.manifest;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.modulo.plugin.api.PluginException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * ADR-0013 (MODULO-220) unit and sabotage tests for {@link PluginTaxonomyValidator}.
+ */
+class PluginTaxonomyValidatorTest {
+
+  private final PluginTaxonomyValidator validator = new PluginTaxonomyValidator();
+
+  private static final String VALID_SURFACE = """
+      {
+        "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+        "manifest_api": "modulo.plugin-v1",
+        "id": "knowledge.chora_graph_explorer",
+        "version": "1.0.0",
+        "title": "Chora Bitemporal Graph Explorer",
+        "archetype": "surface",
+        "hub": "knowledge",
+        "off_hours_visible": true,
+        "runtime": "first_party",
+        "storage": "stateless_projector",
+        "max_exposure": "personal_private",
+        "engine_bridges": ["noesis:kb:*:read", "chora:viewport:read"],
+        "capabilities": ["ui.viewkit_canvas", "core.note.open", "inbox.enqueue_card"],
+        "replaces_blueprint": false,
+        "owner_isolation_verified": true
+      }
+      """;
+
+  private static final String VALID_BRIDGE = """
+      {
+        "manifest_api": "modulo.plugin-v1",
+        "id": "platform.bridge_noesis",
+        "version": "1.0.0",
+        "title": "Noesis mTLS Engine Bridge",
+        "archetype": "bridge",
+        "hub": "platform",
+        "off_hours_visible": true,
+        "runtime": "first_party",
+        "storage": "stateless_projector",
+        "max_exposure": "personal_private",
+        "engine_bridges": ["noesis:kb:*:read"],
+        "capabilities": ["mtls.engine_rpc", "inbox.enqueue_card"],
+        "owner_isolation_verified": true
+      }
+      """;
+
+  @Test
+  void acceptsCanonicalSurfaceAndBridgeManifests() {
+    assertEquals(List.of(), validator.validate(PluginTaxonomyValidator.parse(VALID_SURFACE)));
+    assertEquals(List.of(), validator.validate(PluginTaxonomyValidator.parse(VALID_BRIDGE)));
+  }
+
+  @Test
+  void rejectsCoreAsPluginRuntime() {
+    String sabotage = VALID_SURFACE.replace("\"first_party\"", "\"core\"");
+    List<String> problems = validator.validate(PluginTaxonomyValidator.parse(sabotage));
+    assertTrue(problems.stream().anyMatch(p -> p.contains("runtime \"core\" is forbidden")), problems.toString());
+  }
+
+  @Test
+  void enforcesFailClosedArchetypeToCapabilityMatrix() {
+    // surface cannot declare mtls.engine_rpc or export.static_bundle or ui.markdown_fence
+    for (String forbidden : List.of("mtls.engine_rpc", "export.static_bundle", "export.tlp_feed", "ui.markdown_fence", "inbox.emit_signed_decision")) {
+      String sabotage = VALID_SURFACE.replace("\"core.note.open\"", "\"" + forbidden + "\"");
+      List<String> problems = validator.validate(PluginTaxonomyValidator.parse(sabotage));
+      assertTrue(
+          problems.stream().anyMatch(p -> p.contains("forbidden from declaring capability \"" + forbidden + "\"")),
+          "Expected rejection of " + forbidden + " on surface: " + problems);
+    }
+
+    // block cannot declare mtls.engine_rpc, export.static_bundle, core.note.stage_draft, or ui.hub_panel
+    String blockBase = """
+        {
+          "manifest_api": "modulo.plugin-v1",
+          "id": "knowledge.test_block",
+          "version": "1.0.0",
+          "title": "Test Block",
+          "archetype": "block",
+          "hub": "knowledge",
+          "off_hours_visible": true,
+          "runtime": "first_party",
+          "storage": "stateless_projector",
+          "max_exposure": "public_eligible",
+          "capabilities": ["ui.markdown_fence", "REPLACE_CAP"],
+          "owner_isolation_verified": true
+        }
+        """;
+    for (String forbidden : List.of("mtls.engine_rpc", "export.static_bundle", "core.note.stage_draft", "ui.hub_panel", "outbox.enqueue_praxis_trigger")) {
+      List<String> problems = validator.validate(PluginTaxonomyValidator.parse(blockBase.replace("REPLACE_CAP", forbidden)));
+      assertTrue(
+          problems.stream().anyMatch(p -> p.contains("forbidden from declaring capability \"" + forbidden + "\"")),
+          "Expected rejection of " + forbidden + " on block: " + problems);
+    }
+
+    // hook cannot declare ui.* or mtls.engine_rpc or export.*
+    String hookBase = """
+        {
+          "manifest_api": "modulo.plugin-v1",
+          "id": "platform.hook_test",
+          "version": "1.0.0",
+          "title": "Test Hook",
+          "archetype": "hook",
+          "hub": "platform",
+          "off_hours_visible": true,
+          "runtime": "first_party",
+          "storage": "stateless_projector",
+          "max_exposure": "personal_private",
+          "capabilities": ["outbox.enqueue_praxis_trigger", "REPLACE_CAP"],
+          "owner_isolation_verified": true
+        }
+        """;
+    for (String forbidden : List.of("ui.hub_panel", "ui.viewkit_canvas", "ui.markdown_fence", "mtls.engine_rpc", "export.static_bundle", "core.note.read")) {
+      List<String> problems = validator.validate(PluginTaxonomyValidator.parse(hookBase.replace("REPLACE_CAP", forbidden)));
+      assertTrue(
+          problems.stream().anyMatch(p -> p.contains("forbidden from declaring capability \"" + forbidden + "\"")),
+          "Expected rejection of " + forbidden + " on hook: " + problems);
+    }
+  }
+
+  @Test
+  void rejectsUnknownCapabilitiesAndUnknownJsonFields() {
+    String unknownCap = VALID_SURFACE.replace("\"core.note.open\"", "\"shell.exec\"");
+    List<String> problems = validator.validate(PluginTaxonomyValidator.parse(unknownCap));
+    assertTrue(problems.stream().anyMatch(p -> p.contains("Unknown capability \"shell.exec\"")), problems.toString());
+
+    String unknownField = VALID_SURFACE.replace("\"replaces_blueprint\": false,", "\"backdoor_script\": \"eval(1)\",");
+    assertThrows(IllegalArgumentException.class, () -> PluginTaxonomyValidator.parse(unknownField));
+  }
+
+  @Test
+  void enforcesHubAndStorageStructuralRules() {
+    // card outside inbox is refused
+    String strayCard = """
+        {
+          "manifest_api": "modulo.plugin-v1",
+          "id": "inbox.stray_card",
+          "version": "1.0.0",
+          "title": "Stray Card",
+          "archetype": "card",
+          "hub": "knowledge",
+          "off_hours_visible": true,
+          "runtime": "first_party",
+          "storage": "core_typed",
+          "max_exposure": "personal_private",
+          "capabilities": ["inbox.emit_signed_decision"],
+          "owner_isolation_verified": true
+        }
+        """;
+    assertTrue(validator.validate(PluginTaxonomyValidator.parse(strayCard)).stream()
+        .anyMatch(p -> p.contains("hub \"inbox\"")));
+
+    // bridge storing local tables is refused
+    String statefulBridge = VALID_BRIDGE.replace("\"stateless_projector\"", "\"isolated_schema\"");
+    assertTrue(validator.validate(PluginTaxonomyValidator.parse(statefulBridge)).stream()
+        .anyMatch(p -> p.contains("stateless_projector")));
+
+    // media hub plugin reaching Noesis is refused (MODULO-INV-04)
+    String mediaNoesis = VALID_SURFACE
+        .replace("\"knowledge.chora_graph_explorer\"", "\"media.noesis_leak\"")
+        .replace("\"knowledge\"", "\"media\"");
+    assertTrue(validator.validate(PluginTaxonomyValidator.parse(mediaNoesis)).stream()
+        .anyMatch(p -> p.contains("MODULO-INV-04")));
+
+    // isolated_schema without ADR or owner_isolation_verified is refused
+    String unverifiedSchema = VALID_SURFACE
+        .replace("\"stateless_projector\"", "\"isolated_schema\"")
+        .replace("\"owner_isolation_verified\": true", "\"owner_isolation_verified\": false");
+    List<String> schemaProblems = validator.validate(PluginTaxonomyValidator.parse(unverifiedSchema));
+    assertTrue(schemaProblems.stream().anyMatch(p -> p.contains("owner_isolation_verified")));
+    assertTrue(schemaProblems.stream().anyMatch(p -> p.contains("adr_reference")));
+  }
+
+  @Test
+  void loadDirectoryFailsClosedOnInvalidOrMismatchedFolder(@TempDir Path tempDir) throws Exception {
+    Path badDir = tempDir.resolve("wrong.folder_name");
+    Files.createDirectories(badDir);
+    Files.writeString(badDir.resolve("plugin.manifest.json"), VALID_SURFACE);
+
+    PluginException ex = assertThrows(PluginException.class, () -> validator.loadDirectory(tempDir));
+    assertTrue(ex.getMessage().contains("must match manifest id"), ex.getMessage());
+
+    Path goodRoot = tempDir.resolve("valid");
+    Path goodDir = goodRoot.resolve("knowledge.chora_graph_explorer");
+    Files.createDirectories(goodDir);
+    Files.writeString(goodDir.resolve("plugin.manifest.json"), VALID_SURFACE);
+
+    var loaded = validator.loadDirectory(goodRoot);
+    assertEquals(1, loaded.size());
+    assertTrue(validator.find("knowledge.chora_graph_explorer").isPresent());
+  }
+}
