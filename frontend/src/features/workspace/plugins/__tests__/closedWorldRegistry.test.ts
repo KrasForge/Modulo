@@ -30,6 +30,14 @@ describe('ADR-0020 200-plugin closed-world taxonomy registry & Closure Gate agai
     expect(registry.plugins[185].id).toBe('lab_bench.mechatronics_fab_notebook');
     expect(registry.plugins[186].id).toBe('core_ops.tlp_custody_firewall');
     expect(registry.plugins[199].id).toBe('core_ops.self_audit_telemetry');
+
+    // ADR-0017 (MODULO-230) plugins map cleanly inside the exact 200-plugin closed-world registry
+    const choraExplorer = registry.plugins.find((p: { id: string }) => p.id === 'knowledge.chora_graph_explorer');
+    const choraSweep = registry.plugins.find((p: { id: string }) => p.id === 'engineering.chora_sweep_dashboard');
+    const unifiedInbox = registry.plugins.find((p: { id: string }) => p.id === 'inbox.unified_triage_queue');
+    expect(choraExplorer?.plugin_number).toBe(15);
+    expect(choraSweep?.legacy_aliases).toContain('engineering.sim_envelope_block');
+    expect(unifiedInbox?.legacy_aliases).toContain('inbox.chora_missing_params');
   });
 
   it('blocks plugin #201 with CLOSED_WORLD_PLUGIN_201_BLOCKED unless accompanied by a valid ADR amendment', () => {

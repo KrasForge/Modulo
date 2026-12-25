@@ -56,6 +56,7 @@ export const KIND_LABELS: Record<string, string> = {
   domain_iv_signoff: 'Domain IV hardware sign-off',
   enclave_purge_order: 'Enclave purge order',
   oikos_rollout_gate: 'Oikos rollout gate',
+  chora_missing_params: 'Chora missing parameters',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */
@@ -76,6 +77,11 @@ const MESSAGES: Record<string, string> = {
   InvalidDomainIAlphaReview: 'Invalid Domain I alpha-promotion payload.',
   NdaPdkCustodyViolation: 'Hardware sign-off export blocked (SAB-HW-06): pdk_nda_airgap enforces TLP:RED local-only custody.',
   InvalidDomainIVSignoff: 'Invalid Domain IV hardware sign-off receipt payload.',
+  ProvenanceRejected: 'Chora parameter provenance rejected: caller_assumed is forbidden when allow_caller_assumed is false.',
+  UnboundParameterStillPresent: 'One or more Chora parameters remain unbound.',
+  MissingProvenanceReference: 'Attested or cited Chora parameters require a source_ref or source_digest.',
+  InvalidChoraMissingParams: 'Invalid Chora needs_parameters payload.',
+  UnknownParameterKey: 'Parameter key does not match any unbound slot on this Chora model.',
 };
 
 export class InboxCardError extends Error {
@@ -98,6 +104,14 @@ export interface LeadSelectionOptions {
   deferredLeadIds?: string[];
 }
 
+export interface ParameterBindingPayload {
+  key: string;
+  value: string;
+  source_kind: string;
+  source_ref: string;
+  source_digest: string;
+}
+
 export const inboxCards = {
   waiting: (signal?: AbortSignal) => request<{ waiting: number }>('/count', { signal }).then((found) => (Number.isFinite(found?.waiting) ? found.waiting : 0)),
   open: async (signal?: AbortSignal) => {
@@ -105,7 +119,13 @@ export const inboxCards = {
     if (!Array.isArray(found?.cards)) throw new InboxCardError(502, '');
     return { cards: found.cards, outcomes: found.outcomes ?? {} };
   },
-  resolve: (card: InboxCard, outcome: CardOutcome, rationale: string, leadSelection?: LeadSelectionOptions) =>
+  resolve: (
+    card: InboxCard,
+    outcome: CardOutcome,
+    rationale: string,
+    leadSelection?: LeadSelectionOptions,
+    parameterBindings?: ParameterBindingPayload[],
+  ) =>
     request<CardReceipt>(`/cards/${encodeURIComponent(card.id)}/resolution`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -115,6 +135,7 @@ export const inboxCards = {
         rationale,
         ...(leadSelection?.prioritizedLeadIds ? { prioritizedLeadIds: leadSelection.prioritizedLeadIds } : {}),
         ...(leadSelection?.deferredLeadIds ? { deferredLeadIds: leadSelection.deferredLeadIds } : {}),
+        ...(parameterBindings ? { parameterBindings } : {}),
       }),
     }),
 };

@@ -1,5 +1,7 @@
 package com.modulo.garden;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.plugin.manifest.PluginCustodyPolicy;
 import com.modulo.plugin.manifest.PluginTaxonomyManifest;
 import com.modulo.plugin.manifest.PluginTaxonomyValidator;
@@ -114,7 +116,19 @@ public final class GardenCompiler {
   private static final Pattern PLUGIN_ID_HEADER = Pattern.compile("(?m)^[ \\t]*[\"']?(?:plugin_id|owner_plugin|source_plugin)[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
   private static final Pattern PLUGIN_MAX_EXPOSURE_HEADER = Pattern.compile("(?m)^[ \\t]*[\"']?(?:plugin_max_exposure|max_exposure)[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
   private static final Pattern TLP_HEADER = Pattern.compile("(?m)^[ \\t]*[\"']?(?:tlp|tlp_level)[\"']?[ \\t]*:[ \\t]*[\"']?([^\"'#\\r\\n]*?)[\"']?[ \\t]*(?:#.*)?\\r?$");
-  private static final Set<String> BLOCKED_CUSTODY_CLASSES = Set.of("engagement_airgap", "owner_private");
+  private static final Set<String> BLOCKED_CUSTODY_CLASSES = Set.of(
+      "engagement_airgap",
+      "owner_private",
+      "personal_private",
+      "tlp_restricted",
+      "personal_vault",
+      "pdk_nda_airgap");
+  private static final Set<String> PUBLIC_SIM_CUSTODY_CLASSES = Set.of(
+      "public_eligible",
+      "public_reference",
+      "public_publish");
+  private static final Pattern FENCED_BLOCK = Pattern.compile("(?ms)^[ \\t]*`{3,}[ \\t]*([A-Za-z0-9_.-]*)[ \\t]*\\r?\\n(.*?)^[ \\t]*`{3,}[ \\t]*$");
+  private static final ObjectMapper JSON = new ObjectMapper();
   private static final Pattern WIKI = Pattern.compile("!?\\[\\[(.+?)]]", Pattern.DOTALL);
   private static final Pattern COMMENT = Pattern.compile("%%.*?%%", Pattern.DOTALL);
   private static final Pattern OWN_FILE = Pattern.compile("/api/files/(\\d+)/([A-Za-z0-9._-]+)");
@@ -232,7 +246,7 @@ public final class GardenCompiler {
       return true;
     }
     var front = FRONTMATTER.matcher(text(note.markdown()));
-    if (!front.find()) return false;
+    if (!front.find()) return hasBlockedSimEnvelopeBlock(body(note), taxonomyValidator);
     String header = front.group(1);
     var custody = CUSTODY_CLASS.matcher(header);
     while (custody.find()) {
@@ -271,7 +285,110 @@ public final class GardenCompiler {
         return true;
       }
     }
+    return hasBlockedSimEnvelopeBlock(body(note), taxonomyValidator);
+  }
+
+  /**
+   * ADR-0017 ({@code MODULO-230}, {@code MODULO-231}): inspects embedded Markdown
+   * {@code engineering.sim_envelope_block} / {@code chora.receipt-v1} fenced blocks and blocks
+   * Public Garden export fail-closed whenever a simulation block carries {@code personal_private},
+   * {@code tlp_restricted}, {@code personal_vault}, {@code engagement_airgap}, non-CLEAR TLP,
+   * {@code exploratory_assumptions: true}, {@code public_garden_blocked: true}, or missing/invalid
+   * custody metadata.
+   */
+  private static boolean hasBlockedSimEnvelopeBlock(
+      String markdownBody, PluginTaxonomyValidator taxonomyValidator) {
+    if (markdownBody == null || markdownBody.isBlank()) return false;
+    var matcher = FENCED_BLOCK.matcher(markdownBody);
+    while (matcher.find()) {
+      String lang = matcher.group(1) == null ? "" : matcher.group(1).trim().toLowerCase(Locale.ROOT);
+      String content = matcher.group(2) == null ? "" : matcher.group(2).trim();
+      boolean isSimFence =
+          "chora-sim-envelope".equals(lang)
+              || "chora-receipt".equals(lang)
+              || "sim-envelope".equals(lang)
+              || content.contains("\"chora.receipt-v1\"")
+              || content.contains("\"engineering.sim_envelope_block\"");
+      if (!isSimFence) continue;
+      if (isSimEnvelopeJsonBlocked(content, taxonomyValidator)) {
+        return true;
+      }
+    }
     return false;
+  }
+
+  private static boolean isSimEnvelopeJsonBlocked(
+      String rawJson, PluginTaxonomyValidator taxonomyValidator) {
+    if (rawJson == null || rawJson.isBlank()) return true;
+    JsonNode node;
+    try {
+      node = JSON.readTree(rawJson);
+    } catch (Exception unparseable) {
+      // Fail-closed: corrupt simulation receipt block cannot enter Public Garden.
+      return true;
+    }
+    if (node == null || !node.isObject()) return true;
+
+    if (node.path("exploratory_assumptions").asBoolean(false)
+        || node.path("exploratoryAssumptions").asBoolean(false)) {
+      return true;
+    }
+    if (node.path("public_garden_blocked").asBoolean(false)
+        || node.path("publicGardenBlocked").asBoolean(false)) {
+      return true;
+    }
+    if (node.has("allow_public_garden_export") && !node.path("allow_public_garden_export").asBoolean(true)) {
+      return true;
+    }
+
+    JsonNode custodyObj = node.path("custody").isObject() ? node.path("custody") : null;
+    if (custodyObj != null && custodyObj.path("public_garden_blocked").asBoolean(false)) {
+      return true;
+    }
+
+    String custodyClass = firstTextNode(node, "custody_class", "custodyClass");
+    if (custodyClass.isEmpty() && custodyObj != null) {
+      custodyClass = firstTextNode(custodyObj, "custody_class", "custodyClass");
+    }
+    String maxExposure = firstTextNode(node, "max_exposure", "maxExposure");
+    if (maxExposure.isEmpty() && custodyObj != null) {
+      maxExposure = firstTextNode(custodyObj, "max_exposure", "maxExposure");
+    }
+    String tlp = firstTextNode(node, "tlp", "tlp_level", "tlpLevel");
+    if (tlp.isEmpty() && custodyObj != null) {
+      tlp = firstTextNode(custodyObj, "tlp", "tlp_level", "tlpLevel");
+    }
+
+    // Fail-closed: simulation receipt blocks must explicitly declare a public custody_class.
+    if (custodyClass.isEmpty()) return true;
+    String normalizedCustody = custodyClass.toLowerCase(Locale.ROOT);
+    if (BLOCKED_CUSTODY_CLASSES.contains(normalizedCustody)
+        || !PUBLIC_SIM_CUSTODY_CLASSES.contains(normalizedCustody)) {
+      return true;
+    }
+    if (!maxExposure.isEmpty() && !"public_eligible".equalsIgnoreCase(maxExposure)) {
+      return true;
+    }
+    if (!tlp.isEmpty() && !PluginCustodyPolicy.isPublicGardenEligible(null, null, tlp, taxonomyValidator)) {
+      return true;
+    }
+    String sourcePlugin = firstTextNode(node, "source_plugin", "owner_plugin");
+    if (!sourcePlugin.isEmpty()
+        && !PluginCustodyPolicy.isPublicGardenEligible(sourcePlugin, null, null, taxonomyValidator)) {
+      return true;
+    }
+    return false;
+  }
+
+  private static String firstTextNode(JsonNode obj, String... names) {
+    if (obj == null) return "";
+    for (String name : names) {
+      JsonNode child = obj.get(name);
+      if (child != null && child.isTextual() && !child.asText().isBlank()) {
+        return child.asText().strip();
+      }
+    }
+    return "";
   }
 
   /** Whether a {@code plugin_state} record is structurally barred from Public Garden export. */

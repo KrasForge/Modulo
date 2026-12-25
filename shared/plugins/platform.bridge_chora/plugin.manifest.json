@@ -4,7 +4,7 @@
   "id": "platform.bridge_chora",
   "version": "1.0.0",
   "title": "Chora Engine Bridge",
-  "description": "Typed mTLS RPC bridge to Chora for CHORAVP1 bitemporal graph viewport streaming.",
+  "description": "Typed mTLS RPC bridge to Chora (:8200) for CHORAVP1 bitemporal graph viewport streaming, CSR analysis, sweeps, receipts, and model validation.",
   "archetype": "bridge",
   "hub": "platform",
   "off_hours_visible": true,
@@ -13,7 +13,11 @@
   "max_exposure": "personal_private",
   "engine_bridges": [
     "chora:viewport:read",
-    "chora:physics:read"
+    "chora:physics:read",
+    "chora:csr:read",
+    "chora:sweep:read",
+    "chora:receipt:read",
+    "chora:model:read"
   ],
   "capabilities": [
     "mtls.engine_rpc"

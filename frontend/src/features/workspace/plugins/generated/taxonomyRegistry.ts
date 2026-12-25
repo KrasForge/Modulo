@@ -29,6 +29,32 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
     "manifest_api": "modulo.plugin-v1",
+    "id": "engineering.sim_envelope_block",
+    "version": "1.0.0",
+    "title": "Chora Simulation Envelope Block",
+    "description": "Read-only Markdown fence block rendering reproducible Chora sensitivity fan charts from signed chora.receipt-v1 blocks while preserving custody_class and blocking personal_private or tlp_restricted exports from Public Garden.",
+    "archetype": "block",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "chora:receipt:read",
+      "chora:sweep:read"
+    ],
+    "capabilities": [
+      "ui.markdown_fence",
+      "core.note.read"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0017",
+    "nav_order": 45
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
     "id": "inbox.agent_anomaly",
     "version": "1.0.0",
     "title": "Agent Anomaly Triage Card",
@@ -78,6 +104,35 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "replaces_blueprint": true,
     "owner_isolation_verified": true,
     "nav_order": 30
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "inbox.chora_missing_params",
+    "version": "1.0.0",
+    "title": "Chora Missing Parameters Gate",
+    "description": "Actionable Hub 2 Inbox card surfacing Chora needs_parameters templates so operators bind missing constants with explicit source_kind provenance (CHORA-INV-03).",
+    "archetype": "card",
+    "hub": "inbox",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "core_typed",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "chora:model:read",
+      "noesis:kb:*:read",
+      "metron:personal_ledger:read"
+    ],
+    "capabilities": [
+      "inbox.emit_signed_decision",
+      "core.note.read",
+      "outbox.enqueue_praxis_trigger"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0017",
+    "route": "/app/approvals",
+    "nav_order": 56
   },
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
@@ -319,7 +374,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "id": "knowledge.chora_graph_explorer",
     "version": "1.0.0",
     "title": "Chora Bitemporal Graph Explorer",
-    "description": "Interactive CHORAVP1 bitemporal knowledge graph canvas backed by Noesis and Chora viewports.",
+    "description": "Interactive stateless CHORAVP1 64-byte bitemporal knowledge graph canvas backed by Noesis and Chora viewports with zero DB writes.",
     "archetype": "surface",
     "hub": "knowledge",
     "off_hours_visible": true,
@@ -328,7 +383,8 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "max_exposure": "personal_private",
     "engine_bridges": [
       "noesis:kb:*:read",
-      "chora:viewport:read"
+      "chora:viewport:read",
+      "chora:csr:read"
     ],
     "capabilities": [
       "ui.viewkit_canvas",
@@ -337,6 +393,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     ],
     "replaces_blueprint": false,
     "owner_isolation_verified": true,
+    "adr_reference": "ADR-0017",
     "route": "/app/canvas",
     "nav_order": 20
   },
@@ -591,7 +648,7 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "id": "platform.bridge_chora",
     "version": "1.0.0",
     "title": "Chora Engine Bridge",
-    "description": "Typed mTLS RPC bridge to Chora for CHORAVP1 bitemporal graph viewport streaming.",
+    "description": "Typed mTLS RPC bridge to Chora (:8200) for CHORAVP1 bitemporal graph viewport streaming, CSR analysis, sweeps, receipts, and model validation.",
     "archetype": "bridge",
     "hub": "platform",
     "off_hours_visible": true,
@@ -600,7 +657,11 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "max_exposure": "personal_private",
     "engine_bridges": [
       "chora:viewport:read",
-      "chora:physics:read"
+      "chora:physics:read",
+      "chora:csr:read",
+      "chora:sweep:read",
+      "chora:receipt:read",
+      "chora:model:read"
     ],
     "capabilities": [
       "mtls.engine_rpc"

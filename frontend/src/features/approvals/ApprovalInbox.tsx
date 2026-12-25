@@ -15,6 +15,8 @@ import { DomainIAlphaReviewCard } from './DomainIAlphaReviewCard';
 import { isDomainIAlphaReviewCard } from './domainIAlphaReview';
 import { DomainIVSignoffCard } from './DomainIVSignoffCard';
 import { isDomainIVSignoffCard } from './domainIVSignoff';
+import { ChoraMissingParamsCard } from './ChoraMissingParamsCard';
+import { isChoraMissingParamsCard } from './choraMissingParams';
 import { LAYOUT_REVIEW_NAMESPACE, type StoredReview } from './layoutReviews';
 import { LayoutReviewItem } from './LayoutReviewItem';
 import { SIMULATION_CARD_NAMESPACE, type StoredCard } from './simulationCards';
@@ -125,6 +127,8 @@ export function ApprovalInbox() {
             ? <DomainIAlphaReviewCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
             : isDomainIVSignoffCard(entry.card)
             ? <DomainIVSignoffCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
+            : isChoraMissingParamsCard(entry.card)
+            ? <ChoraMissingParamsCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
             : <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />)
           : entry.source === 'layout'
           ? <LayoutReviewItem key={`layout-${entry.review.key}`} review={entry.review} onDecided={decided} />
