@@ -68,22 +68,32 @@ public class NoesisIntakeBridge {
   @Autowired
   public NoesisIntakeBridge(
       @Value("${noesis.intake.mcp-url:}") String url,
-      @Value("${noesis.intake.credentials-file:}") String credentialsFile) {
-    this(new ObjectMapper(), url, credentialsFile);
+      @Value("${noesis.intake.credentials-file:}") String credentialsFile,
+      @Value("${noesis.intake.ca-file:${noesis.tls.ca-file:}}") String caFile,
+      @Value("${noesis.intake.client-cert-file:${noesis.tls.cert-file:}}") String certFile,
+      @Value("${noesis.intake.client-key-file:${noesis.tls.key-file:}}") String keyFile) {
+    this(new ObjectMapper(), url, credentialsFile, new NoesisTls.Settings(caFile, certFile, keyFile));
   }
 
   NoesisIntakeBridge(ObjectMapper json, String url, String credentialsFile) {
+    this(json, url, credentialsFile, NoesisTls.Settings.NONE);
+  }
+
+  NoesisIntakeBridge(ObjectMapper json, String url, String credentialsFile, NoesisTls.Settings tls) {
     this.json = json;
     this.endpoint = validateEndpoint(url);
-    this.credentialsFile = credentialsFile.isBlank() ? null : Path.of(credentialsFile);
-    this.http = HttpClient.newBuilder()
+    this.credentialsFile = credentialsFile == null || credentialsFile.isBlank() ? null : Path.of(credentialsFile);
+    HttpClient.Builder builder = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NEVER)
         .proxy(new ProxySelector() {
           @Override public List<Proxy> select(URI uri) { return List.of(Proxy.NO_PROXY); }
           @Override public void connectFailed(URI uri, java.net.SocketAddress address, IOException error) {}
-        })
-        .build();
+        });
+    if (this.endpoint != null || (tls != null && !tls.isEmpty())) {
+      NoesisTls.configure(builder, "noesis.intake", this.endpoint, tls);
+    }
+    this.http = builder.build();
   }
 
   private static URI validateEndpoint(String url) {

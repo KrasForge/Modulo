@@ -2,6 +2,7 @@ package com.modulo.knowledge;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.integrations.noesis.NoesisTls;
 import com.modulo.observability.HttpTracing;
 import java.io.InputStream;
 import java.net.URI;
@@ -12,6 +13,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -34,13 +36,34 @@ public class NoesisEmbeddings {
   private final URI address;
   private final String key;
   private final ObjectMapper json;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
+  private final HttpClient http;
   private volatile Long failedAt;
 
-  public NoesisEmbeddings(@Value("${modulo.noesis.embeddings.url:http://localhost:8100}") String url, @Value("${noesis.api-key:}") String key, ObjectMapper json) {
-    this.address = url.isBlank() ? null : URI.create(url.strip().replaceAll("/+$", "") + "/api/v1/embeddings");
-    this.key = key.strip();
+  public NoesisEmbeddings(String url, String key, ObjectMapper json) {
+    this(url, key, NoesisTls.Settings.NONE, json);
+  }
+
+  @Autowired
+  public NoesisEmbeddings(
+      @Value("${modulo.noesis.embeddings.url:http://localhost:8100}") String url,
+      @Value("${noesis.api-key:}") String key,
+      @Value("${modulo.noesis.embeddings.ca-file:${noesis.tls.ca-file:}}") String caFile,
+      @Value("${modulo.noesis.embeddings.client-cert-file:${noesis.tls.cert-file:}}") String certFile,
+      @Value("${modulo.noesis.embeddings.client-key-file:${noesis.tls.key-file:}}") String keyFile,
+      ObjectMapper json) {
+    this(url, key, new NoesisTls.Settings(caFile, certFile, keyFile), json);
+  }
+
+  public NoesisEmbeddings(String url, String key, NoesisTls.Settings tls, ObjectMapper json) {
+    URI base = NoesisTls.validateEndpoint("modulo.noesis.embeddings", url == null ? "" : url.strip().replaceAll("/+$", ""));
+    this.address = base == null ? null : URI.create(base + "/api/v1/embeddings");
+    this.key = key == null ? "" : key.strip();
     this.json = json;
+    this.http = NoesisTls.configure(
+        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)),
+        "modulo.noesis.embeddings",
+        base,
+        tls).build();
   }
 
   /** Noesis answers only to a key that has {@code embeddings:create}. */
