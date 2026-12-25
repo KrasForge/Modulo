@@ -5,23 +5,17 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.*;
-import com.modulo.blueprint.execution.*;
-import com.modulo.runs.WorkflowRunService;
-import com.modulo.approval.ApprovalService;
-import com.modulo.blueprint.interpreter.BlueprintInterpreterService;
 import com.modulo.note.Note;
+import com.modulo.note.NoteService;
+import com.modulo.runs.WorkflowRunService;
 import com.modulo.user.User;
 import com.modulo.user.UserRepository;
-import com.modulo.security.AuthenticatedUserService;
-import com.modulo.note.NoteService;
 import java.util.*;
 import java.util.concurrent.*;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.*;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
@@ -29,15 +23,18 @@ import org.testcontainers.junit.jupiter.*;
 @Testcontainers
 class ApprovalRuntimeTest {
   @Container
-  static final PostgreSQLContainer<?> database = new PostgreSQLContainer<>(org.testcontainers.utility.DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
+  static final PostgreSQLContainer<?> database =
+      new PostgreSQLContainer<>(
+          org.testcontainers.utility.DockerImageName.parse("pgvector/pgvector:pg16")
+              .asCompatibleSubstituteFor("postgres"));
 
   static DriverManagerDataSource source;
   JdbcTemplate jdbc;
   WorkflowRunService runs;
   ApprovalService approvals;
-  WorkflowCheckpointService checkpoints;
   NoteService notes;
-  BlueprintEntry entry;
+  long policyId;
+  Map<String, Object> policyDefinition;
   ObjectMapper json = new ObjectMapper();
 
   @BeforeAll
@@ -49,7 +46,7 @@ class ApprovalRuntimeTest {
   }
 
   @BeforeEach
-  void setup() {
+  void setup() throws Exception {
     jdbc = new JdbcTemplate(source);
     jdbc.execute("TRUNCATE users,plugin_registry,approval_signing_keys CASCADE");
     jdbc.update("INSERT INTO users(id,username) VALUES(1,'owner'),(2,'reviewer'),(3,'other')");
@@ -65,7 +62,6 @@ class ApprovalRuntimeTest {
     var manager = new DataSourceTransactionManager(source);
     runs = new WorkflowRunService(jdbc, manager, users);
     notes = mock(NoteService.class);
-    checkpoints = new WorkflowCheckpointService(jdbc, json, notes);
     approvals =
         new ApprovalService(
             jdbc,
@@ -74,25 +70,29 @@ class ApprovalRuntimeTest {
             new TracePolicy(""),
             runs,
             notes,
-            new com.modulo.approval.ApprovalSigningService(jdbc, json, "", "", false));
-    var owner = mock(AuthenticatedUserService.class);
-    when(owner.requireUserId()).thenReturn(1L);
-    var repository = new BlueprintRepository();
-    ReflectionTestUtils.setField(repository, "jdbc", jdbc);
-    ReflectionTestUtils.setField(repository, "objectMapper", json);
-    ReflectionTestUtils.setField(repository, "users", owner);
-    var request = new BlueprintSaveRequest();
-    request.setName("Approval sample");
-    request.setIr(graph());
-    entry = repository.create(request, "ignored");
+            new ApprovalSigningService(jdbc, json, "", "", false));
+    policyDefinition = graph();
+    policyId =
+        jdbc.queryForObject(
+            "INSERT INTO plugin_registry(name,owner_id,blueprint_name,version,description,author,type,runtime,status,config)"
+                + " VALUES (?,?,?,'1','Approval sample','1','INTERNAL','BLUEPRINT','ACTIVE',CAST(? AS jsonb))"
+                + " RETURNING id",
+            Long.class,
+            "blueprint." + UUID.randomUUID(),
+            1L,
+            "Approval sample",
+            json.writeValueAsString(policyDefinition));
     jdbc.update(
         "INSERT INTO plugin_permissions(plugin_id,permission,granted)"
             + " VALUES(?,'approval:request',true)",
-        entry.getId());
+        policyId);
     var note = new Note();
     note.setId(10L);
     note.setUserId(1L);
+    note.setVersion(1L);
+    note.setContent("PRIVATE_PAYLOAD");
     when(notes.save(any())).thenReturn(note);
+    when(notes.findByIdForApproval(10L)).thenReturn(Optional.of(note));
   }
 
   Map<String, Object> graph() {
@@ -101,13 +101,7 @@ class ApprovalRuntimeTest {
         1,
         "nodes",
         List.of(
-            Map.of(
-                "id",
-                "trigger",
-                "type",
-                "trigger.webhook",
-                "config",
-                Map.of("secret", "test-secret")),
+            Map.of("id", "trigger", "type", "trigger.manual"),
             Map.of(
                 "id",
                 "request",
@@ -116,15 +110,13 @@ class ApprovalRuntimeTest {
                 "config",
                 Map.of("approverUserId", "2", "expirySeconds", 3600)),
             Map.of("id", "wait", "type", "logic.approval.wait"),
-            Map.of("id", "result", "type", "logic.approval.result"),
-            Map.of("id", "write", "type", "action.note.create")),
+            Map.of("id", "result", "type", "logic.approval.result")),
         "edges",
         List.of(
             edge("exec", "trigger", "then", "request", "in"),
             edge("exec", "request", "then", "wait", "in"),
             edge("exec", "wait", "then", "result", "in"),
-            edge("exec", "result", "approved", "write", "in"),
-            edge("data", "trigger", "payload", "request", "context"),
+            edge("data", "trigger", "note", "request", "context"),
             edge("data", "request", "request", "wait", "request"),
             edge("data", "wait", "request", "result", "request")));
   }
@@ -133,27 +125,26 @@ class ApprovalRuntimeTest {
     return Map.of("kind", kind, "fromNode", from, "fromPin", out, "toNode", to, "toPin", in);
   }
 
-  BlueprintInterpreterService interpreter() {
-    var value = new BlueprintInterpreterService();
-    ReflectionTestUtils.setField(value, "workflowRuns", runs);
-    ReflectionTestUtils.setField(value, "checkpoints", checkpoints);
-    ReflectionTestUtils.setField(value, "approvals", approvals);
-    ReflectionTestUtils.setField(value, "objectMapper", json);
-    ReflectionTestUtils.setField(
-        value, "eventBus", mock(com.modulo.plugin.event.PluginEventBus.class));
-    ReflectionTestUtils.setField(value, "noteService", notes);
-    var capabilities = mock(BlueprintCapabilityService.class);
-    when(capabilities.isGranted(anyLong(), anyString())).thenReturn(true);
-    ReflectionTestUtils.setField(value, "capabilityService", capabilities);
-    return value;
+  ReportReviews reviews() {
+    return new ReportReviews(jdbc, runs, approvals, json);
   }
 
   UUID pending() {
-    var interpreter = interpreter();
-    interpreter.registerBlueprint(entry);
-    interpreter.fireWebhook(entry.getId(), "trigger", "test-secret", "PRIVATE_PAYLOAD", "event");
-    assertEquals("WAITING", jdbc.queryForObject("SELECT state FROM workflow_runs", String.class));
-    return jdbc.queryForObject("SELECT id FROM approval_requests", UUID.class);
+    var report = new Note();
+    report.setId(10L);
+    report.setUserId(1L);
+    report.setVersion(1L);
+    report.setContent("PRIVATE_PAYLOAD");
+    UUID runId =
+        reviews()
+            .start(
+                new ReportReviews.Policy(policyId, 1L, "1", policyDefinition),
+                report,
+                UUID.randomUUID());
+    assertEquals(
+        "WAITING", jdbc.queryForObject("SELECT state FROM workflow_runs WHERE id=?", String.class, runId));
+    return jdbc.queryForObject(
+        "SELECT id FROM approval_requests WHERE run_id=?", UUID.class, runId);
   }
 
   ApprovalService.DecisionInput decision(String outcome) {
@@ -167,16 +158,14 @@ class ApprovalRuntimeTest {
 
   @org.junit.jupiter.api.io.TempDir java.nio.file.Path keyDirectory;
 
-  private com.modulo.approval.ApprovalSigningService configureSigning(String name)
-      throws Exception {
+  private ApprovalSigningService configureSigning(String name) throws Exception {
     var pair = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
     var secret = keyDirectory.resolve(name + ".pk8");
     var visible = keyDirectory.resolve(name + ".spki");
     java.nio.file.Files.write(secret, pair.getPrivate().getEncoded());
     java.nio.file.Files.write(visible, pair.getPublic().getEncoded());
     var signing =
-        new com.modulo.approval.ApprovalSigningService(
-            jdbc, json, secret.toString(), visible.toString(), true);
+        new ApprovalSigningService(jdbc, json, secret.toString(), visible.toString(), true);
     approvals =
         new ApprovalService(
             jdbc,
@@ -198,17 +187,18 @@ class ApprovalRuntimeTest {
     when(notes.findById(anyLong())).thenAnswer(call -> loadAuditNote(call.getArgument(0)));
     when(notes.findByIdForApproval(anyLong()))
         .thenAnswer(call -> loadAuditNote(call.getArgument(0)));
-    var owner = mock(AuthenticatedUserService.class);
-    when(owner.requireUserId()).thenReturn(1L);
-    var repository = new BlueprintRepository();
-    ReflectionTestUtils.setField(repository, "jdbc", jdbc);
-    ReflectionTestUtils.setField(repository, "objectMapper", json);
-    ReflectionTestUtils.setField(repository, "users", owner);
     var manager = new DataSourceTransactionManager(source);
     var properties = new com.modulo.knowledge.NotePropertyService(jdbc, json, manager);
     var audit =
         new com.modulo.pack.AuditPackService(
-            jdbc, json, manager, properties, repository, new ReportReviews(jdbc, runs, approvals, json), notes, approvals, signing);
+            jdbc,
+            json,
+            manager,
+            properties,
+            new ReportReviews(jdbc, runs, approvals, json),
+            notes,
+            approvals,
+            signing);
     var packs = new com.modulo.pack.WorkspacePackService(jdbc, json, manager);
     var manifest = audit.manifest(1, 2);
     var plan = packs.plan(1, manifest, false);
@@ -243,7 +233,14 @@ class ApprovalRuntimeTest {
     var generated = audit.report(1, engagement);
     assertNotNull(generated.get("report_note"));
     assertThrows(ResponseStatusException.class, () -> audit.engagement(3, engagement));
-    var submitted = audit.submit(1, engagement, UUID.randomUUID(), true,((Number)generated.get("report_note")).longValue(),1L);
+    var submitted =
+        audit.submit(
+            1,
+            engagement,
+            UUID.randomUUID(),
+            true,
+            ((Number) generated.get("report_note")).longValue(),
+            1L);
     UUID request = (UUID) submitted.get("requestId");
     UUID run = (UUID) submitted.get("runId");
     assertEquals(
@@ -269,13 +266,9 @@ class ApprovalRuntimeTest {
             verifyReport.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
     assertEquals(0, verifyReport.exitValue(), reportOutput);
     assertEquals("APPROVE", json.readTree(reportOutput).path("outcome").asText());
-    var bundles =
-        new com.modulo.approval.EvidenceBundleService(jdbc, json, signing);
+    var bundles = new EvidenceBundleService(jdbc, json, signing);
     var bundle =
-        bundles.export(
-            run,
-            1,
-            new com.modulo.approval.EvidenceBundleService.Options(false, false, false));
+        bundles.export(run, 1, new EvidenceBundleService.Options(false, false, false));
     var archive = keyDirectory.resolve("audit-engagement.zip");
     java.nio.file.Files.write(archive, bundle.bytes());
     var verifyBundle =
@@ -323,20 +316,14 @@ class ApprovalRuntimeTest {
   }
 
   @Test
-  void referenceWorkflowExportsDeterministicVerifiableBundle() throws Exception {
+  void referenceReviewExportsDeterministicVerifiableBundle() throws Exception {
     var signing = configureSigning("bundle");
     UUID request = pending();
-    var bundles =
-        new com.modulo.approval.EvidenceBundleService(
-            jdbc, json, signing);
-    var options =
-        new com.modulo.approval.EvidenceBundleService.Options(false, false, false);
+    var bundles = new EvidenceBundleService(jdbc, json, signing);
+    var options = new EvidenceBundleService.Options(false, false, false);
     assertThrows(ResponseStatusException.class, () -> bundles.export(run(), 1, options));
     approvals.decide(request, 2, decision("APPROVE"));
-    int checkpoint =
-        jdbc.queryForObject(
-            "SELECT resume_checkpoint FROM workflow_runs WHERE id=?", Integer.class, run());
-    interpreter().resumeWaiting(run(), 1, checkpoint);
+    assertEquals(1, reviews().finish());
     var first = bundles.export(run(), 1, options);
     var second = bundles.export(run(), 1, options);
     assertEquals(first.rootHash(), second.rootHash());
@@ -362,10 +349,7 @@ class ApprovalRuntimeTest {
     assertEquals("INCOMPLETE_REDACTED", result.path("status").asText());
     assertEquals("VALID", result.path("signatures").get(0).path("status").asText());
     var redacted =
-        bundles.export(
-            run(),
-            1,
-            new com.modulo.approval.EvidenceBundleService.Options(true, true, true));
+        bundles.export(run(), 1, new EvidenceBundleService.Options(true, true, true));
     assertNotEquals(first.rootHash(), redacted.rootHash());
     try (var zip =
         new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(redacted.bytes()))) {
@@ -382,10 +366,10 @@ class ApprovalRuntimeTest {
   @Test
   void signingFailureRollsBackDecisionAndResume() {
     UUID request = pending();
-    var failed = mock(com.modulo.approval.ApprovalSigningService.class);
+    var failed = mock(ApprovalSigningService.class);
     when(failed.signDecision(any()))
         .thenThrow(
-            new com.modulo.approval.ApprovalFailure(
+            new ApprovalFailure(
                 org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                 "APPROVAL_SIGNING_FAILED"));
     approvals =
@@ -424,23 +408,17 @@ class ApprovalRuntimeTest {
                 new java.security.spec.X509EncodedKeySpec(
                     Base64.getDecoder().decode(envelope.get("publicKey").toString())));
     assertTrue(
-        com.modulo.approval.ApprovalSigningService.verify(
+        ApprovalSigningService.verify(
             key, statement.getBytes(java.nio.charset.StandardCharsets.UTF_8), signature));
     var fields = json.readValue(statement, String[].class);
     for (int i = 0; i < fields.length; i++) {
       var changed = fields.clone();
       changed[i] += "changed";
-      assertFalse(
-          com.modulo.approval.ApprovalSigningService.verify(
-              key, json.writeValueAsBytes(changed), signature));
+      assertFalse(ApprovalSigningService.verify(key, json.writeValueAsBytes(changed), signature));
     }
     assertThrows(ResponseStatusException.class, () -> approvals.signature(request, decision, 3));
     configureSigning("second");
-    var nextInterpreter = interpreter();
-    nextInterpreter.registerBlueprint(entry);
-    nextInterpreter.fireWebhook(entry.getId(), "trigger", "test-secret", "payload", "second-event");
-    UUID secondRequest =
-        jdbc.queryForObject("SELECT id FROM approval_requests WHERE id<>?", UUID.class, request);
+    UUID secondRequest = pending();
     approvals.decide(secondRequest, 2, decision("REJECT"));
     assertEquals(2L, jdbc.queryForObject("SELECT count(*) FROM approval_signing_keys", Long.class));
     assertEquals(envelope, first.envelope(decision));
@@ -453,25 +431,15 @@ class ApprovalRuntimeTest {
   }
 
   @Test
-  void pauseRestartApproveAndResumeContainsOnlyDecisionReferences() {
+  void pauseApproveAndFinishContainsNoPrivatePayload() {
     UUID request = pending();
     assertThrows(ResponseStatusException.class, () -> approvals.view(request, 3));
     assertFalse(approvals.view(request, 2).toString().contains("PRIVATE_PAYLOAD"));
     var receipt = approvals.decide(request, 2, decision("APPROVE"));
     assertEquals("APPROVED", receipt.get("state"));
-    int checkpoint =
-        jdbc.queryForObject(
-            "SELECT resume_checkpoint FROM workflow_runs WHERE id=?", Integer.class, run());
-    interpreter().resumeWaiting(run(), 1, checkpoint);
-    interpreter().resumeWaiting(run(), 1, checkpoint);
-    verify(notes, times(1)).save(any());
+    assertEquals(1, reviews().finish());
+    assertEquals(0, reviews().finish());
     assertEquals("SUCCEEDED", jdbc.queryForObject("SELECT state FROM workflow_runs", String.class));
-    String trace =
-        jdbc.queryForObject(
-            "SELECT output_metadata::text FROM workflow_steps WHERE node_id='result'",
-            String.class);
-    assertTrue(trace.contains(receipt.get("id").toString()));
-    assertFalse(trace.contains("PRIVATE_PAYLOAD"));
   }
 
   @Test
@@ -500,9 +468,9 @@ class ApprovalRuntimeTest {
   }
 
   @Test
-  void grantRevocationAndBlueprintChangesInvalidatePendingRequests() {
+  void grantRevocationAndPolicyChangesInvalidatePendingRequests() {
     UUID request = pending();
-    approvals.grant(1, entry.getId(), 2, false);
+    approvals.grant(1, policyId, 2, false);
     assertThrows(
         ResponseStatusException.class, () -> approvals.decide(request, 2, decision("APPROVE")));
     approvals.sweep();
@@ -513,12 +481,12 @@ class ApprovalRuntimeTest {
   }
 
   @Test
-  void changedBlueprintCannotReceiveAStaleDecision() {
+  void changedPolicyCannotReceiveAStaleDecision() {
     UUID request = pending();
     jdbc.update(
         "UPDATE plugin_registry SET"
             + " config=jsonb_set(config,'{irVersion}','2'),updated_at=CURRENT_TIMESTAMP WHERE id=?",
-        entry.getId());
+        policyId);
     assertThrows(
         ResponseStatusException.class, () -> approvals.decide(request, 2, decision("APPROVE")));
     approvals.sweep();
@@ -527,7 +495,7 @@ class ApprovalRuntimeTest {
   }
 
   @Test
-  void expiryResumesDistinctExpiredPathAndCannotApprove() {
+  void expiryMarksRequestExpiredAndCannotApprove() {
     UUID request = pending();
     jdbc.update(
         "UPDATE approval_requests SET expires_at=clock_timestamp()-INTERVAL '1 second' WHERE id=?",
@@ -535,31 +503,10 @@ class ApprovalRuntimeTest {
     assertThrows(
         ResponseStatusException.class, () -> approvals.decide(request, 2, decision("APPROVE")));
     approvals.sweep();
-    int checkpoint =
-        jdbc.queryForObject("SELECT resume_checkpoint FROM workflow_runs", Integer.class);
-    interpreter().resumeWaiting(run(), 1, checkpoint);
-    verify(notes, never()).save(any());
     assertEquals(
         "EXPIRED", jdbc.queryForObject("SELECT state FROM approval_requests", String.class));
+    assertEquals(1, reviews().finish());
     assertEquals("SUCCEEDED", jdbc.queryForObject("SELECT state FROM workflow_runs", String.class));
-  }
-
-  @Test
-  void cancelledRetryReissuesApprovalAndRejectsLaterCheckpoints() {
-    UUID request = pending();
-    UUID original = run();
-    approvals.cancel(request, 1);
-    assertThrows(
-        ResponseStatusException.class, () -> approvals.decide(request, 2, decision("APPROVE")));
-    assertThrows(
-        ResponseStatusException.class,
-        () -> interpreter().retryRun(original, 1, UUID.randomUUID(), 2, true));
-    UUID retry = interpreter().retryRun(original, 1, UUID.randomUUID(), 0, true);
-    assertNotEquals(original, retry);
-    assertEquals(2L, jdbc.queryForObject("SELECT count(*) FROM approval_requests", Long.class));
-    assertEquals(
-        "WAITING",
-        jdbc.queryForObject("SELECT state FROM workflow_runs WHERE id=?", String.class, retry));
   }
 
   @Test
@@ -575,18 +522,18 @@ class ApprovalRuntimeTest {
             json.copy()
                 .enable(
                     com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
-                .writeValueAsString(entry.getIr()));
+                .writeValueAsString(policyDefinition));
     var lease =
-        runs.create(entry.getId(), 1, "1", digest, "trigger", "trigger.webhook", "note-evidence");
+        runs.create(policyId, 1, "1", digest, "trigger", "trigger.manual", "note-evidence");
     runs.begin(lease);
     var step = runs.startStep(lease, 1, "request", "action.approval.request", Map.of());
     UUID request =
         approvals.request(
             lease, step, "request", Map.of("approverUserId", "2"), Map.of("nested", List.of(note)));
     runs.finishStep(lease, step, "SUCCEEDED", Map.of(), null);
-    var graph =
-        json.convertValue(entry.getIr(), com.modulo.blueprint.interpreter.BlueprintIRGraph.class);
-    checkpoints.save(lease, 2, graph, "wait", "then", Map.of("wait:request", request.toString()));
+    jdbc.update(
+        "INSERT INTO workflow_checkpoints(run_id,sequence,snapshot) VALUES (?,2,'{}'::jsonb)",
+        lease.id());
     UUID wait = runs.startStep(lease, 2, "wait", "logic.approval.wait", Map.of());
     approvals.waitFor(lease, wait, request, 2, 0);
     assertFalse(approvals.view(request, 2).toString().contains("PRIVATE_ORIGINAL"));
@@ -602,7 +549,7 @@ class ApprovalRuntimeTest {
   @Test
   void approvalCapabilityRevocationBlocksCommit() {
     UUID request = pending();
-    jdbc.update("UPDATE plugin_permissions SET granted=false WHERE plugin_id=?", entry.getId());
+    jdbc.update("UPDATE plugin_permissions SET granted=false WHERE plugin_id=?", policyId);
     assertThrows(
         ResponseStatusException.class, () -> approvals.decide(request, 2, decision("APPROVE")));
     approvals.sweep();
@@ -651,20 +598,33 @@ class ApprovalRuntimeTest {
     report.setContent("Report");
     when(notes.findByIdForApproval(10L)).thenReturn(Optional.of(report));
     var reviews = new ReportReviews(jdbc, runs, approvals, json);
-    var policy = new ReportReviews.Policy(entry.getId(), 1L, entry.getVersion(), entry.getIr());
+    var policy = new ReportReviews.Policy(policyId, 1L, "1", policyDefinition);
     var asked = UUID.randomUUID();
     UUID run = reviews.start(policy, report, asked);
     assertEquals(run, reviews.start(policy, report, asked));
-    var request = jdbc.queryForMap("SELECT id,revision,state,node_id FROM approval_requests WHERE run_id=?", run);
+    var request =
+        jdbc.queryForMap(
+            "SELECT id,revision,state,node_id FROM approval_requests WHERE run_id=?", run);
     assertEquals("PENDING", request.get("state"));
     assertEquals("request", request.get("node_id"));
     assertEquals(0, reviews.finish());
-    var decision = approvals.decide((UUID) request.get("id"), 2L,
-        new ApprovalService.DecisionInput(((Number) request.get("revision")).intValue(), UUID.randomUUID(), "APPROVE", null));
+    var decision =
+        approvals.decide(
+            (UUID) request.get("id"),
+            2L,
+            new ApprovalService.DecisionInput(
+                ((Number) request.get("revision")).intValue(), UUID.randomUUID(), "APPROVE", null));
     assertEquals("APPROVED", decision.get("state"));
     assertEquals(1, reviews.finish());
-    assertEquals("SUCCEEDED", jdbc.queryForObject("SELECT state FROM workflow_runs WHERE id=?", String.class, run));
-    assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM workflow_steps WHERE run_id=? AND state<>'SUCCEEDED'", Integer.class, run));
+    assertEquals(
+        "SUCCEEDED",
+        jdbc.queryForObject("SELECT state FROM workflow_runs WHERE id=?", String.class, run));
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM workflow_steps WHERE run_id=? AND state<>'SUCCEEDED'",
+            Integer.class,
+            run));
     assertEquals(0, approvals.sweep());
 
     report.setUserId(3L);

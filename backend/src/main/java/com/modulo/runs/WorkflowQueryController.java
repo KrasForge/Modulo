@@ -1,4 +1,4 @@
-package com.modulo.blueprint.execution;
+package com.modulo.runs;
 
 import com.modulo.security.AuthenticatedUserService;
 import java.time.Instant;
@@ -9,6 +9,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Read-only query API for historical {@code workflow_runs} and report review runs (ADR 0012).
+ */
 @RestController
 @RequestMapping("/api/workflow-runs")
 @PreAuthorize("isAuthenticated()")

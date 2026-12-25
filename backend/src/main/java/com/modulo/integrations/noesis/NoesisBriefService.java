@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.observability.HttpTracing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -36,14 +37,31 @@ public class NoesisBriefService {
     private final String baseUrl;
     private final String apiKey;
     private final ObjectMapper mapper = new ObjectMapper();
-    private final HttpClient http = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(10))
-        .build();
+    private final HttpClient http;
 
+    public NoesisBriefService(String baseUrl, String apiKey) {
+        this(baseUrl, apiKey, "", "", "");
+    }
+
+    @Autowired
     public NoesisBriefService(@Value("${noesis.brief.url:http://localhost:8100}") String baseUrl,
-                              @Value("${noesis.api-key:}") String apiKey) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
-        this.apiKey = apiKey.trim();
+                              @Value("${noesis.api-key:}") String apiKey,
+                              @Value("${noesis.brief.ca-file:${noesis.tls.ca-file:}}") String caFile,
+                              @Value("${noesis.brief.client-cert-file:${noesis.tls.cert-file:}}") String certFile,
+                              @Value("${noesis.brief.client-key-file:${noesis.tls.key-file:}}") String keyFile) {
+        this(baseUrl, apiKey, new NoesisTls.Settings(caFile, certFile, keyFile));
+    }
+
+    public NoesisBriefService(String baseUrl, String apiKey, NoesisTls.Settings tls) {
+        String normalized = baseUrl == null ? "" : baseUrl.strip().replaceAll("/+$", "");
+        URI endpoint = NoesisTls.validateEndpoint("noesis.brief", normalized);
+        this.baseUrl = normalized;
+        this.apiKey = apiKey == null ? "" : apiKey.trim();
+        this.http = NoesisTls.configure(
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)),
+            "noesis.brief",
+            endpoint,
+            tls).build();
     }
 
     /**

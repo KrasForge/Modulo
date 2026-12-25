@@ -26,10 +26,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { CoreNote } from '@modulo/core';
-import { Badge, Skeleton, cn } from '@/ui';
+import { Badge, cn } from '@/ui';
 import { isAnchored, relativeTime } from '../workspaceUtils';
 import { PLUGINS } from '../plugins';
-import { listBlueprints, type BlueprintListItem } from '../../blueprint/blueprintService';
 import { getRunSummary } from '../../executions/runService';
 
 export interface PhoneHomeProps {
@@ -70,14 +69,9 @@ export function PhoneHome({
   navigateView,
 }: PhoneHomeProps) {
   const navigate = useNavigate();
-  const [workflows, setWorkflows] = useState<BlueprintListItem[] | null>(null);
   const [runCount, setRunCount] = useState<number | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    listBlueprints()
-      .then((list) => !cancelled && setWorkflows(list))
-      .catch(() => !cancelled && setWorkflows([]));
     const controller = new AbortController();
     getRunSummary(controller.signal)
       .then((summary) => {
@@ -88,7 +82,6 @@ export function PhoneHome({
         // worth a banner on the home screen.
       });
     return () => {
-      cancelled = true;
       controller.abort();
     };
   }, []);
@@ -131,7 +124,7 @@ export function PhoneHome({
             tone={anchored > 0 ? 'success' : undefined}
             onClick={() => navigateView('notes')}
           />
-          <Stat label="Workflows" value={workflows?.length ?? null} icon={Workflow} onClick={onOpenBlueprints} />
+          <Stat label="Workflows" value={runCount} icon={Workflow} onClick={onOpenBlueprints} />
           <Stat label="Plugins" value={installedPlugins.size} icon={Store} onClick={onOpenMarketplace} />
         </section>
 
@@ -188,41 +181,13 @@ export function PhoneHome({
 
         <Section
           title="Workflows"
-          action={workflows?.length ? { label: 'Editor', onClick: onOpenBlueprints } : undefined}
+          action={{ label: 'Missions', onClick: onOpenBlueprints }}
         >
-          {workflows === null ? (
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-14 rounded-xl" />
-              <Skeleton className="h-14 rounded-xl" />
-            </div>
-          ) : workflows.length === 0 ? (
-            <Empty
-              text="Automate the workspace — summarize notes on save, tag them, anchor them."
-              actionLabel="Open the editor"
-              onAction={onOpenBlueprints}
-            />
-          ) : (
-            <ul className="overflow-hidden rounded-xl border border-border bg-surface">
-              {workflows.slice(0, 4).map((workflow, index) => (
-                <li key={workflow.id} className={cn(index > 0 && 'border-t border-border')}>
-                  <button
-                    type="button"
-                    onClick={onOpenBlueprints}
-                    className="flex min-h-touch w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-foreground">{workflow.name}</span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                        v{workflow.version} · {relativeTime(workflow.updatedAt)}
-                      </span>
-                    </span>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <Empty
+            text="Automate the workspace with Praxis missions and signed domain-event triggers."
+            actionLabel="Open Missions"
+            onAction={onOpenBlueprints}
+          />
         </Section>
 
         <Section

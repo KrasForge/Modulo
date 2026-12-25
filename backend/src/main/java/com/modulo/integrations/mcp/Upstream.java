@@ -1,6 +1,6 @@
 package com.modulo.integrations.mcp;
 
-import com.modulo.integrations.praxis.PraxisCredentials;
+import com.modulo.integrations.noesis.NoesisTls;
 import com.modulo.observability.HttpTracing;
 import java.io.IOException;
 import java.net.URI;
@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Set;
-import javax.net.ssl.SSLParameters;
 
 /** The connection to one other system of the owner: its address, Modulo's token and, if set, mutual TLS. */
 public final class Upstream {
@@ -29,14 +28,9 @@ public final class Upstream {
     }
     if (settings.tokenFile().isBlank()) throw new IllegalStateException(name + ": a token file is needed");
     this.token = Path.of(settings.tokenFile());
-    var builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
-        .followRedirects(HttpClient.Redirect.NEVER).version(HttpClient.Version.HTTP_1_1);
-    if (!settings.caFile().isBlank()) {
-      var parameters = new SSLParameters();
-      parameters.setEndpointIdentificationAlgorithm("HTTPS");
-      builder.sslContext(PraxisCredentials.sslContext(name, settings.caFile(), settings.clientCertFile(), settings.clientKeyFile()))
-          .sslParameters(parameters);
-    }
+    var builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5));
+    NoesisTls.configure(builder, name, address,
+        new NoesisTls.Settings(settings.caFile(), settings.clientCertFile(), settings.clientKeyFile()));
     this.http = builder.build();
   }
 

@@ -2,7 +2,6 @@ package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.*;
 import com.modulo.approval.ApprovalService;
-import com.modulo.blueprint.BlueprintNodeRegistry;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,9 +12,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class WorkspacePackService {
-  @org.springframework.beans.factory.annotation.Autowired(required = false)
-  private BlueprintNodeRegistry nodeRegistry;
-
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final TransactionTemplate tx;
@@ -70,7 +66,7 @@ public class WorkspacePackService {
 
   private Map<String, Object> plan(
       long owner, PackManifest manifest, boolean demo, UUID target, boolean uninstall) {
-    var valid = PackManifestValidator.validate(manifest, nodeRegistry);
+    var valid = PackManifestValidator.validate(manifest);
     if (!valid.ok()) throw conflict(valid.reason());
     if (!Integer.valueOf(2).equals(manifest.getManifestVersion()))
       throw conflict("USE_LEGACY_V1_INSTALLER");
@@ -201,7 +197,7 @@ public class WorkspacePackService {
                     .equals(new TreeSet<>(readStrings(operation.get("consent").toString()))))
               throw conflict("CAPABILITY_CONSENT_REQUIRED");
             var manifest = manifest(operation.get("manifest").toString());
-            var valid = PackManifestValidator.validate(manifest, nodeRegistry);
+            var valid = PackManifestValidator.validate(manifest);
             if (!valid.ok() || !ApprovalService.hash(encode(manifest)).equals(expectedDigest))
               throw conflict("PLAN_MANIFEST_CHANGED");
             var current = current(owner, manifest.getId());
@@ -442,7 +438,6 @@ public class WorkspacePackService {
             registry,
             capability,
             consent.contains(capability));
-      refresh(installation, registry);
     }
     jdbc.update(
         "INSERT INTO"
@@ -514,7 +509,6 @@ public class WorkspacePackService {
         if ("blueprint".equals(old.get("kind")) && old.get("registry_id") != null) {
           long registry = ((Number) old.get("registry_id")).longValue();
           jdbc.update("DELETE FROM plugin_registry WHERE id=? AND owner_id=?", registry, owner);
-          refresh(installation, registry);
         }
         knowledge.remove(old);
         jdbc.update("DELETE FROM workspace_pack_resources WHERE id=?", old.get("id"));
@@ -559,15 +553,6 @@ public class WorkspacePackService {
                         rows.get(0)))))
       throw conflict("PLUGIN_CONFIGURATION_REQUIRES_PROVISIONING");
     return rows.get(0);
-  }
-
-  private void refresh(UUID installation, long registry) {
-    jdbc.update(
-        "INSERT INTO workspace_pack_runtime_refresh(registry_id,installation_id) VALUES (?,?) ON"
-            + " CONFLICT(registry_id) DO UPDATE SET"
-            + " requested_at=clock_timestamp(),attempts=0,last_error=NULL,completed_at=NULL",
-        registry,
-        installation);
   }
 
   private void lock(long owner) {

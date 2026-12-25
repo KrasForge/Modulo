@@ -1,7 +1,6 @@
 package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.*;
-import com.modulo.blueprint.*;
 import com.modulo.approval.*;
 import com.modulo.knowledge.NotePropertyService;
 import com.modulo.note.NoteService;
@@ -20,7 +19,6 @@ public class AuditPackService {
   private final ObjectMapper json;
   private final TransactionTemplate tx;
   private final NotePropertyService properties;
-  private final BlueprintRepository blueprints;
   private final ReportReviews reviews;
   private final NoteService notes;
   private final ApprovalService approvals;
@@ -31,7 +29,6 @@ public class AuditPackService {
       ObjectMapper json,
       PlatformTransactionManager manager,
       NotePropertyService properties,
-      BlueprintRepository blueprints,
       ReportReviews reviews,
       NoteService notes,
       ApprovalService approvals,
@@ -40,7 +37,6 @@ public class AuditPackService {
     this.json = json.copy().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
     tx = new TransactionTemplate(manager);
     this.properties = properties;
-    this.blueprints = blueprints;
     this.reviews = reviews;
     this.notes = notes;
     this.approvals = approvals;
@@ -351,9 +347,8 @@ public class AuditPackService {
                 report.getMarkdownContent()));
     if (canonical.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 2097152)
       throw bad("REPORT_TOO_LARGE");
-    var blueprint =
-        blueprints.findByName(PACK + ".review").orElseThrow(AuditPackService::unavailable);
-    UUID run = reviews.start(new ReportReviews.Policy(blueprint.getId(), blueprint.getOwnerId(), blueprint.getVersion(), blueprint.getIr()), report, requestId);
+    var policy = reviewPolicy(owner);
+    UUID run = reviews.start(policy, report, requestId);
     return tx.execute(
         status -> {
           var requests =
@@ -473,6 +468,24 @@ public class AuditPackService {
         "INSERT INTO application.note_tags(note_id,tag_id) VALUES (?,?) ON CONFLICT DO NOTHING",
         note,
         id);
+  }
+
+  private ReportReviews.Policy reviewPolicy(long owner) {
+    var rows =
+        jdbc.queryForList(
+            "SELECT id, owner_id, version, config::text FROM plugin_registry WHERE"
+                + " runtime='BLUEPRINT' AND owner_id=? AND COALESCE(blueprint_name, name)=?",
+            owner,
+            PACK + ".review");
+    if (rows.isEmpty()) throw unavailable();
+    var row = rows.get(0);
+    @SuppressWarnings("unchecked")
+    Map<String, Object> definition = json.convertValue(tree(row.get("config").toString()), Map.class);
+    return new ReportReviews.Policy(
+        ((Number) row.get("id")).longValue(),
+        ((Number) row.get("owner_id")).longValue(),
+        Objects.toString(row.get("version"), "1"),
+        definition);
   }
 
   private String template(long owner, String key) {

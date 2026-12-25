@@ -1,6 +1,5 @@
 package com.modulo.plugin.manager;
 
-import com.modulo.blueprint.BlueprintNodeRegistration;
 import com.modulo.plugin.api.*;
 import com.modulo.plugin.event.PluginEventBus;
 import com.modulo.plugin.event.PluginEvent;
@@ -45,9 +44,6 @@ public class PluginManager {
 
     @Autowired(required = false)
     private com.modulo.plugin.trust.MarketplaceTrustService marketplaceTrust;
-
-    @Autowired(required = false)
-    private com.modulo.blueprint.BlueprintNodeRegistry blueprintNodeRegistry;
     
     /**
      * Initialize plugin manager on application startup
@@ -103,7 +99,6 @@ public class PluginManager {
             // Initialize and start plugin
             plugin.initialize(config);
             plugin.start();
-            registerBlueprintNodes(pluginId, plugin);
             
             // Track plugin
             activePlugins.put(pluginId, plugin);
@@ -176,7 +171,6 @@ public class PluginManager {
             // Initialize and start plugin
             plugin.initialize(config);
             plugin.start();
-            registerBlueprintNodes(pluginId, plugin);
             
             // Track plugin
             activePlugins.put(pluginId, plugin);
@@ -254,7 +248,6 @@ public class PluginManager {
 
             proxy.initialize(initConfig);
             proxy.start();
-            registerBlueprintNodes(pluginId, proxy);
 
             activePlugins.put(pluginId, proxy);
             pluginStatuses.put(pluginId, PluginStatus.ACTIVE);
@@ -364,7 +357,6 @@ public class PluginManager {
         
         try {
             plugin.start();
-            registerBlueprintNodes(pluginId, plugin);
             pluginStatuses.put(pluginId, PluginStatus.ACTIVE);
             pluginRegistry.updatePluginStatus(pluginId, PluginStatus.ACTIVE);
             subscribeToEvents(plugin);
@@ -389,7 +381,6 @@ public class PluginManager {
         
         try {
             unsubscribeFromEvents(plugin);
-            unregisterBlueprintNodes(pluginId);
             eventBus.publish(new SystemEvent.PluginStopped(pluginId, plugin.getInfo().getVersion()));
             plugin.stop();
             pluginStatuses.put(pluginId, PluginStatus.INACTIVE);
@@ -502,8 +493,6 @@ public class PluginManager {
                         plugin.start();
                     }
 
-                    registerBlueprintNodes(entry.getName(), plugin);
-
                     // Track plugin
                     activePlugins.put(entry.getName(), plugin);
                     pluginStatuses.put(entry.getName(), PluginStatus.ACTIVE);
@@ -530,22 +519,6 @@ public class PluginManager {
                 || "EXTERNAL".equalsIgnoreCase(entry.getType()));
     }
 
-    private void registerBlueprintNodes(String pluginId, Plugin plugin) throws PluginException {
-        if (blueprintNodeRegistry == null || !(plugin instanceof BlueprintNodeProvider provider)) return;
-        try {
-            Collection<BlueprintNodeRegistration> registrations = provider.getBlueprintNodes();
-            blueprintNodeRegistry.replaceOwner(pluginId, registrations == null ? List.of() : registrations);
-            logger.info("Registered {} blueprint node(s) from plugin {}",
-                registrations == null ? 0 : registrations.size(), pluginId);
-        } catch (RuntimeException failure) {
-            throw new PluginException("Invalid blueprint node contribution from plugin " + pluginId, failure);
-        }
-    }
-
-    private void unregisterBlueprintNodes(String pluginId) {
-        if (blueprintNodeRegistry != null) blueprintNodeRegistry.unregisterOwner(pluginId);
-    }
-    
     /** A plugin whose v2 manifest is wrong, or that asks for more than the manifest says, is not installed. */
     private static void checkManifest(ExternalPluginProxy plugin) throws PluginException {
         var manifest = plugin.getManifest();
@@ -655,7 +628,6 @@ public class PluginManager {
         for (Map.Entry<String, Plugin> entry : activePlugins.entrySet()) {
             try {
                 logger.info("Stopping plugin: {}", entry.getKey());
-                unregisterBlueprintNodes(entry.getKey());
                 entry.getValue().stop();
                 closeProcess(entry.getValue());
             } catch (Exception e) {

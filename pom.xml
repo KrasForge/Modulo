@@ -25,7 +25,6 @@
     <modules>
         <module>plugin-contract</module>
         <module>backend</module>
-        <module>services/script-sandbox-plugin</module>
         <!-- <module>frontend</module> Removed as frontend/pom.xml does not exist -->
     </modules>
 

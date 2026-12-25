@@ -1,7 +1,6 @@
 package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blueprint.BlueprintCapabilityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,6 @@ class PackServiceTest {
 
     @Mock JdbcTemplate jdbc;
     @Mock ObjectMapper objectMapper;
-    @Mock BlueprintCapabilityService capabilityService;
 
     @InjectMocks PackService service;
 
@@ -54,14 +52,14 @@ class PackServiceTest {
 
     @Test void legacyManifestStillInstalls() {
         assertThat(service.install(minimalManifest()).ok()).isTrue();
-        verify(capabilityService).syncPermissions(any(),eq(new java.util.LinkedHashSet<>()));
+        verify(jdbc).query(contains("plugin_permissions"), any(RowCallbackHandler.class), any());
     }
 
     @Test void unsupportedManifestFailsBeforeMutation() {
         var manifest=minimalManifest();manifest.setManifestVersion(99);
-        clearInvocations(jdbc,capabilityService);
+        clearInvocations(jdbc);
         assertThat(service.install(manifest).ok()).isFalse();
-        verifyNoInteractions(jdbc,capabilityService);
+        verifyNoInteractions(jdbc);
     }
 
     // ---- validateManifest ----

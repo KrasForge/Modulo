@@ -60,31 +60,6 @@ class WorkspacePackServiceTest {
   }
 
   @Test
-  void runtimeAcknowledgementCacheAdvancesOnlyAfterCommit() throws Exception {
-    apply(packs.plan(1, sample("security-audit"), false));
-    var fail = new java.util.concurrent.atomic.AtomicBoolean(true);
-    var manager =
-        new DataSourceTransactionManager(source) {
-          @Override
-          protected void doCommit(
-              org.springframework.transaction.support.DefaultTransactionStatus status) {
-            if (fail.getAndSet(false))
-              throw new org.springframework.transaction.TransactionSystemException(
-                  "injected commit failure");
-            super.doCommit(status);
-          }
-        };
-    manager.setRollbackOnCommitFailure(true);
-    var interpreter = mock(com.modulo.blueprint.interpreter.BlueprintInterpreterService.class);
-    var worker = new WorkspacePackRuntimeWorker(jdbc, json, interpreter, manager);
-    assertThrows(org.springframework.transaction.TransactionSystemException.class, worker::refresh);
-    worker.refresh();
-    worker.refresh();
-    verify(interpreter, times(2)).registerBlueprint(any());
-    assertEquals(0L, ((Number) packs.installations(1).get(0).get("runtime_pending")).longValue());
-  }
-
-  @Test
   void failureAtEveryInstallStageLeavesOnlyAnAuditableFailedOperation() throws Exception {
     var manifest = sample("knowledge-base");
     var stages = new ArrayList<>(List.of("begin", "release", "removal", "activation", "complete"));
@@ -220,60 +195,22 @@ class WorkspacePackServiceTest {
   }
 
   @Test
-  void blueprintRuntimeRefreshIsDurableAndUserEditsArePreserved() throws Exception {
+  void installedReviewDefinitionPreservesUserEditsAcrossUpgradeAndUninstall() throws Exception {
     var manifest = sample("security-audit");
     apply(packs.plan(1, manifest, false));
-    assertEquals(1, count("workspace_pack_runtime_refresh"));
-    var interpreter = mock(com.modulo.blueprint.interpreter.BlueprintInterpreterService.class);
-    var worker =
-        new WorkspacePackRuntimeWorker(
-            jdbc, json, interpreter, new DataSourceTransactionManager(source));
-    worker.refresh();
-    verify(interpreter).registerBlueprint(any());
-    assertEquals(
-        0L,
-        jdbc.queryForObject(
-            "SELECT count(*) FROM workspace_pack_runtime_refresh WHERE completed_at IS NULL",
-            Long.class));
-    var otherInterpreter = mock(com.modulo.blueprint.interpreter.BlueprintInterpreterService.class);
-    new WorkspacePackRuntimeWorker(
-            jdbc, json, otherInterpreter, new DataSourceTransactionManager(source))
-        .refresh();
-    verify(otherInterpreter).registerBlueprint(any());
+    assertEquals(0L, ((Number) packs.installations(1).get(0).get("runtime_pending")).longValue());
     jdbc.update(
         "UPDATE plugin_registry SET config=jsonb_set(config,'{metadata,name}','\"User renamed"
-            + " workflow\"') WHERE runtime='BLUEPRINT'");
+            + " review\"') WHERE runtime='BLUEPRINT'");
     manifest.setVersion("2.0.0");
     apply(packs.plan(1, manifest, false));
     assertEquals(
-        "User renamed workflow",
+        "User renamed review",
         jdbc.queryForObject(
             "SELECT config->'metadata'->>'name' FROM plugin_registry WHERE runtime='BLUEPRINT'",
             String.class));
     apply(packs.planUninstall(1, manifest.getId()));
     assertEquals(1, count("plugin_registry"));
-  }
-
-  @Test
-  void runtimeFailuresRemainDurableAndCanBeRetried() throws Exception {
-    var manifest = sample("security-audit");
-    apply(packs.plan(1, manifest, false));
-    var interpreter = mock(com.modulo.blueprint.interpreter.BlueprintInterpreterService.class);
-    doThrow(new IllegalStateException("injected")).when(interpreter).registerBlueprint(any());
-    var worker =
-        new WorkspacePackRuntimeWorker(
-            jdbc, json, interpreter, new DataSourceTransactionManager(source));
-    worker.refresh();
-    assertEquals(
-        1,
-        jdbc.queryForObject("SELECT attempts FROM workspace_pack_runtime_refresh", Integer.class));
-    assertEquals(1L, ((Number) packs.installations(1).get(0).get("runtime_pending")).longValue());
-    assertEquals(0, packs.retryRuntime(2, manifest.getId()));
-    assertEquals(1, packs.retryRuntime(1, manifest.getId()));
-    reset(interpreter);
-    worker.refresh();
-    worker.refresh();
-    assertEquals(0L, ((Number) packs.installations(1).get(0).get("runtime_pending")).longValue());
   }
 
   @Test
@@ -315,27 +252,7 @@ class WorkspacePackServiceTest {
   }
 
   @Test
-  void personalHarnessInstallsUpgradesRollsBackAndUninstallsWithItsNodesRegistered() throws Exception {
-    var registry = new com.modulo.blueprint.BlueprintNodeRegistry();
-    var harness = new com.modulo.harness.PersonalHarnessNodes(null, null, null, null, json);
-    harness.register(registry);
-    org.springframework.test.util.ReflectionTestUtils.setField(packs, "nodeRegistry", registry);
-    var first = sample("personal-harness");
-    var plan = packs.plan(1, first, false);
-    assertTrue(consent(plan).containsAll(List.of("network:noesis", "notes:write", "blueprints:write")));
-    apply(plan);
-    UUID original = (UUID) packs.installations(1).get(0).get("active_release");
-    assertEquals("ACTIVE", packs.installations(1).get(0).get("state"));
-    var second = sample("personal-harness");
-    second.setVersion("1.1.0");
-    apply(packs.plan(1, second, false));
-    assertNotEquals(original, packs.installations(1).get(0).get("active_release"));
-    apply(packs.planRollback(1, first.getId(), original));
-    assertEquals(original, packs.installations(1).get(0).get("active_release"));
-    apply(packs.planUninstall(1, first.getId()));
-    assertEquals("UNINSTALLED", packs.installations(1).get(0).get("state"));
-    // Without the harness nodes the pack is refused before anything is planned.
-    org.springframework.test.util.ReflectionTestUtils.setField(packs, "nodeRegistry", new com.modulo.blueprint.BlueprintNodeRegistry());
+  void legacyBlueprintPacksAreRefusedAfterRetirement() throws Exception {
     assertThrows(ResponseStatusException.class, () -> packs.plan(1, sample("personal-harness"), false));
   }
 }

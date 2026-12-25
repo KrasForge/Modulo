@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: [backend/**, frontend/**, shared/**, services/script-sandbox-plugin/**, plugin-contract/**, package-lock.json, .dockerignore, .github/workflows/publish-images.yml]
+    paths: [backend/**, frontend/**, shared/**, plugin-contract/**, package-lock.json, .dockerignore, .github/workflows/publish-images.yml]
 permissions: {}
 jobs:
   latency:
@@ -31,15 +31,3 @@ jobs:
         docker run -d --name frontend --add-host backend:127.0.0.1 --cap-drop ALL --security-opt no-new-privileges -p 8080:80 "$IMAGE"
         curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/health || { docker logs frontend; exit 1; }
         curl -fsS http://localhost:8080/ | grep -i '<!doctype html>' >/dev/null
-  script-sandbox:
-    permissions: {contents: read, packages: write, id-token: write}
-    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
-    with:
-      image: modulo-script-sandbox
-      file: services/script-sandbox-plugin/Dockerfile
-      test: |
-        docker run -d --name sandbox --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 9090:9090 "$IMAGE"
-        sleep 8
-        docker logs sandbox
-        test "$(docker inspect -f '{{.State.Running}}' sandbox)" = true
-        timeout 5 bash -c '</dev/tcp/localhost/9090'

@@ -3,8 +3,20 @@
 // backend-persisted blueprints so the editor lists and opens them.
 
 import type { BlueprintIR } from './blueprintIR';
-import type { BlueprintListItem, SavedBlueprint } from './blueprintService';
 import { useServerWorkspaceStore } from '../workspace/useWorkspaceStore';
+
+export interface BlueprintListItem {
+  id: number;
+  name: string;
+  description?: string;
+  version: string;
+  updatedAt: string;
+}
+
+export interface SavedBlueprint extends BlueprintListItem {
+  ir: BlueprintIR;
+  createdAt: string;
+}
 
 const LEGACY_KEY = 'modulo-local-blueprints';
 

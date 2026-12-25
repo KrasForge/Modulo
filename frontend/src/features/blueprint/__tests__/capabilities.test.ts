@@ -1,19 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { NOTES_NODES, createCoreCatalog } from '../nodeCatalog';
-import { deriveRequiredCapabilities, capabilityLabel, capabilityDescription } from '../capabilities';
-import type { FlowNode } from '../editor/reactFlowAdapter';
+import { deriveRequiredCapabilities, capabilityLabel, capabilityDescription, type CapabilityNode } from '../capabilities';
 
 const catalog = createCoreCatalog();
 // The note nodes used by these tests are contributed by the Notes plugin.
 NOTES_NODES.forEach((n) => catalog.register(n));
 
-function makeNode(type: string): FlowNode {
+function makeNode(type: string): CapabilityNode {
   const descriptor = catalog.get(type)!;
   return {
-    id: 'n_' + type,
-    type: 'blueprintNode',
-    position: { x: 0, y: 0 },
-    data: { descriptor, nodeVersion: descriptor.version },
+    data: { descriptor },
   };
 }
 

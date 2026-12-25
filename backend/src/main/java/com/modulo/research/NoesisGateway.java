@@ -2,10 +2,12 @@ package com.modulo.research;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.modulo.integrations.noesis.NoesisTls;
 import com.modulo.observability.HttpTracing;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,10 +19,33 @@ public class NoesisGateway {
   private final String base;
   private final String apiKey;
   private final ObjectMapper json;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+  private final HttpClient http;
+
+  public NoesisGateway(String base, String apiKey, ObjectMapper json) {
+    this(base, apiKey, NoesisTls.Settings.NONE, json);
+  }
+
+  @Autowired
   public NoesisGateway(@Value("${noesis.research.url:http://localhost:8100}") String base,
-      @Value("${noesis.api-key:}") String apiKey, ObjectMapper json) {
-    this.base = base.replaceAll("/+$", ""); this.apiKey = apiKey.trim(); this.json = json;
+      @Value("${noesis.api-key:}") String apiKey,
+      @Value("${noesis.research.ca-file:${noesis.tls.ca-file:}}") String caFile,
+      @Value("${noesis.research.client-cert-file:${noesis.tls.cert-file:}}") String certFile,
+      @Value("${noesis.research.client-key-file:${noesis.tls.key-file:}}") String keyFile,
+      ObjectMapper json) {
+    this(base, apiKey, new NoesisTls.Settings(caFile, certFile, keyFile), json);
+  }
+
+  public NoesisGateway(String base, String apiKey, NoesisTls.Settings tls, ObjectMapper json) {
+    String normalized = base == null ? "" : base.strip().replaceAll("/+$", "");
+    URI endpoint = NoesisTls.validateEndpoint("noesis.research", normalized);
+    this.base = normalized;
+    this.apiKey = apiKey == null ? "" : apiKey.trim();
+    this.json = json;
+    this.http = NoesisTls.configure(
+        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)),
+        "noesis.research",
+        endpoint,
+        tls).build();
   }
   public JsonNode domains() { return request("/domains", null).path("data"); }
   public JsonNode answer(String domain, String question) {

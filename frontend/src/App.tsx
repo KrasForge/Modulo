@@ -141,8 +141,9 @@ function App() {
               return <Route key={route.path} path={route.path} element={element} />;
             })}
 
-            {/* Blueprint editor now lives inside the workspace shell */}
-            <Route path="/blueprints" element={<Navigate to="/app/blueprints" replace />} />
+            {/* Legacy Blueprint editor retired (ADR 0012); workflows live in Praxis Missions */}
+            <Route path="/blueprints" element={<Navigate to="/app/missions" replace />} />
+            <Route path="/app/blueprints" element={<Navigate to="/app/missions" replace />} />
 
             {/* Packs now live inside the marketplace (Packs tab) */}
             <Route path="/packs" element={<Navigate to="/app/marketplace" replace />} />

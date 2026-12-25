@@ -309,16 +309,12 @@ class OwnerIsolationTest {
       Map.entry("PUT /api/plugins/submissions/{submissionId}/status", "{'status':'APPROVED'}"),
       Map.entry("PUT /api/tasks/{id}/google-calendar", "{'eventId':'x'}"),
       Map.entry("PUT /api/tasks/{id}/progress", "{'progressPercentage':50}"),
-      Map.entry("PUT /api/workflow-ops/policies/{blueprint}", "{'retentionDays':30,'payloadHours':24,'failureThreshold':1,'windowMinutes':60,'route':'NONE'}"),
       Map.entry("POST /api/approvals/{id}/decision", "{'expectedRevision':1,'idempotencyKey':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','outcome':'APPROVE','comment':'x'}"),
-      Map.entry("POST /api/blueprints/{name}/permissions", "{'capability':'NOTES_READ','granted':true}"),
-      Map.entry("POST /api/blueprints/{name}/run", "{'requestId':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','noteId':900202,'triggerId':'x','confirmed':true}"),
       Map.entry("POST /api/inbox/cards/{id}/resolution", "{'outcome':'MERGE','artifactSha256':'" + "b".repeat(64) + "','rationale':'x'}"),
       Map.entry("POST /api/knowledge/suggestions/{id}/decision", "{'decision':'ACCEPTED'}"),
       Map.entry("POST /api/marketplace/trust/publishers/{id}/revoke", "{'reason':'x'}"),
       Map.entry("POST /api/research/noesis/{id}/refresh", "{'requestId':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','expectedVersion':0}"),
-      Map.entry("POST /api/templates/{id}/apply", "{'title':'x'}"),
-      Map.entry("POST /api/workflow-runs/{id}/retry", "{'requestId':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1','checkpoint':0,'confirmSideEffects':true}"));
+      Map.entry("POST /api/templates/{id}/apply", "{'title':'x'}"));
 
   /** Neither 403 nor 404, and why that is a refusal all the same. */
   private static final Map<String, String> REFUSED_OTHERWISE = Map.ofEntries(
@@ -333,8 +329,6 @@ class OwnerIsolationTest {
       Map.entry("POST /api/audit-pack/engagements/{id}/", "A has not installed the pack"),
       Map.entry("DELETE /api/pack-studio/drafts/{id}", "409: changed or not there, without saying which"),
       Map.entry("DELETE /api/property-queries/{id}", "409: changed or not there, without saying which"),
-      Map.entry("POST /api/workflow-runs/{id}/cancel", "409: finished or not there, without saying which"),
-      Map.entry("POST /api/workflow-runs/{id}/retry", "409: running or not there, without saying which"),
       Map.entry("POST /api/plugin/ai-notes-summarization/notes/{noteId}/", "400 with 'not found'"),
       Map.entry("POST /api/inbox/reviews/{kind}/{id}/resolution", "the identifier is no kind of review"),
       Map.entry("PUT /api/plugins/submissions/{submissionId}/resubmit", "needs an upload in two parts"),
@@ -344,7 +338,7 @@ class OwnerIsolationTest {
   @Test void ownerASeesNothingOfOwnerBOnAnyEndpoint() throws Exception {
     var before = OwnerSeed.fingerprint(superuser, tables);
     var calls = sweep(OwnerSeed.A);
-    assertTrue(calls.size() > 400, "endpoints: " + calls.size());
+    assertTrue(calls.size() > 380, "endpoints: " + calls.size());
     var after = OwnerSeed.fingerprint(superuser, tables);
     var changed = before.entrySet().stream().filter(e -> !rows(after.get(e.getKey())).containsAll(rows(e.getValue())))
         .map(Map.Entry::getKey).toList();

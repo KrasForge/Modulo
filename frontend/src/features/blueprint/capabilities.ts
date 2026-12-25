@@ -3,13 +3,16 @@
 // editor can preview required permissions before the blueprint is saved.
 
 import { NodeDescriptor } from './nodeModel';
-import type { FlowNode } from './editor/reactFlowAdapter';
+
+export interface CapabilityNode {
+  data: { descriptor: NodeDescriptor };
+}
 
 /**
- * Derive the set of capabilities required by the given canvas nodes.
+ * Derive the set of capabilities required by the given graph nodes.
  * Uses the `capability` field declared on each NodeDescriptor.
  */
-export function deriveRequiredCapabilities(nodes: FlowNode[]): string[] {
+export function deriveRequiredCapabilities(nodes: CapabilityNode[]): string[] {
   const caps = new Set<string>();
   for (const n of nodes) {
     const cap = (n.data.descriptor as NodeDescriptor).capability;
