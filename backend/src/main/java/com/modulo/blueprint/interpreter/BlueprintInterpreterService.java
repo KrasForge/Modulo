@@ -14,7 +14,6 @@ import com.modulo.blueprint.execution.WorkflowScheduler;
 import com.modulo.blueprint.sandbox.ScriptSandbox;
 import com.modulo.note.Note;
 import com.modulo.plugin.event.PluginEventBus;
-import com.modulo.blockchain.BlockchainService;
 import com.modulo.integrations.noesis.NoesisBriefService;
 import com.modulo.note.NoteService;
 import com.modulo.tag.TagService;
@@ -64,11 +63,11 @@ public class BlueprintInterpreterService implements ApplicationRunner {
     @Autowired private PluginEventBus eventBus;
     @Autowired private NoteService noteService;
     @Autowired private TagService tagService;
-    @Autowired private BlockchainService blockchainService;
     @Autowired(required = false) private ScriptSandbox scriptSandbox;
     @Autowired(required = false) private com.modulo.blueprint.LegacyBlueprints legacy;
     @Autowired private ViesService viesService;
     @Autowired private NoesisBriefService noesisBriefService;
+    @Autowired(required = false) private com.modulo.steps.ModuloSteps moduloSteps;
     @Autowired private ObjectMapper objectMapper;
     @Autowired(required = false) private BlueprintNodeRegistry nodeRegistry;
 
@@ -201,7 +200,7 @@ public class BlueprintInterpreterService implements ApplicationRunner {
         @Override public BlueprintCapabilityService capabilityService() { return capabilityService; }
         @Override public PluginEventBus eventBus() { return eventBus; }
         @Override public ScriptSandbox scriptSandbox() { return scriptSandbox; }
-        @Override public com.modulo.steps.ModuloSteps steps() { return new com.modulo.steps.ModuloSteps(noteService, tagService, blockchainService, viesService, noesisBriefService); }
+        @Override public com.modulo.steps.ModuloSteps steps() { return moduloSteps != null ? moduloSteps : new com.modulo.steps.ModuloSteps(noteService, tagService, viesService, noesisBriefService); }
         @Override public ObjectMapper objectMapper() { return objectMapper; }
         @Override public BlueprintNodeRegistry nodeRegistry() { return nodeRegistry; }
     }

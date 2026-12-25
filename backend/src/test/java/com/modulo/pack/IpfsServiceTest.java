@@ -1,4 +1,4 @@
-package com.modulo.blockchain;
+package com.modulo.pack;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

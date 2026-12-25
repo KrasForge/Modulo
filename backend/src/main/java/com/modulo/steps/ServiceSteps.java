@@ -3,18 +3,18 @@ package com.modulo.steps;
 import com.modulo.note.Note;
 import com.modulo.integrations.noesis.NoesisBriefService;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
- * Steps backed by external services: {@code action.note.anchor}
- * (blockchain) and {@code action.noesis.brief}.
- * Async actions time out after 30 seconds.
+ * Steps backed by deterministic digest anchoring ({@code action.note.anchor})
+ * and external services ({@code action.noesis.brief}).
  */
 final class ServiceSteps {
-
-    private static final long ACTION_TIMEOUT_SECS = 30;
 
     private final ModuloSteps.Services deps;
 
@@ -27,16 +27,14 @@ final class ServiceSteps {
         Note note = (Note) inputs.get("note");
         String txHash = "";
         if (note != null) {
+            String title = note.getTitle() != null ? note.getTitle() : "Untitled";
+            String content = note.getContent() != null ? note.getContent() : "";
             try {
-                Map<String, Object> result = deps.blockchainService().registerNote(
-                    note.getContent() != null ? note.getContent() : "",
-                    note.getTitle() != null ? note.getTitle() : "Untitled",
-                    "system"
-                ).get(ACTION_TIMEOUT_SECS, TimeUnit.SECONDS);
-                Object hash = result.get("transactionHash");
-                txHash = hash != null ? hash.toString() : "";
-            } catch (Exception e) {
-                throw new IllegalStateException("BLOCKCHAIN_FAILURE");
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                byte[] digest = md.digest((title + "\n" + content).getBytes(StandardCharsets.UTF_8));
+                txHash = "0x" + HexFormat.of().formatHex(digest);
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA256_UNAVAILABLE", e);
             }
         }
         outputs.put("txHash", txHash);

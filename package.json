@@ -4,8 +4,7 @@
   "description": "A comprehensive note-taking and knowledge management application with blockchain integration",
   "private": true,
   "workspaces": [
-    "frontend",
-    "smart-contracts"
+    "frontend"
   ],
   "scripts": {
     "build": "npm run build:frontend && npm run build:backend",
@@ -17,11 +16,7 @@
     "desktop:dev": "cd desktop && npm run dev",
     "start": "docker-compose up",
     "start:dev": "docker compose -f docker-compose.dev.yml up -d",
-    "test": "cd smart-contracts && npx hardhat test",
-    "test:coverage": "cd smart-contracts && npx hardhat coverage",
-    "test:gas": "cd smart-contracts && REPORT_GAS=true npx hardhat test",
-    "test:deploy": "cd smart-contracts && npx hardhat test test/deploy-polygon-mainnet.test.js",
-    "coverage:report": "cd smart-contracts && npx hardhat coverage && open coverage/index.html",
+    "test": "npm run test:run --workspace=frontend",
     "test:load": "k6 run k6-tests/tests/advanced-load-test.js",
     "test:load:database": "k6 run k6-tests/tests/database-stress-test.js",
     "test:load:blockchain": "k6 run k6-tests/tests/blockchain-stress-test.js",

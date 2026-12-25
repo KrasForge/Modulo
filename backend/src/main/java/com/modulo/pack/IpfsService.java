@@ -1,4 +1,4 @@
-package com.modulo.blockchain;
+package com.modulo.pack;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

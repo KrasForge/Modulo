@@ -12,7 +12,6 @@ import com.modulo.tag.Tag;
 import com.modulo.plugin.event.NoteEvent;
 import com.modulo.plugin.event.PluginEventBus;
 import com.modulo.plugin.event.PluginEventListener;
-import com.modulo.blockchain.BlockchainService;
 import com.modulo.integrations.noesis.NoesisBriefService;
 import com.modulo.note.NoteService;
 import com.modulo.tag.TagService;
@@ -50,7 +49,6 @@ class BlueprintInterpreterServiceTest {
     @Mock private PluginEventBus eventBus;
     @Mock private NoteService noteService;
     @Mock private TagService tagService;
-    @Mock private BlockchainService blockchainService;
     @Mock private JdbcTemplate jdbc;
     @Mock private NoesisBriefService noesisBriefService;
 

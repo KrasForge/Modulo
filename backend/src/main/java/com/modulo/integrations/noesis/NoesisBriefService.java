@@ -40,7 +40,7 @@ public class NoesisBriefService {
         .connectTimeout(Duration.ofSeconds(10))
         .build();
 
-    public NoesisBriefService(@Value("${noesis.brief.url:http://localhost:8012}") String baseUrl,
+    public NoesisBriefService(@Value("${noesis.brief.url:http://localhost:8100}") String baseUrl,
                               @Value("${noesis.api-key:}") String apiKey) {
         this.baseUrl = baseUrl.replaceAll("/+$", "");
         this.apiKey = apiKey.trim();

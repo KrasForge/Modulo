@@ -37,7 +37,7 @@ public class NoesisEmbeddings {
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
   private volatile Long failedAt;
 
-  public NoesisEmbeddings(@Value("${modulo.noesis.embeddings.url:}") String url, @Value("${noesis.api-key:}") String key, ObjectMapper json) {
+  public NoesisEmbeddings(@Value("${modulo.noesis.embeddings.url:http://localhost:8100}") String url, @Value("${noesis.api-key:}") String key, ObjectMapper json) {
     this.address = url.isBlank() ? null : URI.create(url.strip().replaceAll("/+$", "") + "/api/v1/embeddings");
     this.key = key.strip();
     this.json = json;

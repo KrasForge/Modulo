@@ -3,7 +3,6 @@ package com.modulo.pack;
 import com.fasterxml.jackson.databind.*;
 import com.modulo.blueprint.BlueprintNodeRegistry;
 import com.modulo.approval.ApprovalService;
-import com.modulo.blockchain.IpfsService;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;

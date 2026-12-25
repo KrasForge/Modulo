@@ -30,9 +30,9 @@ public class McpClient {
   private final Upstream upstream;
   private final AtomicLong ids = new AtomicLong();
 
-  /** A client, or null if no address is set. A wrong setting stops the start. */
+  /** A client, or null if no address or token file is set. A wrong setting stops the start. */
   public static McpClient of(ObjectMapper json, String name, Settings settings) {
-    return settings.url().isBlank() ? null : new McpClient(json, name, settings);
+    return settings.url().isBlank() || settings.tokenFile().isBlank() ? null : new McpClient(json, name, settings);
   }
 
   private McpClient(ObjectMapper json, String name, Settings settings) {

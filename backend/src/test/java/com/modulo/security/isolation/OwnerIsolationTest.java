@@ -284,8 +284,6 @@ class OwnerIsolationTest {
   /** Endpoints with an identifier in the path that answer A although the identifier is B's. */
   private static final Map<String, String> ANSWERED = Map.ofEntries(
       Map.entry("/api/marketplace/trust/", "the marketplace catalog and its history are public"),
-      Map.entry("/api/access-control/notes/{noteId}/", "reads the public chain, not the database"),
-      Map.entry("/api/blockchain/notes/{id}", "reads the public chain, not the database"),
       Map.entry("/api/s/{token}", "whoever has the share token may use it"),
       Map.entry("/api/v2/performance/cache/", "no owned data"),
       Map.entry("/api/notes/tag/{tagName}", "a filter: empty for A"),
@@ -298,8 +296,6 @@ class OwnerIsolationTest {
 
   /** What these endpoints check before they look whose object it is. With less, a refusal would prove nothing. */
   private static final Map<String, String> BODIES = Map.ofEntries(
-      Map.entry("POST /api/access-control/notes/", "{'granteeAddress':'0x1','permission':'READ','granterAddress':'0x1','revokerAddress':'0x1','ownerAddress':'0x1','public':true}"),
-      Map.entry("PUT /api/blockchain/notes/{id}", "{'newContent':'x'}"),
       Map.entry("PUT /api/cti/taxii/collections/", "{'title':'x','revision':0,'tlpCeiling':'amber','enabled':true}"),
       Map.entry("POST /api/praxis/processes/{id}/control", "{'operation':'cancel'}"),
       Map.entry("POST /api/praxis/triggers/{id}/enabled", "{'enabled':true}"),

@@ -1,7 +1,7 @@
 package com.modulo.note;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.modulo.blockchain.IpfsService;
+import com.modulo.pack.IpfsService;
 import com.modulo.tag.TagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

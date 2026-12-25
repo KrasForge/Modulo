@@ -4,7 +4,7 @@ import com.modulo.security.AuthenticatedUserService;
 import com.modulo.security.ClientKey;
 import org.springframework.web.server.ResponseStatusException;
 import com.modulo.tag.Tag;
-import com.modulo.blockchain.IpfsService;
+import com.modulo.pack.IpfsService;
 import com.modulo.tag.TagService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
