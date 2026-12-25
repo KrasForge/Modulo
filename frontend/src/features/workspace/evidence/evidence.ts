@@ -1,4 +1,5 @@
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
+import type { KbCustodyClass } from '../../knowledge/kbWikiSync';
 
 export interface PdfBboxLocator {
   schema?: 'locator.v1';
@@ -74,6 +75,10 @@ export interface Evidence {
   abstainReason?: string | null;
   retractedOrigin?: boolean;
   degradedNumeracy?: boolean;
+  /** ADR-009 multi-corpus KB routing & custody metadata (optional for backward compatibility). */
+  kbId?: string | null;
+  assertionId?: string | null;
+  custodyClass?: KbCustodyClass | null;
 }
 
 export interface Vintages {
@@ -118,11 +123,31 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return response;
 }
 
+export interface EvidenceKbRouting {
+  kbId?: string;
+  assertionId?: string;
+}
+
+export interface ParsedEvidenceFence {
+  claim: string;
+  area: string;
+  kbId?: string;
+  assertionId?: string;
+}
+
 export const evidenceApi = {
-  find: async (claim: string, area: string): Promise<{ mayCheck: boolean; card: Evidence | null }> =>
-    (await request(`?${new URLSearchParams({ claim, area })}`)).json(),
-  check: async (claim: string, area: string): Promise<Evidence> =>
-    (await request('/checks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claim, area }) })).json(),
+  find: async (claim: string, area: string, routing?: EvidenceKbRouting): Promise<{ mayCheck: boolean; card: Evidence | null }> => {
+    const params = new URLSearchParams({ claim, area });
+    if (routing?.kbId) params.set('kb_id', routing.kbId);
+    if (routing?.assertionId) params.set('assertion_id', routing.assertionId);
+    return (await request(`?${params}`)).json();
+  },
+  check: async (claim: string, area: string, routing?: EvidenceKbRouting): Promise<Evidence> => {
+    const body: Record<string, string> = { claim, area };
+    if (routing?.kbId) body.kb_id = routing.kbId;
+    if (routing?.assertionId) body.assertion_id = routing.assertionId;
+    return (await request('/checks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  },
   affected: async (): Promise<AffectedNote[]> => {
     const answer = await (await request('/affected-notes')).json();
     return Array.isArray(answer?.notes) ? answer.notes : []; // the panel is in every note, and must not break it
@@ -134,14 +159,35 @@ export const evidenceApi = {
   bundle: async (sha256: string): Promise<Blob> => (await request(`/bundles/${sha256}`)).blob(),
 };
 
-/** The lines `claim: …` and `area: …` of a block. The backend reads them in the same way. */
-export function parseEvidenceFence(source: string): { claim: string; area: string } {
-  const found = { claim: '', area: '' };
+/**
+ * Parses `claim:`, `area:`, and ADR-009 `kb_id:` / `assertion_id:` lines from a `noesis-evidence` block.
+ * Optional `kbId` and `assertionId` keys are omitted when absent for backward compatibility.
+ */
+export function parseEvidenceFence(source: string): ParsedEvidenceFence {
+  const found: ParsedEvidenceFence = { claim: '', area: '' };
   for (const line of source.split(/\r?\n/)) {
-    const match = /^\s*(claim|area):(.*)$/.exec(line);
-    if (match) found[match[1] as 'claim' | 'area'] = match[2].trim();
+    const match = /^\s*(claim|area|kb_id|assertion_id):(.*)$/.exec(line);
+    if (!match) continue;
+    const key = match[1];
+    const value = match[2].trim();
+    if (key === 'claim') found.claim = value;
+    else if (key === 'area') found.area = value;
+    else if (key === 'kb_id' && value) found.kbId = value;
+    else if (key === 'assertion_id' && value) found.assertionId = value;
   }
   return found;
+}
+
+/** Builds a Knowledge Hub navigation route targeting a specific Noesis KB (and optional assertion). */
+export function buildKbEvidenceRoute(kbId: string, assertionId?: string): string {
+  const params = new URLSearchParams({ kb: kbId });
+  if (assertionId) params.set('assertion', assertionId);
+  return `information-intake?${params}`;
+}
+
+/** Canonical address URI for a KB-scoped bitemporal assertion. */
+export function kbAssertionAddress(kbId: string, assertionId?: string): string {
+  return assertionId ? `noesis://kb/${kbId}/assertion/${assertionId}` : `noesis://kb/${kbId}`;
 }
 
 /** `2026-01-02T03:04:05.123456Z` as `2026-01-02 03:04 UTC`. */

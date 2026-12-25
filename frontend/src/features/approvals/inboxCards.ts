@@ -47,6 +47,7 @@ export const KIND_LABELS: Record<string, string> = {
   layout_review: 'Layout review',
   simulation_card: 'Failed simulation',
   operational_alert: 'Alert',
+  wiki_sync: 'Wiki sync',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */

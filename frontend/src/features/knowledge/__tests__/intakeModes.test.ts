@@ -28,7 +28,10 @@ describe('Noesis 10 Information Intake Modes', () => {
         expect(pack).toMatch(/^d\d{3}$/);
       }
     }
-    expect(DOMAIN_III_WORKFLOWS).toHaveLength(12);
+    expect(DOMAIN_III_WORKFLOWS).toHaveLength(16);
+    for (const verb of ['/kb-create', '/kg-extract', '/kg-link-analysis', '/kb-wiki']) {
+      expect(DOMAIN_III_WORKFLOWS.some((w) => w.verb === verb)).toBe(true);
+    }
   });
 
   it('strictly enforces the Awareness 15-minute hard cap', () => {

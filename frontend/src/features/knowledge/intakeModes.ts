@@ -62,7 +62,7 @@ export const INTAKE_MODES: readonly IntakeModeDefinition[] = [
     minMinutes: 60,
     maxMinutes: 120,
     cognitiveIntent: 'Map an unfamiliar field’s terminology, primary institutions, datasets, and open controversies',
-    boundSlashWorkflows: ['/survey'],
+    boundSlashWorkflows: ['/survey', '/kg-link-analysis'],
     defaultDecimalPacks: ['d010', 'd330', 'd340'],
     exitArtifactRequirements: [
       'Concept & authority map (CHORAVP1 citation/origin graph in Modulo)',
@@ -128,7 +128,7 @@ export const INTAKE_MODES: readonly IntakeModeDefinition[] = [
     minMinutes: 60,
     maxMinutes: 180,
     cognitiveIntent: 'Synthesize verified evidence and original theses into a new structured argument or model',
-    boundSlashWorkflows: ['/compose-dossier'],
+    boundSlashWorkflows: ['/compose-dossier', '/kb-wiki'],
     defaultDecimalPacks: ['d010', 'd800'],
     exitArtifactRequirements: [
       'Canonical composition.v1 manuscript with cited_fact, quote, and derived_figure cleanly separated from author_thesis',
@@ -190,7 +190,7 @@ export const INTAKE_MODES: readonly IntakeModeDefinition[] = [
     minMinutes: 30,
     maxMinutes: 60,
     cognitiveIntent: 'Keep the epistemic refinery clean: adjudicate matches, repair broken packs, check silent edits',
-    boundSlashWorkflows: ['/curate-kb', '/onboard-pack', '/backfill'],
+    boundSlashWorkflows: ['/curate-kb', '/kb-create', '/kg-extract', '/onboard-pack', '/backfill'],
     defaultDecimalPacks: ['d000', 'd020', 'd380'],
     exitArtifactRequirements: [
       'Modulo Inbox entity_match / claim_conflict / circuit_tripped queue cleared',
@@ -233,7 +233,7 @@ export interface DomainIIIWorkflowDefinition {
   targetView: string;
 }
 
-/** Complete catalog of the 12 canonical Domain III v2.2 slash workflows (§4). */
+/** Complete catalog of the 16 canonical Domain III v2.2 + ADR-009 slash workflows (§4, ADR-009 §7). */
 export const DOMAIN_III_WORKFLOWS: readonly DomainIIIWorkflowDefinition[] = [
   {
     verb: '/intake',
@@ -318,6 +318,34 @@ export const DOMAIN_III_WORKFLOWS: readonly DomainIIIWorkflowDefinition[] = [
     hint: 'adjudicate entity matches, claim conflicts, broken packs & refinery health',
     depthTiers: ['deep', 'campaign'],
     targetView: 'noesis-maintenance',
+  },
+  {
+    verb: '/kb-create',
+    mode: 'maintenance',
+    hint: 'create & ingest isolated Noesis KB vault from kb.toml with custody policy',
+    depthTiers: ['recon', 'deep'],
+    targetView: 'noesis-maintenance',
+  },
+  {
+    verb: '/kg-extract',
+    mode: 'maintenance',
+    hint: 'extract closed-vocabulary bitemporal KG assertions & verify quote_sha256 spans',
+    depthTiers: ['deep', 'campaign'],
+    targetView: 'noesis-maintenance',
+  },
+  {
+    verb: '/kg-link-analysis',
+    mode: 'exploration',
+    hint: 'run Chora HippoRAG-2 PPR, Louvain clusters & Logos fragility cutset on a KB',
+    depthTiers: ['recon', 'deep'],
+    targetView: 'information-intake',
+  },
+  {
+    verb: '/kb-wiki',
+    mode: 'creation',
+    hint: 'compile deterministic Modulo [[Wiki]] from KB and stage batch wiki_sync diff card',
+    depthTiers: ['recon', 'deep'],
+    targetView: 'noesis-creation',
   },
 ] as const;
 

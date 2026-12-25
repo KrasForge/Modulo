@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
 import { Badge, Button, Input } from '@/ui';
+import type { BitemporalKgData } from '../chora/bitemporalKg';
+import { ChoraCanvas } from '../chora/ChoraCanvas';
 import { useAskesisDraftQueue } from './askesisInternalize';
 import { IntakeSessionPill } from './IntakeSessionPill';
+import { KbWikiSyncPanel } from './KbWikiSyncPanel';
+import type { ExistingWikiNote, WikiSyncInboxProposalCard, WikiSyncPlan } from './kbWikiSync';
 import { KnowledgeProvider, type Preferences } from './KnowledgeProvider';
 
 interface Hit { noteId: number; title: string; excerpt: string; score: number; lexicalScore: number; vectorScore: number; provider: string; model: string }
@@ -17,11 +21,26 @@ async function request<T>(path: string, signal: AbortSignal, body?: unknown, met
   return response.json();
 }
 
-export function KnowledgePanel({ noteId, onSelect, onLinksChanged, onParkToContext }: {
+export function KnowledgePanel({
+  noteId,
+  onSelect,
+  onLinksChanged,
+  onParkToContext,
+  wikiNotes,
+  pendingWikiSync,
+  onApproveWikiSync,
+  onRejectWikiSync,
+  bitemporalKg,
+}: {
   noteId?: number;
   onSelect: (id: number) => void;
   onLinksChanged: () => Promise<void>;
   onParkToContext?: () => void;
+  wikiNotes?: readonly ExistingWikiNote[];
+  pendingWikiSync?: WikiSyncPlan | null;
+  onApproveWikiSync?: (card: WikiSyncInboxProposalCard, rationale: string) => void | Promise<void>;
+  onRejectWikiSync?: (card: WikiSyncInboxProposalCard, rationale: string) => void | Promise<void>;
+  bitemporalKg?: BitemporalKgData | null;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -117,6 +136,22 @@ export function KnowledgePanel({ noteId, onSelect, onLinksChanged, onParkToConte
             if (!signal.aborted) { setSuggestions(previous => previous.filter(value => value.id !== item.id)); if (decision === 'ACCEPTED') await onLinksChanged(); }
           })}>{['Accept link', 'Reject link', 'Dismiss'][index]}</Button>)}</div>
       </li>)}</ul>
+      {((wikiNotes && wikiNotes.length > 0) || pendingWikiSync) && (
+        <KbWikiSyncPanel
+          notes={wikiNotes ?? []}
+          selectedNoteId={noteId}
+          onSelectNote={onSelect}
+          pendingPlan={pendingWikiSync}
+          onApproveSync={onApproveWikiSync}
+          onRejectSync={onRejectWikiSync}
+        />
+      )}
+      {bitemporalKg && (
+        <ChoraCanvas
+          label={`Knowledge graph (${bitemporalKg.kbId})`}
+          source={{ kind: 'bitemporal-kg', data: bitemporalKg }}
+        />
+      )}
     </div>
   </details>
   </div>;

@@ -92,3 +92,44 @@ test('renders active IntakeSessionPill and staged Askesis draft queue summary in
   await open();
   expect(screen.getByLabelText('Askesis draft queue')).toHaveTextContent('Askesis drafts: 1');
 });
+test('renders KB-scoped Wiki folders and bitemporal ChoraCanvas inside KnowledgePanel', async () => {
+  const select = vi.fn();
+  render(
+    <KnowledgePanel
+      onSelect={select}
+      onLinksChanged={vi.fn()}
+      wikiNotes={[{
+        noteId: 77,
+        title: 'Uniswap v4 PoolManager',
+        version: 2,
+        markdown: '---\nmodulo_schema: noesis.wiki-page.v1\nkb_id: mev_hooks_2026\ncustody_class: engagement_airgap\nvisibility: private_vault\n---\n# PoolManager',
+      }]}
+      bitemporalKg={{
+        kbId: 'mev_hooks_2026',
+        entities: [
+          { id: 'e1', name: 'PoolManager', kind: 'software_pkg', kbId: 'mev_hooks_2026' },
+          { id: 'e2', name: 'EIP-1153', kind: 'concept', kbId: 'mev_hooks_2026' },
+        ],
+        assertions: [{
+          assertionId: 'a1',
+          subjectId: 'e1',
+          predicate: 'implements',
+          objectId: 'e2',
+          stance: 'SUPPORTS',
+          derivationKind: 'LOGOS_INFERRED',
+          originClusterId: 'o1',
+          validFrom: '2025-01-01T00:00:00Z',
+          validTo: null,
+          recordedAt: '2025-06-01T00:00:00Z',
+          supersededAt: null,
+          logosReceiptId: 'lg_123',
+        }],
+      }}
+    />,
+  );
+  await open();
+  expect(screen.getByTestId('kb-folder-mev_hooks_2026')).toBeTruthy();
+  expect(screen.getByTestId('bitemporal-graph-scrubber')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Uniswap v4 PoolManager' }));
+  expect(select).toHaveBeenCalledWith(77);
+});

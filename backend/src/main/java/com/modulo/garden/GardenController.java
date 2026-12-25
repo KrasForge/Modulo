@@ -71,12 +71,33 @@ public class GardenController {
   private Garden compile(HttpServletRequest request) {
     String host = request.getServerName().toLowerCase(Locale.ROOT);
     List<Source> notes = jdbc.query("""
-        select n.note_id, n.title, coalesce(n.markdown_content, n.content) as body, p.value #>> '{}' as visibility
+        select n.note_id, n.title, coalesce(n.markdown_content, n.content) as body,
+               pv.value #>> '{}' as visibility,
+               pc.value #>> '{}' as custody_class,
+               pb.value #>> '{}' as public_garden_blocked,
+               pa.value #>> '{}' as allow_public_garden_export
         from application.notes n
-        left join note_property_values p
-          on p.owner_id = n.user_id and p.note_id = n.note_id and p.property_key = 'visibility'
+        left join note_property_values pv
+          on pv.owner_id = n.user_id and pv.note_id = n.note_id and pv.property_key = 'visibility'
+        left join note_property_values pc
+          on pc.owner_id = n.user_id and pc.note_id = n.note_id and pc.property_key = 'custody_class'
+        left join note_property_values pb
+          on pb.owner_id = n.user_id and pb.note_id = n.note_id and pb.property_key = 'public_garden_blocked'
+        left join note_property_values pa
+          on pa.owner_id = n.user_id and pa.note_id = n.note_id and pa.property_key = 'allow_public_garden_export'
         where n.user_id = ?""",
-        (row, i) -> new Source(row.getLong("note_id"), row.getString("title"), row.getString("body"), row.getString("visibility")),
+        (row, i) -> {
+          String blockedProp = row.getString("public_garden_blocked");
+          String allowProp = row.getString("allow_public_garden_export");
+          Boolean blocked = "true".equalsIgnoreCase(blockedProp) || "false".equalsIgnoreCase(allowProp) ? Boolean.TRUE : null;
+          return new Source(
+              row.getLong("note_id"),
+              row.getString("title"),
+              row.getString("body"),
+              row.getString("visibility"),
+              row.getString("custody_class"),
+              blocked);
+        },
         users.requireUserId());
     return new GardenCompiler(this::attachment).compile(notes, new Surroundings(names(), Set.of(host)));
   }

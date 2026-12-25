@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, FileSearch, Layers, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, Database, FileSearch, Layers, Lock, ShieldAlert } from 'lucide-react';
 import { Badge, Button, cn } from '@/ui';
+import { BLOCKED_CUSTODY_CLASSES, type KbCustodyClass } from '../../knowledge/kbWikiSync';
 import { spanAddress } from '../shell/omnibar';
-import type { Citation, Evidence } from './evidence';
+import { kbAssertionAddress, type Citation, type Evidence } from './evidence';
 import { collapseOrigins, formatOriginBadgeText, normalizePdfBbox, type OriginCollapseSummary } from './originCollapse';
 
 export interface LocatorPreviewProps {
@@ -115,16 +116,34 @@ export interface OriginCollapseDrawerProps {
   evidence: Evidence;
   defaultOpen?: boolean;
   className?: string;
+  /** Optional ADR-009 KB routing overrides when parsed from a `noesis-evidence` fence. */
+  kbId?: string | null;
+  assertionId?: string | null;
+  custodyClass?: KbCustodyClass | null;
+  onOpenKb?: (kbId: string, assertionId?: string) => void;
 }
 
 /**
  * Domain III v2.2 Origin Badge, epistemic status badges (`ABSTAIN`, `retracted_origin`,
- * `degraded_numeracy`), expandable Collapsed Origin / Reprint Tree, and offline
- * UTF-8 / `locator.v1` PDF `(page, bbox)` preview.
+ * `degraded_numeracy`), ADR-009 `kb_id`/`assertion_id`/custody routing badges, expandable
+ * Collapsed Origin / Reprint Tree, and offline UTF-8 / `locator.v1` PDF `(page, bbox)` preview.
  */
-export function OriginCollapseDrawer({ evidence, defaultOpen = false, className }: OriginCollapseDrawerProps) {
+export function OriginCollapseDrawer({
+  evidence,
+  defaultOpen = false,
+  className,
+  kbId: givenKbId,
+  assertionId: givenAssertionId,
+  custodyClass: givenCustodyClass,
+  onOpenKb,
+}: OriginCollapseDrawerProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [selectedCitationKey, setSelectedCitationKey] = useState<string | null>(null);
+
+  const resolvedKbId = givenKbId ?? evidence.kbId ?? null;
+  const resolvedAssertionId = givenAssertionId ?? evidence.assertionId ?? null;
+  const resolvedCustodyClass = givenCustodyClass ?? evidence.custodyClass ?? null;
+  const isPrivateCustody = Boolean(resolvedCustodyClass && BLOCKED_CUSTODY_CLASSES.has(resolvedCustodyClass));
 
   const summary: OriginCollapseSummary = useMemo(
     () => collapseOrigins(evidence.citations, evidence),
@@ -174,6 +193,48 @@ export function OriginCollapseDrawer({ evidence, defaultOpen = false, className 
           <Badge variant="outline" data-testid="degraded-numeracy-badge" className="gap-1 border-warning/60 text-xs text-warning">
             <AlertTriangle className="size-3" aria-hidden="true" />
             degraded_numeracy
+          </Badge>
+        )}
+
+        {resolvedKbId && (
+          onOpenKb ? (
+            <button
+              type="button"
+              data-testid="origin-kb-badge"
+              title={kbAssertionAddress(resolvedKbId, resolvedAssertionId ?? undefined)}
+              onClick={() => onOpenKb(resolvedKbId, resolvedAssertionId ?? undefined)}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-primary hover:bg-muted"
+            >
+              <Database className="size-3" aria-hidden="true" />
+              KB: {resolvedKbId}
+            </button>
+          ) : (
+            <Badge
+              variant="outline"
+              data-testid="origin-kb-badge"
+              title={kbAssertionAddress(resolvedKbId, resolvedAssertionId ?? undefined)}
+              className="gap-1 text-xs font-normal"
+            >
+              <Database className="size-3 text-primary" aria-hidden="true" />
+              KB: {resolvedKbId}
+            </Badge>
+          )
+        )}
+
+        {resolvedAssertionId && (
+          <Badge variant="outline" data-testid="origin-assertion-badge" className="font-mono text-[11px] font-normal">
+            {resolvedAssertionId}
+          </Badge>
+        )}
+
+        {resolvedCustodyClass && (
+          <Badge
+            variant={isPrivateCustody ? 'destructive' : 'secondary'}
+            data-testid="origin-custody-badge"
+            className="gap-1 text-xs font-normal"
+          >
+            {isPrivateCustody && <Lock className="size-3" aria-hidden="true" />}
+            {resolvedCustodyClass}
           </Badge>
         )}
 
