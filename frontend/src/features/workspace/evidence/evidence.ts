@@ -1,5 +1,20 @@
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
 
+export interface PdfBboxLocator {
+  schema?: 'locator.v1';
+  kind?: 'pdf' | 'utf8' | 'html' | 'audio';
+  page?: number;
+  /** PDF bounding box `[x0, y0, x1, y1]` (normalized `0..1` or PDF page points). */
+  bbox?: [number, number, number, number];
+  pageWidth?: number;
+  pageHeight?: number;
+  byteStart?: number;
+  byteEnd?: number;
+  charStart?: number;
+  charEnd?: number;
+  sha256?: string;
+}
+
 export interface Citation {
   pubId: string;
   sourceKey: string;
@@ -15,6 +30,17 @@ export interface Citation {
   before: string;
   quote: string;
   after: string;
+  /** Domain III v2.2 INV-03 origin collapsing & locator.v1 fields (optional for backward compatibility). */
+  originOrg?: string | null;
+  parentOrg?: string | null;
+  originKind?: 'primary' | 'wire_reprint' | 'affiliated_subsidiary' | 'secondary' | 'unknown';
+  wireAgency?: string | null;
+  retracted?: boolean;
+  retractionNotice?: string | null;
+  locator?: PdfBboxLocator | null;
+  vintageDate?: string | null;
+  degradedNumeracy?: boolean;
+  honestyMissing?: string[];
 }
 
 /** What Noesis finds for the claim now, when that is not what the card shows. */
@@ -42,6 +68,12 @@ export interface Evidence {
   missing: string[];
   citations: Citation[];
   change: EvidenceChange | null;
+  /** Domain III v2.2 epistemic origin/vintage/honesty metadata (optional for backward compatibility). */
+  vintageDate?: string | null;
+  reprintsCollapsed?: number;
+  abstainReason?: string | null;
+  retractedOrigin?: boolean;
+  degradedNumeracy?: boolean;
 }
 
 export interface Vintages {

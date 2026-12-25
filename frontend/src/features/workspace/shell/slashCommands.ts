@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DOMAIN_III_WORKFLOWS,
+  routeIntakeMode,
+} from '../../knowledge/intakeModes';
+import { routeAndStartIntakeSession, startIntakeSession } from '../../knowledge/useIntakeSession';
 import type { ContextActions } from '../contexts/useFocusContexts';
 import { missionsApi, readMissionText, type Mission } from '../missions/missionsApi';
 import { drillPath } from '../drills/drillSources';
@@ -6,6 +11,53 @@ import type { Lens } from '../plugins/modes';
 import type { SlashCommand } from './omnibar';
 
 interface Shell { contexts: ContextActions; lens: Lens; navigate: (path: string) => void; notify: (title: string, description?: string) => void }
+
+function buildDomainIIIWorkflows({ navigate, notify }: Pick<Shell, 'navigate' | 'notify'>): SlashCommand[] {
+  return DOMAIN_III_WORKFLOWS.map((workflow) => ({
+    verb: workflow.verb,
+    hint: workflow.hint,
+    run: (rest: string) => {
+      const trimmed = rest.trim();
+      if (workflow.verb === '/intake') {
+        const routed = routeIntakeMode(trimmed);
+        routeAndStartIntakeSession(trimmed);
+        const params = new URLSearchParams({
+          mode: routed.mode,
+          workflow: routed.workflow,
+          ...(trimmed ? { ask: trimmed } : {}),
+        });
+        notify(
+          `Intake: ${routed.definition.label} (${routed.definition.defaultMinutes}m${routed.definition.hardCapMinutes ? ' cap' : ''})`,
+          `${routed.workflow} · ${routed.decimalPacks.join(', ')}`,
+        );
+        navigate(`information-intake?${params}`);
+        return;
+      }
+
+      if (workflow.verb === '/research') {
+        const { ask, depth } = readMissionText(trimmed);
+        startIntakeSession({ mode: 'deep_research', intent: ask, workflow: '/research' });
+        const params = new URLSearchParams({
+          mission: 'epistemic-researcher',
+          mode: 'deep_research',
+          ...(ask ? { ask } : {}),
+          ...(depth ? { depth } : {}),
+        });
+        navigate(`missions?${params}`);
+        return;
+      }
+
+      const modeId = workflow.mode === 'auto' ? 'exploration' : workflow.mode;
+      startIntakeSession({ mode: modeId, intent: trimmed, workflow: workflow.verb });
+      const params = new URLSearchParams({
+        mode: modeId,
+        workflow: workflow.verb.slice(1),
+        ...(trimmed ? { ask: trimmed } : {}),
+      });
+      navigate(`${workflow.targetView}?${params}`);
+    },
+  }));
+}
 
 export function slashCommands({ contexts, lens, navigate, notify }: Shell, missions: readonly Mission[]): SlashCommand[] {
   const { state } = contexts;
@@ -40,6 +92,7 @@ export function slashCommands({ contexts, lens, navigate, notify }: Shell, missi
       navigate(`triage${rest ? `?query=${encodeURIComponent(rest)}` : ''}`) },
     { verb: '/ledger-reconcile', hint: 'reconcile bank exports in the owner-isolated finance ledger', run: (rest) =>
       navigate(`wealth-cashflow?reconcile=${rest ? encodeURIComponent(rest) : '1'}`) },
+    ...buildDomainIIIWorkflows({ navigate, notify }),
   );
 
   // A mission costs money, so the command fills in the form and somebody still presses Start.

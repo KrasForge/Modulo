@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/ui';
 import { authService } from '../auth/authService';
 import type { PluginStateClient } from '../../services/pluginStateClient';
+import type { StageDraftHook } from '../knowledge/askesisInternalize';
+import { intakeModeByLabel } from '../knowledge/intakeModes';
+import { NoesisEvidenceCard } from './evidence/EvidenceCard';
+import type { Evidence } from './evidence/evidence';
 import { usePlugins } from './plugins/pluginsContext';
 import { intakeCall, intakePreflight, type IntakeReadiness } from './plugins/builtins/noesisIntakeApi';
 import { LINK_NAMESPACE, linkKey, modesForPlugin, readLink, refreshLink, startModeFromRecord, type NoesisMode } from './noesisRecordLinks';
@@ -12,8 +16,10 @@ import { LINK_NAMESPACE, linkKey, modesForPlugin, readLink, refreshLink, startMo
  * this plugin supports from the record, and see the linked sessions with their
  * current status. Hidden for plugins without a mode.
  */
-export function NoesisRecordPanel({ pluginId, collection, recordId, title, summary }: {
+export function NoesisRecordPanel({ pluginId, collection, recordId, title, summary, evidence, onStageDraft }: {
   pluginId: string; collection: string; recordId: string; title: string; summary?: string;
+  evidence?: readonly Evidence[];
+  onStageDraft?: StageDraftHook;
 }) {
   const modes = modesForPlugin(pluginId);
   const plugins = usePlugins();
@@ -66,8 +72,16 @@ export function NoesisRecordPanel({ pluginId, collection, recordId, title, summa
     <ul className="space-y-1.5">
       {modes.map(mode => {
         const link = links ? readLink(links, linkKey(ref, mode)) : undefined;
+        const spec = intakeModeByLabel(mode);
         return <li key={mode} className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="min-w-0 flex-1">{mode}</span>
+          <span className="min-w-0 flex-1">
+            {mode}
+            {spec && (
+              <span className="ml-1.5 text-xs text-muted-foreground">
+                · {spec.defaultMinutes}m{spec.hardCapMinutes ? ' cap' : ''}
+              </span>
+            )}
+          </span>
           {link?.noesis ? (
             <span className="text-xs text-muted-foreground">Session {link.status}{link.noesis.revision ? ` · revision ${link.noesis.revision}` : ''}</span>
           ) : (
@@ -80,6 +94,13 @@ export function NoesisRecordPanel({ pluginId, collection, recordId, title, summa
         </li>;
       })}
     </ul>
+    {evidence && evidence.length > 0 && (
+      <div className="space-y-2 pt-2">
+        {evidence.map((item) => (
+          <NoesisEvidenceCard key={item.bundleSha256} evidence={item} stageDraftHook={onStageDraft} />
+        ))}
+      </div>
+    )}
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     <Link to="/app/information-intake" className="text-xs underline">Open Information Intake</Link>
   </section>;

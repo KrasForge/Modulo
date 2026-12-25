@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetIntakeSessionStore } from '../../../knowledge/useIntakeSession';
 import { NO_CONTEXTS, park, start, type FocusContexts, type Place } from '../../contexts/focusContexts';
 import type { ContextActions } from '../../contexts/useFocusContexts';
 import type { Mission } from '../../missions/missionsApi';
@@ -25,6 +26,21 @@ const TECHNE_CATALOG: Mission[] = [
   { name: 'note-summary', version: '1', description: 'Internal helper without command', command: null, inputs: [], depths: {} },
 ];
 
+const DOMAIN_III_VERBS = [
+  '/intake',
+  '/brief',
+  '/survey',
+  '/research',
+  '/decide',
+  '/resolve',
+  '/reconcile-claim',
+  '/compose-dossier',
+  '/publish-release',
+  '/internalize',
+  '/audit-drift',
+  '/curate-kb',
+] as const;
+
 const ALL_EXPECTED_STANDARD_VERBS = [
   '/park',
   '/resume',
@@ -36,6 +52,7 @@ const ALL_EXPECTED_STANDARD_VERBS = [
   '/rotate-trust',
   '/triage-capture',
   '/ledger-reconcile',
+  ...DOMAIN_III_VERBS,
   '/audit',
   '/bounty-scout',
   '/autopsy',
@@ -46,7 +63,6 @@ const ALL_EXPECTED_STANDARD_VERBS = [
   '/sim-system',
   '/stress-test',
   '/doc-repo',
-  '/research',
   '/onboard-pack',
   '/backfill',
   '/sentinel',
@@ -72,14 +88,21 @@ function makeContexts(state: FocusContexts = NO_CONTEXTS) {
   return { contexts, parkContext, resume };
 }
 
+beforeEach(() => {
+  resetIntakeSessionStore();
+});
+
 describe('slashCommands', () => {
-  it('exposes the full 24-workflow slash command palette (26 verbs) in standard lens', () => {
+  it('exposes the full slash command palette including all 12 Domain III workflows alongside existing catalog verbs', () => {
     const { contexts } = makeContexts();
     const commands = slashCommands({ contexts, lens: 'standard', navigate: vi.fn(), notify: vi.fn() }, TECHNE_CATALOG);
     const verbs = commands.map((one) => one.verb);
 
     expect(verbs).toEqual(ALL_EXPECTED_STANDARD_VERBS);
     expect(new Set(verbs).size).toBe(ALL_EXPECTED_STANDARD_VERBS.length);
+    for (const verb of [...DOMAIN_III_VERBS, '/onboard-pack', '/backfill', '/sentinel']) {
+      expect(verbs).toContain(verb);
+    }
   });
 
   it('filters to only off-hours-safe commands under the Off-Hours Focus Lens', () => {
@@ -87,7 +110,12 @@ describe('slashCommands', () => {
     const commands = slashCommands({ contexts, lens: 'off-hours', navigate: vi.fn(), notify: vi.fn() }, TECHNE_CATALOG);
 
     expect(commands.map((one) => one.verb)).toEqual(['/park', '/resume', '/drill', '/review-week']);
-    for (const hidden of ['/bom-source', '/fab-release', '/dr-drill', '/rotate-trust', '/triage-capture', '/ledger-reconcile', '/audit', '/implement', '/research', '/co-design']) {
+    for (const hidden of [
+      '/bom-source', '/fab-release', '/dr-drill', '/rotate-trust', '/triage-capture', '/ledger-reconcile',
+      '/intake', '/brief', '/survey', '/research', '/decide', '/resolve', '/reconcile-claim',
+      '/compose-dossier', '/publish-release', '/internalize', '/audit-drift', '/curate-kb',
+      '/audit', '/implement', '/co-design',
+    ]) {
       expect(matchingSlash(hidden, commands)).toHaveLength(0);
     }
   });
@@ -100,6 +128,7 @@ describe('slashCommands', () => {
       { name: 'techne-bom-source', version: '1', description: 'Duplicate BOM source', command: '/BOM-SOURCE', inputs: [], depths: {} },
       { name: 'techne-review-week', version: '1', description: 'Duplicate weekly review', command: '/review-week', inputs: [], depths: {} },
       { name: 'techne-triage', version: '1', description: 'Duplicate triage', command: '/triage-capture', inputs: [], depths: {} },
+      { name: 'techne-research-dup', version: '2', description: 'Duplicate research', command: '/RESEARCH', inputs: [], depths: {} },
       { name: 'second-audit', version: '2', description: 'Second audit entry', command: '/audit', inputs: [], depths: {} },
     ];
 
@@ -107,6 +136,7 @@ describe('slashCommands', () => {
     const verbs = commands.map((one) => one.verb.toLowerCase());
     expect(verbs).toEqual(ALL_EXPECTED_STANDARD_VERBS);
     expect(verbs.filter((v) => v === '/bom-source')).toHaveLength(1);
+    expect(verbs.filter((v) => v === '/research')).toHaveLength(1);
     expect(verbs.filter((v) => v === '/audit')).toHaveLength(1);
 
     // Built-in /bom-source stays deterministic and navigates to electronics-orders.
@@ -114,7 +144,7 @@ describe('slashCommands', () => {
     expect(navigate).toHaveBeenCalledWith('electronics-orders?check=lamp-v2');
   });
 
-  it('routes deterministic, Life OS, and Techne mission slash commands cleanly', () => {
+  it('routes deterministic, Life OS, Domain III, and Techne mission slash commands cleanly', () => {
     const started = start({ ...NO_CONTEXTS, limit: 2 }, 'Active Work', place('/app/notes'), '2026-12-20T10:00:00Z')!;
     const withParked = { ...park(start(started, 'Second', place('/app/tasks'), '2026-12-20T11:00:00Z')!, 2, null, '2026-12-20T12:00:00Z'), active: 1 };
     const { contexts, parkContext, resume } = makeContexts(withParked);
@@ -124,7 +154,7 @@ describe('slashCommands', () => {
     const commands = slashCommands({ contexts, lens: 'standard', navigate, notify }, TECHNE_CATALOG);
     const run = (input: string) => {
       const [match] = matchingSlash(input, commands);
-      expect(match).toBeDefined();
+      expect(match, `expected match for ${input}`).toBeDefined();
       match.command.run(match.rest);
     };
 
@@ -151,6 +181,46 @@ describe('slashCommands', () => {
 
     run('/ledger-reconcile checking');
     expect(navigate).toHaveBeenLastCalledWith('wealth-cashflow?reconcile=checking');
+
+    // Domain III v2.2 slash workflows
+    run('/intake morning brief on d330 inflation watches');
+    expect(navigate).toHaveBeenLastCalledWith(
+      'information-intake?mode=awareness&workflow=%2Fbrief&ask=morning+brief+on+d330+inflation+watches',
+    );
+    expect(notify).toHaveBeenLastCalledWith('Intake: Awareness (15m cap)', '/brief · d330');
+
+    run('/brief --window 24h');
+    expect(navigate).toHaveBeenLastCalledWith('topic-watchlists?mode=awareness&workflow=brief&ask=--window+24h');
+
+    run('/survey european bond markets');
+    expect(navigate).toHaveBeenLastCalledWith('information-intake?mode=exploration&workflow=survey&ask=european+bond+markets');
+
+    run('/research eurozone unemployment vintage --depth deep');
+    expect(navigate).toHaveBeenLastCalledWith('missions?mission=epistemic-researcher&mode=deep_research&ask=eurozone+unemployment+vintage&depth=deep');
+
+    run('/decide rust vs zig');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-decision?mode=decision_support&workflow=decide&ask=rust+vs+zig');
+
+    run('/resolve rfc 9110 caching ambiguity');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-problem?mode=problem_solving&workflow=resolve&ask=rfc+9110+caching+ambiguity');
+
+    run('/reconcile-claim gdp revision 2023');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-problem?mode=problem_solving&workflow=reconcile-claim&ask=gdp+revision+2023');
+
+    run('/compose-dossier q4-macro');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-creation?mode=creation&workflow=compose-dossier&ask=q4-macro');
+
+    run('/publish-release garden-v2');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-playbooks?mode=externalization&workflow=publish-release&ask=garden-v2');
+
+    run('/internalize bundle-42');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-practice?mode=internalization&workflow=internalize&ask=bundle-42');
+
+    run('/audit-drift citations.lock.json');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-iteration?mode=iteration&workflow=audit-drift&ask=citations.lock.json');
+
+    run('/curate-kb entity-matches');
+    expect(navigate).toHaveBeenLastCalledWith('noesis-maintenance?mode=maintenance&workflow=curate-kb&ask=entity-matches');
 
     run('/audit vault-v2 --depth campaign');
     expect(navigate).toHaveBeenLastCalledWith('missions?mission=security-auditor&ask=vault-v2&depth=campaign');
