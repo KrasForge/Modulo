@@ -3199,6 +3199,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 110,
     "mode": "media",
     "section": "Library",
+    "parentViewId": "media-library",
     "icon": Images
    }
   ]
@@ -3211,6 +3212,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 90,
     "mode": "media",
     "section": "Library",
+    "parentViewId": "media-library",
     "icon": Star
    }
   ]
@@ -3223,6 +3225,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 100,
     "mode": "media",
     "section": "Library",
+    "parentViewId": "media-library",
     "icon": ListOrdered
    }
   ]

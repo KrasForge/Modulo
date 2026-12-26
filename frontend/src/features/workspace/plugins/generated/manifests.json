@@ -184,8 +184,9 @@
   "mount": [
    {
     "view": "hobby-rock-bands",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -689,8 +690,9 @@
   "mount": [
    {
     "view": "hobby-league",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -714,8 +716,9 @@
   "mount": [
    {
     "view": "hobby-among-us",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -739,8 +742,9 @@
   "mount": [
    {
     "view": "hobby-minecraft",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -764,8 +768,9 @@
   "mount": [
    {
     "view": "hobby-pokemon",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -789,8 +794,9 @@
   "mount": [
    {
     "view": "hobby-yugioh",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -814,8 +820,9 @@
   "mount": [
    {
     "view": "hobby-rpg-maker",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -839,8 +846,9 @@
   "mount": [
    {
     "view": "hobby-lets-plays",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -992,8 +1000,9 @@
   "mount": [
    {
     "view": "hobby-go",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -1017,8 +1026,9 @@
   "mount": [
    {
     "view": "hobby-arthouse",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -1042,8 +1052,9 @@
   "mount": [
    {
     "view": "hobby-film-theory",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -1067,8 +1078,9 @@
   "mount": [
    {
     "view": "hobby-video-essays",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -4892,8 +4904,9 @@
   "mount": [
    {
     "view": "ttrpg-campaigns",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -4916,8 +4929,9 @@
   "mount": [
    {
     "view": "ttrpg-world",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -4940,8 +4954,9 @@
   "mount": [
    {
     "view": "ttrpg-sessions",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]
@@ -4964,8 +4979,9 @@
   "mount": [
    {
     "view": "ttrpg-dashboard",
-    "hub": "media",
-    "sub_tab": "library",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "creative",
     "supported_views": [
      "table"
     ]

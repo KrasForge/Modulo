@@ -103,11 +103,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
   ],
   media: [
     { id: 'library', label: 'Library', sections: [
-      { id: 'media-library', label: 'Library' },
-      { id: 'media-formats', label: 'Formats' },
-      { id: 'media-watched', label: 'Films & Series' },
-      { id: 'media-listened', label: 'Music & Audio' },
-      { id: 'media-played', label: 'Games' },
+      { id: 'media-library', label: 'Media' },
     ] },
   ],
   life: [
@@ -164,12 +160,12 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   dossiers: 'evidence', 'property-queries': 'knowledge-tools', 'semantic-search': 'knowledge-tools',
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
   'hobby-debating': 'practice', 'hobby-applied-math': 'practice', 'music-practice': 'practice',
-  // Media: flat sidebar with Library + Formats + optional companion hobby sections.
-  'hobby-rock-bands': 'media-listened',
+  // Media: strictly flat sidebar with All media + the 7 format families.
+  'hobby-rock-bands': 'hobbies',
   'media-library': 'media-library', 'media-diary-reviews': 'media-library', 'lists-rankings': 'media-library', 'metadata-artwork-resolver': 'media-library',
-  'media-family-written': 'media-formats', 'media-family-watched': 'media-formats',
-  'media-family-listened': 'media-formats', 'media-family-played': 'media-formats',
-  'media-family-seen': 'media-formats', 'media-family-spoken': 'media-formats', 'media-family-live': 'media-formats',
+  'media-family-written': 'media-library', 'media-family-watched': 'media-library',
+  'media-family-listened': 'media-library', 'media-family-played': 'media-library',
+  'media-family-seen': 'media-library', 'media-family-spoken': 'media-library', 'media-family-live': 'media-library',
   // Life. Health Tracker is one store with a tab per job.
   'meal-planner': 'health', 'workout-planner': 'health', 'health-tracker': 'health',
   'health-medications': 'health', 'health-symptoms': 'health',
@@ -202,6 +198,10 @@ const VIEW_ORDER: Record<string, number> = {
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,
   'audit-reports': 30, 'audit-core-report': 31, 'audit-core-remediation': 32, 'vuln-kb': 40,
+  // Media: All media first, then the 7 format families in a flat list.
+  'media-library': 10,
+  'media-family-written': 20, 'media-family-watched': 21, 'media-family-listened': 22, 'media-family-played': 23,
+  'media-family-seen': 24, 'media-family-spoken': 25, 'media-family-live': 26,
 };
 const viewOrder = (view: ViewContribution): number => VIEW_ORDER[placedId(view)] ?? view.order;
 
@@ -214,14 +214,14 @@ const MERGED_SECTIONS: Record<string, string> = {
   music: 'creative', 'hobby-stack-visual': 'creative', 'hobby-stack-analog': 'creative',
   'hobby-stack-audio': 'practice', 'hobby-stack-language': 'practice', 'hobby-stack-humanities': 'theory',
   'hobby-stack-physical': 'hobby-body', 'hobby-stack-ritual': 'kitchen',
-  'hobby-stack-cinema': 'media-watched',
-  'hobby-stack-strategy': 'media-played', 'hobby-stack-gaming': 'media-played', ttrpg: 'media-played',
+  'hobby-stack-cinema': 'hobbies',
+  'hobby-stack-strategy': 'hobbies', 'hobby-stack-gaming': 'hobbies', ttrpg: 'hobbies',
   productivity: 'planning', 'life-os': 'workspace-admin',
   // Former headings and hubs, still used as addresses.
-  'hobby-arts': 'creative', 'hobby-mind': 'theory', 'hobby-games': 'media-played',
+  'hobby-arts': 'creative', 'hobby-mind': 'theory', 'hobby-games': 'hobbies',
   money: 'wealth', tools: 'integrations',
-  Listened: 'media-formats', Watched: 'media-formats', Written: 'media-formats', Played: 'media-formats',
-  Seen: 'media-formats', Spoken: 'media-formats', Live: 'media-formats',
+  Listened: 'media-library', Watched: 'media-library', Written: 'media-library', Played: 'media-library',
+  Seen: 'media-library', Spoken: 'media-library', Live: 'media-library',
 };
 const MERGED_RANK = new Map(Object.keys(MERGED_SECTIONS).map((id, index) => [id, index]));
 const mergedSection = (id: string): string => MERGED_SECTIONS[id] ?? id;
