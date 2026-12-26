@@ -67,4 +67,16 @@ describe('HubView section headings', () => {
     expect(screen.getByRole('navigation', { name: 'Parts of Time & Tasks' })).toBeInTheDocument();
     expect(screen.queryByRole('tablist', { name: 'Time & Tasks views' })).not.toBeInTheDocument();
   });
+
+  it('shows no section heading when a flat hub has only one section', () => {
+    const nav = renderHub([
+      tab('media-library', 'All media', 'Media'),
+      tab('media-family-written', 'Written', 'Media'),
+      tab('media-family-watched', 'Watched', 'Media'),
+    ]);
+    expect(within(nav).queryByText('Media')).not.toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'All media' })).toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'Written' })).toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'Watched' })).toBeInTheDocument();
+  });
 });

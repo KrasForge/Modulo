@@ -112,15 +112,14 @@ describe('installed-plugin navigation grouping', () => {
     });
     expect(views.find((view) => view.id === 'reminders-notifications')?.parentViewId).toBe('planner');
     expect(placed('inbox')).toEqual({ triage: ['para-capture', 'universal-inbox'] });
-    // Per-type media views fold into one flat Media sidebar; music production lives under Work -> Creative.
+    // Media sidebar is strictly flat: All media + the 7 format families only; music production lives under Work -> Creative.
     expect(views.find((view) => view.id === 'media-courses')?.parentViewId).toBe('media-family-watched');
     expect(Object.keys(placed('media'))).toEqual(['library']);
-    expect(placed('media').library).toEqual(expect.arrayContaining([
-      'media-library', 'media-diary-reviews', 'lists-rankings', 'metadata-artwork-resolver',
+    expect(placed('media').library).toEqual([
+      'media-library',
       'media-family-written', 'media-family-watched', 'media-family-listened', 'media-family-played',
       'media-family-seen', 'media-family-spoken', 'media-family-live',
-    ]));
-    expect(placed('media').library).not.toContain('music-library');
+    ]);
     expect(placed('work').workspaces).toContain('music-library');
     expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Creative');
     expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'wishlist-purchases']);

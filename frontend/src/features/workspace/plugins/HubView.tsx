@@ -82,7 +82,8 @@ export function HubView({
   }
   // Once a hub shows any section heading, show every heading: a single-tab section without one
   // would visually fall under the previous section (e.g. Video games under "Listened").
-  const anyHeading = mode.id === 'knowledge' || sectionDashboards.size > 0 || [...sectionCounts.values()].some((count) => count > 1);
+  // When a hub/sub-tab has only one section, skip the redundant heading above a flat list.
+  const anyHeading = mode.id === 'knowledge' || sectionDashboards.size > 0 || (sectionCounts.size > 1 && [...sectionCounts.values()].some((count) => count > 1));
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-row">
