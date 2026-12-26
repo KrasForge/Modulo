@@ -58,9 +58,9 @@ describe('mode partition', () => {
     expect(hubTabs(VIEWS, 'knowledge').map((v) => v.id)).toEqual([
       'notes',
       'graph',
-      'writing-dashboard',
       'information-intake',
       'evidence-dashboard',
+      'writing-dashboard',
       'education-dashboard',
     ]);
   });

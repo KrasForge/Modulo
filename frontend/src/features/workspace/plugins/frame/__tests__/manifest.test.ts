@@ -3,7 +3,7 @@ import MANIFESTS from '../../generated/manifests.json';
 import { Grants, manifestProblems, type PluginCapabilities, type PluginManifestV2 } from '../manifest';
 
 const all = MANIFESTS as unknown as PluginManifestV2[];
-const make = (capabilities: Partial<PluginCapabilities> = {}, mount: PluginManifestV2['mount'] = [{ view: 'x', hub: 'knowledge', sub_tab: 'drills', supported_views: ['table'] }]): PluginManifestV2 => ({
+const make = (capabilities: Partial<PluginCapabilities> = {}, mount: PluginManifestV2['mount'] = [{ view: 'x', hub: 'knowledge', sub_tab: 'intake', supported_views: ['table'] }]): PluginManifestV2 => ({
   plugin_api: 'v2', id: 'x', mount, omnibar_commands: [], inbox_capture_types: [],
   capabilities: { db_scope: [], metron_read_views: [], net_egress: 'none', device: [], ...capabilities },
 });
@@ -15,7 +15,7 @@ describe('manifests of plugins', () => {
   });
   it('are refused with a place that does not exist, so that nothing can stand beside the six hubs', () => {
     const at = (hub: string, sub_tab: string) => manifestProblems(make({}, [{ view: 'x', hub, sub_tab, supported_views: ['table'] }]));
-    expect(at('my-own-hub', 'drills')).toEqual(['x: there is no hub "my-own-hub".']);
+    expect(at('my-own-hub', 'intake')).toEqual(['x: there is no hub "my-own-hub".']);
     expect(at('settings', 'plugins')).toEqual(['x: there is no hub "settings".']);
     expect(at('', '')).toHaveLength(1);
     expect(at('knowledge', 'calendar')).toEqual(['x: the hub "knowledge" has no part "calendar".']);

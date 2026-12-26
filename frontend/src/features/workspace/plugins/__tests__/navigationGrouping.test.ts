@@ -87,8 +87,11 @@ describe('installed-plugin navigation grouping', () => {
     for (const view of views.filter((view) => { const mode = placedMode(view); return mode && canonicalMode(mode) === 'knowledge'; })) {
       expect(workflowStages, `${view.id} must belong to a workflow stage`).toContain(viewSectionLabel(view));
     }
-    expect(workflowStages).toEqual(['Notes & Tools', 'Creation', 'Externalization', 'Awareness', 'Exploration', 'Theory Reading', 'Files',
-      'Deep Research', 'Decision Support', 'Problem-Solving', 'Iteration', 'Maintenance', 'Internalization', 'Practice']);
+    expect(workflowStages).toEqual([
+      'Notes & Tools', 'Files', 'Theory Reading', 'Practice',
+      'Awareness', 'Exploration', 'Deep Research', 'Problem-Solving', 'Decision Support',
+      'Creation', 'Externalization', 'Internalization', 'Iteration', 'Maintenance',
+    ]);
     expect(views.some(view => ['research-overview', 'research-signals', 'information-dashboard'].includes(view.id))).toBe(false);
     expect(PLUGINS.some(plugin => ['research-workflow-engine', 'information-dashboard'].includes(plugin.id))).toBe(false);
     expect(workflowStages).not.toContain('Notes');
