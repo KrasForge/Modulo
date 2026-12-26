@@ -9,4 +9,8 @@ test('dashboard counts and workflow activity come from server runs',async () => 
   expect(await screen.findByText('failed · Daily review')).toBeTruthy();
   expect(screen.getByText('7')).toBeTruthy();
   expect(screen.queryByText('workflow updated · Never executed')).toBeNull();
+  // Command Center 6-hub quick launcher is rendered.
+  for (const hub of ['Time & Tasks', 'Inbox', 'Work & Missions', 'Knowledge', 'Media', 'Life']) {
+    expect(screen.getByText(hub)).toBeTruthy();
+  }
 });
