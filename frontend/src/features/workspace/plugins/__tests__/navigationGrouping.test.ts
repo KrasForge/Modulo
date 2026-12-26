@@ -106,12 +106,10 @@ describe('installed-plugin navigation grouping', () => {
       for (const view of hubTabs(views, hub)) (tabs[subTabOf(view)!.id] ??= []).push(view.id);
       return tabs;
     };
-    // Calendar and Reminders open in the Planner; Capture is personal triage, duplicates are hidden.
+    // Calendar and Reminders open in the Planner; Routines live with Timeblocks; Focus lives with Tasks.
     expect(placed('time-tasks')).toEqual({
-      calendar: ['planner', 'personal-crm', 'places-library', 'travel-planner'],
-      tasks: ['para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources'],
-      routines: ['routines-habits'],
-      'focus-timer': ['focus'],
+      calendar: ['planner', 'routines-habits', 'personal-crm', 'places-library', 'travel-planner'],
+      tasks: ['para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'focus'],
     });
     expect(views.find((view) => view.id === 'reminders-notifications')?.parentViewId).toBe('planner');
     expect(placed('inbox')).toEqual({ triage: ['para-capture', 'universal-inbox'] });

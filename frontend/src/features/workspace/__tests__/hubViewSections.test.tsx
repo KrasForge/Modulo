@@ -60,12 +60,12 @@ describe('HubView section headings', () => {
   });
 
   it('hides the lower view list when a multi-part hub sub-tab contains only one view', () => {
-    const TIME = { id: 'time-tasks', label: 'Time & Tasks', icon: BookOpen, order: 1 } as ModeInfo;
-    const routines = { id: 'routines-habits', label: 'Routines & Habits', icon: BookOpen, order: 10, mode: 'routines', component: () => null } as unknown as ViewContribution;
-    const focus = { id: 'focus', label: 'Focus', icon: BookOpen, order: 20, mode: 'focus-timer', component: () => null } as unknown as ViewContribution;
-    render(<HubView mode={TIME} tabs={[routines, focus]} activeTab={routines} viewProps={{} as WorkspaceViewProps} onSelectTab={vi.fn()} />);
-    expect(screen.getByRole('navigation', { name: 'Parts of Time & Tasks' })).toBeInTheDocument();
-    expect(screen.queryByRole('tablist', { name: 'Time & Tasks views' })).not.toBeInTheDocument();
+    const LIFE = { id: 'life', label: 'Life', icon: BookOpen, order: 6 } as ModeInfo;
+    const journal = { id: 'journal-reflection', label: 'Journal', icon: BookOpen, order: 10, mode: 'journal', component: () => null } as unknown as ViewContribution;
+    const health = { id: 'health-tracker', label: 'Health', icon: BookOpen, order: 20, mode: 'health', component: () => null } as unknown as ViewContribution;
+    render(<HubView mode={LIFE} tabs={[journal, health]} activeTab={journal} viewProps={{} as WorkspaceViewProps} onSelectTab={vi.fn()} />);
+    expect(screen.getByRole('navigation', { name: 'Parts of Life' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: 'Life views' })).not.toBeInTheDocument();
   });
 
   it('shows no section heading when a flat hub has only one section', () => {
