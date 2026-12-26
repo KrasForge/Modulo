@@ -113,6 +113,7 @@ import {
 import { MEDIA_TYPE_PLUGIN_DEFINITIONS, type MediaType } from './mediaLibrary';
 import { FOUNDATION_TOOL_DEFINITIONS } from './foundationTools';
 import { SELF_HOSTED_TOOL_DEFINITIONS } from './selfHostedTools';
+import { CLOSED_WORLD_200_DEFINITIONS } from './closedWorld200Plugins';
 import { WORKSPACE_TOOLS } from './workspaceTools/definitions';
 
 export { MEDIA_TYPE_PLUGIN_IDS } from './mediaLibrary';
@@ -632,4 +633,14 @@ export const PLUGINS: PluginInfo[] = [
   { id: PARA_DASHBOARD_PLUGIN_ID, name: 'Life Command Center', desc: 'One read-only dashboard for PARA direction, today, routines, meals, workouts, upcoming commitments, and time-sensitive Life items.', category: 'para', subcategory: 'Dashboard', downloads: '0', rating: 'New', icon: LayoutDashboard },
   { id: PARA_MIGRATION_PLUGIN_ID, name: 'Notion PARA Migrator', desc: 'Dry-run and import Notion CSV/Markdown exports with stable source IDs, relation recovery, and repeatable merges.', category: 'para', subcategory: 'Migration', downloads: '0', rating: 'New', icon: ArrowDownToLine },
   { id: 'kanban', name: 'Engagement Pipeline', desc: 'Drag-and-drop board: engagement notes move through configurable stages (Inquiry → Scoping → Audit → Report → Fix Review → Final).', category: 'audit', subcategory: 'Pipeline', downloads: '9.7k', rating: '4.6', icon: SquareKanban },
+  ...CLOSED_WORLD_200_DEFINITIONS.map((definition) => ({
+    id: definition.id,
+    name: definition.name,
+    desc: definition.description,
+    category: definition.category,
+    subcategory: definition.subcategory,
+    downloads: 'v2.0',
+    rating: definition.custody.default_tlp,
+    icon: definition.icon,
+  } satisfies PluginInfo)),
 ];
