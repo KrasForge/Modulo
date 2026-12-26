@@ -131,7 +131,7 @@ interface PackProfile {
 const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   notes: {
     label: 'Notes & Authoring',
-    description: 'Markdown authoring, daily journaling, outliners, canvases, databases, templates, and encrypted publishing (#001–#014).',
+    description: 'Markdown authoring, daily journaling, outliners, canvases, databases, templates, and encrypted publishing.',
     icon: FileText,
     category: 'knowledge',
     mode: 'knowledge-tools',
@@ -153,7 +153,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   knowledge: {
     label: 'Knowledge & Epistemic Graph',
-    description: 'Chora CSR graph exploration, Noesis epistemic synthesis, bitemporal beliefs, citations, PDF annotation, and spaced repetition (#015–#028).',
+    description: 'Chora graph exploration, Noesis epistemic synthesis, bitemporal beliefs, citations, PDF annotation, and spaced repetition.',
     icon: BookOpen,
     category: 'knowledge',
     mode: 'evidence',
@@ -175,7 +175,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   execution: {
     label: 'Execution & Temporal Planning',
-    description: 'Canonical task ledger, Clingo cycle planner, calendars, OKRs, Pomodoro focus, habits, and decision reviews (#029–#042).',
+    description: 'Task ledger, Clingo cycle planner, calendars, OKRs, Pomodoro focus, habits, and decision reviews.',
     icon: CalendarCheck,
     category: 'productivity',
     mode: 'para',
@@ -197,7 +197,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   inbox: {
     label: 'Inbox & Governance Gates',
-    description: 'Unified triage queue, Ed25519 signer gates, Basanos/MEV/Morphe/Noesis/Oikos approval cards, and audit decision ledgers (#043–#054).',
+    description: 'Unified triage queue, Ed25519 signer gates, Basanos/MEV/Morphe/Noesis/Oikos approval cards, and audit decision ledgers.',
     icon: Inbox,
     category: 'productivity',
     mode: 'gates',
@@ -219,7 +219,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   engineering: {
     label: 'Engineering & Aristoteles Engines',
-    description: 'Chora sweeps, Logos proofs, Laplace replay, Morphe EDA, Praxis worktrees, Techne sessions, and Oikos telemetry lenses (#055–#070).',
+    description: 'Chora sweeps, Logos proofs, Laplace replay, Morphe EDA, Praxis worktrees, Techne sessions, and Oikos telemetry lenses.',
     icon: Cpu,
     category: 'audit',
     mode: 'hobby-tech',
@@ -241,7 +241,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   security_intel: {
     label: 'Security & Threat Intelligence',
-    description: 'Basanos findings, STIX/TAXII CTI, vulnerability KB, incident response, attack-surface monitors, and zero-secret posture (#071–#082).',
+    description: 'Basanos findings, STIX/TAXII CTI, vulnerability KB, incident response, attack-surface monitors, and zero-secret posture.',
     icon: ShieldAlert,
     category: 'security',
     mode: 'cti',
@@ -264,7 +264,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   workflows: {
     label: 'Workflows & Agent Orchestration',
-    description: 'Visual blueprint editor, event triggers, cron schedules, NATS bridges, Techne playbooks, and dead-letter recovery (#083–#096).',
+    description: 'Visual blueprint editor, event triggers, cron schedules, NATS bridges, Techne playbooks, and dead-letter recovery.',
     icon: Workflow,
     category: 'productivity',
     mode: 'automation',
@@ -286,7 +286,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   data_science: {
     label: 'Data Science & Quantitative Analysis',
-    description: 'DuckDB SQL notebooks, Parquet explorers, statistical tests, Monte Carlo envelopes, backtests, and reproducibility packs (#097–#108).',
+    description: 'DuckDB SQL notebooks, Parquet explorers, statistical tests, Monte Carlo envelopes, backtests, and reproducibility packs.',
     icon: BarChart3,
     category: 'knowledge',
     mode: 'evidence',
@@ -308,7 +308,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   finance: {
     label: 'Finance & Sovereign Accounting',
-    description: 'Double-entry ledger, multi-currency accounts, GoBD/EÜR tax filings, invoicing, cashflow forecasting, and portfolio risk (#109–#122).',
+    description: 'Double-entry ledger, multi-currency accounts, GoBD/EÜR tax filings, invoicing, cashflow forecasting, and portfolio risk.',
     icon: Landmark,
     category: 'finance',
     mode: 'wealth',
@@ -330,7 +330,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   legal_gov: {
     label: 'Legal, Contracts & Governance',
-    description: 'Contract lifecycle, NDA/IP boundary tracking, compliance obligations, corporate filings, and evidence custody chains (#123–#132).',
+    description: 'Contract lifecycle, NDA/IP boundary tracking, compliance obligations, corporate filings, and evidence custody chains.',
     icon: Scale,
     category: 'business',
     mode: 'business',
@@ -352,7 +352,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   vitality: {
     label: 'Vitality, Health & Training',
-    description: 'Biometrics, training periodization, nutrition & meal prep, sleep hygiene, lab biomarkers, medications, and recovery (#133–#146).',
+    description: 'Biometrics, training periodization, nutrition & meal prep, sleep hygiene, lab biomarkers, medications, and recovery.',
     icon: HeartPulse,
     category: 'life',
     mode: 'health',
@@ -374,7 +374,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   comms: {
     label: 'Communications & Personal CRM',
-    description: 'JMAP/IMAP mail bridge, Matrix/Signal feeds, RSS/Atom triage, newsletters, personal CRM, and relationship cadence (#147–#160).',
+    description: 'JMAP/IMAP mail bridge, Matrix/Signal feeds, RSS/Atom triage, newsletters, personal CRM, and relationship cadence.',
     icon: Mail,
     category: 'life',
     mode: 'life-personal',
@@ -396,7 +396,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   media: {
     label: 'Media & Leisure Culture',
-    description: 'Local DAM, books, cinema, music library, games, podcasts, ratings, and leisure feeds strictly isolated from knowledge base (#161–#172).',
+    description: 'Local DAM, books, cinema, music library, games, podcasts, ratings, and leisure feeds strictly isolated from knowledge base.',
     icon: Film,
     category: 'media',
     mode: 'media-library',
@@ -418,7 +418,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   physical: {
     label: 'Physical World & Home Ops',
-    description: 'Matter/Zigbee/energy bridge, home inventory, appliance maintenance, vehicles & mobility, travel logistics, and emergency binder (#173–#180).',
+    description: 'Matter/Zigbee/energy bridge, home inventory, appliance maintenance, vehicles & mobility, travel logistics, and emergency binder.',
     icon: Home,
     category: 'life',
     mode: 'life-home',
@@ -440,7 +440,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   lab_bench: {
     label: 'Hardware Lab & Electronics Bench',
-    description: 'SMD parts & BOM/fab tracker, SCPI instrument console, serial/JTAG flasher, logic capture, power profiler, and 3D/CNC spooler (#181–#186).',
+    description: 'SMD parts & BOM/fab tracker, SCPI instrument console, serial/JTAG flasher, logic capture, power profiler, and 3D/CNC spooler.',
     icon: CircuitBoard,
     category: 'hobby',
     mode: 'hobby-tech',
@@ -462,7 +462,7 @@ const PACK_PROFILES: Record<ClosedWorldPackId, PackProfile> = {
   },
   core_ops: {
     label: 'Core Ops & Sovereign Longevity',
-    description: 'TLP custody firewall, Oikos slice monitor, CRDT mesh sync, Restic DR drills, exit-hatch archival tarball, and host governance (#187–#200).',
+    description: 'TLP custody firewall, Oikos slice monitor, CRDT mesh sync, Restic DR drills, exit-hatch archival tarball, and host governance.',
     icon: Server,
     category: 'settings',
     mode: 'workspace-admin',
@@ -557,10 +557,6 @@ function humanizePluginSlug(id: string): string {
     .join(' ');
 }
 
-function pad3(n: number): string {
-  return String(n).padStart(3, '0');
-}
-
 const REGISTRY_ENTRIES = (rawRegistry as { plugins: ClosedWorldRegistryRecord[] }).plugins;
 
 const PLUGIN_PLACEMENT_OVERRIDES: Readonly<Record<string, { mode: string; section: string; parentViewId: string }>> = Object.freeze({
@@ -571,7 +567,7 @@ export const CLOSED_WORLD_200_DEFINITIONS: readonly ClosedWorldPluginDefinition[
   const profile = PACK_PROFILES[entry.pack];
   const placement = PLUGIN_PLACEMENT_OVERRIDES[entry.id];
   const shortLabel = humanizePluginSlug(entry.id);
-  const name = `#${pad3(entry.plugin_number)} ${shortLabel}`;
+  const name = shortLabel;
   const config: LifePluginConfig = {
     id: entry.id,
     title: name,
@@ -661,7 +657,7 @@ export const CLOSED_WORLD_16_PACKS: readonly ClosedWorldPackBundle[] = CLOSED_WO
   return {
     id: `pack-cw-${pack.replace(/_/g, '-')}`,
     pack,
-    name: `ADR-0020: ${profile.label}`,
+    name: profile.label,
     description: profile.description,
     icon: profile.icon,
     category: profile.category,
