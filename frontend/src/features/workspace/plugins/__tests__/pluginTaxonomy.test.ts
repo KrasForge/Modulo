@@ -136,9 +136,9 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.platform.map((e) => e.id)).toEqual(['platform.bridge_noesis']);
   });
 
-  it('wires all 38 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
+  it('wires all 42 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
     const manifests = allTaxonomyManifests();
-    expect(manifests.length).toBe(38);
+    expect(manifests.length).toBe(42);
 
     // ADR-0014 (MODULO-224) observability plugins are wired with fail-closed storage & lens rules
     const traceInspector = manifests.find((m) => m.id === 'platform.trace_inspector');
@@ -194,6 +194,29 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(choraMissingParams?.off_hours_visible).toBe(false);
     expect(choraMissingParams?.capabilities).toContain('inbox.emit_signed_decision');
 
+    // ADR-0021 (LOGOS-226, 227, 238) Logos stateless workbenches & optimization desk
+    const logosProof = manifests.find((m) => m.id === 'engineering.logos_proof_workbench');
+    expect(logosProof).toBeDefined();
+    expect(logosProof?.archetype).toBe('surface');
+    expect(logosProof?.hub).toBe('work_missions');
+    expect(logosProof?.storage).toBe('stateless_projector');
+    expect(logosProof?.off_hours_visible).toBe(false);
+    expect(logosProof?.capabilities).not.toContain('mtls.engine_rpc');
+
+    const glossaDiff = manifests.find((m) => m.id === 'engineering.glossa_lowering_diff');
+    expect(glossaDiff).toBeDefined();
+    expect(glossaDiff?.archetype).toBe('surface');
+    expect(glossaDiff?.hub).toBe('work_missions');
+    expect(glossaDiff?.storage).toBe('stateless_projector');
+    expect(glossaDiff?.off_hours_visible).toBe(false);
+
+    const solverDesk = manifests.find((m) => m.id === 'data_science.optimization_solver_desk');
+    expect(solverDesk).toBeDefined();
+    expect(solverDesk?.archetype).toBe('surface');
+    expect(solverDesk?.hub).toBe('work_missions');
+    expect(solverDesk?.storage).toBe('stateless_projector');
+    expect(solverDesk?.off_hours_visible).toBe(false);
+
     // Every manifest passes validator with 0 problems
     for (const manifest of manifests) {
       expect(validatePluginTaxonomyManifest(manifest), manifest.id).toEqual([]);
@@ -211,11 +234,12 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
       taxonomyEntriesForHub('work_missions').map((e) => e.id),
     );
 
-    // All 6 bridge plugins live headless in platform
+    // All 7 bridge plugins live headless in platform
     const bridges = taxonomyEntriesByArchetype('bridge');
     expect(bridges.map((b) => b.id).sort()).toEqual([
       'platform.bridge_basanos',
       'platform.bridge_chora',
+      'platform.bridge_logos',
       'platform.bridge_metron',
       'platform.bridge_morphe',
       'platform.bridge_noesis',
@@ -232,6 +256,9 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(isTaxonomyPluginVisibleInLens('inbox.domain_iv_signoff', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('engineering.sim_envelope_block', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('inbox.chora_missing_params', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('engineering.logos_proof_workbench', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('engineering.glossa_lowering_diff', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('data_science.optimization_solver_desk', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('life.finance_ledger_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('media.leisure_packs_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('knowledge.chora_graph_explorer', 'off-hours')).toBe(true);
@@ -240,6 +267,6 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.hubs.work_missions).toEqual([]);
     expect(offHours.hubs.life.length).toBe(3);
     expect(offHours.hubs.media.length).toBe(1);
-    expect(offHours.platform.length).toBe(9);
+    expect(offHours.platform.length).toBe(10);
   });
 });

@@ -100,7 +100,9 @@ public class InboxCards {
     if (DomainIVSignoffCards.KIND.equals(card.kind())) {
       DomainIVSignoffCards.assertNdaPdkCustody(card.payload());
     }
-    if (ChoraMissingParamsCards.KIND.equals(card.kind())) {
+    if (ChoraMissingParamsCards.KIND.equals(card.kind())
+        && card.payload() != null
+        && !card.payload().isEmpty()) {
       ChoraMissingParamsCards.assertPayloadShape(card.payload());
     }
   }

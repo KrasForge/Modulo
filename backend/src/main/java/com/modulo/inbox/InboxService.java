@@ -135,8 +135,16 @@ public class InboxService {
     InboxCard seen = get(owner, id);
     if (!outcomes(seen).contains(Objects.toString(wanted.outcome(), ""))) throw new InboxException(HttpStatus.BAD_REQUEST, "InvalidOutcome");
     String rationale = bindLeadPrioritization(seen, rationale(wanted.rationale()), wanted.prioritizedLeadIds(), wanted.deferredLeadIds());
+    boolean hasChoraMissingParamsPayload =
+        seen.payload() != null
+            && (seen.payload().has("missing_parameters")
+                || seen.payload().has("missingParameters")
+                || seen.payload().has("unbound_keys")
+                || seen.payload().has("unboundKeys"));
     ChoraMissingParamsCards.BoundParametersBundle choraBinding =
-        (ChoraMissingParamsCards.KIND.equals(seen.kind()) && "APPROVED".equals(wanted.outcome()))
+        (ChoraMissingParamsCards.KIND.equals(seen.kind())
+                && "APPROVED".equals(wanted.outcome())
+                && hasChoraMissingParamsPayload)
             ? ChoraMissingParamsCards.validateAndBindParameters(seen.payload(), wanted.parameterBindings())
             : null;
     var earlier = replay(owner, seen, wanted, submittedSha, rationale);

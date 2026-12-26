@@ -28,7 +28,7 @@ class EngineBridgePolicyTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"noesis", "chora", "praxis", "metron", "basanos", "morphe"})
+  @ValueSource(strings = {"noesis", "chora", "praxis", "metron", "basanos", "morphe", "logos"})
   void registeredBridgePluginsMayInvokeTheirOwnSiblingEngine(String engine) {
     assertDoesNotThrow(() -> policy.assertDirectEngineRpcAllowed("platform.bridge_" + engine, engine));
   }
@@ -48,7 +48,10 @@ class EngineBridgePolicyTest {
         "inbox.domain_i_alpha_review", // Domain I v3.0 (MEV-112) inbox card
         "inbox.domain_iv_signoff", // Domain IV (ADR-0018, MORPHE-117) inbox card
         "engineering.sim_envelope_block", // ADR-0017 (MODULO-230) simulation fence block
-        "inbox.chora_missing_params" // ADR-0017 (MODULO-230) missing-params inbox card
+        "inbox.chora_missing_params", // ADR-0017 (MODULO-230) missing-params inbox card
+        "engineering.logos_proof_workbench", // ADR-0021 (#059) stateless proof projector
+        "engineering.glossa_lowering_diff", // ADR-0021 (#060) stateless lowering diff projector
+        "data_science.optimization_solver_desk" // ADR-0021 (#100) optimization desk
     )) {
       PluginException ex = assertThrows(
           PluginException.class,
@@ -134,6 +137,17 @@ class EngineBridgePolicyTest {
     assertEquals(
         "platform.bridge_metron",
         policy.resolveDelegatedBridge("inbox.chora_missing_params", "metron", "metron:personal_ledger:read").id());
+
+    // ADR-0021 (LOGOS-226, 227, 238) Logos projectors & optimization desk route strictly via platform.bridge_logos
+    assertEquals(
+        "platform.bridge_logos",
+        policy.resolveDelegatedBridge("engineering.logos_proof_workbench", "logos", "logos:receipts:read").id());
+    assertEquals(
+        "platform.bridge_logos",
+        policy.resolveDelegatedBridge("engineering.glossa_lowering_diff", "logos", "logos:lowering:read").id());
+    assertEquals(
+        "platform.bridge_logos",
+        policy.resolveDelegatedBridge("data_science.optimization_solver_desk", "logos", "logos:solver:run").id());
 
     // Undeclared scope is rejected fail-closed
     PluginException undeclared = assertThrows(

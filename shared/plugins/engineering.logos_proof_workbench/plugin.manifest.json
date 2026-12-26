@@ -1,0 +1,30 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "engineering.logos_proof_workbench",
+  "version": "1.0.0",
+  "title": "Logos Proof Workbench",
+  "description": "Read-only stateless projector (#059) displaying Logos (:8300) receipts, Lean 4 axiom whitelist audits, non-vacuity cover gates, Soufflé arch verdicts, witnesses, and envelopes with zero DB writes.",
+  "archetype": "surface",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "logos:receipts:read",
+    "logos:arch:read",
+    "logos:witness:read",
+    "logos:envelope:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "ui.viewkit_canvas",
+    "core.note.open"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0021",
+  "route": "/app/logos/proofs",
+  "nav_order": 35
+}

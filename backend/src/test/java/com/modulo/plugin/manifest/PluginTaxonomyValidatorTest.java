@@ -202,7 +202,7 @@ class PluginTaxonomyValidatorTest {
   @Test
   void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
     var loaded = validator.loadDefaultDirectory();
-    assertEquals(38, loaded.size(), "Expected 38 first-party manifests, found " + loaded.size());
+    assertEquals(42, loaded.size(), "Expected 42 first-party manifests, found " + loaded.size());
 
     // Verify ADR-0014 (MODULO-224) observability plugins are registered with exact custody & storage contracts
     PluginTaxonomyManifest traceInspector = loaded.get("platform.trace_inspector");
@@ -311,14 +311,46 @@ class PluginTaxonomyValidatorTest {
     assertEquals(PluginTaxonomyValidator.ARCHETYPES, archetypes, "All 7 archetypes must be represented");
     assertEquals(PluginTaxonomyValidator.HUBS, hubs, "All 6 UI hubs + platform must be represented");
 
-    // Verify all 6 sibling engine bridges are registered as first_party bridge plugins
+    // Verify ADR-0021 (LOGOS-226, 227, 238) Logos bridge & stateless workbench manifests
+    PluginTaxonomyManifest logosBridge = loaded.get("platform.bridge_logos");
+    assertNotNull(logosBridge, "Missing platform.bridge_logos manifest");
+    assertTrue(logosBridge.engineBridges().containsAll(
+        List.of("logos:receipts:read", "logos:arch:read", "logos:lowering:read", "logos:solver:run", "logos:clingo:run")));
+
+    PluginTaxonomyManifest logosProofWorkbench = loaded.get("engineering.logos_proof_workbench");
+    assertNotNull(logosProofWorkbench, "Missing engineering.logos_proof_workbench manifest");
+    assertEquals("surface", logosProofWorkbench.archetype());
+    assertEquals("work_missions", logosProofWorkbench.hub());
+    assertEquals("stateless_projector", logosProofWorkbench.storage());
+    assertFalse(logosProofWorkbench.hasCapability("mtls.engine_rpc"));
+    assertTrue(logosProofWorkbench.engineBridges().containsAll(
+        List.of("logos:receipts:read", "logos:arch:read", "logos:witness:read", "logos:envelope:read")));
+
+    PluginTaxonomyManifest glossaLoweringDiff = loaded.get("engineering.glossa_lowering_diff");
+    assertNotNull(glossaLoweringDiff, "Missing engineering.glossa_lowering_diff manifest");
+    assertEquals("surface", glossaLoweringDiff.archetype());
+    assertEquals("work_missions", glossaLoweringDiff.hub());
+    assertEquals("stateless_projector", glossaLoweringDiff.storage());
+    assertFalse(glossaLoweringDiff.hasCapability("mtls.engine_rpc"));
+    assertTrue(glossaLoweringDiff.engineBridges().containsAll(List.of("logos:lowering:read", "logos:receipts:read")));
+
+    PluginTaxonomyManifest optSolverDesk = loaded.get("data_science.optimization_solver_desk");
+    assertNotNull(optSolverDesk, "Missing data_science.optimization_solver_desk manifest");
+    assertEquals("surface", optSolverDesk.archetype());
+    assertEquals("work_missions", optSolverDesk.hub());
+    assertEquals("stateless_projector", optSolverDesk.storage());
+    assertFalse(optSolverDesk.hasCapability("mtls.engine_rpc"));
+    assertTrue(optSolverDesk.engineBridges().containsAll(List.of("logos:solver:run", "logos:clingo:run")));
+
+    // Verify all 7 sibling engine bridges are registered as first_party bridge plugins
     for (String bridgeId : List.of(
         "platform.bridge_noesis",
         "platform.bridge_chora",
         "platform.bridge_praxis",
         "platform.bridge_metron",
         "platform.bridge_basanos",
-        "platform.bridge_morphe")) {
+        "platform.bridge_morphe",
+        "platform.bridge_logos")) {
       PluginTaxonomyManifest bridge = loaded.get(bridgeId);
       assertNotNull(bridge, "Missing bridge manifest: " + bridgeId);
       assertEquals("bridge", bridge.archetype());
