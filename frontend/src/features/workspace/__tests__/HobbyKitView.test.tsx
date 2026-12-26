@@ -100,7 +100,7 @@ describe('hobby plugin catalog', () => {
     const tabs = hubTabs(views, 'work');
     const sections = (hub: string) => [...new Set(hubTabs(views, hub).map((view) => viewSectionLabel(view)))];
     expect(sections('work')).toEqual(['Creative', 'Hobby Studio', 'Tech & Making']);
-    expect(sections('knowledge')).toEqual(['Theory Reading', 'Practice']);
+    expect(sections('knowledge')).toEqual(['Study & Practice']);
     expect(sections('media')).toEqual([]);
     expect(sections('life')).toEqual(['Body & Outdoors', 'Kitchen', 'Wardrobe & Style']);
     expect(['work', 'knowledge', 'media', 'life'].flatMap((hub) => hubTabs(views, hub))).toHaveLength(HOBBY_KITS.length);
