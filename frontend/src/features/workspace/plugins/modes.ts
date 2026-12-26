@@ -102,13 +102,12 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
     ] },
   ],
   media: [
-    { id: 'music', label: 'Music & Albums', sections: [{ id: 'media-listened', label: 'Music & Audio' }] },
-    { id: 'films', label: 'Films & Series', sections: [{ id: 'media-watched', label: 'Films & Series' }] },
-    { id: 'fiction', label: 'Fiction & Comics', sections: [{ id: 'media-written', label: 'Reading' }] },
-    { id: 'games', label: 'Games Backlog', sections: [{ id: 'media-played', label: 'Games' }] },
-    { id: 'feeds', label: 'Leisure Feeds', sections: [
-      { id: 'media-library', label: 'All media' },
-      { id: 'media-formats', label: 'More formats' },
+    { id: 'library', label: 'Library', sections: [
+      { id: 'media-library', label: 'Library' },
+      { id: 'media-formats', label: 'Formats' },
+      { id: 'media-watched', label: 'Films & Series' },
+      { id: 'media-listened', label: 'Music & Audio' },
+      { id: 'media-played', label: 'Games' },
     ] },
   ],
   life: [
@@ -158,18 +157,18 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
   workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', contexts: 'parked',
-  'hobby-production': 'creative', 'music-track-lab': 'creative',
+  'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
   // Knowledge
   dossiers: 'evidence', 'property-queries': 'knowledge-tools', 'semantic-search': 'knowledge-tools',
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
   'hobby-debating': 'practice', 'hobby-applied-math': 'practice', 'music-practice': 'practice',
-  // Media: one tab per family with type chips; the per-type views fold into it.
-  'music-library': 'media-listened', 'hobby-rock-bands': 'media-listened',
+  // Media: flat sidebar with Library + Formats + optional companion hobby sections.
+  'hobby-rock-bands': 'media-listened',
   'media-library': 'media-library', 'media-diary-reviews': 'media-library', 'lists-rankings': 'media-library', 'metadata-artwork-resolver': 'media-library',
-  'media-family-listened': 'media-listened', 'media-family-watched': 'media-watched',
-  'media-family-written': 'media-written', 'media-family-played': 'media-played',
+  'media-family-written': 'media-formats', 'media-family-watched': 'media-formats',
+  'media-family-listened': 'media-formats', 'media-family-played': 'media-formats',
   'media-family-seen': 'media-formats', 'media-family-spoken': 'media-formats', 'media-family-live': 'media-formats',
   // Life. Health Tracker is one store with a tab per job.
   'meal-planner': 'health', 'workout-planner': 'health', 'health-tracker': 'health',
@@ -221,7 +220,7 @@ const MERGED_SECTIONS: Record<string, string> = {
   // Former headings and hubs, still used as addresses.
   'hobby-arts': 'creative', 'hobby-mind': 'theory', 'hobby-games': 'media-played',
   money: 'wealth', tools: 'integrations',
-  Listened: 'media-listened', Watched: 'media-watched', Written: 'media-written', Played: 'media-played',
+  Listened: 'media-formats', Watched: 'media-formats', Written: 'media-formats', Played: 'media-formats',
   Seen: 'media-formats', Spoken: 'media-formats', Live: 'media-formats',
 };
 const MERGED_RANK = new Map(Object.keys(MERGED_SECTIONS).map((id, index) => [id, index]));

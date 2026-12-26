@@ -10222,9 +10222,9 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "id": "media.music_synthesis_rack",
     "label": "Music Synthesis Rack",
     "order": 664,
-    "mode": "media-library",
-    "section": "All media",
-    "parentViewId": "media-library",
+    "mode": "creative",
+    "section": "Creative",
+    "parentViewId": "music-track-lab",
     "commands": [
      {
       "verb": "Open Music Synthesis Rack",

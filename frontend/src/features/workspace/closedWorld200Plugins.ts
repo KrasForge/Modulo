@@ -528,6 +528,7 @@ const COMPANION_VIEW_MAP: Readonly<Record<string, string>> = Object.freeze({
   'engineering.morphe_eda_viewport': 'governance-cockpit',
   'security_intel.basanos_finding_triage': 'audit-core-findings',
   'finance.double_entry_ledger': 'wealth-balance',
+  'media.music_synthesis_rack': 'music-track-lab',
   'core_ops.mobile_offline_crdt_sync': 'governance-cockpit',
   'core_ops.universal_export_archiver': 'governance-cockpit',
 });
@@ -562,8 +563,13 @@ function pad3(n: number): string {
 
 const REGISTRY_ENTRIES = (rawRegistry as { plugins: ClosedWorldRegistryRecord[] }).plugins;
 
+const PLUGIN_PLACEMENT_OVERRIDES: Readonly<Record<string, { mode: string; section: string; parentViewId: string }>> = Object.freeze({
+  'media.music_synthesis_rack': { mode: 'creative', section: 'Creative', parentViewId: 'music-track-lab' },
+});
+
 export const CLOSED_WORLD_200_DEFINITIONS: readonly ClosedWorldPluginDefinition[] = REGISTRY_ENTRIES.map((entry) => {
   const profile = PACK_PROFILES[entry.pack];
+  const placement = PLUGIN_PLACEMENT_OVERRIDES[entry.id];
   const shortLabel = humanizePluginSlug(entry.id);
   const name = `#${pad3(entry.plugin_number)} ${shortLabel}`;
   const config: LifePluginConfig = {
@@ -595,9 +601,9 @@ export const CLOSED_WORLD_200_DEFINITIONS: readonly ClosedWorldPluginDefinition[
     version: entry.version,
     category: profile.category,
     subcategory: profile.label,
-    mode: profile.mode,
-    section: profile.section,
-    parentViewId: PACK_PARENT_VIEWS[entry.pack],
+    mode: placement?.mode ?? profile.mode,
+    section: placement?.section ?? profile.section,
+    parentViewId: placement?.parentViewId ?? PACK_PARENT_VIEWS[entry.pack],
     order: 500 + entry.plugin_number,
     icon: profile.icon,
     runtime: entry.runtime,

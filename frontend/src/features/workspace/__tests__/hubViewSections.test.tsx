@@ -58,4 +58,13 @@ describe('HubView section headings', () => {
     expect(text.indexOf('Campaigns')).toBeLessThan(text.indexOf('Observables'));
     expect(text.indexOf('Observables')).toBeLessThan(text.indexOf('Listened'));
   });
+
+  it('hides the lower view list when a multi-part hub sub-tab contains only one view', () => {
+    const TIME = { id: 'time-tasks', label: 'Time & Tasks', icon: BookOpen, order: 1 } as ModeInfo;
+    const routines = { id: 'routines-habits', label: 'Routines & Habits', icon: BookOpen, order: 10, mode: 'routines', component: () => null } as unknown as ViewContribution;
+    const focus = { id: 'focus', label: 'Focus', icon: BookOpen, order: 20, mode: 'focus-timer', component: () => null } as unknown as ViewContribution;
+    render(<HubView mode={TIME} tabs={[routines, focus]} activeTab={routines} viewProps={{} as WorkspaceViewProps} onSelectTab={vi.fn()} />);
+    expect(screen.getByRole('navigation', { name: 'Parts of Time & Tasks' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: 'Time & Tasks views' })).not.toBeInTheDocument();
+  });
 });

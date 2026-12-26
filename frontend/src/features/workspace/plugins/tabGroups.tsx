@@ -26,7 +26,7 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-hardware-design', label: 'Hardware design', icon: Cpu, members: ['hobby-hardware-design', 'electronics-fpga'] },
   // Music
   { id: 'group-music-practice', label: 'Practice', icon: Guitar, members: ['music-practice', 'hobby-jazz-piano', 'hobby-guitar', 'hobby-music-theory'] },
-  { id: 'group-music-production', label: 'Production', icon: SlidersHorizontal, members: ['music-track-lab', 'hobby-production'] },
+  { id: 'group-music-production', label: 'Production', icon: SlidersHorizontal, members: ['music-track-lab', 'music-library', 'hobby-production'] },
   // Arts & Crafts
   { id: 'group-visual-art', label: 'Visual art', icon: Palette, members: ['hobby-drawing', 'hobby-design', 'hobby-art-appreciation'] },
   { id: 'group-style', label: 'Style', icon: Shirt, members: ['hobby-alt-fashion', 'hobby-charta'] },
