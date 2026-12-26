@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode } from 'react';
 import { cn } from '@/ui';
+import { useInHubTopBar } from '../plugins/hubChrome';
 
 export interface ViewShellProps {
   /** Screen title. Rendered as the view's `h2` — every view needs exactly one. */
@@ -35,34 +36,56 @@ export function ViewShell({
   children,
   bodyClassName,
 }: ViewShellProps) {
+  const inHubTopBar = useInHubTopBar();
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-      {/* Sticky on a phone: the screen's title says where you are, and its
-          actions are often the only way to add a record — scrolling a long
-          list must not strand either off the top. */}
-      <header className="z-10 border-b border-border bg-background px-5 py-4 phone:sticky phone:top-0 phone:px-4 phone:py-3">
-        <div className="flex flex-wrap items-center gap-3 phone:gap-2">
-          <div className="min-w-0 flex-1">
-            {/* On a phone the app bar is one line above and already says
-                this, so the heading stays in the accessibility tree and gives
-                its 40px back to the content. */}
-            <h2 className="flex items-center gap-2 text-lg font-semibold phone:sr-only">
-              {Icon && <Icon className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />}
-              <span className="truncate">{title}</span>
-            </h2>
-            {/* A wrapped three-line subtitle costs a phone a third of the
-                fold, so it clamps to one line and the full text stays in the
-                title attribute. */}
-            {subtitle && (
-              <p className="mt-1 text-[13px] text-muted-foreground phone:mt-0 phone:line-clamp-1" title={typeof subtitle === 'string' ? subtitle : undefined}>
-                {subtitle}
-              </p>
-            )}
+      {inHubTopBar ? (
+        (subtitle || actions || toolbar) ? (
+          <div className="px-5 pt-4 phone:px-4 phone:pt-3">
+            <div className="flex flex-wrap items-center gap-3 phone:gap-2">
+              <div className="min-w-0 flex-1">
+                <h2 className="sr-only">{title}</h2>
+                {subtitle && (
+                  <p className="text-[13px] text-muted-foreground phone:line-clamp-1" title={typeof subtitle === 'string' ? subtitle : undefined}>
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+            </div>
+            {toolbar && <div className="mt-2.5 flex flex-wrap items-center gap-2">{toolbar}</div>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-        </div>
-        {toolbar && <div className="mt-3 flex flex-wrap items-center gap-2 phone:mt-2.5">{toolbar}</div>}
-      </header>
+        ) : (
+          <h2 className="sr-only">{title}</h2>
+        )
+      ) : (
+        /* Sticky on a phone: the screen's title says where you are, and its
+            actions are often the only way to add a record — scrolling a long
+            list must not strand either off the top. */
+        <header className="z-10 border-b border-border bg-background px-5 py-4 phone:sticky phone:top-0 phone:px-4 phone:py-3">
+          <div className="flex flex-wrap items-center gap-3 phone:gap-2">
+            <div className="min-w-0 flex-1">
+              {/* On a phone the app bar is one line above and already says
+                  this, so the heading stays in the accessibility tree and gives
+                  its 40px back to the content. */}
+              <h2 className="flex items-center gap-2 text-lg font-semibold phone:sr-only">
+                {Icon && <Icon className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />}
+                <span className="truncate">{title}</span>
+              </h2>
+              {/* A wrapped three-line subtitle costs a phone a third of the
+                  fold, so it clamps to one line and the full text stays in the
+                  title attribute. */}
+              {subtitle && (
+                <p className="mt-1 text-[13px] text-muted-foreground phone:mt-0 phone:line-clamp-1" title={typeof subtitle === 'string' ? subtitle : undefined}>
+                  {subtitle}
+                </p>
+              )}
+            </div>
+            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+          </div>
+          {toolbar && <div className="mt-3 flex flex-wrap items-center gap-2 phone:mt-2.5">{toolbar}</div>}
+        </header>
+      )}
       <div className={cn('p-5 phone:p-3', bodyClassName)}>{children}</div>
     </div>
   );
