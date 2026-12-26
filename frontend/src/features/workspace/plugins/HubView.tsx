@@ -2,6 +2,7 @@
 // content area, one item per view contributed to the mode. The active item id
 // is the route's view id, so `/app/:view` URLs keep working unchanged.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
@@ -63,6 +64,24 @@ export function HubView({
   const tabs = activeSubTab ? allTabs.filter((tab) => subTabOf(tab)?.id === activeSubTab.id) : allTabs;
   const folds = tabs.length > FOLD_ABOVE;
   const openSection = viewSectionLabel(activeTab);
+  const scopeKey = `${mode.id}/${activeSubTab?.id ?? ''}`;
+  const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>({});
+  const sectionKey = (name: string) => `${scopeKey}/${name}`;
+  const isSectionOpen = (name: string) => {
+    const key = sectionKey(name);
+    if (key in sectionOpen) return sectionOpen[key];
+    return !folds || name === openSection;
+  };
+  const toggleSection = (name: string) => {
+    const key = sectionKey(name);
+    setSectionOpen((prev) => ({ ...prev, [key]: !(key in prev ? prev[key] : (!folds || name === openSection)) }));
+  };
+  // Ensure the active tab's section is visible without collapsing other sections the user opened.
+  useEffect(() => {
+    if (!openSection) return;
+    const key = `${scopeKey}/${openSection}`;
+    setSectionOpen((prev) => (prev[key] === true ? prev : { ...prev, [key]: true }));
+  }, [scopeKey, openSection]);
   if (activeSubTab) lastOfSubTab.set(`${mode.id}/${activeSubTab.id}`, activeTab.id);
   const openSubTab = (id: string, views: ViewContribution[]) => {
     const last = lastOfSubTab.get(`${mode.id}/${id}`);
@@ -115,8 +134,25 @@ export function HubView({
             const DashboardIcon = dashboard?.icon;
             const startsSection = Boolean(section && section !== previousSection);
             const showSection = Boolean(section && anyHeading);
-            if (folds && section !== openSection) return startsSection && section ? <button key={tab.id} type="button" onClick={() => onSelectTab(tab.id)}
-              className={cn('flex min-h-12 w-full shrink-0 items-center px-2 text-left text-xxs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground', index > 0 && 'border-t border-border')}>{section}</button> : null;
+            const expanded = !section || !showSection || isSectionOpen(section);
+            if (!expanded) {
+              return startsSection && section ? (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-expanded={false}
+                  title={mode.id === 'knowledge' && STAGE_GUIDES[section] ? stageGuideText(STAGE_GUIDES[section]) : undefined}
+                  onClick={() => toggleSection(section)}
+                  className={cn(
+                    'flex min-h-10 w-full shrink-0 items-center justify-between gap-2 px-2 text-left text-xxs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    index > 0 && 'mt-1 border-t border-border pt-2',
+                  )}
+                >
+                  <span className="truncate">{section}</span>
+                  <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              ) : null;
+            }
             const startsSubsection = Boolean(tab.subsection && (startsSection || tab.subsection !== previous?.subsection));
             return (
               <Fragment key={tab.id}>
@@ -135,9 +171,19 @@ export function HubView({
                     <span className="truncate">{section}</span>
                   </button>
                 ) : (
-                  <span title={mode.id === 'knowledge' && section && STAGE_GUIDES[section] ? stageGuideText(STAGE_GUIDES[section]) : undefined} className={cn('px-2 pb-1 pt-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground', index > 0 && 'mt-2 border-t border-border pt-3')}>
-                    {section}
-                  </span>
+                  <button
+                    type="button"
+                    aria-expanded={true}
+                    onClick={() => toggleSection(section!)}
+                    title={mode.id === 'knowledge' && section && STAGE_GUIDES[section] ? stageGuideText(STAGE_GUIDES[section]) : undefined}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 px-2 pb-1 pt-2 text-left text-xxs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      index > 0 && 'mt-2 border-t border-border pt-3',
+                    )}
+                  >
+                    <span className="truncate">{section}</span>
+                    <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
                 {startsSubsection && (
                   <span className="ml-2 border-l border-border pb-0.5 pl-3 pt-2 text-xxs font-medium text-muted-foreground">
