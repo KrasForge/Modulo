@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Alert, AlertDescription, Button, Checkbox, Input, Label } from '@/ui';
+import { Alert, AlertDescription, Button, Checkbox, Combobox, Input, Label } from '@/ui';
 import { PraxisError } from '../../praxis/praxisApi';
 import { EVENTS, fixedValue, reason, triggersApi, type InputSource, type InstalledWorkflow } from './triggersApi';
 
-const SELECT = 'h-12 w-full rounded border border-border bg-background px-3';
 const FIXED = '';
 
 export function NewTriggerForm({ workflows, onCreated, onInstalled }: { workflows: InstalledWorkflow[]; onCreated: () => void; onInstalled: () => void }) {
@@ -50,20 +49,34 @@ export function NewTriggerForm({ workflows, onCreated, onInstalled }: { workflow
         <div className="space-y-1"><Label htmlFor="trigger-name">Name</Label>
           <Input id="trigger-name" className="h-12" required maxLength={64} pattern="[a-z0-9][a-z0-9_\-]*" title="Small letters, digits, - and _" value={name} onChange={(event) => setName(event.target.value)} /></div>
         <div className="space-y-1"><Label htmlFor="trigger-workflow">Starts the workflow</Label>
-          <select id="trigger-workflow" className={SELECT} value={`${workflow.name}@${workflow.version}`} onChange={(event) => setChosen(event.target.value)}>
-            {workflows.map((one) => <option key={`${one.name}@${one.version}`} value={`${one.name}@${one.version}`}>{one.name} {one.version}</option>)}</select></div>
+          <Combobox
+            id="trigger-workflow"
+            className="h-12 w-full"
+            value={`${workflow.name}@${workflow.version}`}
+            onValueChange={setChosen}
+            options={workflows.map((one) => ({ value: `${one.name}@${one.version}`, label: `${one.name} ${one.version}` }))}
+          /></div>
         <div className="space-y-1"><Label htmlFor="trigger-when">When</Label>
-          <select id="trigger-when" className={SELECT} value={when} onChange={(event) => { setWhen(event.target.value); setFrom({}); }}>
-            {Object.entries(EVENTS).map(([type, { label }]) => <option key={type} value={type}>{label}</option>)}
-            <option value="cron">At fixed times</option></select></div>
+          <Combobox
+            id="trigger-when"
+            className="h-12 w-full"
+            value={when}
+            onValueChange={(next) => { setWhen(next); setFrom({}); }}
+            options={[...Object.entries(EVENTS).map(([type, { label }]) => ({ value: type, label })), { value: 'cron', label: 'At fixed times' }]}
+          /></div>
         {when === 'cron' && <div className="space-y-1"><Label htmlFor="trigger-schedule">Minute, hour, day, month, weekday</Label>
           <Input id="trigger-schedule" className="h-12 font-mono" required value={schedule} onChange={(event) => setSchedule(event.target.value)} /></div>}
       </div>
       {workflow.inputs.map((input) => {
         const source = from[input.name] ?? FIXED;
         return <fieldset key={input.name} className="grid gap-2 sm:grid-cols-2"><legend className="mb-1 text-sm font-medium">{input.name}{input.required ? '' : ' (optional)'}{input.description && <span className="font-normal text-muted-foreground"> · {input.description}</span>}</legend>
-          <select aria-label={`${input.name} comes from`} className={SELECT} value={source} onChange={(event) => setFrom((now) => ({ ...now, [input.name]: event.target.value }))}>
-            <option value={FIXED}>A fixed value</option>{fields.map((field) => <option key={field} value={field}>The event: {field.replace('data.', '').replaceAll('_', ' ')}</option>)}</select>
+          <Combobox
+            aria-label={`${input.name} comes from`}
+            className="h-12 w-full"
+            value={source}
+            onValueChange={(next) => setFrom((now) => ({ ...now, [input.name]: next }))}
+            options={[{ value: FIXED, label: 'A fixed value' }, ...fields.map((field) => ({ value: field, label: `The event: ${field.replace('data.', '').replaceAll('_', ' ')}` }))]}
+          />
           {source === FIXED && <Input aria-label={`${input.name}, value`} className="h-12" required={input.required && input.type !== 'string'} value={fixed[input.name] ?? ''} onChange={(event) => setFixed((now) => ({ ...now, [input.name]: event.target.value }))} />}
         </fieldset>;
       })}

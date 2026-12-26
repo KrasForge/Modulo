@@ -16,6 +16,8 @@ vi.mock('../../usePluginState', () => ({ usePluginState: () => ({
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto);
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView ??= () => undefined;
   mock.call.mockReset(); mock.set.mockReset(); mock.retry.mockReset();
   mock.state.mockReset();
   mock.pointer = { namespace: 'research' };
@@ -43,7 +45,8 @@ function fillChoice() {
   fireEvent.change(screen.getByLabelText('Stop condition'), { target: { value: 'Current usage known' } });
   fireEvent.change(screen.getByLabelText('Uncertainty'), { target: { value: 'Future use unknown' } });
   fireEvent.change(screen.getByLabelText('Rationale'), { target: { value: 'No current use' } });
-  fireEvent.change(screen.getByLabelText('Choose'), { target: { value: 'no' } });
+  fireEvent.click(screen.getByLabelText('Choose'));
+  fireEvent.click(screen.getByRole('option', { name: 'No' }));
 }
 
 it('persists an idempotency key before recording a standalone Noesis choice', async () => {

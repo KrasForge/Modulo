@@ -18,6 +18,8 @@ vi.mock('../useAwareness', async importOriginal => ({ ...await importOriginal<ob
   useAwarenessHistory: () => ({ history: [...signals], newsletters: { notice: null } }) }));
 vi.mock('../../FlowControls', () => ({ HandOffMenu: () => null }));
 vi.mock('../../useParaStore', () => ({ useParaStore: () => [{ areas: [{ id: 'health', name: 'Health' }] }] }));
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+Element.prototype.scrollIntoView ??= () => undefined;
 const props = { navigateView: vi.fn() } as unknown as WorkspaceViewProps;
 beforeEach(() => { for (const id of Object.keys(records)) delete records[id]; signals.length = 0; });
 afterEach(cleanup);
@@ -60,7 +62,8 @@ describe('Awareness plugin journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add watchlist' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Recovery' } });
     fireEvent.change(screen.getByLabelText('Keywords or phrases (comma-separated)'), { target: { value: 'sleep, recovery' } });
-    fireEvent.change(screen.getByLabelText('PARA Area'), { target: { value: 'health' } });
+    fireEvent.click(screen.getByLabelText('PARA Area'));
+    fireEvent.click(screen.getByRole('option', { name: 'Health' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save watchlist' }));
     await waitFor(() => expect(records['topic-watchlists'].items[0]?.areaId).toBe('health'));
     expect(screen.getByRole('heading', { name: 'Sleep research' })).toBeTruthy();

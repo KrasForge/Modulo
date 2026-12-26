@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { WorkspaceViewProps } from '../plugins/types';
-import { bodyOf, download, field, now, request, uid, useAction, useToolStore } from './shared';
+import { bodyOf, download, now, request, uid, useAction, useToolStore } from './shared';
 import { ToolEmpty, ToolPage } from './ToolPage';
 import { HandOffMenu } from '../FlowControls';
 import { Check, CircleDot, Circle, Download, ListChecks, Play, Trash2, XCircle } from 'lucide-react';
-import { Button, Label, Textarea, cn } from '@/ui';
+import { Button, Combobox, Label, Textarea, cn } from '@/ui';
 import { emptyRunbooks, parseSteps, validateRunbooks, type RunStep } from './runbooks';
 
 export default function RunbooksView({ data, onOpenNote }: WorkspaceViewProps) {
@@ -36,7 +36,7 @@ export default function RunbooksView({ data, onOpenNote }: WorkspaceViewProps) {
         <fieldset disabled={!store.ready || action.busy} className="space-y-2 rounded-lg border border-border bg-card p-4">
           <Label htmlFor="runbook-procedure">Procedure</Label>
           <div className="flex gap-2">
-            <select id="runbook-procedure" aria-label="Procedure" className={cn(field, 'min-w-0 flex-1')} value={noteId} onChange={e => setNoteId(e.target.value)}><option value="">Choose note</option>{data.notes.map(note => <option key={note.id} value={note.id}>{note.title}</option>)}</select>
+            <Combobox id="runbook-procedure" aria-label="Procedure" className="min-w-0 flex-1" value={noteId} onValueChange={setNoteId} options={[{ value: '', label: 'Choose note' }, ...data.notes.map(note => ({ value: String(note.id), label: note.title }))]} />
             <Button size="sm" disabled={!noteId} onClick={() => void action.run(async () => {
               const note = data.notes.find(item => item.id === Number(noteId)); if (!note) throw new Error('Note unavailable.');
               const next = { id: uid(), noteId: note.id, title: note.title, source: bodyOf(note), startedAt: now(), steps: parseSteps(bodyOf(note)) };

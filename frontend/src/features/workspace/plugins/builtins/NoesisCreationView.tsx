@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Combobox } from '@/ui';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
 
@@ -31,6 +32,7 @@ const lines = (value: string) => value.split('\n').map(line => line.trim()).filt
 export function NoesisCreationView({ namespace, available, origin }: {
   namespace: string; available: boolean; origin?: Origin;
 }) {
+  const artifactTypeId = useId();
   const pointer = usePluginState<Pointer>('information-intake', 'creation.last',
     { namespace }, 'modulo.intake.creation-link');
   const currentId = pointer.value.namespace === namespace ? pointer.value.projectId : undefined;
@@ -190,11 +192,13 @@ export function NoesisCreationView({ namespace, available, origin }: {
         onChange={event => setTitle(event.target.value)} /></label>
       <label className="grid gap-1">Audience<input className={fieldClass} value={audience}
         onChange={event => setAudience(event.target.value)} /></label>
-      <label className="grid gap-1">Artifact type<select className={fieldClass} value={artifactType}
-        onChange={event => setArtifactType(event.target.value as StartPayload['artifact_type'])}>
-        <option value="post">Post</option><option value="documentation">Documentation</option>
-        <option value="teaching_material">Teaching material</option>
-      </select></label>
+      <div className="grid gap-1"><label htmlFor={artifactTypeId}>Artifact type</label><Combobox id={artifactTypeId} className="w-full" value={artifactType}
+        onValueChange={next => setArtifactType(next as StartPayload['artifact_type'])}
+        options={[
+          { value: 'post', label: 'Post' },
+          { value: 'documentation', label: 'Documentation' },
+          { value: 'teaching_material', label: 'Teaching material' },
+        ]} /></div>
       <label className="grid gap-1 sm:col-span-2">Purpose<textarea className={fieldClass} rows={2}
         value={purpose} onChange={event => setPurpose(event.target.value)} /></label>
       <label className="grid gap-1 sm:col-span-2">Acceptance criteria (one per line)

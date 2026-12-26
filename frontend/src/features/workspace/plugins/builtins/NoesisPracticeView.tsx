@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Combobox } from '@/ui';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
 
@@ -31,6 +32,7 @@ const blankDraft = (): Draft => ({ title: '', kind: 'recall', prompt: '', answer
 export function NoesisPracticeView({ namespace, available, references }: {
   namespace: string; available: boolean; references: Reference[];
 }) {
+  const idPrefix = useId();
   const pointer = usePluginState<Pointer>('information-intake', 'practice.last',
     { namespace }, 'modulo.intake.practice-link');
   const currentPackId = pointer.value.namespace === namespace ? pointer.value.packId : undefined;
@@ -255,22 +257,25 @@ export function NoesisPracticeView({ namespace, available, references }: {
       {!references.length && !pointer.value.pendingCreate &&
         <p className="text-muted-foreground">Open an intake session with a versioned source or concept before authoring.</p>}
       {(references.length > 0 || pointer.value.pendingCreate) && <div className="grid gap-2 sm:grid-cols-2">
-        <label className="grid gap-1 sm:col-span-2">Source or concept
-          <select className={fieldClass} value={referenceIndex}
-            onChange={event => setReferenceIndex(Number(event.target.value))}>
-            {references.map((ref, index) => <option key={`${ref.kind}:${ref.id}:${ref.version}`} value={index}>
-              {ref.kind} · {ref.id} · v{ref.version}</option>)}
-          </select></label>
+        <div className="grid gap-1 sm:col-span-2"><label htmlFor={`${idPrefix}-source`}>Source or concept</label>
+          <Combobox id={`${idPrefix}-source`} className="w-full" value={String(referenceIndex)}
+            onValueChange={next => setReferenceIndex(Number(next))}
+            options={references.map((ref, index) => ({
+              value: String(index),
+              label: `${ref.kind} · ${ref.id} · v${ref.version}`,
+            }))} /></div>
         <label className="grid gap-1 sm:col-span-2">Pack title
           <input className={fieldClass} value={draft.title}
             onChange={event => setDraft(value => ({ ...value, title: event.target.value }))} /></label>
-        <label className="grid gap-1">Practice kind
-          <select className={fieldClass} value={draft.kind}
-            onChange={event => setDraft(value => ({ ...value,
-              kind: event.target.value as Draft['kind'] }))}>
-            <option value="recall">Recall</option><option value="procedure">Procedure</option>
-            <option value="explanation">Explanation</option>
-          </select></label>
+        <div className="grid gap-1"><label htmlFor={`${idPrefix}-kind`}>Practice kind</label>
+          <Combobox id={`${idPrefix}-kind`} className="w-full" value={draft.kind}
+            onValueChange={next => setDraft(value => ({ ...value,
+              kind: next as Draft['kind'] }))}
+            options={[
+              { value: 'recall', label: 'Recall' },
+              { value: 'procedure', label: 'Procedure' },
+              { value: 'explanation', label: 'Explanation' },
+            ]} /></div>
         <label className="grid gap-1">Mastery criterion
           <input className={fieldClass} value={draft.masteryCriterion}
             onChange={event => setDraft(value => ({ ...value,

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Combobox } from '@/ui';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
 import { Link } from 'react-router-dom';
@@ -87,6 +88,7 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
   initialSymptom?: string;
   onWorkflowLinked?: (session: ProblemSession) => Promise<void>;
 }) {
+  const stepTypeId = useId();
   const pointer = usePluginState<Pointer>('information-intake', 'problem.last',
     { namespace }, 'modulo.intake.problem-link');
   const currentId = pointer.value.namespace === namespace ? pointer.value.sessionId : undefined;
@@ -256,11 +258,14 @@ export function NoesisProblemView({ namespace, available, originSession, onWorkf
           onClick={() => void command('complete')}>Resolve verified problem</button>}
       </div>
       {session.status === 'active' && !session.access_degraded && <div className="grid gap-2 sm:grid-cols-2">
-        <label className="grid gap-1">Step type
-          <select className={fieldClass} value={kind} onChange={event => setKind(event.target.value as StepKind)}>
-            <option value="hypothesis">Hypothesis</option><option value="proposal">Proposed fix</option>
-            <option value="reported_attempt">Reported attempt</option><option value="verification">Verification</option>
-          </select></label>
+        <div className="grid gap-1"><label htmlFor={stepTypeId}>Step type</label>
+          <Combobox id={stepTypeId} className="w-full" value={kind} onValueChange={next => setKind(next as StepKind)}
+            options={[
+              { value: 'hypothesis', label: 'Hypothesis' },
+              { value: 'proposal', label: 'Proposed fix' },
+              { value: 'reported_attempt', label: 'Reported attempt' },
+              { value: 'verification', label: 'Verification' },
+            ]} /></div>
         <label className="grid gap-1">Next action
           <input className={fieldClass} value={nextAction} onChange={event => setNextAction(event.target.value)} /></label>
         <label className="grid gap-1 sm:col-span-2">Step summary

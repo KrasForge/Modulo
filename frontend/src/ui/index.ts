@@ -43,6 +43,7 @@ export {
 } from './card';
 export { Checkbox } from './checkbox';
 export { Collapsible, CollapsibleTrigger, CollapsibleContent } from './collapsible';
+export { Combobox, type ComboboxOption, type ComboboxProps } from './combobox';
 export {
   Command,
   CommandDialog,

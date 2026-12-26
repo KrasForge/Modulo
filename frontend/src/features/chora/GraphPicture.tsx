@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Maximize2, Minus, Plus } from 'lucide-react';
-import { Button, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
+import { Button, Combobox, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
 import { GraphView } from '@/vendor/chora';
 import { PictureFrame } from './PictureFrame';
 import { number } from './number';
@@ -27,6 +27,7 @@ export function GraphPicture({ label, graph, fallback, nameOf, groupOf, visible,
   selected?: number; onSelect?: (node: number) => void; onOpen?: (node: number) => void;
   fill?: boolean;
 }) {
+  const clusterId = useId();
   const canvas = useRef<HTMLCanvasElement>(null);
   const name = (n: number) => nameOf?.(n) ?? graph.names?.[n] ?? `Node ${n}`;
   const labelOf = useRef(name);
@@ -99,6 +100,13 @@ export function GraphPicture({ label, graph, fallback, nameOf, groupOf, visible,
     graph.clusters?.forEach((c) => count.set(c, (count.get(c) ?? 0) + 1));
     return [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   }, [graph]);
+  const clusterOptions = useMemo(() => [
+    { value: 'all', label: 'all' },
+    ...clusters.slice(0, 200).map(([c, count]) => ({
+      value: String(c),
+      label: `${groupOf?.(c) ?? c} (${count} nodes)`,
+    })),
+  ], [clusters, groupOf]);
   const rows = useMemo(() => {
     const list = Array.from(members ?? { length: nodes }, (n, i) => (typeof n === 'number' ? n : i));
     if (!near && graph.sizes) list.sort((a, b) => graph.sizes![b] - graph.sizes![a] || a - b);
@@ -151,12 +159,16 @@ export function GraphPicture({ label, graph, fallback, nameOf, groupOf, visible,
         <Button size="icon" variant="ghost" aria-label="Zoom in" title="Zoom in" onClick={() => view?.zoom(1.5)}><Plus /></Button>
         <Button size="icon" variant="ghost" aria-label="Show everything" title="Show everything" onClick={() => view?.fit(members)}><Maximize2 /></Button>
         {clusters.length > 1 && (
-          <label className="flex items-center gap-2 px-2 text-sm">{groupOf ? 'Group' : 'Cluster'}
-            <select className="h-9 rounded-md border border-input bg-background px-2 text-sm coarse:h-11" value={cluster} onChange={(event) => { setNear(undefined); setCluster(event.target.value); }}>
-              <option value="all">all</option>
-              {clusters.slice(0, 200).map(([c, count]) => <option key={c} value={c}>{groupOf?.(c) ?? c} ({count} nodes)</option>)}
-            </select>
-          </label>
+          <div className="flex items-center gap-2 px-2 text-sm">
+            <label htmlFor={clusterId}>{groupOf ? 'Group' : 'Cluster'}</label>
+            <Combobox
+              id={clusterId}
+              className="min-w-36"
+              options={clusterOptions}
+              value={cluster}
+              onValueChange={(next) => { setNear(undefined); setCluster(next); }}
+            />
+          </div>
         )}
         <Button size="sm" variant="outline" disabled={selected < 0 || handle === undefined} onClick={() => void showNear(1)}>Neighbors</Button>
         <Button size="sm" variant="outline" disabled={selected < 0 || handle === undefined} onClick={() => void showNear(2)}>Two steps</Button>

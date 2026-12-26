@@ -1,6 +1,7 @@
 import {AuditReportArtifact} from '../packs/AuditPack';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Combobox } from '@/ui';
 import { ApprovalError, decideApproval, getApproval, getApprovalEvidence, getDecisionSignature, listApprovals, type Approval } from './approvalService';
 const field = 'border border-border bg-background px-3 py-2 text-sm rounded coarse:min-h-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 import { signatureLabel } from './signatureLabel';
@@ -30,7 +31,17 @@ type InboxItem = {source: 'workflow'; at: string; approval: Approval} | {source:
 /** Live messages come in groups: connecting replays the past ones. One reload answers all of them. */
 const COLLECT_MS = 250;
 const newestFirst = (a: InboxItem, b: InboxItem) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
+const STATUS_OPTIONS = [
+  { value: 'PENDING', label: 'Pending' },
+  { value: '', label: 'All history' },
+  ...['APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED', 'SUPERSEDED'].map(value => ({ value, label: value })),
+];
+const DECISION_OPTIONS = [
+  { value: 'APPROVE', label: 'Approve' },
+  { value: 'REJECT', label: 'Reject' },
+];
 export function ApprovalInbox() {
+  const statusId = useId();
   const [params, setParams] = useSearchParams();
   const id = params.get('request');
   const artifact = params.get('artifact');
@@ -108,9 +119,7 @@ export function ApprovalInbox() {
     <h1 className="text-xl font-semibold">Decisions</h1>
     {id ? <ApprovalDetail key={id} id={id} onBack={() => {setParams({}); setRefresh(n => n + 1);}} /> : <>
       <div className="my-5 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">Status<select className={field} value={state} onChange={e => {setState(e.target.value); setPage(0); setOutcome(undefined);}}>
-          <option value="PENDING">Pending</option><option value="">All history</option>{['APPROVED','REJECTED','EXPIRED','CANCELLED','SUPERSEDED'].map(value => <option key={value}>{value}</option>)}
-        </select></label>
+        <div className="flex flex-col gap-1 text-sm"><label htmlFor={statusId}>Status</label><Combobox id={statusId} className="min-w-40" options={STATUS_OPTIONS} value={state} onValueChange={next => {setState(next); setPage(0); setOutcome(undefined);}} /></div>
         <button className={field} onClick={() => setRefresh(n => n + 1)}>Refresh</button>
       </div>
       {artifact && <p className="my-2 flex flex-wrap items-center gap-3 text-sm"><span className="break-all">Only what is about {artifact}</span><button className={field} onClick={() => setParams({})}>Show everything</button></p>}
@@ -262,6 +271,7 @@ function AgentProposalItem({proposal, onDecided}: {proposal: AgentProposal; onDe
   </li>;
 }
 function ApprovalDetail({id,onBack}: {id: string; onBack: () => void}) {
+  const decisionId = useId();
   const [request, setRequest] = useState<Approval>();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -329,7 +339,7 @@ function ApprovalDetail({id,onBack}: {id: string; onBack: () => void}) {
       {request.runId && <p className="mt-2"><Link className="underline" to={`/app/executions?run=${encodeURIComponent(request.runId)}`}>View workflow run</Link></p>}
       {request.canDecide ? <form onSubmit={submit} className="mt-6 max-w-xl space-y-4">
         <fieldset disabled={busy} className="space-y-4"><legend className="font-medium">Your decision</legend>
-          <label className="flex flex-col gap-1">Decision<select className={field} value={outcome} onChange={e => {setOutcome(e.target.value); setConfirmed(false);}}><option value="APPROVE">Approve</option><option value="REJECT">Reject</option></select></label>
+          <div className="flex flex-col gap-1"><label htmlFor={decisionId}>Decision</label><Combobox id={decisionId} disabled={busy} className="w-full" options={DECISION_OPTIONS} value={outcome} onValueChange={next => {setOutcome(next); setConfirmed(false);}} /></div>
           <label className="flex flex-col gap-1">Reason {outcome === 'REJECT' ? '(required)' : '(optional)'}<textarea className={`${field} min-h-24 w-full`} value={comment} required={outcome === 'REJECT'} aria-describedby="comment-limit" onChange={e => {setComment(e.target.value); setConfirmed(false);}} /></label>
           <p id="comment-limit" className="text-sm">{bytes} / 4096 bytes. Your reason becomes part of the decision history.</p>
           <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I confirm this {outcome === 'APPROVE' ? 'approval' : 'rejection'} for this request.</label>

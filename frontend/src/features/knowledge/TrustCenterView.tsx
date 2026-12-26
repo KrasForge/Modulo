@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/ui';
+import { Button, Combobox } from '@/ui';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
 
 interface Evidence { evidence_type: string; status: string; source: string; summary: string; evaluated_at: string; expires_at?: string }
@@ -17,6 +17,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export function TrustCenterView() {
+  const versionId = useId();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selected, setSelected] = useState<Entry>();
   const [health, setHealth] = useState<Health>();
@@ -68,7 +69,7 @@ export function TrustCenterView() {
       {health?.desired && <p className="break-all">Approved version: {health.desired.version} · {health.desired.image_digest}</p>}
       {health && !release && <p>{selected.trustStatus === 'BUNDLED' ? 'Bundled with Modulo; external artifact evidence does not apply.' : 'No immutable release evidence is available.'}</p>}
       {release && <>
-        <label className="flex flex-wrap items-center gap-2">Review version<select className="rounded border border-border bg-background p-1" value={release.id} disabled={busy} onChange={e => void run(() => review(selected, e.target.value))}>{health?.releases.map(item => <option key={item.id} value={item.id}>{item.version}</option>)}</select></label>
+        <div className="flex flex-wrap items-center gap-2"><label htmlFor={versionId}>Review version</label><Combobox id={versionId} className="h-8 text-sm" value={release.id} disabled={busy} onValueChange={next => void run(() => review(selected, next))} options={(health?.releases ?? []).map(item => ({ value: item.id, label: item.version }))} /></div>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
           <dt>Digest</dt><dd className="break-all font-mono">{release.image_digest}</dd><dt>Publisher</dt><dd>{release.publisher ?? 'Unknown'} · {release.verification_level}</dd>
           <dt>Release signer</dt><dd className="break-all">{release.release_signing_identity ?? 'Not established'}</dd><dt>Trust</dt><dd>{release.trustStatus}</dd>

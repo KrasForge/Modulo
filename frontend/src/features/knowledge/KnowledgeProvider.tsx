@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Button } from '@/ui';
+import { useId, useState } from 'react';
+import { Button, Combobox } from '@/ui';
 
 export interface Preferences {
   provider_mode: string; monthly_budget_cents?: number;
@@ -10,18 +10,31 @@ export interface Preferences {
 export function KnowledgeProvider({ value, disabled, onChange }: {
   value?: Preferences; disabled?: boolean; onChange: (preferences: { providerMode: string; remoteConsent: boolean; monthlyBudgetCents: number }) => void;
 }) {
+  const providerId = useId();
   const [asking, setAsking] = useState(false);
   const choose = (providerMode: string) => { setAsking(false); onChange({ providerMode, remoteConsent: providerMode === 'REMOTE', monthlyBudgetCents: 0 }); };
   const mode = value?.provider_mode ?? 'LOCAL';
   return <div className="space-y-2">
-    <label className="flex flex-wrap items-center gap-2">Search by meaning
-      <select aria-label="Knowledge provider" className="rounded border border-border bg-background p-1" disabled={disabled || !value} value={asking ? 'REMOTE' : mode}
-        onChange={(event) => { if (event.target.value === 'REMOTE') setAsking(true); else choose(event.target.value); }}>
-        <option value="LOCAL">On this server · simple</option>
-        <option value="REMOTE" disabled={!value?.noesis_configured}>{value?.noesis_configured ? 'Noesis · understands several languages' : 'Noesis · not configured'}</option>
-        <option value="OFF">AI disabled · lexical search only</option>
-      </select>
-    </label>
+    <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor={providerId}>Search by meaning</label>
+      <Combobox
+        id={providerId}
+        aria-label="Knowledge provider"
+        className="h-8 text-sm"
+        disabled={disabled || !value}
+        value={asking ? 'REMOTE' : mode}
+        onValueChange={(next) => { if (next === 'REMOTE') setAsking(true); else choose(next); }}
+        options={[
+          { value: 'LOCAL', label: 'On this server · simple' },
+          {
+            value: 'REMOTE',
+            label: value?.noesis_configured ? 'Noesis · understands several languages' : 'Noesis · not configured',
+            disabled: !value?.noesis_configured,
+          },
+          { value: 'OFF', label: 'AI disabled · lexical search only' },
+        ]}
+      />
+    </div>
     {asking && mode !== 'REMOTE' && <div role="group" aria-label="Consent" className="space-y-2 rounded border border-border p-2">
       <p>Noesis then receives the text of all your notes, of every change and of every search. You can take this back at any time; its vectors are deleted here then.</p>
       <div className="flex flex-wrap gap-2"><Button type="button" size="sm" disabled={disabled} onClick={() => choose('REMOTE')}>Send my notes to Noesis</Button>

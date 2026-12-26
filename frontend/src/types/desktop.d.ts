@@ -31,6 +31,13 @@ declare global {
         readonly chrome: string;
         readonly node: string;
       };
+      readonly windowControls?: {
+        minimize: () => Promise<void>;
+        toggleMaximize: () => Promise<boolean>;
+        close: () => Promise<void>;
+        isMaximized: () => Promise<boolean>;
+        onStateChange: (listener: (state: { maximized: boolean; fullscreen: boolean }) => void) => () => void;
+      };
       readonly credentials: {
         status: () => Promise<{ available: boolean; configured: string[] }>;
         set: (key: string, value: string) => Promise<{ configured: string[] }>;

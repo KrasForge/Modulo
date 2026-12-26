@@ -16,6 +16,8 @@ vi.mock('../../usePluginState', () => ({ usePluginState: () => ({
 
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto);
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView ??= () => undefined;
   mock.call.mockReset(); mock.set.mockReset(); mock.retry.mockReset();
   mock.pointer = { namespace: 'research' };
   mock.set.mockResolvedValue(undefined); mock.retry.mockResolvedValue(undefined);
@@ -53,7 +55,8 @@ it('saves a start key, reviews a finding, assesses health, and completes', async
   expect(await screen.findByText(/intake:maintenance · v1 · active/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Observation', { selector: 'input' }),
     { target: { value: 'Next month' } });
-  fireEvent.change(screen.getByLabelText('Disposition'), { target: { value: 'defer' } });
+  fireEvent.click(screen.getByLabelText('Disposition'));
+  fireEvent.click(screen.getByRole('option', { name: 'Defer' }));
   fireEvent.click(screen.getByRole('button', { name: 'Record' }));
   await waitFor(() => expect(mock.call).toHaveBeenCalledWith('record_maintenance_finding',
     expect.objectContaining({ finding_id: finding.id, action: 'defer', expected_revision: 1 })));

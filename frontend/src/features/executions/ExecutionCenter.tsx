@@ -1,13 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Combobox } from '@/ui';
 import { EvidenceExport } from './EvidenceExport';
 import { useSearchParams } from 'react-router-dom';
 import { getRun, listRuns, safeSummary, type RunDetail, type RunPage } from './runService';
 
 const states = ['QUEUED','RUNNING','WAITING','RETRY_WAIT','SUCCEEDED','FAILED','CANCELLED','DEAD_LETTER'];
+const statusOptions = [
+  { value: '', label: 'All statuses' },
+  ...states.map(state => ({ value: state, label: state })),
+];
 const inputClass = 'rounded border border-border bg-background p-2 text-sm';
 
 /** Read-only viewer and evidence exporter for retained historical workflow and report-review runs (ADR 0012). */
 export function ExecutionCenter() {
+  const statusId = useId();
   const [params,setParams] = useSearchParams();
   const [page,setPage] = useState<RunPage | null>(null);
   const [detail,setDetail] = useState<RunDetail | null>(null);
@@ -35,7 +41,7 @@ export function ExecutionCenter() {
     <h1 className="mb-5 text-2xl font-semibold">Execution Center</h1>
     {selected ? <button className="mb-4 underline" onClick={() => openRun()}>Back to runs</button> : <form className="mb-6 flex flex-wrap gap-3" onSubmit={event => event.preventDefault()}>
       <label className="flex flex-col gap-1">Search<input className={inputClass} value={params.get('q') ?? ''} maxLength={128} onChange={event => filter('q',event.target.value)} placeholder="Workflow, run ID, or error" /></label>
-      <label className="flex flex-col gap-1">Status<select className={inputClass} value={params.get('state') ?? ''} onChange={event => filter('state',event.target.value)}><option value="">All statuses</option>{states.map(state => <option key={state}>{state}</option>)}</select></label>
+      <div className="flex flex-col gap-1"><label htmlFor={statusId}>Status</label><Combobox id={statusId} className="min-w-40" options={statusOptions} value={params.get('state') ?? ''} onValueChange={value => filter('state',value)} /></div>
       <label className="flex flex-col gap-1">Workflow ID<input className={inputClass} type="number" min="1" value={params.get('blueprint') ?? ''} onChange={event => filter('blueprint',event.target.value)} /></label>
       <label className="flex flex-col gap-1">Trigger<input className={inputClass} value={params.get('trigger') ?? ''} maxLength={128} onChange={event => filter('trigger',event.target.value)} /></label>
       <label className="flex flex-col gap-1">From<input className={inputClass} type="date" value={params.get('after')?.slice(0,10) ?? ''} onChange={event => filter('after',event.target.value ? `${event.target.value}T00:00:00Z` : '')} /></label>

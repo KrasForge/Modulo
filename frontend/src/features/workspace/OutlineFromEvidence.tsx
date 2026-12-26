@@ -1,15 +1,15 @@
 // Creation: draft a manuscript outline from Deep Research material (claims and reading annotations).
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, FileText, Loader2, Sparkles } from 'lucide-react';
 import { createCoreAPI } from '@modulo/core';
-import { Button, Checkbox, cn } from '@/ui';
+import { Button, Checkbox, Combobox, cn } from '@/ui';
 import type { LifePluginConfig } from './lifeConfigs';
 import { useLifeCollection, useLifeCollections } from './useLifeCollection';
 import { outlineMarkdown } from './evidenceOutline';
-import { field } from './workspaceTools/shared';
 
 export function OutlineFromEvidence({ config }: { config: LifePluginConfig }) {
+  const manuscriptSelectId = useId();
   const [manuscripts, persist] = useLifeCollection(config.id);
   const evidence = useLifeCollections(['evidence-claims', 'reading-annotations', 'evidence-library']);
   const claims = evidence['evidence-claims']?.records ?? [];
@@ -42,12 +42,18 @@ export function OutlineFromEvidence({ config }: { config: LifePluginConfig }) {
       <Sparkles className="size-4" />Draft an outline from {claims.length} claims and {annotations.length} annotations<ChevronDown className={cn('ml-auto size-3.5 transition-transform', open && 'rotate-180')} />
     </button>
     {open && <div className="mt-3 space-y-3">
-      <label className="flex items-center gap-2 text-sm">Manuscript
-        <select aria-label="Manuscript" className={cn(field, 'min-w-56')} value={manuscript?.id ?? ''} onChange={(event) => setManuscriptId(event.target.value)}>
-          {manuscripts.records.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label htmlFor={manuscriptSelectId}>Manuscript</label>
+        <Combobox
+          id={manuscriptSelectId}
+          aria-label="Manuscript"
+          className="h-8 min-w-56 text-sm"
+          value={manuscript?.id ?? ''}
+          onValueChange={setManuscriptId}
+          options={manuscripts.records.map((item) => ({ value: item.id, label: item.title }))}
+        />
         {manuscript?.values.outlineNoteId && <Link className="text-xs text-primary hover:underline" to={`/app/notes?note=${manuscript.values.outlineNoteId}`}>Open its last outline</Link>}
-      </label>
+      </div>
       <div className="grid gap-3 md:grid-cols-2">
         <Pick title="Claims" items={claims.map((item) => ({ id: item.id, label: item.title, meta: [item.status, item.values.confidence].filter(Boolean).join(' · ') }))} picked={picked} toggle={toggle} />
         <Pick title="Annotations" items={annotations.map((item) => ({ id: item.id, label: item.values.excerpt || item.title, meta: [item.values.workTitle, item.values.locator].filter(Boolean).join(', ') }))} picked={picked} toggle={toggle} />

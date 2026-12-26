@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { createCoreAPI } from '@modulo/core';
 import { AlertTriangle, BookOpenCheck, Brain, CheckCircle2, Compass, FileText, FlaskConical, Loader2, Pause, Play, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { claimFlashcards, criteriaProgress, evidenceAlerts, parseCriteria, type EvidenceAlert } from '../../researchInsights';
-import { Button, Input, Progress, Textarea, cn } from '@/ui';
+import { Button, Combobox, Input, Progress, Textarea, cn } from '@/ui';
 import type { WorkspaceViewProps } from '../types';
 import { usePluginState } from '../usePluginState';
 import { useLifeCollection, useLifeCollections } from '../../useLifeCollection';
@@ -219,10 +219,18 @@ function CriteriaChecklist({ criteria, raw, bundle, onChange }: { criteria: stri
         <div className="ml-5 mt-1 flex flex-wrap items-center gap-1">
           {current.evidence.map((id) => <span key={id} className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xxs">{title(id).slice(0, 50)}
             <button type="button" aria-label={`Unlink ${title(id)}`} className="text-muted-foreground hover:text-foreground" onClick={() => save(criterion, { ...current, evidence: current.evidence.filter((item) => item !== id) })}>×</button></span>)}
-          {evidence.length > 0 && <select aria-label={`Link evidence to ${criterion}`} className="h-6 rounded border border-input bg-background px-1 text-xxs" value=""
-            onChange={(event) => event.target.value && save(criterion, { ...current, evidence: [...new Set([...current.evidence, event.target.value])] })}>
-            <option value="">+ evidence</option>{evidence.filter((item) => !current.evidence.includes(item.id)).map((item) => <option key={item.id} value={item.id}>{item.title.slice(0, 70)}</option>)}
-          </select>}
+          {evidence.length > 0 && <Combobox
+            aria-label={`Link evidence to ${criterion}`}
+            className="h-6 px-1.5 text-xxs"
+            value=""
+            onValueChange={(next) => next && save(criterion, { ...current, evidence: [...new Set([...current.evidence, next])] })}
+            options={[
+              { value: '', label: '+ evidence' },
+              ...evidence
+                .filter((item) => !current.evidence.includes(item.id))
+                .map((item) => ({ value: item.id, label: item.title.slice(0, 70) })),
+            ]}
+          />}
         </div>
       </li>;
     })}</ul>

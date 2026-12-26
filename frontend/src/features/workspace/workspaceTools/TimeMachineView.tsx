@@ -5,7 +5,7 @@ import { usePlugins } from '../plugins/pluginsContext';
 import { bodyOf, download, field, now, replaceNote, uid, useAction, useToolStore } from './shared';
 import { ToolPage } from './ToolPage';
 import { History } from 'lucide-react';
-import { cn } from '@/ui';
+import { Combobox } from '@/ui';
 import { emptyCheckpoints, linkKey, noteChanged, validateCheckpoints, type Checkpoint } from './snapshots';
 
 export default function TimeMachineView({ data }: WorkspaceViewProps) {
@@ -33,7 +33,7 @@ export default function TimeMachineView({ data }: WorkspaceViewProps) {
     }); }} /></label>
     </div>
     <p className="text-xs text-muted-foreground">Attachments and external services are not rolled back.</p>
-    <select className={cn(field, 'w-full')} aria-label="Checkpoint" value={selected} disabled={action.busy} onChange={e => { setSelected(e.target.value); setPreview(undefined); setConfirmed(false); }}><option value="">Choose checkpoint</option>{store.value.checkpoints.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.createdAt).toLocaleString()}</option>)}</select>
+    <Combobox className="w-full" aria-label="Checkpoint" value={selected} disabled={action.busy} onValueChange={next => { setSelected(next); setPreview(undefined); setConfirmed(false); }} options={[{ value: '', label: 'Choose checkpoint' }, ...store.value.checkpoints.map(item => ({ value: item.id, label: `${item.title} · ${new Date(item.createdAt).toLocaleString()}` }))]} />
     {checkpoint && <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={field} onClick={() => download(`checkpoint-${checkpoint.id}.json`, checkpoint)}>Export checkpoint</button><button className={field} disabled={action.busy} onClick={() => { if (window.confirm('Remove this saved checkpoint? Current workspace data is unchanged.')) void action.run(async () => { await store.save(previous => ({ checkpoints: previous.checkpoints.filter(item => item.id !== checkpoint.id) })); setSelected(''); }); }}>Remove checkpoint</button></div>
       <h2 className="border-b border-border pb-1 pt-2 text-sm font-semibold">Notes</h2><ul className="divide-y divide-border">{checkpoint.notes.map(saved => { const current = data.notes.find(n => n.id === restoredId(saved.id)); return <li key={saved.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{saved.title} · {!current ? 'Missing or trashed' : noteChanged(saved, current) ? 'Changed' : 'Unchanged'}</span><button className="text-xs text-primary hover:underline disabled:text-muted-foreground disabled:no-underline" onClick={() => { setPreview({ saved, current }); setConfirmed(false); }}>Compare and restore</button></li>; })}</ul>
       {data.notes.filter(note => !checkpoint.notes.some(saved => saved.id === note.id)).map(note => <p className="text-sm" key={note.id}>Added since checkpoint: {note.title}</p>)}

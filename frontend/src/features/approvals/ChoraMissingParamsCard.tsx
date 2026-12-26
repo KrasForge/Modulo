@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { Combobox } from '@/ui';
 import {
   inboxCards,
   InboxCardError,
@@ -36,10 +37,15 @@ interface Props {
  * `morphe_lumped`, or `caller_assumed` when `allow_caller_assumed == true`).
  */
 export function ChoraMissingParamsCard({ card, outcomes, about, onDecided }: Props) {
+  const idPrefix = useId();
   const parsed = useMemo(() => parseChoraMissingParamsPayload(card), [card]);
   const allowedSourceKinds: readonly ChoraSourceKind[] = parsed?.allowCallerAssumed
     ? ALL_BOUND_SOURCE_KINDS
     : STRICT_SOURCE_KINDS;
+  const sourceKindOptions = useMemo(
+    () => allowedSourceKinds.map((kind) => ({ value: kind, label: kind })),
+    [allowedSourceKinds],
+  );
 
   const [bindings, setBindings] = useState<Record<string, ChoraParameterBinding>>(() => {
     const initial: Record<string, ChoraParameterBinding> = {};
@@ -176,23 +182,19 @@ export function ChoraMissingParamsCard({ card, outcomes, about, onDecided }: Pro
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1 text-xs">
-                    source_kind
-                    <select
+                  <div className="flex flex-col gap-1 text-xs">
+                    <label htmlFor={`${idPrefix}-source-${spec.key}`}>source_kind</label>
+                    <Combobox
+                      id={`${idPrefix}-source-${spec.key}`}
                       aria-label={`${spec.key} source_kind`}
+                      options={sourceKindOptions}
                       value={current?.source_kind ?? allowedSourceKinds[0]}
-                      onChange={(e) =>
-                        updateBinding(spec.key, { source_kind: e.target.value as ChoraSourceKind })
+                      onValueChange={(next) =>
+                        updateBinding(spec.key, { source_kind: next as ChoraSourceKind })
                       }
-                      className={field}
-                    >
-                      {allowedSourceKinds.map((kind) => (
-                        <option key={kind} value={kind}>
-                          {kind}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      className="w-full"
+                    />
+                  </div>
 
                   <label className="flex flex-col gap-1 text-xs">
                     source_ref / digest

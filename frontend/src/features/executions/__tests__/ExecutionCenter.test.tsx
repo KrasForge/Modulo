@@ -1,15 +1,20 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ExecutionCenter } from '../ExecutionCenter';
 import { safeSummary } from '../runService';
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
 afterEach(() => {cleanup();vi.unstubAllGlobals();});
 const run = {id:'run-1',blueprint_id:1,blueprint_name:'Daily review',blueprint_version:'1',state:'FAILED',attempt:2,trigger_type:'trigger.manual',created_at:'2026-09-05T10:00:00Z',started_at:null,finished_at:null,duration_ms:12,error_class:'NODE_FAILURE'};
 test('filters server runs and displays empty results',async () => {
   const fetcher=vi.fn().mockResolvedValue({ok:true,json:async () => ({items:[],total:0,page:0,size:25})});vi.stubGlobal('fetch',fetcher);
   render(<MemoryRouter><ExecutionCenter /></MemoryRouter>);
   expect(await screen.findByText(/No runs match/)).toBeTruthy();
-  fireEvent.change(screen.getByLabelText('Status'),{target:{value:'FAILED'}});
+  fireEvent.click(screen.getByLabelText('Status'));
+  fireEvent.click(screen.getByRole('option',{name:'FAILED'}));
   await waitFor(() => expect(fetcher.mock.calls[fetcher.mock.calls.length-1]?.[0]).toContain('state=FAILED'));
   fireEvent.change(screen.getByLabelText('Search'),{target:{value:'daily'}});
   await waitFor(() => expect(fetcher.mock.calls[fetcher.mock.calls.length-1]?.[0]).toContain('q=daily'));
