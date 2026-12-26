@@ -123,6 +123,10 @@ import {
 import { WORKSPACE_TOOLS } from '../workspaceTools/definitions';
 import { MEDIA_TYPE_PLUGIN_DEFINITIONS, type MediaType } from '../mediaLibrary';
 import { DECISION_JOURNAL_PLUGIN_ID, SKILL_TREE_PLUGIN_ID, FLASHCARDS_PLUGIN_ID } from '../foundationTools';
+import {
+  CLOSED_WORLD_16_PACKS,
+  SOVEREIGN_OPS_LIFE_CANONICAL_PLUGIN_IDS,
+} from '../closedWorld200Plugins';
 
 export interface PackBlueprint {
   name: string;
@@ -642,4 +646,22 @@ export const PACKS: Pack[] = [
       ),
     ],
   },
+  {
+    id: 'pack-cw-sovereign-ops-life',
+    name: 'ADR-0020: Sovereign Ops & Life OS',
+    description: 'Canonical 6-plugin Domain V/VI sovereign stack (unified triage, Clingo cycle planner, daily journal, double-entry ledger, spaced repetition, and Chora CSR graph explorer).',
+    icon: ShieldCheck,
+    category: 'productivity',
+    pluginIds: [...SOVEREIGN_OPS_LIFE_CANONICAL_PLUGIN_IDS],
+    blueprints: [],
+  },
+  ...CLOSED_WORLD_16_PACKS.map((bundle) => ({
+    id: bundle.id,
+    name: bundle.name,
+    description: bundle.description,
+    icon: bundle.icon,
+    category: bundle.category,
+    pluginIds: bundle.pluginIds,
+    blueprints: [],
+  })),
 ];

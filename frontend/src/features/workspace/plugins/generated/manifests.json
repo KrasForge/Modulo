@@ -8246,6 +8246,5713 @@
  },
  {
   "plugin_api": "v2",
+  "id": "notes.markdown_editor",
+  "mount": [
+   {
+    "view": "notes.markdown_editor",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Markdown Editor"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.daily_journal",
+  "mount": [
+   {
+    "view": "notes.daily_journal",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Daily Journal"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.block_outliner",
+  "mount": [
+   {
+    "view": "notes.block_outliner",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Block Outliner"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.canvas_whiteboard",
+  "mount": [
+   {
+    "view": "notes.canvas_whiteboard",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Canvas Whiteboard"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.structured_databases",
+  "mount": [
+   {
+    "view": "notes.structured_databases",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Structured Databases"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.longform_manuscript",
+  "mount": [
+   {
+    "view": "notes.longform_manuscript",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Longform Manuscript"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.capture_clipper",
+  "mount": [
+   {
+    "view": "notes.capture_clipper",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Capture Clipper"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.template_engine",
+  "mount": [
+   {
+    "view": "notes.template_engine",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Template Engine"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.version_time_machine",
+  "mount": [
+   {
+    "view": "notes.version_time_machine",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Version Time Machine"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.encrypted_share",
+  "mount": [
+   {
+    "view": "notes.encrypted_share",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Encrypted Share"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.static_publisher",
+  "mount": [
+   {
+    "view": "notes.static_publisher",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Static Publisher"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.typst_latex_typesetter",
+  "mount": [
+   {
+    "view": "notes.typst_latex_typesetter",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Typst Latex Typesetter"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.fulltext_hybrid_search",
+  "mount": [
+   {
+    "view": "notes.fulltext_hybrid_search",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Fulltext Hybrid Search"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "notes.linter_hygiene",
+  "mount": [
+   {
+    "view": "notes.linter_hygiene",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Linter Hygiene"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.chora_graph_explorer",
+  "mount": [
+   {
+    "view": "knowledge.chora_graph_explorer",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Chora Graph Explorer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.neo4j_cypher_lens",
+  "mount": [
+   {
+    "view": "knowledge.neo4j_cypher_lens",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Neo4j Cypher Lens"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.bibliography_manager",
+  "mount": [
+   {
+    "view": "knowledge.bibliography_manager",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Bibliography Manager"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.document_annotator",
+  "mount": [
+   {
+    "view": "knowledge.document_annotator",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Document Annotator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.noesis_research_bridge",
+  "mount": [
+   {
+    "view": "knowledge.noesis_research_bridge",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Noesis Research Bridge"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.claim_argument_mapper",
+  "mount": [
+   {
+    "view": "knowledge.claim_argument_mapper",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Claim Argument Mapper"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.contradiction_belief_diff",
+  "mount": [
+   {
+    "view": "knowledge.contradiction_belief_diff",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Contradiction Belief Diff"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.spaced_repetition",
+  "mount": [
+   {
+    "view": "knowledge.spaced_repetition",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Spaced Repetition"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.concept_drill_generator",
+  "mount": [
+   {
+    "view": "knowledge.concept_drill_generator",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Concept Drill Generator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.skill_competency_tree",
+  "mount": [
+   {
+    "view": "knowledge.skill_competency_tree",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Skill Competency Tree"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.ontology_taxonomy_registry",
+  "mount": [
+   {
+    "view": "knowledge.ontology_taxonomy_registry",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Ontology Taxonomy Registry"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.dataset_datasheet_catalog",
+  "mount": [
+   {
+    "view": "knowledge.dataset_datasheet_catalog",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Dataset Datasheet Catalog"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.web_archive_wayback",
+  "mount": [
+   {
+    "view": "knowledge.web_archive_wayback",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Web Archive Wayback"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "knowledge.translation_glossary",
+  "mount": [
+   {
+    "view": "knowledge.translation_glossary",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Translation Glossary"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.task_ledger",
+  "mount": [
+   {
+    "view": "execution.task_ledger",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Task Ledger"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.project_portfolio",
+  "mount": [
+   {
+    "view": "execution.project_portfolio",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Project Portfolio"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.okr_goal_alignment",
+  "mount": [
+   {
+    "view": "execution.okr_goal_alignment",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open OKR Goal Alignment"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.unified_calendar",
+  "mount": [
+   {
+    "view": "execution.unified_calendar",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Unified Calendar"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.clingo_cycle_planner",
+  "mount": [
+   {
+    "view": "execution.clingo_cycle_planner",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Clingo Cycle Planner"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.deep_work_timer",
+  "mount": [
+   {
+    "view": "execution.deep_work_timer",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Deep Work Timer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.habit_ritual_tracker",
+  "mount": [
+   {
+    "view": "execution.habit_ritual_tracker",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Habit Ritual Tracker"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.review_retrospective",
+  "mount": [
+   {
+    "view": "execution.review_retrospective",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Review Retrospective"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.kanban_sprint_board",
+  "mount": [
+   {
+    "view": "execution.kanban_sprint_board",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Kanban Sprint Board"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.gantt_critical_path",
+  "mount": [
+   {
+    "view": "execution.gantt_critical_path",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Gantt Critical Path"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.decision_journal",
+  "mount": [
+   {
+    "view": "execution.decision_journal",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Decision Journal"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.risk_premortem_register",
+  "mount": [
+   {
+    "view": "execution.risk_premortem_register",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Risk Premortem Register"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.meeting_agenda_minutes",
+  "mount": [
+   {
+    "view": "execution.meeting_agenda_minutes",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Meeting Agenda Minutes"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "execution.delegation_waiting_for",
+  "mount": [
+   {
+    "view": "execution.delegation_waiting_for",
+    "hub": "time-tasks",
+    "sub_tab": "tasks",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Delegation Waiting For"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.unified_triage_queue",
+  "mount": [
+   {
+    "view": "inbox.unified_triage_queue",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Unified Triage Queue"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.ed25519_signer_gate",
+  "mount": [
+   {
+    "view": "inbox.ed25519_signer_gate",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open ED25519 Signer Gate"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.basanos_severity_judge",
+  "mount": [
+   {
+    "view": "inbox.basanos_severity_judge",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Basanos Severity Judge"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.mev_alpha_promoter",
+  "mount": [
+   {
+    "view": "inbox.mev_alpha_promoter",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open MEV Alpha Promoter"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.change_capsule_approver",
+  "mount": [
+   {
+    "view": "inbox.change_capsule_approver",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Change Capsule Approver"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.code_diff_arbitrator",
+  "mount": [
+   {
+    "view": "inbox.code_diff_arbitrator",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Code Diff Arbitrator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.epistemic_publish_gate",
+  "mount": [
+   {
+    "view": "inbox.epistemic_publish_gate",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Epistemic Publish Gate"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.morphe_layout_reviewer",
+  "mount": [
+   {
+    "view": "inbox.morphe_layout_reviewer",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Morphe Layout Reviewer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.oikos_rollout_gate",
+  "mount": [
+   {
+    "view": "inbox.oikos_rollout_gate",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Oikos Rollout Gate"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.outbound_comms_gate",
+  "mount": [
+   {
+    "view": "inbox.outbound_comms_gate",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Outbound Comms Gate"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.financial_commitment_gate",
+  "mount": [
+   {
+    "view": "inbox.financial_commitment_gate",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Financial Commitment Gate"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "inbox.audit_decision_ledger",
+  "mount": [
+   {
+    "view": "inbox.audit_decision_ledger",
+    "hub": "inbox",
+    "sub_tab": "gates",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Audit Decision Ledger"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "notes.read",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.praxis_graph_monitor",
+  "mount": [
+   {
+    "view": "engineering.praxis_graph_monitor",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Praxis Graph Monitor"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.techne_session_inspector",
+  "mount": [
+   {
+    "view": "engineering.techne_session_inspector",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Techne Session Inspector"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.basanos_audit_cockpit",
+  "mount": [
+   {
+    "view": "engineering.basanos_audit_cockpit",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Basanos Audit Cockpit"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.basanos_cpg_explorer",
+  "mount": [
+   {
+    "view": "engineering.basanos_cpg_explorer",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Basanos Cpg Explorer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.logos_proof_workbench",
+  "mount": [
+   {
+    "view": "engineering.logos_proof_workbench",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Logos Proof Workbench"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.glossa_lowering_diff",
+  "mount": [
+   {
+    "view": "engineering.glossa_lowering_diff",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Glossa Lowering Diff"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.chora_sweep_dashboard",
+  "mount": [
+   {
+    "view": "engineering.chora_sweep_dashboard",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Chora Sweep Dashboard"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.laplace_trace_viewer",
+  "mount": [
+   {
+    "view": "engineering.laplace_trace_viewer",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Laplace Trace Viewer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.morphe_eda_viewport",
+  "mount": [
+   {
+    "view": "engineering.morphe_eda_viewport",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Morphe EDA Viewport"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "api:/api/governance",
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.mev_opportunity_desk",
+  "mount": [
+   {
+    "view": "engineering.mev_opportunity_desk",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open MEV Opportunity Desk"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.oikos_telemetry_lens",
+  "mount": [
+   {
+    "view": "engineering.oikos_telemetry_lens",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Oikos Telemetry Lens"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.oikos_fleet_status",
+  "mount": [
+   {
+    "view": "engineering.oikos_fleet_status",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Oikos Fleet Status"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.git_forge_projector",
+  "mount": [
+   {
+    "view": "engineering.git_forge_projector",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open GIT Forge Projector"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.api_protocol_playground",
+  "mount": [
+   {
+    "view": "engineering.api_protocol_playground",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open API Protocol Playground"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.dependency_sbom_watch",
+  "mount": [
+   {
+    "view": "engineering.dependency_sbom_watch",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Dependency Sbom Watch"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "engineering.incident_postmortem_desk",
+  "mount": [
+   {
+    "view": "engineering.incident_postmortem_desk",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Incident Postmortem Desk"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.bounty_program_radar",
+  "mount": [
+   {
+    "view": "security_intel.bounty_program_radar",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Bounty Program Radar"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.cve_exploit_feed",
+  "mount": [
+   {
+    "view": "security_intel.cve_exploit_feed",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open CVE Exploit Feed"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.engagement_enclave_mgr",
+  "mount": [
+   {
+    "view": "security_intel.engagement_enclave_mgr",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Engagement Enclave Mgr"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.attack_tree_modeler",
+  "mount": [
+   {
+    "view": "security_intel.attack_tree_modeler",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Attack Tree Modeler"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.binary_firmware_triage",
+  "mount": [
+   {
+    "view": "security_intel.binary_firmware_triage",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Binary Firmware Triage"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.onchain_incident_tracer",
+  "mount": [
+   {
+    "view": "security_intel.onchain_incident_tracer",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Onchain Incident Tracer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.yara_sigma_rule_studio",
+  "mount": [
+   {
+    "view": "security_intel.yara_sigma_rule_studio",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Yara Sigma Rule Studio"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.disclosure_coordinator",
+  "mount": [
+   {
+    "view": "security_intel.disclosure_coordinator",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Disclosure Coordinator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.ioc_stix_graph",
+  "mount": [
+   {
+    "view": "security_intel.ioc_stix_graph",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Ioc STIX Graph"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.redteam_campaign_log",
+  "mount": [
+   {
+    "view": "security_intel.redteam_campaign_log",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Redteam Campaign Log"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.crypto_ceremony_desk",
+  "mount": [
+   {
+    "view": "security_intel.crypto_ceremony_desk",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Crypto Ceremony Desk"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "security_intel.privacy_opsec_auditor",
+  "mount": [
+   {
+    "view": "security_intel.privacy_opsec_auditor",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Privacy Opsec Auditor"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.visual_dag_canvas",
+  "mount": [
+   {
+    "view": "workflows.visual_dag_canvas",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Visual DAG Canvas"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.wasm_polyglot_runner",
+  "mount": [
+   {
+    "view": "workflows.wasm_polyglot_runner",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open WASM Polyglot Runner"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.cron_temporal_triggers",
+  "mount": [
+   {
+    "view": "workflows.cron_temporal_triggers",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Cron Temporal Triggers"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.filesystem_vault_watcher",
+  "mount": [
+   {
+    "view": "workflows.filesystem_vault_watcher",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Filesystem Vault Watcher"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.eventbus_nats_router",
+  "mount": [
+   {
+    "view": "workflows.eventbus_nats_router",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Eventbus NATS Router"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.json_jq_schema_transform",
+  "mount": [
+   {
+    "view": "workflows.json_jq_schema_transform",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Json Jq Schema Transform"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.state_machine_saga",
+  "mount": [
+   {
+    "view": "workflows.state_machine_saga",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open State Machine Saga"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.rate_limiter_circuit_breaker",
+  "mount": [
+   {
+    "view": "workflows.rate_limiter_circuit_breaker",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Rate Limiter Circuit Breaker"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.webhook_ingress_gateway",
+  "mount": [
+   {
+    "view": "workflows.webhook_ingress_gateway",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Webhook Ingress Gateway"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.http_graphql_client",
+  "mount": [
+   {
+    "view": "workflows.http_graphql_client",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open HTTP Graphql Client"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.local_llm_structured_op",
+  "mount": [
+   {
+    "view": "workflows.local_llm_structured_op",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Local LLM Structured Op"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.batch_map_reduce",
+  "mount": [
+   {
+    "view": "workflows.batch_map_reduce",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Batch Map Reduce"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.notification_dispatcher",
+  "mount": [
+   {
+    "view": "workflows.notification_dispatcher",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Notification Dispatcher"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "workflows.test_fixture_recorder",
+  "mount": [
+   {
+    "view": "workflows.test_fixture_recorder",
+    "hub": "work",
+    "sub_tab": "runs",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Test Fixture Recorder"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.duckdb_sql_workbench",
+  "mount": [
+   {
+    "view": "data_science.duckdb_sql_workbench",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Duckdb SQL Workbench"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.reactive_notebook_studio",
+  "mount": [
+   {
+    "view": "data_science.reactive_notebook_studio",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Reactive Notebook Studio"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.timeseries_anomaly_lab",
+  "mount": [
+   {
+    "view": "data_science.timeseries_anomaly_lab",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Timeseries Anomaly Lab"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.optimization_solver_desk",
+  "mount": [
+   {
+    "view": "data_science.optimization_solver_desk",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Optimization Solver Desk"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.bayesian_forecast_tracker",
+  "mount": [
+   {
+    "view": "data_science.bayesian_forecast_tracker",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Bayesian Forecast Tracker"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.tabular_profiler_cleaner",
+  "mount": [
+   {
+    "view": "data_science.tabular_profiler_cleaner",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Tabular Profiler Cleaner"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.feature_embedding_atlas",
+  "mount": [
+   {
+    "view": "data_science.feature_embedding_atlas",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Feature Embedding Atlas"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.symbolic_math_cas",
+  "mount": [
+   {
+    "view": "data_science.symbolic_math_cas",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Symbolic Math Cas"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.benchmark_ab_evaluator",
+  "mount": [
+   {
+    "view": "data_science.benchmark_ab_evaluator",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Benchmark Ab Evaluator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.synthetic_fixture_gen",
+  "mount": [
+   {
+    "view": "data_science.synthetic_fixture_gen",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Synthetic Fixture Gen"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.parquet_etl_compactor",
+  "mount": [
+   {
+    "view": "data_science.parquet_etl_compactor",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Parquet Etl Compactor"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "data_science.local_model_eval_arena",
+  "mount": [
+   {
+    "view": "data_science.local_model_eval_arena",
+    "hub": "knowledge",
+    "sub_tab": "dossiers",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Local Model Eval Arena"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.double_entry_ledger",
+  "mount": [
+   {
+    "view": "finance.double_entry_ledger",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Double Entry Ledger"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.bank_feed_ingestor",
+  "mount": [
+   {
+    "view": "finance.bank_feed_ingestor",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Bank Feed Ingestor"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.transaction_classifier",
+  "mount": [
+   {
+    "view": "finance.transaction_classifier",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Transaction Classifier"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.budget_cashflow_envelope",
+  "mount": [
+   {
+    "view": "finance.budget_cashflow_envelope",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Budget Cashflow Envelope"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.subscription_recurring_audit",
+  "mount": [
+   {
+    "view": "finance.subscription_recurring_audit",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Subscription Recurring Audit"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.portfolio_net_worth",
+  "mount": [
+   {
+    "view": "finance.portfolio_net_worth",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Portfolio Net Worth"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.onchain_watch_only",
+  "mount": [
+   {
+    "view": "finance.onchain_watch_only",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Onchain Watch Only"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.invoicing_receivables",
+  "mount": [
+   {
+    "view": "finance.invoicing_receivables",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Invoicing Receivables"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.receipt_document_ocr",
+  "mount": [
+   {
+    "view": "finance.receipt_document_ocr",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Receipt Document OCR"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.tax_lot_jurisdiction_prep",
+  "mount": [
+   {
+    "view": "finance.tax_lot_jurisdiction_prep",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Tax Lot Jurisdiction Prep"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.scenario_monte_carlo",
+  "mount": [
+   {
+    "view": "finance.scenario_monte_carlo",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Scenario Monte Carlo"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.real_estate_mortgage_calc",
+  "mount": [
+   {
+    "view": "finance.real_estate_mortgage_calc",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Real Estate Mortgage Calc"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.multi_entity_intercompany",
+  "mount": [
+   {
+    "view": "finance.multi_entity_intercompany",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Multi Entity Intercompany"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "finance.price_fx_oracle_cache",
+  "mount": [
+   {
+    "view": "finance.price_fx_oracle_cache",
+    "hub": "life",
+    "sub_tab": "finance",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Price Fx Oracle Cache"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.contract_clause_lifecycle",
+  "mount": [
+   {
+    "view": "legal_gov.contract_clause_lifecycle",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Contract Clause Lifecycle"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.redline_semantic_diff",
+  "mount": [
+   {
+    "view": "legal_gov.redline_semantic_diff",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Redline Semantic Diff"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.corporate_minute_book",
+  "mount": [
+   {
+    "view": "legal_gov.corporate_minute_book",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Corporate Minute Book"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.cap_table_equity_waterfall",
+  "mount": [
+   {
+    "view": "legal_gov.cap_table_equity_waterfall",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Cap Table Equity Waterfall"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.ip_patent_prior_art",
+  "mount": [
+   {
+    "view": "legal_gov.ip_patent_prior_art",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open IP Patent Prior Art"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.oss_license_compliance",
+  "mount": [
+   {
+    "view": "legal_gov.oss_license_compliance",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Oss License Compliance"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.regulatory_framework_mapper",
+  "mount": [
+   {
+    "view": "legal_gov.regulatory_framework_mapper",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Regulatory Framework Mapper"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.insurance_policy_claims",
+  "mount": [
+   {
+    "view": "legal_gov.insurance_policy_claims",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Insurance Policy Claims"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.civic_bureaucracy_dossier",
+  "mount": [
+   {
+    "view": "legal_gov.civic_bureaucracy_dossier",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Civic Bureaucracy Dossier"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "legal_gov.notary_timestamp_anchor",
+  "mount": [
+   {
+    "view": "legal_gov.notary_timestamp_anchor",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Notary Timestamp Anchor"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.wearable_biometrics_sync",
+  "mount": [
+   {
+    "view": "vitality.wearable_biometrics_sync",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Wearable Biometrics Sync"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.sleep_circadian_analyzer",
+  "mount": [
+   {
+    "view": "vitality.sleep_circadian_analyzer",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Sleep Circadian Analyzer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.strength_conditioning_log",
+  "mount": [
+   {
+    "view": "vitality.strength_conditioning_log",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Strength Conditioning Log"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.endurance_power_telemetry",
+  "mount": [
+   {
+    "view": "vitality.endurance_power_telemetry",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Endurance Power Telemetry"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.nutrition_macro_micro",
+  "mount": [
+   {
+    "view": "vitality.nutrition_macro_micro",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Nutrition Macro Micro"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.culinary_recipe_prep",
+  "mount": [
+   {
+    "view": "vitality.culinary_recipe_prep",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Culinary Recipe Prep"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.cgm_metabolic_lens",
+  "mount": [
+   {
+    "view": "vitality.cgm_metabolic_lens",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Cgm Metabolic Lens"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.lab_biomarker_vault",
+  "mount": [
+   {
+    "view": "vitality.lab_biomarker_vault",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Lab Biomarker Vault"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.protocol_supplement_stack",
+  "mount": [
+   {
+    "view": "vitality.protocol_supplement_stack",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Protocol Supplement Stack"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.n_of_1_experiment_lab",
+  "mount": [
+   {
+    "view": "vitality.n_of_1_experiment_lab",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open N Of 1 Experiment Lab"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.symptom_mood_affect",
+  "mount": [
+   {
+    "view": "vitality.symptom_mood_affect",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Symptom Mood Affect"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.medical_records_immunization",
+  "mount": [
+   {
+    "view": "vitality.medical_records_immunization",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Medical Records Immunization"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.ergonomics_break_guardian",
+  "mount": [
+   {
+    "view": "vitality.ergonomics_break_guardian",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Ergonomics Break Guardian"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "vitality.emergency_ice_card",
+  "mount": [
+   {
+    "view": "vitality.emergency_ice_card",
+    "hub": "life",
+    "sub_tab": "fitness-food",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Emergency Ice Card"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.email_jmap_imap_bridge",
+  "mount": [
+   {
+    "view": "comms.email_jmap_imap_bridge",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Email JMAP IMAP Bridge"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.personal_crm_rolodex",
+  "mount": [
+   {
+    "view": "comms.personal_crm_rolodex",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Personal CRM Rolodex"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.matrix_chat_bridge",
+  "mount": [
+   {
+    "view": "comms.matrix_chat_bridge",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Matrix Chat Bridge"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.signal_telegram_ingest",
+  "mount": [
+   {
+    "view": "comms.signal_telegram_ingest",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Signal Telegram Ingest"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.rss_atom_reader",
+  "mount": [
+   {
+    "view": "comms.rss_atom_reader",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open RSS Atom Reader"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.social_posse_syndicator",
+  "mount": [
+   {
+    "view": "comms.social_posse_syndicator",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Social Posse Syndicator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.calendar_scheduling_links",
+  "mount": [
+   {
+    "view": "comms.calendar_scheduling_links",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Calendar Scheduling Links"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.voice_transcription_memo",
+  "mount": [
+   {
+    "view": "comms.voice_transcription_memo",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Voice Transcription Memo"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.newsletter_digest_compiler",
+  "mount": [
+   {
+    "view": "comms.newsletter_digest_compiler",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Newsletter Digest Compiler"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.encrypted_drop_portal",
+  "mount": [
+   {
+    "view": "comms.encrypted_drop_portal",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Encrypted Drop Portal"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.contact_dedup_enrichment",
+  "mount": [
+   {
+    "view": "comms.contact_dedup_enrichment",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Contact Dedup Enrichment"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.correspondence_archive",
+  "mount": [
+   {
+    "view": "comms.correspondence_archive",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Correspondence Archive"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.discourse_forum_watcher",
+  "mount": [
+   {
+    "view": "comms.discourse_forum_watcher",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Discourse Forum Watcher"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "comms.survey_form_collector",
+  "mount": [
+   {
+    "view": "comms.survey_form_collector",
+    "hub": "time-tasks",
+    "sub_tab": "calendar",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Survey Form Collector"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.digital_asset_dam",
+  "mount": [
+   {
+    "view": "media.digital_asset_dam",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Digital Asset DAM"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.podcast_audiobook_player",
+  "mount": [
+   {
+    "view": "media.podcast_audiobook_player",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Podcast Audiobook Player"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.ebook_comics_shelf",
+  "mount": [
+   {
+    "view": "media.ebook_comics_shelf",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Ebook Comics Shelf"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.music_synthesis_rack",
+  "mount": [
+   {
+    "view": "media.music_synthesis_rack",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Music Synthesis Rack"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.score_notation_engraver",
+  "mount": [
+   {
+    "view": "media.score_notation_engraver",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Score Notation Engraver"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.diagram_chart_studio",
+  "mount": [
+   {
+    "view": "media.diagram_chart_studio",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Diagram Chart Studio"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.cad_3d_mesh_viewer",
+  "mount": [
+   {
+    "view": "media.cad_3d_mesh_viewer",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open CAD 3D Mesh Viewer"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.screen_session_recorder",
+  "mount": [
+   {
+    "view": "media.screen_session_recorder",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Screen Session Recorder"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.transcode_ffmpeg_worker",
+  "mount": [
+   {
+    "view": "media.transcode_ffmpeg_worker",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Transcode Ffmpeg Worker"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.cultural_backlog_log",
+  "mount": [
+   {
+    "view": "media.cultural_backlog_log",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Cultural Backlog Log"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.slide_presentation_stage",
+  "mount": [
+   {
+    "view": "media.slide_presentation_stage",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Slide Presentation Stage"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "media.font_theme_design_tokens",
+  "mount": [
+   {
+    "view": "media.font_theme_design_tokens",
+    "hub": "media",
+    "sub_tab": "feeds",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Font Theme Design Tokens"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.home_iot_energy_bridge",
+  "mount": [
+   {
+    "view": "physical.home_iot_energy_bridge",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Home IOT Energy Bridge"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.asset_spatial_inventory",
+  "mount": [
+   {
+    "view": "physical.asset_spatial_inventory",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Asset Spatial Inventory"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.maintenance_mobility_cmms",
+  "mount": [
+   {
+    "view": "physical.maintenance_mobility_cmms",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Maintenance Mobility Cmms"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.geospatial_timeline_atlas",
+  "mount": [
+   {
+    "view": "physical.geospatial_timeline_atlas",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Geospatial Timeline Atlas"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.travel_itinerary_dossier",
+  "mount": [
+   {
+    "view": "physical.travel_itinerary_dossier",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Travel Itinerary Dossier"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.logistics_consumables_stock",
+  "mount": [
+   {
+    "view": "physical.logistics_consumables_stock",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Logistics Consumables Stock"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.network_lan_topology",
+  "mount": [
+   {
+    "view": "physical.network_lan_topology",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Network Lan Topology"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "physical.weather_environmental_feed",
+  "mount": [
+   {
+    "view": "physical.weather_environmental_feed",
+    "hub": "life",
+    "sub_tab": "inventory",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Weather Environmental Feed"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "lab_bench.parts_bom_fab_manager",
+  "mount": [
+   {
+    "view": "lab_bench.parts_bom_fab_manager",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Parts BOM Fab Manager"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "lab_bench.scpi_power_instrument_rig",
+  "mount": [
+   {
+    "view": "lab_bench.scpi_power_instrument_rig",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open SCPI Power Instrument Rig"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "lab_bench.logic_serial_jtag_desk",
+  "mount": [
+   {
+    "view": "lab_bench.logic_serial_jtag_desk",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Logic Serial JTAG Desk"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "lab_bench.sdr_rf_spectrum_lens",
+  "mount": [
+   {
+    "view": "lab_bench.sdr_rf_spectrum_lens",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Sdr Rf Spectrum Lens"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "lab_bench.sidechannel_fault_rig",
+  "mount": [
+   {
+    "view": "lab_bench.sidechannel_fault_rig",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Sidechannel Fault Rig"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "lab_bench.mechatronics_fab_notebook",
+  "mount": [
+   {
+    "view": "lab_bench.mechatronics_fab_notebook",
+    "hub": "work",
+    "sub_tab": "workspaces",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Mechatronics Fab Notebook"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.tlp_custody_firewall",
+  "mount": [
+   {
+    "view": "core_ops.tlp_custody_firewall",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open TLP Custody Firewall"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.key_keyring_custody",
+  "mount": [
+   {
+    "view": "core_ops.key_keyring_custody",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Key Keyring Custody"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.credentials_secret_broker",
+  "mount": [
+   {
+    "view": "core_ops.credentials_secret_broker",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Credentials Secret Broker"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.custom_entity_builder",
+  "mount": [
+   {
+    "view": "core_ops.custom_entity_builder",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Custom Entity Builder"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.caldav_carddav_sync",
+  "mount": [
+   {
+    "view": "core_ops.caldav_carddav_sync",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Caldav Carddav Sync"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.storage_s3_webdav_git_ipfs",
+  "mount": [
+   {
+    "view": "core_ops.storage_s3_webdav_git_ipfs",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Storage S3 Webdav GIT Ipfs"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.mobile_offline_crdt_sync",
+  "mount": [
+   {
+    "view": "core_ops.mobile_offline_crdt_sync",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Mobile Offline CRDT Sync"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.legal_identity_dossier",
+  "mount": [
+   {
+    "view": "core_ops.legal_identity_dossier",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Legal Identity Dossier"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.digital_estate_deadman",
+  "mount": [
+   {
+    "view": "core_ops.digital_estate_deadman",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Digital Estate Deadman"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.universal_importer_migrator",
+  "mount": [
+   {
+    "view": "core_ops.universal_importer_migrator",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Universal Importer Migrator"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.universal_export_archiver",
+  "mount": [
+   {
+    "view": "core_ops.universal_export_archiver",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Universal Export Archiver"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.plugin_pack_manager",
+  "mount": [
+   {
+    "view": "core_ops.plugin_pack_manager",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Plugin Pack Manager"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.command_palette_omnibar",
+  "mount": [
+   {
+    "view": "core_ops.command_palette_omnibar",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Command Palette Omnibar"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
+  "id": "core_ops.self_audit_telemetry",
+  "mount": [
+   {
+    "view": "core_ops.self_audit_telemetry",
+    "hub": "settings",
+    "sub_tab": "workspace-admin",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
+  "omnibar_commands": [
+   {
+    "verb": "Open Self Audit Telemetry"
+   }
+  ],
+  "inbox_capture_types": [],
+  "capabilities": {
+   "db_scope": [
+    "workspace:life-collections"
+   ],
+   "metron_read_views": [],
+   "net_egress": "none",
+   "device": []
+  }
+ },
+ {
+  "plugin_api": "v2",
   "id": "paperless-actions",
   "mount": [],
   "omnibar_commands": [],

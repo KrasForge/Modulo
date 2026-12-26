@@ -16,7 +16,7 @@ export const LIFE_COLLECTION_SCHEMA = 'modulo.workspace.life-collection';
 
 function validatedLifeCollection(pluginId: string, value: unknown): LifeCollectionData {
   const parsed = parseLifeCollection(value);
-  if (pluginId.startsWith('security-') && containsProhibitedSecuritySecret(parsed)) {
+  if ((pluginId.startsWith('security-') || pluginId.startsWith('security_intel.')) && containsProhibitedSecuritySecret(parsed)) {
     window.dispatchEvent(new CustomEvent(SECURITY_SECRET_REJECTED_EVENT, { detail: pluginId }));
     throw new Error('Security secrets must be stored in a secure credential provider, not workspace plugin state.');
   }

@@ -233,6 +233,153 @@
    "api.crossref.org"
   ]
  },
+ "chora-simulations": {
+  "supported_views": {
+   "simulations": [
+    "chora_canvas"
+   ]
+  }
+ },
+ "comms.calendar_scheduling_links": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.contact_dedup_enrichment": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.correspondence_archive": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.discourse_forum_watcher": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.email_jmap_imap_bridge": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.encrypted_drop_portal": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.matrix_chat_bridge": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.newsletter_digest_compiler": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.personal_crm_rolodex": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.rss_atom_reader": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.signal_telegram_ingest": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.social_posse_syndicator": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.survey_form_collector": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "comms.voice_transcription_memo": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.caldav_carddav_sync": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.command_palette_omnibar": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.credentials_secret_broker": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.custom_entity_builder": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.digital_estate_deadman": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.key_keyring_custody": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.legal_identity_dossier": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.mobile_offline_crdt_sync": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.plugin_pack_manager": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.self_audit_telemetry": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.storage_s3_webdav_git_ipfs": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.tlp_custody_firewall": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.universal_export_archiver": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "core_ops.universal_importer_migrator": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
  "cti-actors": {
   "db_scope": [
    "api:/api/cti"
@@ -344,6 +491,66 @@
    "workspace:workout-planner"
   ]
  },
+ "data_science.bayesian_forecast_tracker": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.benchmark_ab_evaluator": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.duckdb_sql_workbench": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.feature_embedding_atlas": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.local_model_eval_arena": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.optimization_solver_desk": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.parquet_etl_compactor": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.reactive_notebook_studio": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.symbolic_math_cas": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.synthetic_fixture_gen": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.tabular_profiler_cleaner": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "data_science.timeseries_anomaly_lab": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
  "decision-journal": {
   "db_scope": [
    "api:/api/blueprints",
@@ -411,6 +618,89 @@
  "electronics-projects": {
   "db_scope": [
    "workspace:electronics"
+  ]
+ },
+ "engineering.api_protocol_playground": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.basanos_audit_cockpit": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.basanos_cpg_explorer": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.chora_sweep_dashboard": {
+  "db_scope": [
+   "api:/api/governance",
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.dependency_sbom_watch": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.git_forge_projector": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.glossa_lowering_diff": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.incident_postmortem_desk": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.laplace_trace_viewer": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.logos_proof_workbench": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.mev_opportunity_desk": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.morphe_eda_viewport": {
+  "db_scope": [
+   "api:/api/governance",
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.oikos_fleet_status": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.oikos_telemetry_lens": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.praxis_graph_monitor": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "engineering.techne_session_inspector": {
+  "db_scope": [
+   "api:/api/governance",
+   "workspace:life-collections"
   ]
  },
  "euer-datev": {
@@ -508,6 +798,90 @@
    "workspace:life-collections"
   ]
  },
+ "execution.clingo_cycle_planner": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.decision_journal": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.deep_work_timer": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.delegation_waiting_for": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.gantt_critical_path": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.habit_ritual_tracker": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.kanban_sprint_board": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.meeting_agenda_minutes": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.okr_goal_alignment": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.project_portfolio": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.review_retrospective": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.risk_premortem_register": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.task_ledger": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "execution.unified_calendar": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
  "feeds-reading-inbox": {
   "db_scope": [
    "api:/api/remote",
@@ -521,6 +895,76 @@
  "finance-subscriptions": {
   "db_scope": [
    "workspace:finance"
+  ]
+ },
+ "finance.bank_feed_ingestor": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.budget_cashflow_envelope": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.double_entry_ledger": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.invoicing_receivables": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.multi_entity_intercompany": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.onchain_watch_only": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.portfolio_net_worth": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.price_fx_oracle_cache": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.real_estate_mortgage_calc": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.receipt_document_ocr": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.scenario_monte_carlo": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.subscription_recurring_audit": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.tax_lot_jurisdiction_prep": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "finance.transaction_classifier": {
+  "db_scope": [
+   "workspace:life-collections"
   ]
  },
  "findings-tracker": {
@@ -921,6 +1365,83 @@
    "workspace:homelab"
   ]
  },
+ "inbox.audit_decision_ledger": {
+  "db_scope": [
+   "api:/api/governance",
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.basanos_severity_judge": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.change_capsule_approver": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.code_diff_arbitrator": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.ed25519_signer_gate": {
+  "db_scope": [
+   "api:/api/governance",
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.epistemic_publish_gate": {
+  "db_scope": [
+   "api:/api/governance",
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.financial_commitment_gate": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.mev_alpha_promoter": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.morphe_layout_reviewer": {
+  "db_scope": [
+   "api:/api/governance",
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.oikos_rollout_gate": {
+  "db_scope": [
+   "api:/api/governance",
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.outbound_comms_gate": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "inbox.unified_triage_queue": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
  "information-intake": {
   "db_scope": [
    "api:/api/blueprints",
@@ -976,6 +1497,171 @@
    "api:/api/plugin-state/workloads",
    "api:/api/remote",
    "api:/api/tags",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.bibliography_manager": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.chora_graph_explorer": {
+  "db_scope": [
+   "api:/api/governance",
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.claim_argument_mapper": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.concept_drill_generator": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.contradiction_belief_diff": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.dataset_datasheet_catalog": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.document_annotator": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.neo4j_cypher_lens": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.noesis_research_bridge": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.ontology_taxonomy_registry": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.skill_competency_tree": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.spaced_repetition": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.translation_glossary": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "knowledge.web_archive_wayback": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "lab_bench.logic_serial_jtag_desk": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "lab_bench.mechatronics_fab_notebook": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "lab_bench.parts_bom_fab_manager": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "lab_bench.scpi_power_instrument_rig": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "lab_bench.sdr_rf_spectrum_lens": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "lab_bench.sidechannel_fault_rig": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.cap_table_equity_waterfall": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.civic_bureaucracy_dossier": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.contract_clause_lifecycle": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.corporate_minute_book": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.insurance_policy_claims": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.ip_patent_prior_art": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.notary_timestamp_anchor": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.oss_license_compliance": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.redline_semantic_diff": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "legal_gov.regulatory_framework_mapper": {
+  "db_scope": [
    "workspace:life-collections"
   ]
  },
@@ -1856,6 +2542,66 @@
    "images"
   ]
  },
+ "media.cad_3d_mesh_viewer": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.cultural_backlog_log": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.diagram_chart_studio": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.digital_asset_dam": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.ebook_comics_shelf": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.font_theme_design_tokens": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.music_synthesis_rack": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.podcast_audiobook_player": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.score_notation_engraver": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.screen_session_recorder": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.slide_presentation_stage": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "media.transcode_ffmpeg_worker": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
  "metadata-artwork-resolver": {
   "db_scope": [
    "api:/api/remote",
@@ -1930,6 +2676,90 @@
     "chora_canvas"
    ]
   }
+ },
+ "notes.block_outliner": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.canvas_whiteboard": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.capture_clipper": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.daily_journal": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.encrypted_share": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.fulltext_hybrid_search": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.linter_hygiene": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.longform_manuscript": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.markdown_editor": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.static_publisher": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.structured_databases": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.template_engine": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.typst_latex_typesetter": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
+ },
+ "notes.version_time_machine": {
+  "db_scope": [
+   "notes.read",
+   "workspace:life-collections"
+  ]
  },
  "notion-database": {
   "db_scope": [
@@ -2024,6 +2854,46 @@
    "state:knowledge-flow",
    "workspace:life-collections",
    "workspace:personal-sops"
+  ]
+ },
+ "physical.asset_spatial_inventory": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.geospatial_timeline_atlas": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.home_iot_energy_bridge": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.logistics_consumables_stock": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.maintenance_mobility_cmms": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.network_lan_topology": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.travel_itinerary_dossier": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "physical.weather_environmental_feed": {
+  "db_scope": [
+   "workspace:life-collections"
   ]
  },
  "places-library": {
@@ -2216,6 +3086,66 @@
    "api.crossref.org"
   ]
  },
+ "security_intel.attack_tree_modeler": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.binary_firmware_triage": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.bounty_program_radar": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.crypto_ceremony_desk": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.cve_exploit_feed": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.disclosure_coordinator": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.engagement_enclave_mgr": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.ioc_stix_graph": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.onchain_incident_tracer": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.privacy_opsec_auditor": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.redteam_campaign_log": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "security_intel.yara_sigma_rule_studio": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
  "semantic-search": {
   "db_scope": [
    "api:/api/knowledge",
@@ -2355,6 +3285,76 @@
    "workspace:life-collections"
   ]
  },
+ "vitality.cgm_metabolic_lens": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.culinary_recipe_prep": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.emergency_ice_card": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.endurance_power_telemetry": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.ergonomics_break_guardian": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.lab_biomarker_vault": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.medical_records_immunization": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.n_of_1_experiment_lab": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.nutrition_macro_micro": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.protocol_supplement_stack": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.sleep_circadian_analyzer": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.strength_conditioning_log": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.symptom_mood_affect": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "vitality.wearable_biometrics_sync": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
  "vuln-kb": {
   "db_scope": [
    "api:/api/blueprints",
@@ -2421,6 +3421,76 @@
    "workspace:media-library",
    "workspace:noesis-links",
    "workspace:para"
+  ]
+ },
+ "workflows.batch_map_reduce": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.cron_temporal_triggers": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.eventbus_nats_router": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.filesystem_vault_watcher": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.http_graphql_client": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.json_jq_schema_transform": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.local_llm_structured_op": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.notification_dispatcher": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.rate_limiter_circuit_breaker": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.state_machine_saga": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.test_fixture_recorder": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.visual_dag_canvas": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.wasm_polyglot_runner": {
+  "db_scope": [
+   "workspace:life-collections"
+  ]
+ },
+ "workflows.webhook_ingress_gateway": {
+  "db_scope": [
+   "workspace:life-collections"
   ]
  },
  "workout-planner": {
@@ -2556,12 +3626,5 @@
   "db_scope": [
    "notes.read"
   ]
- },
- "chora-simulations": {
-  "supported_views": {
-   "simulations": [
-    "chora_canvas"
-   ]
-  }
  }
 }

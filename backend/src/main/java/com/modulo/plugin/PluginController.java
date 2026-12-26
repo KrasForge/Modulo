@@ -50,6 +50,9 @@ public class PluginController {
     
     @Autowired
     private PluginRepositoryService repositoryService;
+
+    @Autowired(required = false)
+    private ClosedWorldPluginCatalogService closedWorldCatalog;
     
     private final String PLUGIN_UPLOAD_DIR = "/tmp/plugins";
     
@@ -67,6 +70,41 @@ public class PluginController {
         }
     }
     
+    /**
+     * List all 200 canonical ADR-0020 closed-world plugins, optionally filtered by pack, runtime, or enclave.
+     */
+    @GetMapping("/closed-world")
+    public ResponseEntity<Map<String, Object>> getClosedWorldPlugins(
+            @RequestParam(required = false) String pack,
+            @RequestParam(required = false) String runtime,
+            @RequestParam(required = false) String enclave) {
+        if (closedWorldCatalog == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+        List<ClosedWorldPluginCatalogService.ClosedWorldPluginRecord> items =
+                closedWorldCatalog.listPlugins(pack, runtime, enclave);
+        Map<String, Object> body = new HashMap<>();
+        body.put("totalRegistryCount", closedWorldCatalog.totalCount());
+        body.put("matchedCount", items.size());
+        body.put("packCounts", closedWorldCatalog.packCounts());
+        body.put("plugins", items);
+        return ResponseEntity.ok(body);
+    }
+
+    /**
+     * Get one canonical ADR-0020 closed-world plugin by canonical dot-ID (e.g. notes.markdown_editor).
+     */
+    @GetMapping("/closed-world/{pluginId}")
+    public ResponseEntity<ClosedWorldPluginCatalogService.ClosedWorldPluginRecord> getClosedWorldPlugin(
+            @PathVariable String pluginId) {
+        if (closedWorldCatalog == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+        return closedWorldCatalog.findById(pluginId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     /**
      * Get plugin by name
      */

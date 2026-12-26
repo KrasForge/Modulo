@@ -162,6 +162,7 @@ import {
 } from '../selfHostedTools';
 import type { PluginManifest, PluginModule } from './types';
 import { PLUGIN_CAPABILITIES } from './pluginCapabilities';
+import { CLOSED_WORLD_200_DEFINITIONS } from '../closedWorld200Plugins';
 import { WORKSPACE_TOOLS } from '../workspaceTools/definitions';
 
 interface Runnable {
@@ -493,6 +494,9 @@ const RUNNABLE: Record<string, Runnable> = {
     dependencies: [KNOWLEDGE_FLOW_PLUGIN_ID],
     load: () => import('./builtins/noesisIntakePlugin'),
   },
+  ...Object.fromEntries(CLOSED_WORLD_200_DEFINITIONS.map((definition) => [definition.id, {
+    load: () => import('./builtins/closedWorld200Plugins').then((module) => ({ default: module.closedWorld200Plugin(definition.id) })),
+  } satisfies Runnable])),
 };
 
 
