@@ -648,8 +648,8 @@ export const PACKS: Pack[] = [
   },
   {
     id: 'pack-cw-sovereign-ops-life',
-    name: 'ADR-0020: Sovereign Ops & Life OS',
-    description: 'Canonical 6-plugin Domain V/VI sovereign stack (unified triage, Clingo cycle planner, daily journal, double-entry ledger, spaced repetition, and Chora CSR graph explorer).',
+    name: 'Sovereign Ops & Life OS',
+    description: 'Core 6-plugin sovereign stack: unified triage, Clingo cycle planner, daily journal, double-entry ledger, spaced repetition, and Chora graph explorer.',
     icon: ShieldCheck,
     category: 'productivity',
     pluginIds: [...SOVEREIGN_OPS_LIFE_CANONICAL_PLUGIN_IDS],
