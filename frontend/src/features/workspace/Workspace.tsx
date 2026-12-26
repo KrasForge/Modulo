@@ -408,8 +408,8 @@ function WorkspaceShell() {
         ? plugins.preferences.get(`tab.${hubMode.id}`)!.value as string : null))
     : undefined;
 
-  // The nav entry to highlight: for a hub tab that's the mode's entry.
-  const activeNavId = modeOfView(contributedViews, view) ?? (isHubMode(view) ? modeInfo(view)?.id ?? view : view);
+  // The nav entry to highlight: main menu stands on its own; hub tabs highlight their hub.
+  const activeNavId = view === 'dashboard' ? 'dashboard' : (modeOfView(contributedViews, view) ?? (isHubMode(view) ? modeInfo(view)?.id ?? view : view));
 
   const viewProps: WorkspaceViewProps = {
     data,

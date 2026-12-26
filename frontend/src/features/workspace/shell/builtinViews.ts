@@ -5,7 +5,7 @@ import type { ViewContribution } from '../plugins/types';
 const builtin = (id: string, label: string, icon: LucideIcon, order: number): ViewContribution => ({ id, label, icon, order, mode: 'builtin', component: () => null });
 
 export const BUILTIN_VIEWS: readonly ViewContribution[] = [
-  builtin('dashboard', 'Overview', LayoutDashboard, 35),
+  { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, order: 35, mode: 'time-tasks', component: () => null },
   builtin('triage', 'Triage', Inbox, 1),
   builtin('approvals', 'Decisions', Gavel, 10),
   builtin('audit-pack', 'Audit pack', ShieldCheck, 90),
