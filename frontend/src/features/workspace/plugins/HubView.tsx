@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
+import { HubTopBarContext } from './hubChrome';
 import { SUB_TABS, subTabOf, viewSectionLabel, type ModeInfo } from './modes';
 import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
@@ -88,6 +89,11 @@ export function HubView({
   };
   const stage = mode.id === 'knowledge' ? viewSectionLabel(activeTab) : undefined;
   const ModeIcon = mode.icon;
+  const ActiveTabIcon = activeTab.icon;
+  const groupMembers = activeTab.groupMembers && activeTab.groupMembers.length >= 2 ? activeTab.groupMembers : undefined;
+  const activeGroupMember = groupMembers ? (groupMembers.find((member) => member.id === viewProps.currentView) ?? groupMembers[0]) : undefined;
+  const showIntakeControls = mode.id === 'knowledge' && activeSubTab?.id === 'intake';
+  const showUnifiedTopBar = Boolean(groupMembers || showIntakeControls);
   const sectionCounts = new Map<string, number>();
   const sectionDashboards = new Map<string, ViewContribution>();
   for (const tab of tabs) {
@@ -216,23 +222,57 @@ export function HubView({
         {mode.id === 'knowledge' && (
           <>
             <FlowCaptureProcessor /><AwarenessAutoFlag /><DecisionReviewDue /><CitationWatch />
-            {activeSubTab?.id === 'intake' && (
-              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/20 px-4 py-1">
+          </>
+        )}
+        {showUnifiedTopBar && (
+          <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface/20 px-4 py-1.5">
+            {groupMembers ? (
+              <nav aria-label={activeTab.label} className="flex min-w-0 items-center gap-1 overflow-x-auto">
+                {groupMembers.map((member) => {
+                  const MemberIcon = member.icon;
+                  const current = member.id === activeGroupMember?.id;
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      aria-current={current ? 'page' : undefined}
+                      onClick={() => onSelectTab(member.id)}
+                      className={cn(
+                        'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
+                        current ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                      )}
+                    >
+                      <MemberIcon className={cn('size-3.5', current && 'text-primary')} aria-hidden="true" />
+                      {member.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+                <ActiveTabIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate">{activeTab.label}</span>
+              </div>
+            )}
+            {showIntakeControls && (
+              <div className="ml-auto flex flex-wrap items-center gap-2">
                 <IntakeSessionPill
                   compact
-                  className="flex-1 rounded-none border-0 bg-transparent px-0 py-0"
+                  className="rounded-none border-0 bg-transparent px-0 py-0"
                 />
                 {stage && isStage(stage) && <IncomingButton stage={stage} onOpen={onSelectTab} />}
               </div>
             )}
-          </>
+          </div>
         )}
         {mode.id === 'life' && <MetronAge part={activeSubTab?.id} />}
-        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-          <PluginErrorBoundary name={activeTab.label}>
-            {children ?? <ActiveComponent {...viewProps} />}
-          </PluginErrorBoundary>
-        </div>
+        <HubTopBarContext.Provider value={showUnifiedTopBar}>
+          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+            <PluginErrorBoundary name={activeTab.label}>
+              {children ?? <ActiveComponent {...viewProps} />}
+            </PluginErrorBoundary>
+          </div>
+        </HubTopBarContext.Provider>
       </div>
     </div>
   );

@@ -91,6 +91,8 @@ export interface ViewContribution {
   parentViewId?: string;
   /** Stand in the navigation where this view stands (tab groups follow their first member). */
   placeAs?: string;
+  /** Folded member views when this entry is a tab group; lets `HubView` host the switcher in one bar. */
+  groupMembers?: readonly ViewContribution[];
   /** Hide this view from the hub sidebar while no other view folds into it via `parentViewId`. */
   hideWithoutChildren?: boolean;
   /** Commands for the omnibar (Ctrl/Cmd+K), offered while the view is installed. */

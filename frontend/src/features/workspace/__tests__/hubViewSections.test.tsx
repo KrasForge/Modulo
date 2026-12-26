@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { BookOpen, Gamepad2, GraduationCap, Music2, Theater, Tv } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { HubView } from '../plugins/HubView';
+import { withTabGroups } from '../plugins/tabGroups';
+import { ToolPage } from '../workspaceTools/ToolPage';
 import type { ModeInfo } from '../plugins/modes';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
@@ -124,5 +126,36 @@ describe('HubView section headings', () => {
     expect(screen.getByTestId('mock-intake-pill')).toBeInTheDocument();
     expect(screen.queryByText(/Done when:/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Awareness stage')).not.toBeInTheDocument();
+  });
+
+  it('hosts grouped intake sub-tabs and intake controls in one bar without duplicate ToolPage headers', () => {
+    const KNOWLEDGE = { id: 'knowledge', label: 'Knowledge', icon: BookOpen, order: 4 } as ModeInfo;
+    const members = [
+      { id: 'information-intake', label: 'Explore', icon: BookOpen, order: 20, mode: 'research', section: 'Exploration', component: () => <ToolPage title="Explore" description="Trail"><p>Body</p></ToolPage> },
+      { id: 'exploration-history', label: 'History', icon: BookOpen, order: 21, mode: 'research', section: 'Exploration', component: () => <ToolPage title="History"><p>Past</p></ToolPage> },
+    ] as unknown as ViewContribution[];
+    const grouped = withTabGroups(members);
+    const groupTab = grouped.find((item) => item.id === 'group-exploration-session')!;
+    const onSelectTab = vi.fn();
+
+    const { container } = render(
+      <HubView
+        mode={KNOWLEDGE}
+        tabs={[groupTab]}
+        activeTab={groupTab}
+        viewProps={{ currentView: 'information-intake', navigateView: onSelectTab } as unknown as WorkspaceViewProps}
+        onSelectTab={onSelectTab}
+      />,
+    );
+
+    // Exactly one sub-tab switcher (hosted by HubView, not duplicated by TabGroupSurface)
+    expect(screen.getAllByRole('navigation', { name: 'Explore' })).toHaveLength(1);
+    expect(screen.getByTestId('mock-intake-pill')).toBeInTheDocument();
+    // ToolPage keeps its accessible heading inline instead of adding another pinned <header> bar
+    expect(container.querySelectorAll('header')).toHaveLength(0);
+    expect(screen.getByText('Body')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    expect(onSelectTab).toHaveBeenCalledWith('exploration-history');
   });
 });

@@ -30,6 +30,7 @@ import {
   cn,
 } from '@/ui';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
+import { useInHubTopBar } from './plugins/hubChrome';
 import type { LifeField, LifePluginConfig } from './lifeConfigs';
 import {
   LIFE_RECURRENCES,
@@ -275,6 +276,7 @@ function LifeCollectionOverview({
   create: () => void;
   band?: React.ReactNode;
 }) {
+  const inHubTopBar = useInHubTopBar();
   const Icon = config.icon;
   const today = isoDate(new Date());
   const completed = allRecords.filter((record) =>
@@ -296,37 +298,63 @@ function LifeCollectionOverview({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="shrink-0 border-b border-border px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <Icon className="size-4 shrink-0 text-muted-foreground" />
-          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {config.title}
-          </h2>
-          <span className="sr-only">{config.description}</span>
-          <Button size="sm" onClick={create}>
-            <Plus />
-            Add {config.singular}
-          </Button>
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            label={`Search ${config.title.toLocaleLowerCase()}`}
-          />
-          <ChoiceInline
-            label="Filter by status"
-            value={statusFilter === 'All' ? '' : statusFilter}
-            onChange={(value) => setStatusFilter(value || 'All')}
-            options={config.statuses}
-            clearable
-            clearLabel="All statuses"
-            className="min-w-48"
-          />
-        </div>
-      </header>
+      {!inHubTopBar && (
+        <header className="shrink-0 border-b border-border px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <Icon className="size-4 shrink-0 text-muted-foreground" />
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {config.title}
+            </h2>
+            <span className="sr-only">{config.description}</span>
+            <Button size="sm" onClick={create}>
+              <Plus />
+              Add {config.singular}
+            </Button>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              label={`Search ${config.title.toLocaleLowerCase()}`}
+            />
+            <ChoiceInline
+              label="Filter by status"
+              value={statusFilter === 'All' ? '' : statusFilter}
+              onChange={(value) => setStatusFilter(value || 'All')}
+              options={config.statuses}
+              clearable
+              clearLabel="All statuses"
+              className="min-w-48"
+            />
+          </div>
+        </header>
+      )}
       <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto max-w-7xl space-y-5 p-5">
+          {inHubTopBar && (
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="sr-only">{config.title}</h2>
+              <span className="sr-only">{config.description}</span>
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                label={`Search ${config.title.toLocaleLowerCase()}`}
+              />
+              <ChoiceInline
+                label="Filter by status"
+                value={statusFilter === 'All' ? '' : statusFilter}
+                onChange={(value) => setStatusFilter(value || 'All')}
+                options={config.statuses}
+                clearable
+                clearLabel="All statuses"
+                className="min-w-48"
+              />
+              <Button size="sm" className="ml-auto" onClick={create}>
+                <Plus />
+                Add {config.singular}
+              </Button>
+            </div>
+          )}
           {band}
           <section className="flex flex-wrap border-y border-border py-2">
             <SummaryTile

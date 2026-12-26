@@ -14,6 +14,7 @@ import { useDeadEnds } from './useExplorationHistory';
 import { PaperLinks } from './PaperLinks';
 import type { ScholarWork } from '@/platform';
 import { usePlugins } from '../pluginsContext';
+import { useInHubTopBar } from '../hubChrome';
 import { usePluginState } from '../usePluginState';
 import type { PluginStateClient } from '../../../../services/pluginStateClient';
 import { intakeCall, intakePreflight, type IntakeReadiness } from './noesisIntakeApi';
@@ -90,6 +91,7 @@ const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
 
 export function NoesisIntakeView() {
   const plugins = usePlugins();
+  const inHubTopBar = useInHubTopBar();
   const [tab, setTab] = useState<IntakeTab>('start');
   // Research topics started here are listed in Deep Research → Research projects.
   const [, persistProjects] = useLifeCollection(RESEARCH_PROJECTS_ID);
@@ -580,21 +582,35 @@ export function NoesisIntakeView() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
-        <Compass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold">Explore</h1>
-          <p className="truncate text-xs text-muted-foreground">Time-boxed: follow your curiosity, keep a trail, escalate what matters · namespace {namespace}</p>
-        </div>
-        <div className="flex gap-2">
-          {tab !== 'session' && liveExploration && <button className={cn(buttonClass, 'border-primary/50')} onClick={() => setTab('session')}>
-            <span className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-hidden="true" />Back to session</button>}
-          {tab === 'session' && <button className={buttonClass} onClick={() => setTab('start')}>New exploration</button>}
-          <button className={buttonClass} aria-pressed={tab === 'setup'} onClick={() => setTab(tab === 'setup' ? (liveExploration ? 'session' : 'start') : 'setup')}>Setup</button>
-        </div>
-      </header>
+      {!inHubTopBar && (
+        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+          <Compass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-semibold">Explore</h1>
+            <p className="truncate text-xs text-muted-foreground">Time-boxed: follow your curiosity, keep a trail, escalate what matters · namespace {namespace}</p>
+          </div>
+          <div className="flex gap-2">
+            {tab !== 'session' && liveExploration && <button className={cn(buttonClass, 'border-primary/50')} onClick={() => setTab('session')}>
+              <span className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-hidden="true" />Back to session</button>}
+            {tab === 'session' && <button className={buttonClass} onClick={() => setTab('start')}>New exploration</button>}
+            <button className={buttonClass} aria-pressed={tab === 'setup'} onClick={() => setTab(tab === 'setup' ? (liveExploration ? 'session' : 'start') : 'setup')}>Setup</button>
+          </div>
+        </header>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-4xl space-y-6 p-4 text-sm sm:p-6">
+      {inHubTopBar && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="sr-only">Explore</h1>
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">Time-boxed: follow your curiosity, keep a trail, escalate what matters · namespace {namespace}</p>
+          <div className="flex gap-2">
+            {tab !== 'session' && liveExploration && <button className={cn(buttonClass, 'border-primary/50')} onClick={() => setTab('session')}>
+              <span className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" aria-hidden="true" />Back to session</button>}
+            {tab === 'session' && <button className={buttonClass} onClick={() => setTab('start')}>New exploration</button>}
+            <button className={buttonClass} aria-pressed={tab === 'setup'} onClick={() => setTab(tab === 'setup' ? (liveExploration ? 'session' : 'start') : 'setup')}>Setup</button>
+          </div>
+        </div>
+      )}
 
       {preferences.error && <p role="alert" className="text-destructive">Plugin state: {preferences.error}</p>}
       {researchPending.value.request && <div role="status" className="flex flex-wrap items-center gap-3 border border-border p-3">
