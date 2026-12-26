@@ -17,12 +17,12 @@ describe('tab groups', () => {
       view('hobby-cooking', 120, 'hobby-stack-visual'),
     ]);
     const tabs = ['work', 'life', 'media', 'knowledge'].flatMap((hub) => hubTabs(views, hub));
-    expect(tabs.map((tab) => tab.id)).toEqual(['hobby-cooking', 'hobby-league', 'group-ttrpg']);
-    expect(viewSectionLabel(tabs[2])).toBe('Games');
+    expect(tabs.map((tab) => tab.id)).toEqual(['hobby-league', 'group-ttrpg', 'hobby-cooking']);
+    expect(viewSectionLabel(tabs[1])).toBe('Hobby Studio');
     expect(views.find((item) => item.id === 'ttrpg-world')?.parentViewId).toBe('group-ttrpg');
 
     const navigateView = vi.fn();
-    const Group = tabs[2].component;
+    const Group = tabs[1].component;
     const props = { navigateView, currentView: 'ttrpg-world' } as unknown as WorkspaceViewProps;
     const { rerender } = render(<Group {...props} />);
     expect(screen.getByText('content of ttrpg-world')).toBeInTheDocument();

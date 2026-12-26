@@ -7,6 +7,14 @@ import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
 vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => ({ preferences: undefined }) }));
 vi.mock('../mobile/phoneScreen', () => ({ usePhoneScreen: () => false }));
+vi.mock('../FlowCaptureProcessor', () => ({ FlowCaptureProcessor: () => null }));
+vi.mock('../AwarenessAutoFlag', () => ({ AwarenessAutoFlag: () => null }));
+vi.mock('../DecisionReviewDue', () => ({ DecisionReviewDue: () => null }));
+vi.mock('../CitationWatch', () => ({ CitationWatch: () => null }));
+vi.mock('../FlowControls', () => ({ IncomingButton: () => null }));
+vi.mock('../../knowledge/IntakeSessionPill', () => ({
+  IntakeSessionPill: () => <div data-testid="mock-intake-pill">Intake</div>,
+}));
 
 const MEDIA = { id: 'media', label: 'Media', icon: BookOpen, order: 30 } as ModeInfo;
 const tab = (id: string, label: string, section: string, icon = BookOpen) =>
@@ -97,5 +105,24 @@ describe('HubView section headings', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Alpha' }));
     expect(within(nav).queryByRole('tab', { name: 'Alpha 0' })).not.toBeInTheDocument();
     expect(within(nav).getByRole('tab', { name: 'Beta 0' })).toBeInTheDocument();
+  });
+
+  it('shows the minimal intake bar only on Intake Mode tabs and hides the stage guide strip', () => {
+    const KNOWLEDGE = { id: 'knowledge', label: 'Knowledge', icon: BookOpen, order: 4 } as ModeInfo;
+    const notesTab = { id: 'notes', label: 'Notes', icon: BookOpen, order: 10, mode: 'knowledge-tools', component: () => null } as unknown as ViewContribution;
+    const intakeTab = { id: 'daily-briefing', label: 'Daily Briefing', icon: BookOpen, order: 1, mode: 'reading-capture', section: 'Awareness', component: () => null } as unknown as ViewContribution;
+
+    const { rerender } = render(
+      <HubView mode={KNOWLEDGE} tabs={[notesTab, intakeTab]} activeTab={notesTab} viewProps={{} as WorkspaceViewProps} onSelectTab={vi.fn()} />,
+    );
+    expect(screen.queryByTestId('mock-intake-pill')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Done when:/i)).not.toBeInTheDocument();
+
+    rerender(
+      <HubView mode={KNOWLEDGE} tabs={[notesTab, intakeTab]} activeTab={intakeTab} viewProps={{} as WorkspaceViewProps} onSelectTab={vi.fn()} />,
+    );
+    expect(screen.getByTestId('mock-intake-pill')).toBeInTheDocument();
+    expect(screen.queryByText(/Done when:/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Awareness stage')).not.toBeInTheDocument();
   });
 });
