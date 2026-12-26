@@ -148,12 +148,14 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Inbox
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
-  workspaces: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', contexts: 'parked',
+  workspaces: 'workspaces', 'project-workspaces': 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation', contexts: 'parked',
   'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
   // Knowledge
   dossiers: 'evidence', 'property-queries': 'knowledge-tools', 'semantic-search': 'knowledge-tools',
+  timeline: 'knowledge-tools', 'living-documents': 'knowledge-tools',
+  'recurring-problems': 'problem-solving', 'review-comments': 'writing',
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
   'hobby-debating': 'practice', 'hobby-applied-math': 'practice', 'music-practice': 'practice',
   // Media: strictly flat sidebar with All media + the 7 format families.
@@ -189,7 +191,10 @@ const VIEW_ORDER: Record<string, number> = {
   // Planning: Planner & Calendar, Routines, the PARA flow + Focus, Journal, Archive last.
   planner: 30, 'routines-habits': 32, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
   'para-resources': 46, focus: 50, 'journal-reflection': 55, 'para-archive': 60,
+  timeline: 95, 'living-documents': 96,
   'semantic-search': 99, // last in Notes & Tools
+  // Awareness: Daily Briefing → Feeds & Newsletters → Watchlists & Pages.
+  'daily-briefing': 1, 'feeds-reading-inbox': 2, 'topic-watchlists': 3,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,
@@ -309,14 +314,13 @@ export function viewSectionLabel(view: ViewContribution): string | undefined {
   if (view.mode === 'knowledge-tools') return 'Notes & Tools';
   if (view.mode && canonicalMode(view.mode) === 'knowledge') {
     const stages: Record<string, string> = {
-      timeline: 'Maintenance',
       'information-intake': 'Exploration',
       // Read later is the queue you explore from; watched pages (a separate view) stay in Awareness.
       'bookmark-read-later': 'Exploration',
       'reading-annotations': 'Deep Research',
       'evidence-reproducibility': 'Deep Research',
     };
-    if (stages[view.id]) return stages[view.id];
+    if (stages[placedId(view)]) return stages[placedId(view)];
     if (HUB_SECTIONS.knowledge.some(stage => stage.label === view.section)) return view.section;
     if (['education', 'evidence', 'writing', 'reading-capture'].includes(view.mode)) return modeSectionLabel(view.mode);
     if (view.section === 'Reading & Capture') return 'Awareness';

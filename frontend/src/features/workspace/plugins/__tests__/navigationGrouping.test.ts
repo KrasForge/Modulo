@@ -63,14 +63,16 @@ describe('installed-plugin navigation grouping', () => {
       ['noesis-problem', 'Problem-Solving'],
       ['noesis-playbooks', 'Externalization'],
       ['personal-sops', 'Externalization'],
-      ['project-workspaces', 'Creation'],
       ['noesis-practice', 'Internalization'],
       ['noesis-creation', 'Creation'],
       ['noesis-maintenance', 'Maintenance'],
       ['noesis-iteration', 'Iteration'],
       ['decision-journal', 'Decision Support'],
       ['executable-runbooks', 'Externalization'],
-      ['timeline', 'Maintenance'],
+      ['timeline', 'Notes & Tools'],
+      ['living-documents', 'Notes & Tools'],
+      ['recurring-problems', 'Problem-Solving'],
+      ['review-comments', 'Creation'],
       ['feeds-reading-inbox', 'Awareness'],
       ['education-core', 'Internalization'],
       ['flashcards-spaced-repetition', 'Internalization'],
@@ -81,6 +83,32 @@ describe('installed-plugin navigation grouping', () => {
       expect(tab, `${id} should be directly accessible`).toBeDefined();
       expect(viewSectionLabel(tab!)).toBe(section);
     }
+    expect(hubTabs(views, 'work').find((view) => view.id === 'project-workspaces')).toBeDefined();
+    expect(viewSectionLabel(views.find((view) => view.id === 'project-workspaces')!)).toBe('Your workspaces');
+    // Consolidated Intake Modes tab groups merge redundant sibling views without dropping routes.
+    const groupedIntakeIds = hubTabs(all, 'knowledge').filter((tab) => subTabOf(tab)?.id === 'intake').map((tab) => tab.id);
+    expect(groupedIntakeIds).toEqual([
+      'daily-briefing',
+      'group-awareness-feeds',
+      'group-awareness-watch',
+      'group-exploration-session',
+      'bookmark-read-later',
+      'dossiers',
+      'group-research-projects',
+      'group-research-evidence',
+      'reading-annotations',
+      'group-problem-solving',
+      'group-decision-support',
+      'group-writing',
+      'noesis-creation',
+      'group-procedures',
+      'group-learning-tracks',
+      'group-active-recall',
+      'skill-tree',
+      'topic-threads',
+      'noesis-iteration',
+      'noesis-maintenance',
+    ]);
     // Cover every installed contribution, including views nested under a
     // workflow overview, so new plugins cannot restore the old groupings.
     const workflowStages = HUB_SECTIONS.knowledge.map((stage) => stage.label);

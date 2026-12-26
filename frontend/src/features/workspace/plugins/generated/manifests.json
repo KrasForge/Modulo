@@ -1199,8 +1199,8 @@
   "mount": [
    {
     "view": "project-workspaces",
-    "hub": "knowledge",
-    "sub_tab": "intake",
+    "hub": "work",
+    "sub_tab": "workspaces",
     "supported_views": [
      "table"
     ]
@@ -1440,7 +1440,7 @@
    {
     "view": "living-documents",
     "hub": "knowledge",
-    "sub_tab": "intake",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -1670,7 +1670,7 @@
    {
     "view": "timeline",
     "hub": "knowledge",
-    "sub_tab": "intake",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]

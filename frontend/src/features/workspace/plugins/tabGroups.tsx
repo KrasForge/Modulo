@@ -3,8 +3,9 @@
 // Members keep their plugin, route and data; they fold into the group through `parentViewId`,
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
-  BookOpenText, CircuitBoard, Clapperboard, CookingPot, Cpu, Dices, Gamepad2, Guitar, Languages, Layers3,
-  Palette, ShoppingCart, Shirt, SlidersHorizontal, Camera, type LucideIcon,
+  BookOpenCheck, BookOpenText, Brain, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot, Cpu,
+  Dices, Eye, Feather, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Palette,
+  Rss, Scale, Shirt, ShoppingCart, SlidersHorizontal, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
 import type { ViewContribution, WorkspaceViewProps } from './types';
@@ -39,6 +40,18 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   // Games
   { id: 'group-video-games', label: 'Video games', icon: Gamepad2, members: ['hobby-league', 'hobby-among-us', 'hobby-minecraft', 'hobby-pokemon', 'hobby-yugioh', 'hobby-rpg-maker', 'hobby-lets-plays'] },
   { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
+  // Knowledge — Intake Modes (merge overlapping sibling views while preserving all tools & routes)
+  { id: 'group-awareness-feeds', label: 'Feeds & Newsletters', icon: Rss, members: ['feeds-reading-inbox', 'newsletter-inbox'] },
+  { id: 'group-awareness-watch', label: 'Watchlists & Pages', icon: Eye, members: ['topic-watchlists', 'watched-pages'] },
+  { id: 'group-exploration-session', label: 'Explore', icon: Compass, members: ['information-intake', 'exploration-history', 'exploration-questions'] },
+  { id: 'group-research-projects', label: 'Research & Literature', icon: FlaskConical, members: ['deep-research-projects', 'literature-search'] },
+  { id: 'group-research-evidence', label: 'Sources & Claims', icon: BookOpenCheck, members: ['evidence-library', 'evidence-claims', 'evidence-reproducibility'] },
+  { id: 'group-problem-solving', label: 'Problems', icon: KanbanSquare, members: ['problem-board', 'noesis-problem', 'recurring-problems'] },
+  { id: 'group-decision-support', label: 'Decisions', icon: Scale, members: ['decision-journal', 'noesis-decision', 'analysis-decisions'] },
+  { id: 'group-writing', label: 'Writing', icon: Feather, members: ['writing-manuscripts', 'writing-editorial', 'writing-publishing', 'review-comments'] },
+  { id: 'group-procedures', label: 'Playbooks & SOPs', icon: ClipboardCheck, members: ['noesis-playbooks', 'personal-sops', 'executable-runbooks'] },
+  { id: 'group-learning-tracks', label: 'Courses & Curriculum', icon: GraduationCap, members: ['education-core', 'personal-curriculum'] },
+  { id: 'group-active-recall', label: 'Flashcards & Practice', icon: Brain, members: ['flashcards-spaced-repetition', 'noesis-practice'] },
 ];
 
 /** The switcher plus the member the route names (or the first member on the group's own route). */
@@ -47,7 +60,7 @@ function TabGroupSurface({ members, label, ...props }: WorkspaceViewProps & { me
   const Active = active.component;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5">
+      <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1">
         {members.map((member) => {
           const Icon = member.icon;
           const current = member.id === active.id;
@@ -58,7 +71,7 @@ function TabGroupSurface({ members, label, ...props }: WorkspaceViewProps & { me
               aria-current={current ? 'page' : undefined}
               onClick={() => props.navigateView(member.id)}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm transition-colors',
+                'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
                 current ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
               )}
             >

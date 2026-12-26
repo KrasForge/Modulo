@@ -7,8 +7,7 @@ import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { SUB_TABS, subTabOf, viewSectionLabel, type ModeInfo } from './modes';
-import { STAGE_GUIDES, stageGuideText, type StageGuide } from './stageGuides';
-import { StageRhythmButton } from './StageRhythmButton';
+import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
 import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
 import { AwarenessAutoFlag } from '../AwarenessAutoFlag';
@@ -87,9 +86,7 @@ export function HubView({
     const last = lastOfSubTab.get(`${mode.id}/${id}`);
     onSelectTab((views.find((tab) => tab.id === last) ?? views[0]).id);
   };
-  // Knowledge stages carry the information-mode guide (question, cadence, done when) above their views.
   const stage = mode.id === 'knowledge' ? viewSectionLabel(activeTab) : undefined;
-  const guide = stage ? STAGE_GUIDES[stage] : undefined;
   const ModeIcon = mode.icon;
   const sectionCounts = new Map<string, number>();
   const sectionDashboards = new Map<string, ViewContribution>();
@@ -219,13 +216,18 @@ export function HubView({
         {mode.id === 'knowledge' && (
           <>
             <FlowCaptureProcessor /><AwarenessAutoFlag /><DecisionReviewDue /><CitationWatch />
-            <div className="shrink-0 border-b border-border bg-surface/30 px-4 py-1.5">
-              <IntakeSessionPill compact />
-            </div>
+            {activeSubTab?.id === 'intake' && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/20 px-4 py-1">
+                <IntakeSessionPill
+                  compact
+                  className="flex-1 rounded-none border-0 bg-transparent px-0 py-0"
+                />
+                {stage && isStage(stage) && <IncomingButton stage={stage} onOpen={onSelectTab} />}
+              </div>
+            )}
           </>
         )}
         {mode.id === 'life' && <MetronAge part={activeSubTab?.id} />}
-        {stage && guide && <StageStrip stage={stage} guide={guide} onOpen={onSelectTab} />}
         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           <PluginErrorBoundary name={activeTab.label}>
             {children ?? <ActiveComponent {...viewProps} />}
@@ -234,17 +236,4 @@ export function HubView({
       </div>
     </div>
   );
-}
-
-/** One quiet line naming the stage's question, rhythm and finish line. */
-function StageStrip({ stage, guide, onOpen }: { stage: string; guide: StageGuide; onOpen: (view: string) => void }) {
-  return <div aria-label={`${stage} stage`} className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border bg-muted/20 px-4 py-1 text-xxs text-muted-foreground">
-    <span className="font-semibold uppercase tracking-wider text-foreground/80">{stage}</span>
-    <span className="italic">{guide.question}</span>
-    <span>{guide.cadence}</span>
-    <span>Done when: {guide.doneWhen}</span>
-    {guide.links?.map((link) => <button key={link.view} type="button" className="text-primary hover:underline" onClick={() => onOpen(link.view)}>{link.label} →</button>)}
-    {isStage(stage) && <IncomingButton stage={stage} onOpen={onOpen} />}
-    <span className="ml-auto"><StageRhythmButton stage={stage} /></span>
-  </div>;
 }
