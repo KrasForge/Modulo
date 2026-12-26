@@ -1,0 +1,31 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "engineering.incident_postmortem_desk",
+  "version": "1.0.0",
+  "title": "Incident Postmortem Desk",
+  "description": "Blameless engineering postmortem builder (#070) linking OTLP spans, signed .laplace reproducer capsules, Basanos #045 severity judge bindings, five-whys analysis, and p10 regression monitors.",
+  "archetype": "surface",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "core_typed",
+  "max_exposure": "tlp_restricted",
+  "engine_bridges": [
+    "laplace:receipts:read",
+    "laplace:capsules:read",
+    "basanos:findings:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "core.note.read",
+    "core.note.open",
+    "core.note.stage_draft",
+    "inbox.enqueue_card"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0022",
+  "route": "/app/laplace/postmortems",
+  "nav_order": 38
+}

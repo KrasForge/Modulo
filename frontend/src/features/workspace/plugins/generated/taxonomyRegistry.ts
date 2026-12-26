@@ -62,6 +62,67 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
     "manifest_api": "modulo.plugin-v1",
+    "id": "engineering.incident_postmortem_desk",
+    "version": "1.0.0",
+    "title": "Incident Postmortem Desk",
+    "description": "Blameless engineering postmortem builder (#070) linking OTLP spans, signed .laplace reproducer capsules, Basanos #045 severity judge bindings, five-whys analysis, and p10 regression monitors.",
+    "archetype": "surface",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "core_typed",
+    "max_exposure": "tlp_restricted",
+    "engine_bridges": [
+      "laplace:receipts:read",
+      "laplace:capsules:read",
+      "basanos:findings:read"
+    ],
+    "capabilities": [
+      "ui.hub_panel",
+      "core.note.read",
+      "core.note.open",
+      "core.note.stage_draft",
+      "inbox.enqueue_card"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0022",
+    "route": "/app/laplace/postmortems",
+    "nav_order": 38
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "engineering.laplace_trace_viewer",
+    "version": "1.0.0",
+    "title": "Laplace Trace Viewer",
+    "description": "Read-only stateless projector (#062) streaming deterministic x86-64 and Verilator HW/SW co-sim timelines, reverse-watchpoint causal chains, fault matrices, and Canary Double-Run verification banners with zero DB writes.",
+    "archetype": "surface",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "tlp_restricted",
+    "engine_bridges": [
+      "laplace:transcripts:read",
+      "laplace:slices:read",
+      "laplace:receipts:read",
+      "laplace:cosim:read"
+    ],
+    "capabilities": [
+      "ui.hub_panel",
+      "ui.viewkit_canvas",
+      "core.note.open"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0022",
+    "route": "/app/laplace/traces",
+    "nav_order": 37
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
     "id": "engineering.logos_proof_workbench",
     "version": "1.0.0",
     "title": "Logos Proof Workbench",
@@ -181,7 +242,9 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "max_exposure": "tlp_restricted",
     "engine_bridges": [
       "basanos:findings:read",
-      "basanos:leads:read"
+      "basanos:leads:read",
+      "laplace:receipts:read",
+      "laplace:capsules:read"
     ],
     "capabilities": [
       "inbox.emit_signed_decision",
@@ -756,6 +819,34 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "replaces_blueprint": false,
     "owner_isolation_verified": true,
     "nav_order": 20
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "platform.bridge_laplace",
+    "version": "1.0.0",
+    "title": "Laplace Engine Bridge",
+    "description": "Typed mTLS RPC bridge to Laplace (:8350) for deterministic replay transcripts, reverse-watchpoint causal slices, Canary Double-Run receipts, HW/SW co-sim fault schedules, and signed .laplace reproducer capsules.",
+    "archetype": "bridge",
+    "hub": "platform",
+    "off_hours_visible": true,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "tlp_restricted",
+    "engine_bridges": [
+      "laplace:transcripts:read",
+      "laplace:slices:read",
+      "laplace:receipts:read",
+      "laplace:capsules:read",
+      "laplace:cosim:read"
+    ],
+    "capabilities": [
+      "mtls.engine_rpc"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0022",
+    "nav_order": 26
   },
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",

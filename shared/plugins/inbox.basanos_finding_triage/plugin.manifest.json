@@ -13,7 +13,9 @@
   "max_exposure": "tlp_restricted",
   "engine_bridges": [
     "basanos:findings:read",
-    "basanos:leads:read"
+    "basanos:leads:read",
+    "laplace:receipts:read",
+    "laplace:capsules:read"
   ],
   "capabilities": [
     "inbox.emit_signed_decision",

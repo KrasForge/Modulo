@@ -28,7 +28,7 @@ class EngineBridgePolicyTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"noesis", "chora", "praxis", "metron", "basanos", "morphe", "logos"})
+  @ValueSource(strings = {"noesis", "chora", "praxis", "metron", "basanos", "morphe", "logos", "laplace"})
   void registeredBridgePluginsMayInvokeTheirOwnSiblingEngine(String engine) {
     assertDoesNotThrow(() -> policy.assertDirectEngineRpcAllowed("platform.bridge_" + engine, engine));
   }
@@ -51,7 +51,9 @@ class EngineBridgePolicyTest {
         "inbox.chora_missing_params", // ADR-0017 (MODULO-230) missing-params inbox card
         "engineering.logos_proof_workbench", // ADR-0021 (#059) stateless proof projector
         "engineering.glossa_lowering_diff", // ADR-0021 (#060) stateless lowering diff projector
-        "data_science.optimization_solver_desk" // ADR-0021 (#100) optimization desk
+        "data_science.optimization_solver_desk", // ADR-0021 (#100) optimization desk
+        "engineering.laplace_trace_viewer", // ADR-0022 (#062) stateless trace projector
+        "engineering.incident_postmortem_desk" // ADR-0022 (#070) incident postmortem desk
     )) {
       PluginException ex = assertThrows(
           PluginException.class,
@@ -148,6 +150,20 @@ class EngineBridgePolicyTest {
     assertEquals(
         "platform.bridge_logos",
         policy.resolveDelegatedBridge("data_science.optimization_solver_desk", "logos", "logos:solver:run").id());
+
+    // ADR-0022 (LAPLACE-313) Laplace trace viewer (#062), postmortem desk (#070), & Basanos #045 route via platform.bridge_laplace
+    assertEquals(
+        "platform.bridge_laplace",
+        policy.resolveDelegatedBridge("engineering.laplace_trace_viewer", "laplace", "laplace:transcripts:read").id());
+    assertEquals(
+        "platform.bridge_laplace",
+        policy.resolveDelegatedBridge("engineering.laplace_trace_viewer", "laplace", "laplace:slices:read").id());
+    assertEquals(
+        "platform.bridge_laplace",
+        policy.resolveDelegatedBridge("engineering.incident_postmortem_desk", "laplace", "laplace:capsules:read").id());
+    assertEquals(
+        "platform.bridge_laplace",
+        policy.resolveDelegatedBridge("inbox.basanos_finding_triage", "laplace", "laplace:receipts:read").id());
 
     // Undeclared scope is rejected fail-closed
     PluginException undeclared = assertThrows(
