@@ -139,8 +139,10 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> =
  * Consuming goes to Media, studying to Knowledge, producing to Work.
  */
 const VIEW_PLACEMENT: Record<string, string | null> = {
+  // Main menu (/app/dashboard) opens from the top-left Modulo mark, not inside Time & Tasks.
+  dashboard: null,
   // Time & Tasks. Calendar and Reminders open inside the Planner.
-  dashboard: 'planning', planner: 'planning', calendar: 'planning', 'reminders-notifications': 'planning',
+  planner: 'planning', calendar: 'planning', 'reminders-notifications': 'planning',
   'scheduled-runs': 'agent-runs',
   'personal-crm': 'life-personal', 'places-library': 'life-personal', 'travel-planner': 'mobility',
   'para-tasks': 'para', 'para-projects': 'para', 'para-areas': 'para', 'para-goals': 'para', 'para-resources': 'para',
