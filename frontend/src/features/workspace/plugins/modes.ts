@@ -78,27 +78,23 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
     { id: 'parked', label: 'Parked Capsules', sections: [{ id: 'parked', label: 'Parked work' }] },
   ],
   knowledge: [
-    { id: 'notes-wiki', label: 'Notes & Wiki', sections: [
+    { id: 'notes-wiki', label: 'Notes & Files', sections: [
       { id: 'knowledge-tools', label: 'Notes & Tools' },
-      { id: 'writing', label: 'Creation' },
-      { id: 'externalization', label: 'Externalization' },
+      { id: 'files', label: 'Files' },
+      { id: 'theory', label: 'Theory Reading' },
+      { id: 'practice', label: 'Practice' },
     ] },
-    { id: 'library', label: 'Library & Reader', sections: [
+    { id: 'intake', label: 'Intake Modes', sections: [
       { id: 'reading-capture', label: 'Awareness' },
       { id: 'exploration', label: 'Exploration' },
-      { id: 'theory', label: 'Theory Reading' },
-      { id: 'files', label: 'Files' },
-    ] },
-    { id: 'dossiers', label: 'Dossiers & Packs', sections: [
       { id: 'evidence', label: 'Deep Research' },
-      { id: 'decisions', label: 'Decision Support' },
       { id: 'problem-solving', label: 'Problem-Solving' },
+      { id: 'decisions', label: 'Decision Support' },
+      { id: 'writing', label: 'Creation' },
+      { id: 'externalization', label: 'Externalization' },
+      { id: 'education', label: 'Internalization' },
       { id: 'iteration', label: 'Iteration' },
       { id: 'maintenance', label: 'Maintenance' },
-    ] },
-    { id: 'drills', label: 'Drills', sections: [
-      { id: 'education', label: 'Internalization' },
-      { id: 'practice', label: 'Practice' },
     ] },
   ],
   media: [

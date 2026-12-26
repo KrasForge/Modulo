@@ -58,7 +58,7 @@
    {
     "view": "hobby-applied-math",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -135,7 +135,7 @@
    {
     "view": "hobby-jazz-piano",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -160,7 +160,7 @@
    {
     "view": "hobby-guitar",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -211,7 +211,7 @@
    {
     "view": "hobby-music-theory",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -516,7 +516,7 @@
    {
     "view": "hobby-psychoanalysis",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -541,7 +541,7 @@
    {
     "view": "hobby-critical-theory",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -566,7 +566,7 @@
    {
     "view": "hobby-social-science",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -591,7 +591,7 @@
    {
     "view": "hobby-debating",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -616,7 +616,7 @@
    {
     "view": "hobby-native-languages",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -641,7 +641,7 @@
    {
     "view": "hobby-french",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -666,7 +666,7 @@
    {
     "view": "hobby-mandarin",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -1105,7 +1105,7 @@
    {
     "view": "daily-briefing",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -1137,7 +1137,7 @@
    {
     "view": "topic-watchlists",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -1168,7 +1168,7 @@
    {
     "view": "newsletter-inbox",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -1200,7 +1200,7 @@
    {
     "view": "project-workspaces",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -1237,7 +1237,7 @@
    {
     "view": "executable-runbooks",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -1440,7 +1440,7 @@
    {
     "view": "living-documents",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -1670,7 +1670,7 @@
    {
     "view": "timeline",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -2687,7 +2687,7 @@
    {
     "view": "evidence-library",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -2730,7 +2730,7 @@
    {
     "view": "evidence-claims",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -2773,7 +2773,7 @@
    {
     "view": "evidence-reproducibility",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -2816,7 +2816,7 @@
    {
     "view": "evidence-dashboard",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3021,7 +3021,7 @@
    {
     "view": "writing-manuscripts",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3064,7 +3064,7 @@
    {
     "view": "writing-editorial",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3107,7 +3107,7 @@
    {
     "view": "writing-publishing",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3150,7 +3150,7 @@
    {
     "view": "writing-dashboard",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3783,7 +3783,7 @@
    {
     "view": "topic-threads",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3791,7 +3791,7 @@
    {
     "view": "literature-search",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3799,7 +3799,7 @@
    {
     "view": "review-comments",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3807,7 +3807,7 @@
    {
     "view": "analysis-decisions",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3815,7 +3815,7 @@
    {
     "view": "recurring-problems",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3823,7 +3823,7 @@
    {
     "view": "personal-curriculum",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3831,7 +3831,7 @@
    {
     "view": "watched-pages",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3876,7 +3876,7 @@
    {
     "view": "information-intake",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3884,7 +3884,7 @@
    {
     "view": "exploration-history",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3892,7 +3892,7 @@
    {
     "view": "exploration-questions",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3900,7 +3900,7 @@
    {
     "view": "deep-research-projects",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3908,7 +3908,7 @@
    {
     "view": "problem-board",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3916,7 +3916,7 @@
    {
     "view": "noesis-decision",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3924,7 +3924,7 @@
    {
     "view": "noesis-problem",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3932,7 +3932,7 @@
    {
     "view": "noesis-playbooks",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3940,7 +3940,7 @@
    {
     "view": "noesis-practice",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3948,7 +3948,7 @@
    {
     "view": "noesis-creation",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3956,7 +3956,7 @@
    {
     "view": "noesis-maintenance",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -3964,7 +3964,7 @@
    {
     "view": "noesis-iteration",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -4134,7 +4134,7 @@
    {
     "view": "personal-sops",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -4547,7 +4547,7 @@
    {
     "view": "music-practice",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -5701,7 +5701,7 @@
    {
     "view": "decision-journal",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -5737,7 +5737,7 @@
    {
     "view": "skill-tree",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -5902,7 +5902,7 @@
    {
     "view": "universal-attachments",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -5995,7 +5995,7 @@
    {
     "view": "reading-annotations",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -6041,7 +6041,7 @@
    {
     "view": "flashcards-spaced-repetition",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -6087,7 +6087,7 @@
    {
     "view": "bookmark-read-later",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -6135,7 +6135,7 @@
    {
     "view": "feeds-reading-inbox",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -6166,7 +6166,7 @@
    {
     "view": "pdf-toolkit",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -6199,7 +6199,7 @@
    {
     "view": "managed-files",
     "hub": "knowledge",
-    "sub_tab": "library",
+    "sub_tab": "notes-wiki",
     "supported_views": [
      "table"
     ]
@@ -7917,7 +7917,7 @@
    {
     "view": "education-core",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -7942,7 +7942,7 @@
    {
     "view": "education-curriculum",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -7966,7 +7966,7 @@
    {
     "view": "education-study",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -7990,7 +7990,7 @@
    {
     "view": "education-assignments",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8014,7 +8014,7 @@
    {
     "view": "education-dashboard",
     "hub": "knowledge",
-    "sub_tab": "drills",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8674,7 +8674,7 @@
    {
     "view": "knowledge.chora_graph_explorer",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8704,7 +8704,7 @@
    {
     "view": "knowledge.neo4j_cypher_lens",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8733,7 +8733,7 @@
    {
     "view": "knowledge.bibliography_manager",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8762,7 +8762,7 @@
    {
     "view": "knowledge.document_annotator",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8791,7 +8791,7 @@
    {
     "view": "knowledge.noesis_research_bridge",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8820,7 +8820,7 @@
    {
     "view": "knowledge.claim_argument_mapper",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8849,7 +8849,7 @@
    {
     "view": "knowledge.contradiction_belief_diff",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8878,7 +8878,7 @@
    {
     "view": "knowledge.spaced_repetition",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8907,7 +8907,7 @@
    {
     "view": "knowledge.concept_drill_generator",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8936,7 +8936,7 @@
    {
     "view": "knowledge.skill_competency_tree",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8965,7 +8965,7 @@
    {
     "view": "knowledge.ontology_taxonomy_registry",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -8994,7 +8994,7 @@
    {
     "view": "knowledge.dataset_datasheet_catalog",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -9023,7 +9023,7 @@
    {
     "view": "knowledge.web_archive_wayback",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -9052,7 +9052,7 @@
    {
     "view": "knowledge.translation_glossary",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11047,7 +11047,7 @@
    {
     "view": "data_science.duckdb_sql_workbench",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11075,7 +11075,7 @@
    {
     "view": "data_science.reactive_notebook_studio",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11103,7 +11103,7 @@
    {
     "view": "data_science.timeseries_anomaly_lab",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11131,7 +11131,7 @@
    {
     "view": "data_science.optimization_solver_desk",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11159,7 +11159,7 @@
    {
     "view": "data_science.bayesian_forecast_tracker",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11187,7 +11187,7 @@
    {
     "view": "data_science.tabular_profiler_cleaner",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11215,7 +11215,7 @@
    {
     "view": "data_science.feature_embedding_atlas",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11243,7 +11243,7 @@
    {
     "view": "data_science.symbolic_math_cas",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11271,7 +11271,7 @@
    {
     "view": "data_science.benchmark_ab_evaluator",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11299,7 +11299,7 @@
    {
     "view": "data_science.synthetic_fixture_gen",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11327,7 +11327,7 @@
    {
     "view": "data_science.parquet_etl_compactor",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
@@ -11355,7 +11355,7 @@
    {
     "view": "data_science.local_model_eval_arena",
     "hub": "knowledge",
-    "sub_tab": "dossiers",
+    "sub_tab": "intake",
     "supported_views": [
      "table"
     ]
