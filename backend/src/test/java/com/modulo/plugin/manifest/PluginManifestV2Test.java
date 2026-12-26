@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class PluginManifestV2Test {
   static final String GOOD = """
-      {"plugin_api": "v2", "id": "sync", "mount": [{"view": "sync", "hub": "media", "sub_tab": "games", "supported_views": ["table"]}],
+      {"plugin_api": "v2", "id": "sync", "mount": [{"view": "sync", "hub": "media", "sub_tab": "library", "supported_views": ["table"]}],
        "capabilities": {"db_scope": ["notes.read"], "metron_read_views": ["life.sleep"], "net_egress": ["api.example.org"]}}""";
 
   static List<String> problems(String text, String... permissions) { return PluginManifestV2.parse(text).problems("sync", List.of(permissions), false); }
@@ -27,8 +27,8 @@ class PluginManifestV2Test {
   }
 
   @Test void externalPluginsCannotMountIntoSettingsOrSeventhHub() {
-    refused("there is no hub \"settings\"", problems(GOOD.replace("\"media\"", "\"settings\"").replace("\"games\"", "\"plugins\"")));
-    refused("there is no hub \"custom-root\"", problems(GOOD.replace("\"media\"", "\"custom-root\"").replace("\"games\"", "\"main\"")));
+    refused("there is no hub \"settings\"", problems(GOOD.replace("\"media\"", "\"settings\"").replace("\"library\"", "\"plugins\"")));
+    refused("there is no hub \"custom-root\"", problems(GOOD.replace("\"media\"", "\"custom-root\"").replace("\"library\"", "\"main\"")));
   }
 
   @Test void permissionsNeedAScope() {

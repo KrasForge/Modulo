@@ -26,7 +26,7 @@ describe('manifests of plugins', () => {
     expect(manifestProblems(make({ metron_read_views: ['a; drop table x'] }))).toHaveLength(1);
   });
   it('keep Media out of the knowledge base', () => {
-    const media: PluginManifestV2['mount'] = [{ view: 'x', hub: 'media', sub_tab: 'music', supported_views: ['table'] }];
+    const media: PluginManifestV2['mount'] = [{ view: 'x', hub: 'media', sub_tab: 'library', supported_views: ['table'] }];
     const about = (scope: string) => manifestProblems(make({ db_scope: [scope] }, media)).filter((one) => one.startsWith('A plugin in Media'));
     for (const scope of ['api:/api/integrations/noesis/intake/call', 'api:/api/knowledge/extract', 'state:information-intake', 'state:flashcards-spaced-repetition']) expect(about(scope), scope).toHaveLength(1);
     expect(about('workspace:media-library')).toEqual([]);

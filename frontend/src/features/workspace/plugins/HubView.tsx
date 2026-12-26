@@ -93,12 +93,12 @@ export function HubView({
           <ModeIcon className="size-3.5" aria-hidden="true" />
           {mode.label}
         </div>
-        {subTabs.length > 1 && <nav aria-label={`Parts of ${mode.label}`} className="flex shrink-0 flex-col gap-2 border-b border-border p-2">
+        {subTabs.length > 1 && <nav aria-label={`Parts of ${mode.label}`} className={cn('flex shrink-0 flex-col gap-2 p-2', tabs.length > 1 && 'border-b border-border')}>
           {subTabs.map((one) => <button key={one.id} type="button" aria-current={one.id === activeSubTab?.id ? 'page' : undefined} onClick={() => openSubTab(one.id, one.views)}
             className={cn('flex min-h-12 w-full items-center rounded-md px-3 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               one.id === activeSubTab?.id ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>{one.label}</button>)}
         </nav>}
-        <nav
+        {(subTabs.length <= 1 || tabs.length > 1) && <nav
           role="tablist"
           aria-label={`${mode.label} views`}
           aria-orientation="vertical"
@@ -166,7 +166,7 @@ export function HubView({
               </Fragment>
             );
           })}
-        </nav>
+        </nav>}
       </aside>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {mode.id === 'knowledge' && (

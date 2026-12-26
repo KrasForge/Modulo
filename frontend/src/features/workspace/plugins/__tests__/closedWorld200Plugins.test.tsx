@@ -57,7 +57,9 @@ describe('ADR-0020 all 200 canonical plugins wired as first-class v2 Modulo plug
       expect(manifest?.plugin_api).toBe('v2');
       expect(manifestProblems(manifest!, { allowBuiltinSettings: true })).toEqual([]);
       expect(manifest?.capabilities.db_scope).toContain('workspace:life-collections');
-      if (def.pack === 'media') {
+      if (def.id === 'media.music_synthesis_rack') {
+        expect(manifest?.mount.every((m) => m.hub === 'work')).toBe(true);
+      } else if (def.pack === 'media') {
         expect(manifest?.mount.every((m) => m.hub === 'media')).toBe(true);
       }
     }
