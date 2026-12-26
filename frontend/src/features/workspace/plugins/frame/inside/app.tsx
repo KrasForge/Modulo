@@ -10,6 +10,7 @@ import { apply, unflatten, type PropsUpdate } from '../surfaceProps';
 import { FrameAccess, type FrameAccessApi } from '../frameAccess';
 import { contributionsOf } from '../contributed';
 import { CATALOG } from '../../catalog';
+import { HubTopBarContext } from '../../hubChrome';
 import { PluginsContext, type PluginsApi } from '../../pluginsContext';
 import type { Contributions, PluginContext, PluginModule } from '../../types';
 import { WorkspaceEntityContext } from '../../../WorkspaceEntityContext';
@@ -118,13 +119,16 @@ function Workspace({ children }: { children: ReactNode }) {
   }, [opened, version]);
   const at = useSyncExternalStore(subscribe, address);
   const entities = useSyncExternalStore(subscribe, () => props.get('entities')) as never;
+  const inHubTopBar = Boolean(useSyncExternalStore(subscribe, () => props.get('inHubTopBar')));
   const screen = useMemo(() => {
     const owners = new Set<string>();
     return { immersive: false, claim: (owner: string, on: boolean) => { if (on) owners.add(owner); else owners.delete(owner); void embedder.call('immersive', owners.size > 0).catch(() => undefined); } };
   }, []);
   return <PluginsContext.Provider value={api}><FrameAccess.Provider value={access}><PhoneScreenContext.Provider value={screen}>
     <WorkspaceEntityContext.Provider value={entities ?? null}>
-      <TooltipProvider delayDuration={300}><Router location={at} navigator={navigator}>{children}</Router><Toaster /></TooltipProvider>
+      <HubTopBarContext.Provider value={inHubTopBar}>
+        <TooltipProvider delayDuration={300}><Router location={at} navigator={navigator}>{children}</Router><Toaster /></TooltipProvider>
+      </HubTopBarContext.Provider>
     </WorkspaceEntityContext.Provider>
   </PhoneScreenContext.Provider></FrameAccess.Provider></PluginsContext.Provider>;
 }
@@ -133,7 +137,7 @@ function Shown({ component: Component }: { component: ComponentType<Record<strin
   const flat = useSyncExternalStore(subscribe, () => props);
   const given = useMemo(() => {
     const own = unflatten(flat);
-    delete own.address; delete own.entities;
+    delete own.address; delete own.entities; delete own.inHubTopBar;
     return own;
   }, [flat]);
   const contributions = useContributions();

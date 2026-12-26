@@ -4,6 +4,7 @@ import { CONTRIBUTIONS } from '../generated/contributions';
 import MANIFESTS from '../generated/manifests.json';
 import { WorkspaceEntityContext } from '../../WorkspaceEntityContext';
 import { PhoneScreenContext } from '../../mobile/phoneScreen';
+import { useInHubTopBar } from '../hubChrome';
 import { Grants, manifestProblems, type PluginManifestV2 } from './manifest';
 import { FrameAccess, type FrameAccessApi } from './frameAccess';
 import { LiveFrame } from './liveFrame';
@@ -40,12 +41,13 @@ function framedView(surface: Surface, title: string): ComponentType<WorkspaceVie
     const location = useLocation();
     const entities = useContext(WorkspaceEntityContext);
     const phone = useContext(PhoneScreenContext);
+    const inHubTopBar = useInHubTopBar();
     const grants = grantsOf(surface.plugin);
     const notes = useMemo(() => notesFor(surface.plugin, data), [data]);
     // The frame has its own.
     const plain: Record<string, unknown> = { ...rest, contributions: undefined, navigateView: undefined };
     return <PluginSurface surface={surface} title={title} onImmersive={(on) => phone?.claim(`plugin:${surface.id}`, on)}
-      props={{ ...plain, data: notes, graphLinks: grants.readsNotes ? graphLinks : NONE, entities: grants.readsEntities ? entities : null, address: location.pathname + location.search }} />;
+      props={{ ...plain, data: notes, graphLinks: grants.readsNotes ? graphLinks : NONE, entities: grants.readsEntities ? entities : null, address: location.pathname + location.search, inHubTopBar }} />;
   };
 }
 const NONE: never[] = [];
