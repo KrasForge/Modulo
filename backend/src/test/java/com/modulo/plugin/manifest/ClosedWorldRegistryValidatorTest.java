@@ -70,6 +70,17 @@ class ClosedWorldRegistryValidatorTest {
       assertEquals("stateless_projector", node.path("custody").path("role").asText());
       assertEquals(0, node.path("custody").path("sql_write_permissions").size());
     }
+
+    // ADR-0022 (LAPLACE-313) canonical slots (#045, #062, #070) preserve exact 200-plugin closure & #062 0 SQL writes
+    assertEquals("inbox.basanos_severity_judge", snapshot.numberToId().get(45));
+    assertEquals("engineering.laplace_trace_viewer", snapshot.numberToId().get(62));
+    assertEquals("engineering.incident_postmortem_desk", snapshot.numberToId().get(70));
+    JsonNode laplaceViewer = snapshot.pluginsById().get("engineering.laplace_trace_viewer");
+    assertEquals("stateless_projector", laplaceViewer.path("custody").path("role").asText());
+    assertEquals(0, laplaceViewer.path("custody").path("sql_write_permissions").size());
+    assertEquals(
+        "inbox.basanos_severity_judge",
+        validator.findCanonicalPlugin(snapshot, "inbox.basanos_finding_triage").orElseThrow().path("id").asText());
   }
 
   @Test

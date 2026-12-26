@@ -1,0 +1,30 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "engineering.laplace_trace_viewer",
+  "version": "1.0.0",
+  "title": "Laplace Trace Viewer",
+  "description": "Read-only stateless projector (#062) streaming deterministic x86-64 and Verilator HW/SW co-sim timelines, reverse-watchpoint causal chains, fault matrices, and Canary Double-Run verification banners with zero DB writes.",
+  "archetype": "surface",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "tlp_restricted",
+  "engine_bridges": [
+    "laplace:transcripts:read",
+    "laplace:slices:read",
+    "laplace:receipts:read",
+    "laplace:cosim:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "ui.viewkit_canvas",
+    "core.note.open"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0022",
+  "route": "/app/laplace/traces",
+  "nav_order": 37
+}

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 public class EngineBridgePolicy {
 
   public static final Set<String> SIBLING_ENGINES =
-      Set.of("noesis", "chora", "praxis", "metron", "basanos", "morphe", "logos");
+      Set.of("noesis", "chora", "praxis", "metron", "basanos", "morphe", "logos", "laplace");
 
   private final PluginTaxonomyValidator taxonomyValidator;
 

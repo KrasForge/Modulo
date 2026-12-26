@@ -136,9 +136,9 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.platform.map((e) => e.id)).toEqual(['platform.bridge_noesis']);
   });
 
-  it('wires all 42 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
+  it('wires all 45 migrated first-party manifests into the 6-Hub navigation & Off-Hours Focus Lens registry', () => {
     const manifests = allTaxonomyManifests();
-    expect(manifests.length).toBe(42);
+    expect(manifests.length).toBe(45);
 
     // ADR-0014 (MODULO-224) observability plugins are wired with fail-closed storage & lens rules
     const traceInspector = manifests.find((m) => m.id === 'platform.trace_inspector');
@@ -217,6 +217,24 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(solverDesk?.storage).toBe('stateless_projector');
     expect(solverDesk?.off_hours_visible).toBe(false);
 
+    // ADR-0022 (LAPLACE-313) Laplace stateless trace viewer (#062) & incident postmortem desk (#070)
+    const laplaceViewer = manifests.find((m) => m.id === 'engineering.laplace_trace_viewer');
+    expect(laplaceViewer).toBeDefined();
+    expect(laplaceViewer?.archetype).toBe('surface');
+    expect(laplaceViewer?.hub).toBe('work_missions');
+    expect(laplaceViewer?.storage).toBe('stateless_projector');
+    expect(laplaceViewer?.max_exposure).toBe('tlp_restricted');
+    expect(laplaceViewer?.off_hours_visible).toBe(false);
+    expect(laplaceViewer?.capabilities).not.toContain('mtls.engine_rpc');
+
+    const postmortemDesk = manifests.find((m) => m.id === 'engineering.incident_postmortem_desk');
+    expect(postmortemDesk).toBeDefined();
+    expect(postmortemDesk?.archetype).toBe('surface');
+    expect(postmortemDesk?.hub).toBe('work_missions');
+    expect(postmortemDesk?.storage).toBe('core_typed');
+    expect(postmortemDesk?.max_exposure).toBe('tlp_restricted');
+    expect(postmortemDesk?.off_hours_visible).toBe(false);
+
     // Every manifest passes validator with 0 problems
     for (const manifest of manifests) {
       expect(validatePluginTaxonomyManifest(manifest), manifest.id).toEqual([]);
@@ -234,11 +252,12 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
       taxonomyEntriesForHub('work_missions').map((e) => e.id),
     );
 
-    // All 7 bridge plugins live headless in platform
+    // All 8 bridge plugins live headless in platform
     const bridges = taxonomyEntriesByArchetype('bridge');
     expect(bridges.map((b) => b.id).sort()).toEqual([
       'platform.bridge_basanos',
       'platform.bridge_chora',
+      'platform.bridge_laplace',
       'platform.bridge_logos',
       'platform.bridge_metron',
       'platform.bridge_morphe',
@@ -259,6 +278,8 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(isTaxonomyPluginVisibleInLens('engineering.logos_proof_workbench', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('engineering.glossa_lowering_diff', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('data_science.optimization_solver_desk', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('engineering.laplace_trace_viewer', 'off-hours')).toBe(false);
+    expect(isTaxonomyPluginVisibleInLens('engineering.incident_postmortem_desk', 'off-hours')).toBe(false);
     expect(isTaxonomyPluginVisibleInLens('life.finance_ledger_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('media.leisure_packs_view', 'off-hours')).toBe(true);
     expect(isTaxonomyPluginVisibleInLens('knowledge.chora_graph_explorer', 'off-hours')).toBe(true);
@@ -267,6 +288,6 @@ describe('ADR-0013 plugin taxonomy validator & 6-Hub nav registry', () => {
     expect(offHours.hubs.work_missions).toEqual([]);
     expect(offHours.hubs.life.length).toBe(3);
     expect(offHours.hubs.media.length).toBe(1);
-    expect(offHours.platform.length).toBe(10);
+    expect(offHours.platform.length).toBe(11);
   });
 });

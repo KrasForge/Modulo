@@ -202,7 +202,7 @@ class PluginTaxonomyValidatorTest {
   @Test
   void allFirstPartySharedPluginManifestsValidateAcrossAllArchetypesAndHubs() throws Exception {
     var loaded = validator.loadDefaultDirectory();
-    assertEquals(42, loaded.size(), "Expected 42 first-party manifests, found " + loaded.size());
+    assertEquals(45, loaded.size(), "Expected 45 first-party manifests, found " + loaded.size());
 
     // Verify ADR-0014 (MODULO-224) observability plugins are registered with exact custody & storage contracts
     PluginTaxonomyManifest traceInspector = loaded.get("platform.trace_inspector");
@@ -342,7 +342,33 @@ class PluginTaxonomyValidatorTest {
     assertFalse(optSolverDesk.hasCapability("mtls.engine_rpc"));
     assertTrue(optSolverDesk.engineBridges().containsAll(List.of("logos:solver:run", "logos:clingo:run")));
 
-    // Verify all 7 sibling engine bridges are registered as first_party bridge plugins
+    // Verify ADR-0022 (LAPLACE-313) Laplace bridge, trace viewer (#062), & incident postmortem desk (#070)
+    PluginTaxonomyManifest laplaceBridge = loaded.get("platform.bridge_laplace");
+    assertNotNull(laplaceBridge, "Missing platform.bridge_laplace manifest");
+    assertTrue(laplaceBridge.engineBridges().containsAll(
+        List.of("laplace:transcripts:read", "laplace:slices:read", "laplace:receipts:read", "laplace:capsules:read", "laplace:cosim:read")));
+
+    PluginTaxonomyManifest laplaceTraceViewer = loaded.get("engineering.laplace_trace_viewer");
+    assertNotNull(laplaceTraceViewer, "Missing engineering.laplace_trace_viewer manifest");
+    assertEquals("surface", laplaceTraceViewer.archetype());
+    assertEquals("work_missions", laplaceTraceViewer.hub());
+    assertEquals("stateless_projector", laplaceTraceViewer.storage());
+    assertEquals("tlp_restricted", laplaceTraceViewer.maxExposure());
+    assertFalse(laplaceTraceViewer.hasCapability("mtls.engine_rpc"));
+    assertTrue(laplaceTraceViewer.engineBridges().containsAll(
+        List.of("laplace:transcripts:read", "laplace:slices:read", "laplace:receipts:read", "laplace:cosim:read")));
+
+    PluginTaxonomyManifest postmortemDesk = loaded.get("engineering.incident_postmortem_desk");
+    assertNotNull(postmortemDesk, "Missing engineering.incident_postmortem_desk manifest");
+    assertEquals("surface", postmortemDesk.archetype());
+    assertEquals("work_missions", postmortemDesk.hub());
+    assertEquals("core_typed", postmortemDesk.storage());
+    assertEquals("tlp_restricted", postmortemDesk.maxExposure());
+    assertFalse(postmortemDesk.hasCapability("mtls.engine_rpc"));
+    assertTrue(postmortemDesk.engineBridges().containsAll(
+        List.of("laplace:receipts:read", "laplace:capsules:read", "basanos:findings:read")));
+
+    // Verify all 8 sibling engine bridges are registered as first_party bridge plugins
     for (String bridgeId : List.of(
         "platform.bridge_noesis",
         "platform.bridge_chora",
@@ -350,7 +376,8 @@ class PluginTaxonomyValidatorTest {
         "platform.bridge_metron",
         "platform.bridge_basanos",
         "platform.bridge_morphe",
-        "platform.bridge_logos")) {
+        "platform.bridge_logos",
+        "platform.bridge_laplace")) {
       PluginTaxonomyManifest bridge = loaded.get(bridgeId);
       assertNotNull(bridge, "Missing bridge manifest: " + bridgeId);
       assertEquals("bridge", bridge.archetype());

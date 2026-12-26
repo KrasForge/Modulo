@@ -488,6 +488,97 @@ class PublicGardenCustodyTest {
     assertTrue(allZip.contains("harmonic_oscillator_reference"));
   }
 
+  @Test
+  void blocksRestrictedAndDivergedLaplaceCapsulesFromPublicGarden() throws Exception {
+    Source airgapLaplaceNote =
+        new Source(
+            80L,
+            "Airgap Laplace Reproducer Note",
+            """
+            ```laplace-capsule
+            {
+              "schema": "laplace.receipt-v1",
+              "custody_class": "engagement_airgap",
+              "tlp": "TLP:AMBER",
+              "canary_double_run": { "epochs_diverged": 0 },
+              "secret": "laplace-airgap-secret-8801"
+            }
+            ```
+            """,
+            "public_garden");
+
+    Source divergedPublicLaplaceNote =
+        new Source(
+            81L,
+            "Unverified Diverged Laplace Note",
+            """
+            ```laplace-capsule
+            {
+              "schema": "laplace.receipt-v1",
+              "custody_class": "public_eligible",
+              "max_exposure": "public_eligible",
+              "tlp": "TLP:CLEAR",
+              "canary_double_run": { "epochs_diverged": 2 },
+              "secret": "laplace-diverged-secret-8802"
+            }
+            ```
+            """,
+            "public_garden");
+
+    Source laplaceViewerOwnedNote =
+        new Source(
+            82L,
+            "Trace Viewer Owned Note",
+            "Internal trace token: laplace-viewer-secret-8803",
+            "public_garden",
+            null,
+            null,
+            "engineering.laplace_trace_viewer",
+            null,
+            null);
+
+    Source cleanPublicNote =
+        new Source(
+            83L,
+            "Public Deterministic Replay Benchmark",
+            """
+            ---
+            plugin_id: knowledge.noesis_managed_wiki
+            plugin_max_exposure: public_eligible
+            tlp: clear
+            visibility: public_garden
+            ---
+            ```laplace-capsule
+            {
+              "schema": "laplace.receipt-v1",
+              "custody_class": "public_eligible",
+              "max_exposure": "public_eligible",
+              "tlp": "TLP:CLEAR",
+              "canary_double_run": { "epochs_diverged": 0 },
+              "outcome": "REPRODUCED"
+            }
+            ```
+            """,
+            "public_garden",
+            "public_reference",
+            Boolean.FALSE,
+            "knowledge.noesis_managed_wiki",
+            "public_eligible",
+            "clear");
+
+    Garden garden =
+        compiler.compile(
+            List.of(airgapLaplaceNote, divergedPublicLaplaceNote, laplaceViewerOwnedNote, cleanPublicNote));
+
+    assertEquals(
+        List.of("public-deterministic-replay-benchmark.html"),
+        garden.pages().stream().map(GardenCompiler.Page::path).toList());
+    String allZip = String.join("\n", unzipUtf8(GardenController.zip(garden)).values()).toLowerCase(Locale.ROOT);
+    assertFalse(allZip.contains("laplace-airgap-secret-8801"));
+    assertFalse(allZip.contains("laplace-diverged-secret-8802"));
+    assertFalse(allZip.contains("laplace-viewer-secret-8803"));
+  }
+
   private static Map<String, String> unzipUtf8(byte[] zipBytes) throws Exception {
     Map<String, String> files = new LinkedHashMap<>();
     try (var zip = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {

@@ -53,6 +53,17 @@ describe('ADR-0020 200-plugin closed-world taxonomy registry & Closure Gate agai
     expect(glossaDiff?.custody.role).toBe('stateless_projector');
     expect(glossaDiff?.custody.sql_write_permissions).toEqual([]);
     expect(optDesk?.plugin_number).toBe(100);
+
+    // ADR-0022 (LAPLACE-313) canonical slots (#045, #062, #070) preserve exact 200-plugin closure & #062 0 SQL writes
+    const basanosJudge = registry.plugins.find((p: { id: string }) => p.id === 'inbox.basanos_severity_judge');
+    const laplaceViewer = registry.plugins.find((p: { id: string }) => p.id === 'engineering.laplace_trace_viewer');
+    const postmortemDesk = registry.plugins.find((p: { id: string }) => p.id === 'engineering.incident_postmortem_desk');
+    expect(basanosJudge?.plugin_number).toBe(45);
+    expect(basanosJudge?.legacy_aliases).toContain('inbox.basanos_finding_triage');
+    expect(laplaceViewer?.plugin_number).toBe(62);
+    expect(laplaceViewer?.custody.role).toBe('stateless_projector');
+    expect(laplaceViewer?.custody.sql_write_permissions).toEqual([]);
+    expect(postmortemDesk?.plugin_number).toBe(70);
   });
 
   it('blocks plugin #201 with CLOSED_WORLD_PLUGIN_201_BLOCKED unless accompanied by a valid ADR amendment', () => {

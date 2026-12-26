@@ -246,7 +246,10 @@ public final class GardenCompiler {
       return true;
     }
     var front = FRONTMATTER.matcher(text(note.markdown()));
-    if (!front.find()) return hasBlockedSimEnvelopeBlock(body(note), taxonomyValidator);
+    if (!front.find()) {
+      return hasBlockedSimEnvelopeBlock(body(note), taxonomyValidator)
+          || hasBlockedLaplaceCapsuleBlock(body(note), taxonomyValidator);
+    }
     String header = front.group(1);
     var custody = CUSTODY_CLASS.matcher(header);
     while (custody.find()) {
@@ -285,7 +288,47 @@ public final class GardenCompiler {
         return true;
       }
     }
-    return hasBlockedSimEnvelopeBlock(body(note), taxonomyValidator);
+    return hasBlockedSimEnvelopeBlock(body(note), taxonomyValidator)
+        || hasBlockedLaplaceCapsuleBlock(body(note), taxonomyValidator);
+  }
+
+  /**
+   * ADR-0022 ({@code LAPLACE-313}): inspects embedded Markdown {@code laplace-capsule} /
+   * {@code laplace.receipt-v1} / {@code laplace.transcript-v1} fenced blocks and blocks Public
+   * Garden export fail-closed whenever a capsule carries {@code engagement_airgap},
+   * {@code tlp_restricted}, {@code personal_private}, non-CLEAR TLP, missing custody metadata, or
+   * an unverified Canary Double-Run ({@code epochs_diverged != 0}).
+   */
+  private static boolean hasBlockedLaplaceCapsuleBlock(
+      String markdownBody, PluginTaxonomyValidator taxonomyValidator) {
+    if (markdownBody == null || markdownBody.isBlank()) return false;
+    var matcher = FENCED_BLOCK.matcher(markdownBody);
+    while (matcher.find()) {
+      String lang = matcher.group(1) == null ? "" : matcher.group(1).trim().toLowerCase(Locale.ROOT);
+      String content = matcher.group(2) == null ? "" : matcher.group(2).trim();
+      boolean isLaplaceFence =
+          "laplace-capsule".equals(lang)
+              || "laplace-receipt".equals(lang)
+              || "laplace-transcript".equals(lang)
+              || content.contains("\"laplace.receipt-v1\"")
+              || content.contains("\"laplace.transcript-v1\"")
+              || content.contains("\"engineering.laplace_trace_viewer\"")
+              || content.contains("\"engineering.incident_postmortem_desk\"");
+      if (!isLaplaceFence) continue;
+      if (isSimEnvelopeJsonBlocked(content, taxonomyValidator)) {
+        return true;
+      }
+      try {
+        JsonNode node = JSON.readTree(content);
+        JsonNode canary = node.path("canary_double_run");
+        if (canary.isObject() && canary.path("epochs_diverged").asInt(0) != 0) {
+          return true;
+        }
+      } catch (Exception unparseable) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
