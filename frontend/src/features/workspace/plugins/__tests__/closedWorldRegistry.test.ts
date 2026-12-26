@@ -38,6 +38,21 @@ describe('ADR-0020 200-plugin closed-world taxonomy registry & Closure Gate agai
     expect(choraExplorer?.plugin_number).toBe(15);
     expect(choraSweep?.legacy_aliases).toContain('engineering.sim_envelope_block');
     expect(unifiedInbox?.legacy_aliases).toContain('inbox.chora_missing_params');
+
+    // ADR-0021 (LOGOS-223, 226, 227, 238) canonical slots preserve exact 200-plugin closure & 0 SQL writes
+    const clingoPlanner = registry.plugins.find((p: { id: string }) => p.id === 'execution.clingo_cycle_planner');
+    const logosWorkbench = registry.plugins.find((p: { id: string }) => p.id === 'engineering.logos_proof_workbench');
+    const glossaDiff = registry.plugins.find((p: { id: string }) => p.id === 'engineering.glossa_lowering_diff');
+    const optDesk = registry.plugins.find((p: { id: string }) => p.id === 'data_science.optimization_solver_desk');
+    expect(clingoPlanner?.plugin_number).toBe(33);
+    expect(unifiedInbox?.plugin_number).toBe(43);
+    expect(logosWorkbench?.plugin_number).toBe(59);
+    expect(logosWorkbench?.custody.role).toBe('stateless_projector');
+    expect(logosWorkbench?.custody.sql_write_permissions).toEqual([]);
+    expect(glossaDiff?.plugin_number).toBe(60);
+    expect(glossaDiff?.custody.role).toBe('stateless_projector');
+    expect(glossaDiff?.custody.sql_write_permissions).toEqual([]);
+    expect(optDesk?.plugin_number).toBe(100);
   });
 
   it('blocks plugin #201 with CLOSED_WORLD_PLUGIN_201_BLOCKED unless accompanied by a valid ADR amendment', () => {

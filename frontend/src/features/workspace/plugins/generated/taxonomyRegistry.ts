@@ -5,6 +5,93 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
     "manifest_api": "modulo.plugin-v1",
+    "id": "data_science.optimization_solver_desk",
+    "version": "1.0.0",
+    "title": "Optimization Solver Desk",
+    "description": "Read-only stateless optimization workbench (#100) submitting LP/MILP/QP models to cgroup-pinned HiGHS 1.16.1 and Clingo ASP blocker rankings (#043) via Logos (:8300).",
+    "archetype": "surface",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "logos:solver:run",
+      "logos:clingo:run",
+      "logos:receipts:read"
+    ],
+    "capabilities": [
+      "ui.hub_panel",
+      "ui.viewkit_canvas",
+      "core.note.open"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0021",
+    "route": "/app/logos/solver",
+    "nav_order": 37
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "engineering.glossa_lowering_diff",
+    "version": "1.0.0",
+    "title": "Glossa Lowering Diff Inspector",
+    "description": "Read-only stateless projector (#060) comparing verified logos.model-v1 and SystemRDL specs against lowered Rust/C/Wasm/Chora/SystemVerilog artifacts with bindings_sha256 and systemrdl_sha256 drift detection.",
+    "archetype": "surface",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "logos:lowering:read",
+      "logos:receipts:read"
+    ],
+    "capabilities": [
+      "ui.hub_panel",
+      "ui.viewkit_canvas",
+      "core.note.open"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0021",
+    "route": "/app/logos/lowering",
+    "nav_order": 36
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "engineering.logos_proof_workbench",
+    "version": "1.0.0",
+    "title": "Logos Proof Workbench",
+    "description": "Read-only stateless projector (#059) displaying Logos (:8300) receipts, Lean 4 axiom whitelist audits, non-vacuity cover gates, Soufflé arch verdicts, witnesses, and envelopes with zero DB writes.",
+    "archetype": "surface",
+    "hub": "work_missions",
+    "off_hours_visible": false,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "logos:receipts:read",
+      "logos:arch:read",
+      "logos:witness:read",
+      "logos:envelope:read"
+    ],
+    "capabilities": [
+      "ui.hub_panel",
+      "ui.viewkit_canvas",
+      "core.note.open"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0021",
+    "route": "/app/logos/proofs",
+    "nav_order": 35
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
     "id": "engineering.morphe_bom_embed",
     "version": "1.0.0",
     "title": "Morphe BOM Embed Block",
@@ -669,6 +756,36 @@ export const PLUGIN_TAXONOMY_MANIFESTS: readonly PluginTaxonomyManifest[] = [
     "replaces_blueprint": false,
     "owner_isolation_verified": true,
     "nav_order": 20
+  },
+  {
+    "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+    "manifest_api": "modulo.plugin-v1",
+    "id": "platform.bridge_logos",
+    "version": "1.0.0",
+    "title": "Logos Engine Bridge",
+    "description": "Typed mTLS RPC bridge to Logos (:8300) for stateless formal verification receipts, AOT Soufflé arch verdicts, Glossa lowering diffs, HiGHS LP/MILP/QP solves, and Clingo blocker ranking.",
+    "archetype": "bridge",
+    "hub": "platform",
+    "off_hours_visible": true,
+    "runtime": "first_party",
+    "storage": "stateless_projector",
+    "max_exposure": "personal_private",
+    "engine_bridges": [
+      "logos:receipts:read",
+      "logos:arch:read",
+      "logos:witness:read",
+      "logos:envelope:read",
+      "logos:lowering:read",
+      "logos:solver:run",
+      "logos:clingo:run"
+    ],
+    "capabilities": [
+      "mtls.engine_rpc"
+    ],
+    "replaces_blueprint": false,
+    "owner_isolation_verified": true,
+    "adr_reference": "ADR-0021",
+    "nav_order": 25
   },
   {
     "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "data_science.optimization_solver_desk",
+  "version": "1.0.0",
+  "title": "Optimization Solver Desk",
+  "description": "Read-only stateless optimization workbench (#100) submitting LP/MILP/QP models to cgroup-pinned HiGHS 1.16.1 and Clingo ASP blocker rankings (#043) via Logos (:8300).",
+  "archetype": "surface",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "logos:solver:run",
+    "logos:clingo:run",
+    "logos:receipts:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "ui.viewkit_canvas",
+    "core.note.open"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0021",
+  "route": "/app/logos/solver",
+  "nav_order": 37
+}

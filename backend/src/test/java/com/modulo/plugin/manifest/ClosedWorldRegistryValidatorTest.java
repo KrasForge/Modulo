@@ -58,6 +58,18 @@ class ClosedWorldRegistryValidatorTest {
     assertEquals(
         "inbox.unified_triage_queue",
         validator.findCanonicalPlugin(snapshot, "inbox.chora_missing_params").orElseThrow().path("id").asText());
+
+    // ADR-0021 (LOGOS-223, 226, 227, 238) canonical slots preserve exact 200-plugin closure & 0 SQL writes
+    assertEquals("execution.clingo_cycle_planner", snapshot.numberToId().get(33));
+    assertEquals("inbox.unified_triage_queue", snapshot.numberToId().get(43));
+    assertEquals("engineering.logos_proof_workbench", snapshot.numberToId().get(59));
+    assertEquals("engineering.glossa_lowering_diff", snapshot.numberToId().get(60));
+    assertEquals("data_science.optimization_solver_desk", snapshot.numberToId().get(100));
+    for (String projectorId : List.of("engineering.logos_proof_workbench", "engineering.glossa_lowering_diff")) {
+      JsonNode node = snapshot.pluginsById().get(projectorId);
+      assertEquals("stateless_projector", node.path("custody").path("role").asText());
+      assertEquals(0, node.path("custody").path("sql_write_permissions").size());
+    }
   }
 
   @Test

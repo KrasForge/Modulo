@@ -1,0 +1,28 @@
+{
+  "$schema": "https://krasforge.local/schemas/modulo.plugin-v1.json",
+  "manifest_api": "modulo.plugin-v1",
+  "id": "engineering.glossa_lowering_diff",
+  "version": "1.0.0",
+  "title": "Glossa Lowering Diff Inspector",
+  "description": "Read-only stateless projector (#060) comparing verified logos.model-v1 and SystemRDL specs against lowered Rust/C/Wasm/Chora/SystemVerilog artifacts with bindings_sha256 and systemrdl_sha256 drift detection.",
+  "archetype": "surface",
+  "hub": "work_missions",
+  "off_hours_visible": false,
+  "runtime": "first_party",
+  "storage": "stateless_projector",
+  "max_exposure": "personal_private",
+  "engine_bridges": [
+    "logos:lowering:read",
+    "logos:receipts:read"
+  ],
+  "capabilities": [
+    "ui.hub_panel",
+    "ui.viewkit_canvas",
+    "core.note.open"
+  ],
+  "replaces_blueprint": false,
+  "owner_isolation_verified": true,
+  "adr_reference": "ADR-0021",
+  "route": "/app/logos/lowering",
+  "nav_order": 36
+}
