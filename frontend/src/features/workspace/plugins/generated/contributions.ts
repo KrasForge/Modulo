@@ -2189,11 +2189,11 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
   "views": [
    {
     "id": "knowledge-flow",
-    "label": "Knowledge flow",
+    "label": "Home",
     "order": 1,
     "mode": "knowledge-tools",
     "section": "Notes",
-    "icon": Workflow
+    "icon": House
    },
    {
     "id": "topic-threads",

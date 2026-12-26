@@ -102,9 +102,9 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
   ],
   life: [
     { id: 'fitness-food', label: 'Fitness & Food', sections: [
-      { id: 'health', label: 'Health' },
       { id: 'hobby-body', label: 'Body & Outdoors' },
       { id: 'kitchen', label: 'Kitchen' },
+      { id: 'health', label: 'Health' },
     ] },
     { id: 'finance', label: 'Finance', sections: [{ id: 'wealth', label: 'Finance & Wealth' }] },
     { id: 'inventory', label: 'Inventory', sections: [
@@ -164,8 +164,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'media-family-written': 'media-library', 'media-family-watched': 'media-library',
   'media-family-listened': 'media-library', 'media-family-played': 'media-library',
   'media-family-seen': 'media-library', 'media-family-spoken': 'media-library', 'media-family-live': 'media-library',
-  // Life. Health Tracker is one store with a tab per job.
-  'meal-planner': 'health', 'workout-planner': 'health', 'health-tracker': 'health',
+  // Life. Training in Body & Outdoors, Meals in Kitchen, medical records in Health.
+  'meal-planner': 'kitchen', 'workout-planner': 'hobby-body', 'health-tracker': 'health',
   'health-medications': 'health', 'health-symptoms': 'health',
   'health-appointments': 'health', 'health-profile': 'health', 'health-care-items': 'health',
   'hobby-cooking': 'kitchen', 'hobby-alt-fashion': 'style', 'hobby-charta': 'style',
@@ -191,10 +191,18 @@ const VIEW_ORDER: Record<string, number> = {
   // Planning: Planner & Calendar, Routines, the PARA flow + Focus, Journal, Archive last.
   planner: 30, 'routines-habits': 32, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
   'para-resources': 46, focus: 50, 'journal-reflection': 55, 'para-archive': 60,
-  timeline: 95, 'living-documents': 96,
+  // Notes & Tools: Knowledge Home & Notes first, then authoring & retrieval tools.
+  'knowledge-flow': 5, notes: 10, canvas: 20, 'living-documents': 30, tags: 40, 'saved-searches': 50, 'property-queries': 60, timeline: 70,
   'semantic-search': 99, // last in Notes & Tools
   // Awareness: Daily Briefing → Feeds & Newsletters → Watchlists & Pages.
   'daily-briefing': 1, 'feeds-reading-inbox': 2, 'topic-watchlists': 3,
+  // Life → Fitness & Food: Workouts before Weightlifting/Running/Urbex; Meals before Kitchen; Health order.
+  'workout-planner': 10, 'hobby-weightlifting': 20, 'hobby-running': 30, 'hobby-urbex': 40,
+  'meal-planner': 10, 'hobby-cooking': 20,
+  'health-tracker': 10, 'health-symptoms': 20, 'health-medications': 30, 'health-appointments': 40, 'health-care-items': 50, 'health-profile': 60,
+  // Life → Inventory → Home: Inventory first, Emergency sheet last.
+  'home-inventory': 10, 'home-supplies': 20, 'home-maintenance': 30, 'home-housing': 40,
+  'home-meters': 50, 'home-documents': 60, 'paperless-records': 70, 'home-emergency': 80,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,

@@ -1,4 +1,4 @@
-import { BookOpenCheck, Eye, FlaskConical, GraduationCap, MessageSquareQuote, Plug, Repeat, Waypoints, Workflow } from 'lucide-react';
+import { BookOpenCheck, Eye, FlaskConical, GraduationCap, Home, MessageSquareQuote, Plug, Repeat, Waypoints } from 'lucide-react';
 import type { PluginModule } from '../types';
 import { BrowserExtensionView } from '../../BrowserExtensionView';
 import { KnowledgeFlowView } from '../../KnowledgeFlowView';
@@ -22,8 +22,8 @@ const RecurringProblemsView = deferred(() => import('../../RecurringProblemsView
 // Owns the knowledge-flow state namespace (handoffs between stages, extension captures, flow status).
 const knowledgeFlowPlugin: PluginModule = {
   activate(ctx) {
-    // The Knowledge home: the stage diagram with what waits, moves and is stuck.
-    ctx.addView({ id: 'knowledge-flow', label: 'Knowledge flow', icon: Workflow, order: 1, mode: 'knowledge-tools', section: 'Notes', component: KnowledgeFlowView });
+    // The Knowledge home: recent notes, active research, open questions, due cards, quick capture.
+    ctx.addView({ id: 'knowledge-flow', label: 'Home', icon: Home, order: 1, mode: 'knowledge-tools', section: 'Notes', component: KnowledgeFlowView });
     // Iteration: follow one topic through every stage it passed.
     ctx.addView({ id: 'topic-threads', label: 'Topic threads', icon: Waypoints, order: 5, mode: 'research', section: 'Iteration', component: TopicThreadsView });
     // Creation: flag factual sentences in a draft that have no source behind them.

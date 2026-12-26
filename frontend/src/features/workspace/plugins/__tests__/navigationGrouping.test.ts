@@ -47,9 +47,9 @@ describe('installed-plugin navigation grouping', () => {
     for (const view of all) expect(modeInfo(placedMode(view) ?? view.mode!), view.id).toBeDefined();
     expect(modeInfo('knowledge')?.label).toBe('Knowledge');
     const researchTabs = hubTabs(views, 'research');
-    const separateIds = ['knowledge-flow', 'notes', 'tags', 'saved-searches'];
-    expect(researchTabs.slice(0, 4).map(view => view.id)).toEqual(separateIds);
-    expect(researchTabs.slice(0, 4).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
+    const separateIds = ['knowledge-flow', 'notes', 'canvas', 'living-documents', 'tags', 'saved-searches'];
+    expect(researchTabs.slice(0, 6).map(view => view.id)).toEqual(separateIds);
+    expect(researchTabs.slice(0, 6).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
     expect(modeInfo('knowledge-tools')?.id).toBe('knowledge');
     for (const [id, section] of [
       ['daily-briefing', 'Awareness'],
@@ -152,6 +152,13 @@ describe('installed-plugin navigation grouping', () => {
     expect(placed('work').workspaces).toContain('music-library');
     expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Creative');
     expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'wishlist-purchases']);
+    expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([
+      'workout-planner', 'hobby-weightlifting', 'hobby-running', 'hobby-urbex', 'meal-planner', 'hobby-cooking',
+    ]);
+    expect(placed('life').inventory.slice(0, 8)).toEqual([
+      'home-inventory', 'home-supplies', 'home-maintenance', 'home-housing',
+      'home-meters', 'home-documents', 'paperless-records', 'home-emergency',
+    ]);
     expect(placed('life').inventory).toEqual(expect.arrayContaining(['home-inventory', 'electronics-parts', 'homelab-assets', 'wardrobe-closet', 'home-documents']));
     expect(placed('life').journal).toEqual(['journal-reflection']);
     expect(Object.keys(placed('settings'))).toEqual(['integrations', 'workspace-admin', 'security']);
