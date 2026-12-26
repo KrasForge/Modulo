@@ -89,7 +89,7 @@ describe('mode partition', () => {
     ];
     const tabs = (hub: string) => hubTabs(views, hub).map((tab) => [subTabOf(tab)?.id, tab.id]);
     expect(tabs('life')).toEqual([['fitness-food', 'meal-planner'], ['finance', 'finance-subscriptions'], ['inventory', 'home-maintenance'], ['journal', 'journal-reflection']]);
-    expect(tabs('time-tasks')).toEqual([['calendar', 'personal-crm'], ['routines', 'routines-habits']]);
+    expect(tabs('time-tasks')).toEqual([['calendar', 'routines-habits'], ['calendar', 'personal-crm']]);
     expect(modeOfView(views, 'routines-habits')).toBe('time-tasks');
     expect(modeOfView(views, 'hobby-studio')).toBe('life');
   });

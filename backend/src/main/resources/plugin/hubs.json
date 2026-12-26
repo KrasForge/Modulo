@@ -1,9 +1,7 @@
 {
  "time-tasks": [
   "calendar",
-  "tasks",
-  "routines",
-  "focus-timer"
+  "tasks"
  ],
  "inbox": [
   "triage",

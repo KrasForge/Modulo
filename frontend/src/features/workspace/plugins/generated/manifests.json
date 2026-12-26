@@ -3638,7 +3638,7 @@
    {
     "view": "focus",
     "hub": "time-tasks",
-    "sub_tab": "focus-timer",
+    "sub_tab": "tasks",
     "supported_views": [
      "table"
     ]
@@ -4161,7 +4161,7 @@
    {
     "view": "routines-habits",
     "hub": "time-tasks",
-    "sub_tab": "routines",
+    "sub_tab": "calendar",
     "supported_views": [
      "table"
     ]

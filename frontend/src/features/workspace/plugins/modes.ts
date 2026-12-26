@@ -55,8 +55,6 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'agent-runs', label: 'Agent runs', queue: true },
     ] },
     { id: 'tasks', label: 'Tasks & Projects', sections: [{ id: 'para', label: 'Tasks & Projects' }] },
-    { id: 'routines', label: 'Routines & Habits', sections: [{ id: 'routines', label: 'Routines' }] },
-    { id: 'focus-timer', label: 'Focus Timer', sections: [{ id: 'focus-timer', label: 'Focus' }] },
   ],
   inbox: [
     { id: 'triage', label: 'Personal Triage', sections: [{ id: 'triage', label: 'Captures' }] },
@@ -142,7 +140,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'scheduled-runs': 'agent-runs',
   'personal-crm': 'life-personal', 'places-library': 'life-personal', 'travel-planner': 'mobility',
   'para-tasks': 'para', 'para-projects': 'para', 'para-areas': 'para', 'para-goals': 'para', 'para-resources': 'para',
-  'routines-habits': 'routines', focus: 'focus-timer',
+  'routines-habits': 'planning', focus: 'para',
   // PARA Review and Weekly Review were empty; the Journal covers them. Archived records sit under each list.
   'para-review': null, 'life-os-review': null, 'para-archive': null,
   // Duplicates of PARA Tasks and of the Hobby Studio; their addresses stay.
@@ -188,8 +186,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
 
 /** Order overrides (view id → order) for tabs that must sit next to a tab from another plugin. */
 const VIEW_ORDER: Record<string, number> = {
-  // Planning: Planner & Calendar, the PARA flow, Focus and Journal, Archive last.
-  planner: 30, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
+  // Planning: Planner & Calendar, Routines, the PARA flow + Focus, Journal, Archive last.
+  planner: 30, 'routines-habits': 32, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
   'para-resources': 46, focus: 50, 'journal-reflection': 55, 'para-archive': 60,
   'semantic-search': 99, // last in Notes & Tools
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
@@ -214,7 +212,7 @@ const MERGED_SECTIONS: Record<string, string> = {
   'hobby-stack-physical': 'hobby-body', 'hobby-stack-ritual': 'kitchen',
   'hobby-stack-cinema': 'hobbies',
   'hobby-stack-strategy': 'hobbies', 'hobby-stack-gaming': 'hobbies', ttrpg: 'hobbies',
-  productivity: 'planning', 'life-os': 'workspace-admin',
+  productivity: 'planning', routines: 'planning', 'focus-timer': 'para', 'life-os': 'workspace-admin',
   // Former headings and hubs, still used as addresses.
   'hobby-arts': 'creative', 'hobby-mind': 'theory', 'hobby-games': 'hobbies',
   money: 'wealth', tools: 'integrations',
