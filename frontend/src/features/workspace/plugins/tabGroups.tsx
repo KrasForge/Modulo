@@ -8,6 +8,7 @@ import {
   Rss, Scale, Shirt, ShoppingCart, SlidersHorizontal, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
+import { useInHubTopBar } from './hubChrome';
 import type { ViewContribution, WorkspaceViewProps } from './types';
 
 export interface TabGroup {
@@ -56,31 +57,34 @@ export const TAB_GROUPS: readonly TabGroup[] = [
 
 /** The switcher plus the member the route names (or the first member on the group's own route). */
 function TabGroupSurface({ members, label, ...props }: WorkspaceViewProps & { members: ViewContribution[]; label: string }) {
+  const inHubTopBar = useInHubTopBar();
   const active = members.find((member) => member.id === props.currentView) ?? members[0];
   const Active = active.component;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1">
-        {members.map((member) => {
-          const Icon = member.icon;
-          const current = member.id === active.id;
-          return (
-            <button
-              key={member.id}
-              type="button"
-              aria-current={current ? 'page' : undefined}
-              onClick={() => props.navigateView(member.id)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
-                current ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-              )}
-            >
-              <Icon className={cn('size-3.5', current && 'text-primary')} aria-hidden="true" />
-              {member.label}
-            </button>
-          );
-        })}
-      </nav>
+      {!inHubTopBar && (
+        <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1">
+          {members.map((member) => {
+            const Icon = member.icon;
+            const current = member.id === active.id;
+            return (
+              <button
+                key={member.id}
+                type="button"
+                aria-current={current ? 'page' : undefined}
+                onClick={() => props.navigateView(member.id)}
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
+                  current ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                )}
+              >
+                <Icon className={cn('size-3.5', current && 'text-primary')} aria-hidden="true" />
+                {member.label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <Active {...props} />
       </div>
@@ -110,7 +114,7 @@ export function withTabGroups(views: ViewContribution[]): ViewContribution[] {
       surfaces.set(group.id, surface);
     }
     const first = members[0];
-    groups.push({ id: group.id, placeAs: first.id, label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
+    groups.push({ id: group.id, placeAs: first.id, groupMembers: members, label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
     for (const member of members) parents.set(member.id, group.id);
   }
   if (groups.length === 0) return views;

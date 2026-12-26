@@ -8,6 +8,7 @@ import type { CollectionPresentation, LifePluginConfig } from './lifeConfigs';
 import type { LifeRecord } from './lifeStore';
 import { isoDate } from './planner';
 import { SearchInput, StatusBadge } from './viewkit';
+import { useInHubTopBar } from './plugins/hubChrome';
 import { bylineOf, matchesQuery, progressOf } from './collectionPresentation';
 
 interface Props {
@@ -39,25 +40,41 @@ function shortDate(value: string) {
 
 export function CollectionPresentationView(props: Props) {
   const { config, records, query, setQuery, create, band } = props;
+  const inHubTopBar = useInHubTopBar();
   const Icon = config.icon;
   const matching = useMemo(() => records.filter((record) => matchesQuery(record, query)), [records, query]);
   const openCount = records.filter((record) => !config.completedStatuses.includes(record.status)).length;
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold">{config.title}</h2>
-          <p className="truncate text-xs text-muted-foreground">
-            {records.length ? `${records.length} ${records.length === 1 ? config.singular : 'items'} · ${openCount} open` : config.description}
-          </p>
+      {inHubTopBar ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-5 pb-1 pt-4">
+          <div className="min-w-0">
+            <h2 className="sr-only">{config.title}</h2>
+            <p className="truncate text-xs text-muted-foreground">
+              {records.length ? `${records.length} ${records.length === 1 ? config.singular : 'items'} · ${openCount} open` : config.description}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            {records.length > 0 && <SearchInput value={query} onChange={setQuery} label={`Search ${config.title.toLocaleLowerCase()}`} />}
+            <Button size="sm" onClick={create}><Plus />Add {config.singular}</Button>
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          {records.length > 0 && <SearchInput value={query} onChange={setQuery} label={`Search ${config.title.toLocaleLowerCase()}`} />}
-          <Button size="sm" onClick={create}><Plus />Add {config.singular}</Button>
-        </div>
-      </header>
+      ) : (
+        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+          <Icon className="size-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold">{config.title}</h2>
+            <p className="truncate text-xs text-muted-foreground">
+              {records.length ? `${records.length} ${records.length === 1 ? config.singular : 'items'} · ${openCount} open` : config.description}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            {records.length > 0 && <SearchInput value={query} onChange={setQuery} label={`Search ${config.title.toLocaleLowerCase()}`} />}
+            <Button size="sm" onClick={create}><Plus />Add {config.singular}</Button>
+          </div>
+        </header>
+      )}
       {band}
 
       {records.length === 0 ? (
