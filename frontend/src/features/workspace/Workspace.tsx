@@ -54,7 +54,10 @@ import { PhoneHome } from './mobile/PhoneHome';
 import { usePhoneLayout } from './mobile/usePhoneLayout';
 import { PhoneScreenProvider } from './mobile/PhoneScreenProvider';
 import { usePhoneScreen } from './mobile/phoneScreen';
-import { DashboardView } from './DashboardView';
+import { DashboardView, type DashboardViewProps } from './DashboardView';
+import { useParaStore } from './useParaStore';
+import { useRoutinesStore } from './useRoutinesStore';
+import { useMediaLibraryStore } from './mediaLibraryStore';
 import { MarketplaceView } from './MarketplaceView';
 import { AuditPack } from '../packs/AuditPack';
 import { PackStudio } from '../packs/PackStudio';
@@ -205,6 +208,18 @@ function EmptyHub({ hub, onOpenMarketplace }: { hub: ModeInfo; onOpenMarketplace
     <EmptyState icon={<Icon className="size-5" />} title={`Nothing in ${hub.label} yet`} description="Its views come with plugins."
       action={<Button onClick={onOpenMarketplace}>Open marketplace</Button>} />
   </div>;
+}
+
+/** Feeds live workspace stores into DashboardView only when mounted on /app/dashboard. */
+function LiveDashboardView(props: Omit<DashboardViewProps, 'paraData' | 'routinesData' | 'mediaActiveCount'>) {
+  const [paraData] = useParaStore();
+  const [routinesData] = useRoutinesStore();
+  const [mediaData] = useMediaLibraryStore();
+  const mediaActiveCount = useMemo(
+    () => mediaData.items.filter((item) => item.status === 'Active').length,
+    [mediaData.items],
+  );
+  return <DashboardView {...props} paraData={paraData} routinesData={routinesData} mediaActiveCount={mediaActiveCount} />;
 }
 
 export default function Workspace() {
@@ -479,7 +494,23 @@ function WorkspaceShell() {
             navigateView={goTo}
           />
         ) : (
-          <DashboardView notes={data.firstNotes ?? data.notes} loading={data.loading && data.notes.length === 0} installedPlugins={plugins.installedIds} walletAddress={walletAddress} onOpenNote={openNote} onOpenBlueprints={() => goTo('missions')} onOpenMarketplace={() => goTo('marketplace')} />
+          <LiveDashboardView
+            notes={data.firstNotes ?? data.notes}
+            loading={data.loading && data.notes.length === 0}
+            installedPlugins={plugins.installedIds}
+            walletAddress={walletAddress}
+            userName={user?.name}
+            inboxCount={inboxCount}
+            focusContexts={contexts.state}
+            onSelectContext={(slot) => contexts.resume(slot)}
+            onOpenNote={openNote}
+            onNewNote={() => void handleNewNote()}
+            onQuickCapture={() => setCapturing(true)}
+            onOpenSearch={() => setCommandOpen(true)}
+            onOpenBlueprints={() => goTo('missions')}
+            onOpenMarketplace={() => goTo('marketplace')}
+            onNavigate={goTo}
+          />
         ))}
         {builtinId === 'recovery' && <WorkspaceRecoveryView data={data} />}
         {builtinId === 'executions' && <ExecutionCenter />}
@@ -574,8 +605,8 @@ function WorkspaceShell() {
         <SessionOfflineNotice />
         <OfflineNotesNotice refresh={data.refresh} />
         {/* Mode hubs (#369) and plugin-contributed views (Notes, Graph, …). */}
-        {/* A phone's home screen has the whole screen; everywhere else built-in views stand in their hub. */}
-        {phoneLayout && view === 'dashboard' ? builtin : (hubMode && activeHubTab ? (
+        {/* Main menu (/app/dashboard) takes the full main stage without a hub sidebar; hub views stand in their hub. */}
+        {view === 'dashboard' ? builtin : (hubMode && activeHubTab ? (
             <HubView
               key={`${plugins.stateSessionKey}:${hubMode.id}`}
               mode={hubMode}
