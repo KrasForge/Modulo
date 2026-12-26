@@ -5,10 +5,10 @@ import type { WorkspaceViewProps, NoteFenceProps } from '../plugins/types';
 import { PropertyQueryResults } from '../../knowledge/PropertyQueryView';
 import { queryRequest, type SavedQuery } from '../../knowledge/propertyQueryApi';
 import { Markdown } from '../Markdown';
-import { bodyOf, field, request, useAction } from './shared';
+import { bodyOf, request, useAction } from './shared';
 import { ToolPage } from './ToolPage';
 import { FileStack } from 'lucide-react';
-import { Button, Input, Label, Textarea, cn } from '@/ui';
+import { Button, Combobox, Input, Label, Textarea } from '@/ui';
 
 export function LivingQuery({ source }: NoteFenceProps) {
   const id = source.trim();
@@ -40,8 +40,8 @@ export default function LivingDocumentsView({ data, onOpenNote }: WorkspaceViewP
       <fieldset disabled={action.busy} className="min-w-0 space-y-3">
         <div className="grid gap-1.5"><Label htmlFor="living-title">Document title</Label><Input id="living-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Weekly project report" /></div>
         <div className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-2">
-          <div className="grid gap-1.5"><Label htmlFor="living-query">Saved query</Label><div className="flex gap-2"><select id="living-query" aria-label="Saved query" className={cn(field, 'min-w-0 flex-1')} value={query} onChange={e => setQuery(e.target.value)}><option value="">Choose query</option>{queries.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Button size="sm" variant="outline" disabled={!query} onClick={() => append('living-query', query)}>Embed query</Button></div><Link className="text-xs text-muted-foreground hover:text-foreground" to="/app/property-queries">Manage queries</Link></div>
-          <div className="grid content-start gap-1.5"><Label htmlFor="living-source">Source note</Label><div className="flex gap-2"><select id="living-source" aria-label="Source note" className={cn(field, 'min-w-0 flex-1')} value={source} onChange={e => setSource(e.target.value)}><option value="">Choose source</option>{data.notes.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Button size="sm" variant="outline" disabled={!source} onClick={() => append('living-note', source)}>Embed source</Button></div></div>
+          <div className="grid gap-1.5"><Label htmlFor="living-query">Saved query</Label><div className="flex gap-2"><Combobox id="living-query" aria-label="Saved query" className="min-w-0 flex-1" value={query} onValueChange={setQuery} options={[{ value: '', label: 'Choose query' }, ...queries.map(item => ({ value: item.id, label: item.title }))]} /><Button size="sm" variant="outline" disabled={!query} onClick={() => append('living-query', query)}>Embed query</Button></div><Link className="text-xs text-muted-foreground hover:text-foreground" to="/app/property-queries">Manage queries</Link></div>
+          <div className="grid content-start gap-1.5"><Label htmlFor="living-source">Source note</Label><div className="flex gap-2"><Combobox id="living-source" aria-label="Source note" className="min-w-0 flex-1" value={source} onValueChange={setSource} options={[{ value: '', label: 'Choose source' }, ...data.notes.map(item => ({ value: String(item.id), label: item.title }))]} /><Button size="sm" variant="outline" disabled={!source} onClick={() => append('living-note', source)}>Embed source</Button></div></div>
         </div>
         <div className="grid gap-1.5"><Label htmlFor="living-markdown">Markdown</Label><Textarea id="living-markdown" className="min-h-72 font-mono text-xs" value={content} onChange={e => setContent(e.target.value)} placeholder="Write around your embeds…" /></div>
       </fieldset>

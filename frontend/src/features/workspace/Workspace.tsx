@@ -106,6 +106,7 @@ import {
   type ModeInfo,
 } from './plugins/modes';
 import { BUILTIN_IDS, BUILTIN_VIEWS } from './shell/builtinViews';
+import { DesktopTitleBar } from './shell/DesktopTitleBar';
 import { useHubNavigation } from './shell/hubNavigation';
 import { useHostStatus } from './shell/hostStatus';
 import { useInboxCount } from './shell/inboxCount';
@@ -530,7 +531,14 @@ function WorkspaceShell() {
   </>;
 
   return (
-    <WorkspaceEntityContext.Provider value={entities}><div className="flex h-app flex-col overflow-hidden bg-background font-sans text-[13.5px] text-foreground md:flex-row">
+    <WorkspaceEntityContext.Provider value={entities}><div className="flex h-app flex-col overflow-hidden bg-background font-sans text-[13.5px] text-foreground">
+      <DesktopTitleBar
+        hubLabel={view === 'dashboard' ? undefined : hubMode?.label}
+        screenLabel={screenTitle}
+        onOpenSearch={() => setCommandOpen(true)}
+        onHome={() => goTo('dashboard')}
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex-row">
       {/* <md: phone app bar, drawer and bottom navigation (mobile/PhoneChrome) */}
       {!immersive && <PhoneTopBar
         title={screenTitle}
@@ -644,6 +652,6 @@ function WorkspaceShell() {
       {!immersive && (view === 'notes' || activeHubTab?.id === 'notes'
         ? <PhoneFab label="New note" icon={Plus} onClick={() => void handleNewNote()} />
         : <PhoneFab centre label="Capture" icon={Plus} onClick={() => setCapturing(true)} />)}
-    </div></WorkspaceEntityContext.Provider>
+    </div></div></WorkspaceEntityContext.Provider>
   );
 }

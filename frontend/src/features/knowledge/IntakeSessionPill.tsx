@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowUpRight, CircleParking, Compass, Pause, Play } from 'lucide-react';
-import { Badge, Button, Input, cn } from '@/ui';
+import { Badge, Button, Combobox, Input, cn } from '@/ui';
 import {
   formatRemainingMinutes,
   getIntakeMode,
@@ -95,6 +95,11 @@ export function IntakeSessionPill({
     }
   };
 
+  const modeOptions = INTAKE_MODES.map((mode) => ({
+    value: mode.id,
+    label: `${mode.label} (${mode.defaultMinutes}m${mode.hardCapMinutes ? ' cap' : ''})`,
+  }));
+
   if (!session) {
     return (
       <div
@@ -110,18 +115,14 @@ export function IntakeSessionPill({
         </span>
         {compact && !launcherOpen ? (
           <>
-            <select
+            <Combobox
               aria-label="Intake mode"
               value={selectedMode}
-              onChange={(e) => setSelectedMode(e.target.value as IntakeModeId)}
-              className="h-7 rounded border border-border bg-background px-1.5 text-xs text-foreground"
-            >
-              {INTAKE_MODES.map((mode) => (
-                <option key={mode.id} value={mode.id}>
-                  {mode.label} ({mode.defaultMinutes}m{mode.hardCapMinutes ? ' cap' : ''})
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setSelectedMode(next as IntakeModeId)}
+              options={modeOptions}
+              searchPlaceholder="Filter mode…"
+              className="h-7 min-w-40 px-2 text-xs"
+            />
             <Button
               type="button"
               size="sm"
@@ -147,18 +148,14 @@ export function IntakeSessionPill({
           </>
         ) : (
           <form onSubmit={handleStart} className="flex flex-1 flex-wrap items-center gap-1.5">
-            <select
+            <Combobox
               aria-label="Intake mode"
               value={selectedMode}
-              onChange={(e) => setSelectedMode(e.target.value as IntakeModeId)}
-              className="h-7 rounded border border-border bg-background px-1.5 text-xs text-foreground"
-            >
-              {INTAKE_MODES.map((mode) => (
-                <option key={mode.id} value={mode.id}>
-                  {mode.label} ({mode.defaultMinutes}m{mode.hardCapMinutes ? ' cap' : ''})
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setSelectedMode(next as IntakeModeId)}
+              options={modeOptions}
+              searchPlaceholder="Filter mode…"
+              className="h-7 min-w-40 px-2 text-xs"
+            />
             <Input
               aria-label="Quick /intake prompt"
               value={prompt}

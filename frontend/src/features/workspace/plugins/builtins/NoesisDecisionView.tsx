@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Combobox } from '@/ui';
 import { usePlugins } from '../pluginsContext';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
@@ -95,6 +96,7 @@ export function NoesisDecisionView({ namespace, available, originSession, onWork
   namespace: string; available: boolean; originSession?: OriginSession;
   onWorkflowLinked?: (session: ModeSession) => Promise<void>;
 }) {
+  const chooseId = useId();
   const plugins = usePlugins();
   const pointer = usePluginState<Pointer>('information-intake', 'decision.last',
     { namespace }, 'modulo.intake.decision-link');
@@ -338,12 +340,11 @@ export function NoesisDecisionView({ namespace, available, originSession, onWork
         <input className={fieldClass} type="date" value={draft.deadline}
           onChange={event => update('deadline', event.target.value)} />
       </label>
-      <label className="grid gap-1">Choose
-        <select className={fieldClass} value={draft.selected}
-          onChange={event => update('selected', event.target.value as 'yes' | 'no')}>
-          <option value="yes">Yes</option><option value="no">No</option>
-        </select>
-      </label>
+      <div className="grid gap-1"><label htmlFor={chooseId}>Choose</label>
+        <Combobox id={chooseId} className="w-full" value={draft.selected}
+          onValueChange={next => update('selected', next as 'yes' | 'no')}
+          options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} />
+      </div>
       <label className="grid gap-1 sm:col-span-2">Rationale
         <textarea className={fieldClass} rows={3} value={draft.rationale}
           onChange={event => update('rationale', event.target.value)} />

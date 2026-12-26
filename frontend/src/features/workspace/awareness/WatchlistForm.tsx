@@ -1,8 +1,7 @@
 // Add or edit a topic watchlist, with a live preview of what its keywords find in the items Modulo keeps.
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Button, cn, Input, Label, Textarea } from '@/ui';
+import { Button, Combobox, Input, Label, Textarea } from '@/ui';
 import { useParaStore } from '../useParaStore';
-import { field } from '../workspaceTools/shared';
 import type { Story, Watchlist } from './model';
 import { ago } from './triage';
 import { topicActivity } from './watchActivity';
@@ -54,11 +53,21 @@ export function WatchlistForm({ initial, stories, disabled, onSave, onCancel }: 
       <div className="grid gap-1.5"><Label htmlFor="watch-exclude">Exclude keywords</Label><Input id="watch-exclude" aria-describedby="exclude-help" value={excluded} onChange={(event) => setExcluded(event.target.value)} />
         <p id="exclude-help" className="text-xs text-muted-foreground">Skips every item that contains one of these.</p></div>
       <div className="grid gap-1.5"><Label htmlFor="watch-area">PARA Area</Label>
-        <select id="watch-area" className={cn(field, 'mx-0 w-full min-w-0')} value={draft.areaId} onChange={(event) => setDraft({ ...draft, areaId: event.target.value })}>
-          <option value="">No area</option>
-          {para.areas.filter((area) => !area.archivedAt || area.id === draft.areaId).map((area) => <option key={area.id} value={area.id}>{areaLabel(area)}</option>)}
-          {draft.areaId && !para.areas.some((area) => area.id === draft.areaId) && <option value={draft.areaId}>Unavailable area</option>}
-        </select></div>
+        <Combobox
+          id="watch-area"
+          className="w-full min-w-0"
+          value={draft.areaId}
+          onValueChange={(next) => setDraft({ ...draft, areaId: next })}
+          options={[
+            { value: '', label: 'No area' },
+            ...para.areas
+              .filter((area) => !area.archivedAt || area.id === draft.areaId)
+              .map((area) => ({ value: area.id, label: areaLabel(area) })),
+            ...(draft.areaId && !para.areas.some((area) => area.id === draft.areaId)
+              ? [{ value: draft.areaId, label: 'Unavailable area' }]
+              : []),
+          ]}
+        /></div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={draft.autoFlag === true} onChange={(event) => setDraft({ ...draft, autoFlag: event.target.checked })} />Flag new matches for Exploration automatically</label>
       <div className="flex gap-2"><Button size="sm" disabled={disabled}>Save watchlist</Button><Button size="sm" type="button" variant="ghost" onClick={onCancel}>Cancel</Button></div>
     </form>

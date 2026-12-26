@@ -15,6 +15,10 @@ vi.mock('../../useWorkspaceStore', () => ({
     }, true];
   },
 }));
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+if (!HTMLElement.prototype.scrollIntoView) {
+  HTMLElement.prototype.scrollIntoView = () => undefined;
+}
 beforeEach(() => { saved.value = null; });
 
 const chord = (code: string) => fireEvent.keyDown(document.activeElement ?? document.body, { code, key: '!', altKey: true, shiftKey: true });
@@ -114,7 +118,8 @@ test('the overview starts, limits, resumes with a digit and finishes', async () 
   chord('Digit0');
   fireEvent.click(await screen.findByRole('button', { name: 'Start a context where I was' }));
   expect((saved.value as FocusContexts).contexts[0].place.path).toBe('/app/notes?note=5');
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+  fireEvent.click(screen.getByRole('combobox'));
+  fireEvent.click(screen.getByRole('option', { name: '1' }));
   expect(screen.getByRole('button', { name: /finish one before/ })).toBeDisabled();
   const name = screen.getByLabelText('Name of context 1');
   fireEvent.change(name, { target: { value: 'Acme' } });

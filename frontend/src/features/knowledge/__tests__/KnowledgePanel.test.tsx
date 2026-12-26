@@ -5,6 +5,8 @@ import { KnowledgePanel } from '../KnowledgePanel';
 import { resetIntakeSessionStore, startIntakeSession } from '../useIntakeSession';
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
 vi.mock('../../../services/authenticatedRequest', () => ({ authenticatedRequest: vi.fn() }));
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+Element.prototype.scrollIntoView ??= () => undefined;
 const reply = (value: unknown) => Promise.resolve(new Response(JSON.stringify(value)));
 beforeEach(() => {
   resetIntakeSessionStore();
@@ -54,7 +56,8 @@ test('AI disabled leaves lexical search available and Noesis cannot be selected 
   fireEvent.change(screen.getByLabelText('Knowledge question or search'), { target: { value: 'Berlin' } });
   expect(screen.getByRole('button', { name: 'Ask Modulo' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Search' })).not.toBeDisabled();
-  expect(screen.getByRole('option', { name: /Noesis/ })).toBeDisabled();
+  fireEvent.click(screen.getByLabelText('Knowledge provider'));
+  expect(screen.getByRole('option', { name: /Noesis/ })).toHaveAttribute('aria-disabled', 'true');
 });
 test('notes go to Noesis only after consent, and the panel says when it does not answer', async () => {
   const noesis = { noesis_configured: true, noesis_reachable: true };
@@ -63,7 +66,8 @@ test('notes go to Noesis only after consent, and the panel says when it does not
     : options?.method === 'PUT' ? reply({ ...noesis, provider_mode: 'REMOTE', noesis_reachable: false }) : reply({ ...noesis, provider_mode: 'LOCAL' }));
   render(<KnowledgePanel onSelect={vi.fn()} onLinksChanged={vi.fn()} />); await open();
   const puts = () => vi.mocked(authenticatedRequest).mock.calls.filter(([, options]) => options?.method === 'PUT');
-  fireEvent.change(screen.getByLabelText('Knowledge provider'), { target: { value: 'REMOTE' } });
+  fireEvent.click(screen.getByLabelText('Knowledge provider'));
+  fireEvent.click(screen.getByRole('option', { name: /Noesis/ }));
   expect(puts()).toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: 'Send my notes to Noesis' }));
   expect(await screen.findByText(/Noesis does not answer/)).toBeVisible();

@@ -26,7 +26,7 @@
  */
 
 const path = require('path');
-const { app, BrowserWindow, Menu, Tray, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell } = require('electron');
 const { createAppServer } = require('./serve');
 const { registerNativeServices } = require('./native-services');
 
@@ -117,6 +117,8 @@ async function createWindow() {
     minHeight: 600,
     title: 'Modulo',
     backgroundColor: '#151414', // matches the pre-React splash in index.html
+    frame: false,
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -125,6 +127,18 @@ async function createWindow() {
       sandbox: true,
     },
   });
+
+  const emitWindowState = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send('desktop:window:state', {
+      maximized: mainWindow.isMaximized(),
+      fullscreen: mainWindow.isFullScreen(),
+    });
+  };
+  mainWindow.on('maximize', emitWindowState);
+  mainWindow.on('unmaximize', emitWindowState);
+  mainWindow.on('enter-full-screen', emitWindowState);
+  mainWindow.on('leave-full-screen', emitWindowState);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -196,6 +210,19 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     registerNativeServices({ app, getWindow: () => mainWindow });
+    ipcMain.handle('desktop:window:minimize', () => {
+      mainWindow?.minimize();
+    });
+    ipcMain.handle('desktop:window:toggle-maximize', () => {
+      if (!mainWindow) return false;
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      else mainWindow.maximize();
+      return mainWindow.isMaximized();
+    });
+    ipcMain.handle('desktop:window:close', () => {
+      mainWindow?.close();
+    });
+    ipcMain.handle('desktop:window:is-maximized', () => mainWindow?.isMaximized() ?? false);
     const icon = nativeImage.createFromPath(path.join(distDir(), 'favicon.svg'));
     if (!icon.isEmpty()) {
       tray = new Tray(icon.resize({ width: 18, height: 18 }));

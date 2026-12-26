@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Combobox } from '@/ui';
 import { usePluginState } from '../usePluginState';
 import { intakeCall } from './noesisIntakeApi';
 
@@ -33,6 +34,7 @@ const label = (value: string) => value.replace(/_/g, ' ');
 export function NoesisMaintenanceView({ namespace, available, onSessionChanged }: {
   namespace: string; available: boolean; onSessionChanged?: (session: Session) => Promise<void>;
 }) {
+  const idPrefix = useId();
   const pointer = usePluginState<Pointer>('information-intake', 'maintenance.last',
     { namespace }, 'modulo.intake.maintenance-link');
   const currentId = pointer.value.namespace === namespace ? pointer.value.sessionId : undefined;
@@ -162,10 +164,13 @@ export function NoesisMaintenanceView({ namespace, available, onSessionChanged }
     {!currentId && <div className="flex flex-wrap items-end gap-2">
       <label className="grid min-w-56 flex-1 gap-1 text-sm">Review purpose<input className={fieldClass}
         value={intent} onChange={event => setIntent(event.target.value)} /></label>
-      <label className="grid gap-1 text-sm">Time box<select className={fieldClass} value={duration}
-        onChange={event => setDuration(Number(event.target.value))}>
-        <option value={30}>30 minutes</option><option value={45}>45 minutes</option>
-        <option value={60}>60 minutes</option></select></label>
+      <div className="grid gap-1 text-sm"><label htmlFor={`${idPrefix}-duration`}>Time box</label><Combobox id={`${idPrefix}-duration`} value={String(duration)}
+        onValueChange={next => setDuration(Number(next))}
+        options={[
+          { value: '30', label: '30 minutes' },
+          { value: '45', label: '45 minutes' },
+          { value: '60', label: '60 minutes' },
+        ]} /></div>
       <button className={buttonClass} disabled={busy || !available || !!pointer.conflict}
         onClick={() => void start()}>{pendingStart ? 'Retry saved start' : 'Start monthly review'}</button>
     </div>}
@@ -178,14 +183,16 @@ export function NoesisMaintenanceView({ namespace, available, onSessionChanged }
         <p className="text-xs text-muted-foreground">Suggested: {label(item.suggested_action)}</p>
         {reviews[item.id] ? <p role="status" className="mt-2 text-xs">{label(reviews[item.id].action)} · {reviews[item.id].observation} (reported)</p>
           : session?.status === 'active' && <div className="mt-2 grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
-            <label className="grid gap-1">Disposition<select className={fieldClass}
+            <div className="grid gap-1"><label htmlFor={`${idPrefix}-disposition-${item.id}`}>Disposition</label><Combobox id={`${idPrefix}-disposition-${item.id}`} className="w-full"
               value={findingAction[item.id] ?? 'reviewed'}
-              onChange={event => setFindingAction(previous => ({ ...previous, [item.id]: event.target.value }))}>
-              <option value="reviewed">Reviewed</option><option value="defer">Defer</option>
-              <option value="refresh_reported">Refresh reported</option>
-              <option value="repair_reported">Repair reported</option>
-              <option value="archive_candidate">Archive candidate</option>
-            </select></label>
+              onValueChange={next => setFindingAction(previous => ({ ...previous, [item.id]: next }))}
+              options={[
+                { value: 'reviewed', label: 'Reviewed' },
+                { value: 'defer', label: 'Defer' },
+                { value: 'refresh_reported', label: 'Refresh reported' },
+                { value: 'repair_reported', label: 'Repair reported' },
+                { value: 'archive_candidate', label: 'Archive candidate' },
+              ]} /></div>
             <label className="grid gap-1">Observation<input className={fieldClass}
               value={findingNotes[item.id] ?? ''}
               onChange={event => setFindingNotes(previous => ({ ...previous, [item.id]: event.target.value }))} /></label>

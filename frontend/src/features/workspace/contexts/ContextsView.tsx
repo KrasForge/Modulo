@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, EmptyState, Input, cn } from '@/ui';
+import { Button, Combobox, EmptyState, Input, cn } from '@/ui';
 import { Bookmark } from 'lucide-react';
 import { isWorkspaceShortcut } from '../workspaceKeyboard';
 import { isFull, SLOTS, type FocusContext } from './focusContexts';
@@ -55,10 +55,14 @@ export function ContextsView({ contexts: { state, ready, update, resume, parkCon
             <p className="mt-1 text-sm text-muted-foreground max-md:hidden"><Key>Alt+Shift+1</Key> to <Key>9</Key> switch from anywhere, <Key>Alt+Shift+S</Key> starts one, <Key>Alt+Shift+0</Key> opens this page.</p>
           </div>
           <label className="flex items-center gap-2 text-sm">At most in progress
-            <select className="h-12 rounded border border-border bg-background px-3" value={state.limit ?? ''} disabled={!ready}
-              onChange={(event) => { const limit = event.target.value ? Number(event.target.value) : null; update((current) => ({ ...current, limit })); }}>
-              <option value="">9 (no limit)</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+            <Combobox
+              className="h-12"
+              value={state.limit != null ? String(state.limit) : ''}
+              disabled={!ready}
+              searchable={false}
+              onValueChange={(next) => { const limit = next ? Number(next) : null; update((current) => ({ ...current, limit })); }}
+              options={[{ value: '', label: '9 (no limit)' }, ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))]}
+            />
           </label>
         </header>
         {!ready ? <p role="status" className="text-sm text-muted-foreground">Loading contexts…</p> : state.contexts.length === 0

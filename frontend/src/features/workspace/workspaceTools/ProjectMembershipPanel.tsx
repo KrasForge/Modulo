@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Combobox } from '@/ui';
 import { Link } from 'react-router-dom';
 import type { NotePanelProps } from '../plugins/types';
 import { attachProjectNote, detachProjectNote, emptyProjects, PROJECTS_ID, validateProjects } from './projects';
@@ -15,7 +16,7 @@ export default function ProjectMembershipPanel({ note }: NotePanelProps) {
       <button className="text-xs underline" disabled={!store.ready || action.busy || project.status === 'Archived'} onClick={() => void action.run(() => store.save(previous => ({ projects: previous.projects.map(item => item.id === project.id ? detachProjectNote(item, note.id) : item) })))}>Detach from {project.title}</button>
     </li>)}</ul>
     {!memberships.length && <p className="text-sm">This note has no project.</p>}
-    <fieldset disabled={!store.ready || action.busy} className="space-y-2"><label className="block text-sm">Add note to project<select aria-label="Add note to project" className={`${field} block w-full min-w-0`} value={selected} onChange={event => setSelected(event.target.value)}><option value="">Choose project</option>{store.value.projects.filter(project => project.status !== 'Archived' && !project.noteIds.includes(note.id)).map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
+    <fieldset disabled={!store.ready || action.busy} className="space-y-2"><label className="block text-sm">Add note to project<Combobox aria-label="Add note to project" className="mt-1 w-full min-w-0" value={selected} onValueChange={setSelected} options={[{ value: '', label: 'Choose project' }, ...store.value.projects.filter(project => project.status !== 'Archived' && !project.noteIds.includes(note.id)).map(project => ({ value: project.id, label: project.title }))]} /></label>
       <button className={field} disabled={!selected} onClick={() => void action.run(async () => { await store.save(previous => {
         const target = previous.projects.find(project => project.id === selected);
         if (!target || target.status === 'Archived') throw new Error('This project is unavailable or archived.');

@@ -17,17 +17,21 @@ import { InboxCardError, type InboxCard } from '../inboxCards';
 vi.mock('../approvalService', async () => ({...await vi.importActual('../approvalService'), listApprovals:vi.fn(),getApproval:vi.fn(),decideApproval:vi.fn()}));
 const request: api.Approval = {id:'request-1',revision:1,state:'PENDING',requester:'1',reviewer:'2',blueprintName:'Invoice review',expiresAt:'2099-01-01T12:00:00Z',createdAt:'2026-09-05T12:00:00Z',evidenceDigest:'abc',summary:{message:'Review invoice',omissions:['Note contents']},canDecide:true,decisions:[],events:[{state:'PENDING',created_at:'2026-09-05T12:00:00Z'}]};
 const effect: PendingPraxisApproval = {source:'praxis',processId:'p-1',effectProcessId:'p-1',effectId:'e-1',version:3,attemptId:'a-2',kind:'file_write',target:'docs/x.md',reversible:true,title:'file write → docs/x.md',summary:'Update the docs',requestedAt:'2026-09-06T12:00:00Z',submittedAt:'2026-09-06T11:00:00Z'};
-beforeEach(() => {vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();local.open.mockReset().mockResolvedValue({proposals:[],layouts:[],simulations:[]});local.resolve.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();});
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView ??= () => undefined;
+  vi.mocked(api.listApprovals).mockResolvedValue([request]);vi.mocked(api.getApproval).mockResolvedValue(request);praxis.pendingApprovals.mockReset().mockResolvedValue({configured:false,complete:true,approvals:[]});praxis.decide.mockReset();local.open.mockReset().mockResolvedValue({proposals:[],layouts:[],simulations:[]});local.resolve.mockReset();cards.open.mockReset().mockResolvedValue({cards:[],outcomes:{}});cards.resolve.mockReset();
+});
 afterEach(() => {cleanup();vi.clearAllMocks();});
 const detail = () => render(<MemoryRouter initialEntries={['/app/approvals?request=request-1']}><ApprovalInbox /></MemoryRouter>);
 test('pending inbox exposes due dates and server history filters', async () => {
   render(<MemoryRouter><ApprovalInbox /></MemoryRouter>);expect(await screen.findByRole('link',{name:'Invoice review'})).toHaveAttribute('href','/?request=request-1');
-  expect(screen.getByText(/Due:/)).toBeTruthy();fireEvent.change(screen.getByLabelText('Status'),{target:{value:'REJECTED'}});
+  expect(screen.getByText(/Due:/)).toBeTruthy();fireEvent.click(screen.getByLabelText('Status'));fireEvent.click(screen.getByRole('option',{name:'REJECTED'}));
   await waitFor(() => expect(api.listApprovals).toHaveBeenLastCalledWith('REJECTED',0,expect.any(AbortSignal)));
 });
 test('decision requires deliberate confirmation and rejection reason', async () => {
   detail();await screen.findByLabelText('Decision');const button=screen.getByRole('button',{name:'Record decision'});expect(button).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Decision'),{target:{value:'REJECT'}});fireEvent.click(screen.getByRole('checkbox'));expect(button).toBeDisabled();
+  fireEvent.click(screen.getByLabelText('Decision'));fireEvent.click(screen.getByRole('option',{name:'Reject'}));fireEvent.click(screen.getByRole('checkbox'));expect(button).toBeDisabled();
   fireEvent.change(screen.getByRole('textbox'),{target:{value:'Missing evidence'}});expect(screen.getByRole('checkbox')).not.toBeChecked();fireEvent.click(screen.getByRole('checkbox'));expect(button).not.toBeDisabled();
 });
 test('submits once, announces result, and removes decision controls', async () => {
@@ -105,7 +109,7 @@ test('with Praxis not configured the inbox shows only workflow approvals', async
 });
 test('Praxis approvals are only asked for with the pending filter', async () => {
   inbox();await screen.findByRole('link',{name:'Invoice review'});
-  fireEvent.change(screen.getByLabelText('Status'),{target:{value:'APPROVED'}});
+  fireEvent.click(screen.getByLabelText('Status'));fireEvent.click(screen.getByRole('option',{name:'APPROVED'}));
   await waitFor(() => expect(api.listApprovals).toHaveBeenLastCalledWith('APPROVED',0,expect.any(AbortSignal)));
   expect(praxis.pendingApprovals).toHaveBeenCalledTimes(1);
 });

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, CardContent, CardHeader, CardTitle, cn } from '@/ui';
+import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, CardContent, CardHeader, CardTitle, Combobox, cn } from '@/ui';
 import {
   evaluateHostProfile,
   GOVERNANCE_PLUGIN_IDS,
@@ -15,6 +15,12 @@ import {
   type PraxisGraphMonitorSummary,
   type TechneSessionInspectorSummary,
 } from './governanceContracts';
+
+const EXPORT_TLP_OPTIONS = [
+  { value: 'TLP:RED', label: 'TLP:RED (Personal Vault)' },
+  { value: 'TLP:AMBER', label: 'TLP:AMBER (Internal Eng)' },
+  { value: 'TLP:CLEAR', label: 'TLP:CLEAR (Public Eligible)' },
+] as const;
 
 export interface GovernanceCockpitPanelProps {
   hostManifest: HostManifestV1;
@@ -414,19 +420,16 @@ export function GovernanceCockpitPanel({
               <label className="text-[11px] font-mono" htmlFor="exit-hatch-tlp">
                 Target TLP:
               </label>
-              <select
+              <Combobox
                 id="exit-hatch-tlp"
                 data-testid="export-tlp-select"
+                options={EXPORT_TLP_OPTIONS}
                 value={selectedExportTlp}
-                onChange={(e) =>
-                  setSelectedExportTlp(e.target.value as 'TLP:RED' | 'TLP:AMBER' | 'TLP:CLEAR')
+                onValueChange={(next) =>
+                  setSelectedExportTlp(next as 'TLP:RED' | 'TLP:AMBER' | 'TLP:CLEAR')
                 }
-                className="rounded border border-border bg-background px-2 py-1 text-xs font-mono"
-              >
-                <option value="TLP:RED">TLP:RED (Personal Vault)</option>
-                <option value="TLP:AMBER">TLP:AMBER (Internal Eng)</option>
-                <option value="TLP:CLEAR">TLP:CLEAR (Public Eligible)</option>
-              </select>
+                className="h-8 px-2 text-xs font-mono"
+              />
               <Button
                 size="sm"
                 variant="outline"

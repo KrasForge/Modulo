@@ -1,6 +1,6 @@
 import { currentSearch, replaceSearch } from '../../../../services/address';
 import { readLegacyValue } from '../../../../services/legacy/browserLegacyStorage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
 import { ExplorationRecap } from './ExplorationExtras';
 import { ExplorationQueue, FlaggedOutcomes, type FlaggedDecision } from './ExplorationQueue';
@@ -8,7 +8,7 @@ import { useFlowSend } from '../../useFlowSend';
 import { waitingFor, type Handoff } from '../../knowledgeFlow';
 import { useLifeCollection } from '../../useLifeCollection';
 import { RESEARCH_PROJECTS_ID, trackProject } from './researchProjects';
-import { cn } from '@/ui';
+import { Combobox, cn } from '@/ui';
 import { trailTree, treeOrder, type SuggestionAction, type TrailVisit } from './explorationTrail';
 import { useDeadEnds } from './useExplorationHistory';
 import { PaperLinks } from './PaperLinks';
@@ -90,6 +90,7 @@ const noteKey = async (sessionId: string, visit: TrailVisit, body: string) => {
 };
 
 export function NoesisIntakeView() {
+  const timeBoxId = useId();
   const plugins = usePlugins();
   const inHubTopBar = useInHubTopBar();
   const [tab, setTab] = useState<IntakeTab>('start');
@@ -660,14 +661,18 @@ export function NoesisIntakeView() {
               value={curiosity} onChange={event => setCuriosity(event.target.value)}
               placeholder="Optional — no project or deliverable needed" />
           </label>
-          <label className="grid gap-1">Time box
-            <select className="rounded-md border border-input bg-background px-2.5 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={explorationMinutes} onChange={event => setExplorationMinutes(Number(event.target.value))}>
-              <option value={60}>60 minutes</option>
-              <option value={90}>90 minutes</option>
-              <option value={120}>120 minutes</option>
-            </select>
-          </label>
+          <div className="grid gap-1"><label htmlFor={timeBoxId}>Time box</label>
+            <Combobox
+              id={timeBoxId}
+              value={String(explorationMinutes)}
+              onValueChange={next => setExplorationMinutes(Number(next))}
+              options={[
+                { value: '60', label: '60 minutes' },
+                { value: '90', label: '90 minutes' },
+                { value: '120', label: '120 minutes' },
+              ]}
+            />
+          </div>
           <button className={buttonClass} disabled={busy || preflight?.available === false}
             onClick={() => void startExploration(queue.filter(item => seeds.has(item.id)))}>Start Exploration{seeds.size ? ` with ${seeds.size} flagged` : ''}</button>
         </div>

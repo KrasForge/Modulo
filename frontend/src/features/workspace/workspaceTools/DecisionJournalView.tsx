@@ -6,13 +6,13 @@ import { lifeStoreKey, type LifeRecord } from '../lifeStore';
 import { decisionIsDue, newLearningRecord, reviewDecision, validateDecision } from '../learningTools';
 import { FilterTabs, ToolEmpty, ToolPage } from './ToolPage';
 import { Archive, ArchiveRestore, Download, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
-import { Button, Input, Label, Textarea, cn } from '@/ui';
+import { Button, Combobox, Input, Label, Textarea, cn } from '@/ui';
 import { SearchInput } from '../viewkit';
 import { DecisionMatrixPanel } from './DecisionMatrixPanel';
 import { HandOffMenu } from '../FlowControls';
 import { emptyMatrix } from '../decisionMatrix';
 import { flowFrom, handoffText, useIncomingHandoff } from '../useIncomingHandoff';
-import { download, field, useAction, useToolStore } from './shared';
+import { download, useAction, useToolStore } from './shared';
 import { emptyDecisions, validateDecisions } from './decisions';
 import { DecisionCalibration } from './DecisionCalibration';
 import { useHandoffs } from '../useHandoffs';
@@ -97,7 +97,7 @@ export default function DecisionJournalView({ data, onOpenNote }: WorkspaceViewP
       {fields.map(([key, label]) => <div key={key} className={cn('grid gap-1.5', (key === 'choice' || key === 'expectedOutcome' || key === 'premortem') && 'sm:col-span-2')}><Label htmlFor={`decision-${key}`}>{label}</Label><Textarea id={`decision-${key}`} rows={2} required={key === 'choice' || key === 'expectedOutcome'} value={draft.values[key] ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, [key]: e.target.value } })} /></div>)}
       <div className="grid gap-1.5"><Label htmlFor="decision-confidence">Confidence (%)</Label><Input id="decision-confidence" type="number" min="0" max="100" value={draft.values.confidence ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, confidence: e.target.value } })} /></div>
       <div className="grid gap-1.5"><Label htmlFor="decision-date">Review date</Label><Input id="decision-date" type="date" value={draft.date ?? ''} onChange={e => setDraft({ ...draft, date: e.target.value || undefined })} /></div>
-      <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-note">Evidence note</Label><select id="decision-note" aria-label="Evidence note" className={field} value={draft.values.sourceNoteId ?? ''} onChange={e => setDraft({ ...draft, values: { ...draft.values, sourceNoteId: e.target.value } })}><option value="">None</option>{data.notes.map(note => <option key={note.id} value={note.id}>{note.title}</option>)}</select></div>
+      <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="decision-note">Evidence note</Label><Combobox id="decision-note" aria-label="Evidence note" className="w-full" value={draft.values.sourceNoteId ?? ''} onValueChange={sourceNoteId => setDraft({ ...draft, values: { ...draft.values, sourceNoteId } })} options={[{ value: '', label: 'None' }, ...data.notes.map(note => ({ value: String(note.id), label: note.title }))]} /></div>
       <div className="flex gap-2 sm:col-span-2"><Button size="sm">Save decision</Button><Button size="sm" type="button" variant="ghost" onClick={() => setDraft(undefined)}>Cancel</Button></div>
     </fieldset></form>}
     {decision && !draft && <section className="space-y-4 rounded-lg border border-border bg-card p-4">

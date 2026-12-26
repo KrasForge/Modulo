@@ -1,5 +1,6 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useId,useState} from 'react';
 import {Link} from 'react-router-dom';
+import {Combobox} from '@/ui';
 import {authenticatedRequest} from '../../services/authenticatedRequest';
 import type {PackManifest} from '../blueprint/pack/packManifest';
 import {resourceCapabilities,type PackResource} from '../blueprint/pack/packManifestV2';
@@ -11,6 +12,7 @@ import {defaultValue,diagnosePack,referencedIds,resourceSchema,updateResource,wi
 import {ResourceFields} from './ResourceFields';
 import {PackPreview} from './PackPreview';
 const field='border border-border bg-background px-3 py-2 text-sm rounded';
+const kindOptions=Object.keys(resourceCapabilities).map(value=>({value,label:value}));
 const clone=(value:unknown)=>structuredClone(value) as PackManifest;
 interface Preview {ok:boolean;reason?:string;canonicalSource:string;contentHash:string;capabilities:string[]}
 interface Draft {id:string;title:string;revision:number;source?:string}
@@ -18,6 +20,7 @@ interface Publication {id:string;pack_key:string;version:string;state:string;con
 async function studio<T>(path:string,body?:unknown):Promise<T>{const response=await authenticatedRequest(`/api/pack-studio${path}`,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!response.ok){let code='';try{code=(await response.json()).code??'';}catch{/* classified below */}throw new Error(code==='DRAFT_CHANGED_OR_UNAVAILABLE'?'This draft changed elsewhere. Reload it before saving.':code==='IPFS_PUBLICATION_FAILED'?'IPFS publication could not be verified. The release is not marked published.':code==='PUBLICATION_VERSION_IMMUTABLE'?'This version already has different source. Choose a new version before publishing.':code==='PUBLICATION_SOURCE_CHANGED'?'The source changed. Preview it again before publishing.':`Pack Studio request failed${code?` (${code})`:''}.`);}return response.json();}
 function exportSource(source:string,name:string){const url=URL.createObjectURL(new Blob([source],{type:'application/json;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=name;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function PackStudio(){
+  const kindId=useId();
   const [manifest,setManifest]=useState<PackManifest>(()=>clone(knowledge));const [selected,setSelected]=useState(0);const [draft,setDraft]=useState<Draft>();const [drafts,setDrafts]=useState<Draft[]>([]);const [publications,setPublications]=useState<Publication[]>([]);
   const [preview,setPreview]=useState<Preview>();const [publicConfirmed,setPublicConfirmed]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [kind,setKind]=useState<PackResource['kind']>('template');const [revision,setRevision]=useState(0);
   useEffect(()=>{let active=true;Promise.all([studio<Draft[]>('/drafts'),studio<Publication[]>('/publications')]).then(([saved,published])=>{if(active){setDrafts(saved);setPublications(published);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[revision]);
@@ -36,7 +39,7 @@ export function PackStudio(){
     <label className="mb-5 flex flex-col gap-1 text-sm">Description<textarea className={field} disabled={busy} value={manifest.description??''} onChange={event=>change({...manifest,description:event.target.value})}/></label>
     <fieldset disabled={busy} className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]"><legend className="sr-only">Pack contributions</legend>
       <aside><h2 className="font-medium">Resources</h2><ul className="my-3 space-y-1">{resources.map((item,index)=><li key={index}><button className="w-full border-l-2 border-border px-3 py-2 text-left text-sm" aria-pressed={index===selected} onClick={()=>setSelected(index)}>{item.title||item.id}<span className="block text-xs text-muted-foreground">{item.kind}</span></button></li>)}</ul>
-        <label className="flex flex-col gap-1 text-sm">Contribution type<select className={field} value={kind} onChange={event=>setKind(event.target.value as PackResource['kind'])}>{Object.keys(resourceCapabilities).map(value=><option key={value}>{value}</option>)}</select></label><button className={`${field} mt-2`} onClick={()=>{const id=`${kind.toLowerCase()}-${resources.length+1}`;const item:PackResource={id,kind,title:'New contribution',requires:[],capabilities:[resourceCapabilities[kind]],spec:defaultValue(resourceSchema(kind)) as Record<string,unknown>};change(withResources(manifest,[...resources,item]));setSelected(resources.length);}}>Add contribution</button>
+        <div className="flex flex-col gap-1 text-sm"><label htmlFor={kindId}>Contribution type</label><Combobox id={kindId} disabled={busy} className="w-full" options={kindOptions} value={kind} onValueChange={value=>setKind(value as PackResource['kind'])}/></div><button className={`${field} mt-2`} onClick={()=>{const id=`${kind.toLowerCase()}-${resources.length+1}`;const item:PackResource={id,kind,title:'New contribution',requires:[],capabilities:[resourceCapabilities[kind]],spec:defaultValue(resourceSchema(kind)) as Record<string,unknown>};change(withResources(manifest,[...resources,item]));setSelected(resources.length);}}>Add contribution</button>
       </aside>
       {resource&&<section key={selected} className="min-w-0 space-y-4"><h2 className="font-medium">Edit {resource.kind}</h2><div className="grid gap-3 sm:grid-cols-2"><label className="flex flex-col gap-1 text-sm">Resource ID<input className={field} value={resource.id} onChange={event=>edit({...resource,id:event.target.value})}/></label><label className="flex flex-col gap-1 text-sm">Resource title<input className={field} value={resource.title} onChange={event=>edit({...resource,title:event.target.value})}/></label></div>
         {resource.kind==='blueprint'?<ReviewPolicyResource key={resource.id} resource={resource} onChange={edit}/>:<ResourceFields rule={resourceSchema(resource.kind)} value={resource.spec} path="spec" label="Contribution settings" resources={resources.filter((_,index)=>index!==selected)} onChange={spec=>edit(updateResource(resource,spec as Record<string,unknown>))}/>}

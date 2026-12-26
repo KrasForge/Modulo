@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowRight, Circle, MousePointer2, Pencil, Square, Trash2, Type, type LucideIcon } from 'lucide-react';
-import { Button, Input, cn } from '@/ui';
+import { Button, Combobox, Input, cn } from '@/ui';
 import type { SketchReading } from '@/vendor/chora';
 import { SIZE, connect, freePlace, heightOf, meaning, move, nextId, type Point, type Shape, type Sketch, type SketchElement } from './sketch';
 
@@ -10,6 +10,12 @@ const TOOLS: { id: Tool; name: string; icon: LucideIcon }[] = [
   { id: 'arrow', name: 'Flow', icon: ArrowRight }, { id: 'text', name: 'Text', icon: Type }, { id: 'stroke', name: 'Freehand', icon: Pencil },
 ];
 const HINT: Record<string, string> = { box: 'Water = 20 l', ellipse: 'opening = 2', arrow: 'drain = 0.05', text: 'text' };
+const SHAPE_OPTIONS = [
+  { value: 'box', label: 'Stock' },
+  { value: 'ellipse', label: 'Parameter' },
+  { value: 'arrow', label: 'Flow' },
+  { value: 'text', label: 'Text' },
+] as const;
 
 function Drawn({ element: e, selected }: { element: SketchElement; selected: boolean }) {
   const [a, b = a] = e.points;
@@ -104,7 +110,10 @@ export function SketchEditor({ sketch, reading, onChange }: { sketch: Sketch; re
   };
   const ends = sketch.elements.filter((e) => e.shape === 'box' || e.shape === 'ellipse');
   const title = (e: SketchElement) => e.text || e.id;
-  const field = 'h-9 rounded-md border border-input bg-background px-2 text-sm coarse:h-11';
+  const endOptions = [
+    { value: '', label: 'outside' },
+    ...ends.map((e) => ({ value: e.id, label: title(e) })),
+  ];
 
   return (
     <div className="space-y-3">
@@ -121,13 +130,27 @@ export function SketchEditor({ sketch, reading, onChange }: { sketch: Sketch; re
         {draft && <g opacity={0.6}><Drawn element={draft} selected /></g>}
       </svg>
       <form onSubmit={add} aria-label="Add an element" className="flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-sm">Element
-          <select className={field} value={form.shape} onChange={(event) => setForm({ ...form, shape: event.target.value as Shape })}><option value="box">Stock</option><option value="ellipse">Parameter</option><option value="arrow">Flow</option><option value="text">Text</option></select>
-        </label>
+        <div className="grid gap-1 text-sm">
+          <label htmlFor={`${id}-element`}>Element</label>
+          <Combobox
+            id={`${id}-element`}
+            className="min-w-32"
+            options={SHAPE_OPTIONS}
+            value={form.shape}
+            onValueChange={(next) => setForm({ ...form, shape: next as Shape })}
+          />
+        </div>
         {form.shape === 'arrow' && (['from', 'to'] as const).map((end) => (
-          <label key={end} className="grid gap-1 text-sm">{end === 'from' ? 'From' : 'To'}
-            <select className={field} value={form[end]} onChange={(event) => setForm({ ...form, [end]: event.target.value })}><option value="">outside</option>{ends.map((e) => <option key={e.id} value={e.id}>{title(e)}</option>)}</select>
-          </label>
+          <div key={end} className="grid gap-1 text-sm">
+            <label htmlFor={`${id}-${end}`}>{end === 'from' ? 'From' : 'To'}</label>
+            <Combobox
+              id={`${id}-${end}`}
+              className="min-w-32"
+              options={endOptions}
+              value={form[end]}
+              onValueChange={(next) => setForm({ ...form, [end]: next })}
+            />
+          </div>
         ))}
         <label className="grid min-w-48 flex-1 gap-1 text-sm">Name and value<Input value={form.text} placeholder={HINT[form.shape]} maxLength={500} onChange={(event) => setForm({ ...form, text: event.target.value })} /></label>
         <Button type="submit" size="sm" variant="outline" disabled={form.shape === 'arrow' && !form.from && !form.to}>Add</Button>

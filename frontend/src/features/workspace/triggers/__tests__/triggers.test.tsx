@@ -19,6 +19,9 @@ const workflow = { name: 'sort-note', version: '1.0.0', digest: 'd'.repeat(64) }
 const trigger = { id: 't1', name: 'captures', kind: 'event', enabled: true, next_due: null, workflow, event: { type: 'modulo.capture.created' } };
 const navigate = vi.fn();
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+if (!HTMLElement.prototype.scrollIntoView) {
+  HTMLElement.prototype.scrollIntoView = () => undefined;
+}
 const sent = (id: string) => server.calls.filter(([call]) => call === id).map(([, body]) => body);
 
 beforeEach(() => {
@@ -71,13 +74,15 @@ it('creates a trigger from an event field and a fixed value, and says why one is
   render(<TriggersView navigate={navigate} />);
   fireEvent.click(await screen.findByRole('button', { name: 'New trigger' }));
   fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'sort' } });
-  fireEvent.change(screen.getByLabelText('kind comes from'), { target: { value: 'data.kind' } });
+  fireEvent.click(screen.getByLabelText('kind comes from'));
+  fireEvent.click(screen.getByRole('option', { name: 'The event: kind' }));
   fireEvent.change(screen.getByLabelText('limit, value'), { target: { value: '3' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create trigger' }));
   expect(await screen.findByText('A trigger with this name exists already.')).toBeInTheDocument();
   expect(sent('POST /triggers')).toEqual([{ name: 'sort', kind: 'event', event: { type: 'modulo.capture.created' }, workflow, inputs: { kind: { event: 'data.kind' }, limit: { value: 3 } } }]);
   server.answers['POST /triggers'] = () => [200, trigger];
-  fireEvent.change(screen.getByLabelText('When'), { target: { value: 'cron' } });
+  fireEvent.click(screen.getByLabelText('When'));
+  fireEvent.click(screen.getByRole('option', { name: 'At fixed times' }));
   fireEvent.change(screen.getByLabelText('kind, value'), { target: { value: 'x' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create trigger' }));
   await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument());

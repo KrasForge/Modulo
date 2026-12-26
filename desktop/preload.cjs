@@ -21,6 +21,17 @@ contextBridge.exposeInMainWorld('moduloDesktop', {
     chrome: process.versions.chrome,
     node: process.versions.node,
   },
+  windowControls: {
+    minimize: () => ipcRenderer.invoke('desktop:window:minimize'),
+    toggleMaximize: () => ipcRenderer.invoke('desktop:window:toggle-maximize'),
+    close: () => ipcRenderer.invoke('desktop:window:close'),
+    isMaximized: () => ipcRenderer.invoke('desktop:window:is-maximized'),
+    onStateChange: (listener) => {
+      const handler = (_event, value) => listener(value);
+      ipcRenderer.on('desktop:window:state', handler);
+      return () => ipcRenderer.removeListener('desktop:window:state', handler);
+    },
+  },
   credentials: {
     status: () => ipcRenderer.invoke('desktop:credentials:status'),
     set: (key, value) => ipcRenderer.invoke('desktop:credentials:set', key, value),

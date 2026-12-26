@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GovernanceCockpitPanel, type GovernanceCockpitPanelProps } from '../GovernanceCockpitPanel';
 import {
   mergeCrdtDeltasDeterministic,
@@ -120,6 +120,10 @@ function baseProps(): GovernanceCockpitPanelProps {
 }
 
 describe('GovernanceCockpitPanel', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    Element.prototype.scrollIntoView ??= () => undefined;
+  });
   it('renders #016 -> #015 compact degradation, #054 ledger, Pack 04/05 cockpits, and #193/#197 controls', () => {
     const onSignGate = vi.fn();
     const onSyncCrdt = vi.fn();
@@ -164,7 +168,8 @@ describe('GovernanceCockpitPanel', () => {
     fireEvent.click(screen.getByTestId('crdt-sync-btn'));
     expect(onSyncCrdt).toHaveBeenCalledWith({ 'note-1::title': 'Desktop Version' });
 
-    fireEvent.change(screen.getByTestId('export-tlp-select'), { target: { value: 'TLP:CLEAR' } });
+    fireEvent.click(screen.getByTestId('export-tlp-select'));
+    fireEvent.click(screen.getByRole('option', { name: 'TLP:CLEAR (Public Eligible)' }));
     fireEvent.click(screen.getByTestId('export-archive-btn'));
     expect(onExportArchive).toHaveBeenCalledWith('TLP:CLEAR');
   });
