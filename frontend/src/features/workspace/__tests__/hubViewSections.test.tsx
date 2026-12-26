@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { BookOpen, Gamepad2, GraduationCap, Music2, Theater, Tv } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { HubView } from '../plugins/HubView';
@@ -78,5 +78,24 @@ describe('HubView section headings', () => {
     expect(within(nav).getByRole('tab', { name: 'All media' })).toBeInTheDocument();
     expect(within(nav).getByRole('tab', { name: 'Written' })).toBeInTheDocument();
     expect(within(nav).getByRole('tab', { name: 'Watched' })).toBeInTheDocument();
+  });
+
+  it('keeps previously opened sections expanded when another section is opened', () => {
+    const many = [
+      ...Array.from({ length: 7 }, (_, i) => tab(`sec-a-${i}`, `Alpha ${i}`, 'Alpha')),
+      ...Array.from({ length: 7 }, (_, i) => tab(`sec-b-${i}`, `Beta ${i}`, 'Beta')),
+    ];
+    const nav = renderHub(many);
+    // Alpha starts open (active tab), Beta starts collapsed when > 12 views.
+    expect(within(nav).getByRole('tab', { name: 'Alpha 0' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('tab', { name: 'Beta 0' })).not.toBeInTheDocument();
+    // Opening Beta must NOT collapse Alpha.
+    fireEvent.click(within(nav).getByRole('button', { name: 'Beta' }));
+    expect(within(nav).getByRole('tab', { name: 'Alpha 0' })).toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'Beta 0' })).toBeInTheDocument();
+    // Collapsing Alpha must NOT collapse Beta.
+    fireEvent.click(within(nav).getByRole('button', { name: 'Alpha' }));
+    expect(within(nav).queryByRole('tab', { name: 'Alpha 0' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'Beta 0' })).toBeInTheDocument();
   });
 });
