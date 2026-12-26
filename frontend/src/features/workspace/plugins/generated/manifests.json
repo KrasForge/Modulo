@@ -58,7 +58,7 @@
    {
     "view": "hobby-applied-math",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -135,7 +135,7 @@
    {
     "view": "hobby-jazz-piano",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -160,7 +160,7 @@
    {
     "view": "hobby-guitar",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -211,7 +211,7 @@
    {
     "view": "hobby-music-theory",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -516,7 +516,7 @@
    {
     "view": "hobby-psychoanalysis",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -541,7 +541,7 @@
    {
     "view": "hobby-critical-theory",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -566,7 +566,7 @@
    {
     "view": "hobby-social-science",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -591,7 +591,7 @@
    {
     "view": "hobby-debating",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -616,7 +616,7 @@
    {
     "view": "hobby-native-languages",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -641,7 +641,7 @@
    {
     "view": "hobby-french",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -666,7 +666,7 @@
    {
     "view": "hobby-mandarin",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]
@@ -4547,7 +4547,7 @@
    {
     "view": "music-practice",
     "hub": "knowledge",
-    "sub_tab": "notes-wiki",
+    "sub_tab": "study-practice",
     "supported_views": [
      "table"
     ]

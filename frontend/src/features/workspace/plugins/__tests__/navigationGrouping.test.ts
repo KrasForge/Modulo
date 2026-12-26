@@ -47,9 +47,9 @@ describe('installed-plugin navigation grouping', () => {
     for (const view of all) expect(modeInfo(placedMode(view) ?? view.mode!), view.id).toBeDefined();
     expect(modeInfo('knowledge')?.label).toBe('Knowledge');
     const researchTabs = hubTabs(views, 'research');
-    const separateIds = ['knowledge-flow', 'notes', 'canvas', 'living-documents', 'tags', 'saved-searches'];
-    expect(researchTabs.slice(0, 6).map(view => view.id)).toEqual(separateIds);
-    expect(researchTabs.slice(0, 6).map(viewSectionLabel)).toEqual(separateIds.map(() => 'Notes & Tools'));
+    const noteIds = ['knowledge-flow', 'notes', 'canvas', 'living-documents'];
+    expect(researchTabs.slice(0, 4).map(view => view.id)).toEqual(noteIds);
+    expect(researchTabs.slice(0, 4).map(viewSectionLabel)).toEqual(noteIds.map(() => 'Notes'));
     expect(modeInfo('knowledge-tools')?.id).toBe('knowledge');
     for (const [id, section] of [
       ['daily-briefing', 'Awareness'],
@@ -58,7 +58,7 @@ describe('installed-plugin navigation grouping', () => {
       ['information-intake', 'Exploration'],
       ['exploration-history', 'Exploration'],
       ['exploration-questions', 'Exploration'],
-      ['canvas', 'Notes & Tools'],
+      ['canvas', 'Notes'],
       ['noesis-decision', 'Decision Support'],
       ['noesis-problem', 'Problem-Solving'],
       ['noesis-playbooks', 'Externalization'],
@@ -69,8 +69,12 @@ describe('installed-plugin navigation grouping', () => {
       ['noesis-iteration', 'Iteration'],
       ['decision-journal', 'Decision Support'],
       ['executable-runbooks', 'Externalization'],
-      ['timeline', 'Notes & Tools'],
-      ['living-documents', 'Notes & Tools'],
+      ['timeline', 'Search & Organize'],
+      ['tags', 'Search & Organize'],
+      ['saved-searches', 'Search & Organize'],
+      ['semantic-search', 'Search & Organize'],
+      ['living-documents', 'Notes'],
+      ['managed-files', 'Files'],
       ['recurring-problems', 'Problem-Solving'],
       ['review-comments', 'Creation'],
       ['feeds-reading-inbox', 'Awareness'],
@@ -78,6 +82,7 @@ describe('installed-plugin navigation grouping', () => {
       ['flashcards-spaced-repetition', 'Internalization'],
       ['evidence-library', 'Deep Research'],
       ['evidence-reproducibility', 'Deep Research'],
+      ['hobby-applied-math', 'Study & Practice'],
     ]) {
       const tab = researchTabs.find((view) => view.id === id);
       expect(tab, `${id} should be directly accessible`).toBeDefined();
@@ -116,13 +121,13 @@ describe('installed-plugin navigation grouping', () => {
       expect(workflowStages, `${view.id} must belong to a workflow stage`).toContain(viewSectionLabel(view));
     }
     expect(workflowStages).toEqual([
-      'Notes & Tools', 'Files', 'Theory Reading', 'Practice',
+      'Notes', 'Search & Organize', 'Files',
       'Awareness', 'Exploration', 'Deep Research', 'Problem-Solving', 'Decision Support',
       'Creation', 'Externalization', 'Internalization', 'Iteration', 'Maintenance',
+      'Study & Practice',
     ]);
     expect(views.some(view => ['research-overview', 'research-signals', 'information-dashboard'].includes(view.id))).toBe(false);
     expect(PLUGINS.some(plugin => ['research-workflow-engine', 'information-dashboard'].includes(plugin.id))).toBe(false);
-    expect(workflowStages).not.toContain('Notes');
     expect(workflowStages).not.toContain('Organize');
     const sections = researchTabs.map(viewSectionLabel).filter(Boolean);
     expect(sections).not.toContain('Research Workflow');

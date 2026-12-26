@@ -77,10 +77,9 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
   ],
   knowledge: [
     { id: 'notes-wiki', label: 'Notes & Files', sections: [
-      { id: 'knowledge-tools', label: 'Notes & Tools' },
+      { id: 'knowledge-tools', label: 'Notes' },
+      { id: 'search-organize', label: 'Search & Organize' },
       { id: 'files', label: 'Files' },
-      { id: 'theory', label: 'Theory Reading' },
-      { id: 'practice', label: 'Practice' },
     ] },
     { id: 'intake', label: 'Intake Modes', sections: [
       { id: 'reading-capture', label: 'Awareness' },
@@ -93,6 +92,9 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'education', label: 'Internalization' },
       { id: 'iteration', label: 'Iteration' },
       { id: 'maintenance', label: 'Maintenance' },
+    ] },
+    { id: 'study-practice', label: 'Study & Practice', sections: [
+      { id: 'study-practice', label: 'Study & Practice' },
     ] },
   ],
   media: [
@@ -153,11 +155,12 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
   // Knowledge
-  dossiers: 'evidence', 'property-queries': 'knowledge-tools', 'semantic-search': 'knowledge-tools',
-  timeline: 'knowledge-tools', 'living-documents': 'knowledge-tools',
+  dossiers: 'evidence', 'living-documents': 'knowledge-tools',
+  'semantic-search': 'search-organize', 'saved-searches': 'search-organize', 'property-queries': 'search-organize',
+  tags: 'search-organize', timeline: 'search-organize',
   'recurring-problems': 'problem-solving', 'review-comments': 'writing',
   'universal-attachments': 'files', 'pdf-toolkit': 'files', 'managed-files': 'files',
-  'hobby-debating': 'practice', 'hobby-applied-math': 'practice', 'music-practice': 'practice',
+  'hobby-debating': 'study-practice', 'hobby-applied-math': 'study-practice', 'music-practice': 'study-practice',
   // Media: strictly flat sidebar with All media + the 7 format families.
   'hobby-rock-bands': 'hobbies',
   'media-library': 'media-library', 'media-diary-reviews': 'media-library', 'lists-rankings': 'media-library', 'metadata-artwork-resolver': 'media-library',
@@ -191,9 +194,11 @@ const VIEW_ORDER: Record<string, number> = {
   // Planning: Planner & Calendar, Routines, the PARA flow + Focus, Journal, Archive last.
   planner: 30, 'routines-habits': 32, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
   'para-resources': 46, focus: 50, 'journal-reflection': 55, 'para-archive': 60,
-  // Notes & Tools: Knowledge Home & Notes first, then authoring & retrieval tools.
-  'knowledge-flow': 5, notes: 10, canvas: 20, 'living-documents': 30, tags: 40, 'saved-searches': 50, 'property-queries': 60, timeline: 70,
-  'semantic-search': 99, // last in Notes & Tools
+  // Notes & Files: Notes, Search & Organize, Files; plus Study & Practice order.
+  'knowledge-flow': 5, notes: 10, canvas: 20, 'living-documents': 30,
+  'semantic-search': 10, 'saved-searches': 20, 'property-queries': 30, tags: 40, timeline: 50,
+  'managed-files': 10, 'universal-attachments': 20, 'pdf-toolkit': 30,
+  'hobby-psychoanalysis': 10, 'hobby-native-languages': 20, 'music-practice': 30, 'hobby-applied-math': 40, 'hobby-debating': 50,
   // Awareness: Daily Briefing → Feeds & Newsletters → Watchlists & Pages.
   'daily-briefing': 1, 'feeds-reading-inbox': 2, 'topic-watchlists': 3,
   // Life → Fitness & Food: Workouts before Weightlifting/Running/Urbex; Meals before Kitchen; Health order.
@@ -221,13 +226,14 @@ const viewOrder = (view: ViewContribution): number => VIEW_ORDER[placedId(view)]
 const MERGED_SECTIONS: Record<string, string> = {
   electronics: 'hobby-tech', 'hobby-stack-deep-tech': 'hobby-tech', homelab: 'hobby-tech',
   music: 'creative', 'hobby-stack-visual': 'creative', 'hobby-stack-analog': 'creative',
-  'hobby-stack-audio': 'practice', 'hobby-stack-language': 'practice', 'hobby-stack-humanities': 'theory',
+  'hobby-stack-audio': 'study-practice', 'hobby-stack-language': 'study-practice', 'hobby-stack-humanities': 'study-practice',
+  theory: 'study-practice', practice: 'study-practice',
   'hobby-stack-physical': 'hobby-body', 'hobby-stack-ritual': 'kitchen',
   'hobby-stack-cinema': 'hobbies',
   'hobby-stack-strategy': 'hobbies', 'hobby-stack-gaming': 'hobbies', ttrpg: 'hobbies',
   productivity: 'planning', routines: 'planning', 'focus-timer': 'para', 'life-os': 'workspace-admin',
   // Former headings and hubs, still used as addresses.
-  'hobby-arts': 'creative', 'hobby-mind': 'theory', 'hobby-games': 'hobbies',
+  'hobby-arts': 'creative', 'hobby-mind': 'study-practice', 'hobby-games': 'hobbies',
   money: 'wealth', tools: 'integrations',
   Listened: 'media-library', Watched: 'media-library', Written: 'media-library', Played: 'media-library',
   Seen: 'media-library', Spoken: 'media-library', Live: 'media-library',
@@ -319,7 +325,7 @@ export const firstOfSection = (tabs: ViewContribution[], section: string): ViewC
 export function viewSectionLabel(view: ViewContribution): string | undefined {
   if (placedId(view) in VIEW_PLACEMENT) { const placed = VIEW_PLACEMENT[placedId(view)]; return placed ? modeSectionLabel(placed) : undefined; }
   // Notes tools (notes, tags, the notes Graph and Canvas) stay together; Exploration maps its own history.
-  if (view.mode === 'knowledge-tools') return 'Notes & Tools';
+  if (view.mode === 'knowledge-tools') return 'Notes';
   if (view.mode && canonicalMode(view.mode) === 'knowledge') {
     const stages: Record<string, string> = {
       'information-intake': 'Exploration',
