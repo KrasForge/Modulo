@@ -66,6 +66,23 @@ describe('hobby plugin view', () => {
     expect(data.items).toEqual([expect.objectContaining({ collection: 'rolls', values: { name: 'Roll 1', stock: 'HP5+' } })]);
     expect(screen.getByText('Roll 1')).toBeInTheDocument();
   });
+
+  it('renders bespoke Running, Urbex, and Fermentation views without the noisy Hobby Studio empty banner', async () => {
+    const { unmount } = render(<HobbyKitView kitId="hobby-running" />);
+    await settle();
+    expect(screen.getByText('Race Pace Splits')).toBeInTheDocument();
+    expect(screen.queryByText(/Not in Hobby Studio yet/i)).not.toBeInTheDocument();
+    unmount();
+
+    const urbex = render(<HobbyKitView kitId="hobby-urbex" />);
+    await settle();
+    expect(screen.getByRole('heading', { name: /Field Expeditions/i })).toBeInTheDocument();
+    urbex.unmount();
+
+    render(<HobbyKitView kitId="hobby-fermentation" />);
+    await settle();
+    expect(screen.getByText(/Brine & Salt Calculator/i)).toBeInTheDocument();
+  });
 });
 
 describe('hobby plugin catalog', () => {
@@ -82,9 +99,9 @@ describe('hobby plugin catalog', () => {
     // Producing is work, studying is knowledge, consuming is media, and the body and the kitchen are life.
     const tabs = hubTabs(views, 'work');
     const sections = (hub: string) => [...new Set(hubTabs(views, hub).map((view) => viewSectionLabel(view)))];
-    expect(sections('work')).toEqual(['Creative', 'Tech & Making']);
+    expect(sections('work')).toEqual(['Creative', 'Hobby Studio', 'Tech & Making']);
     expect(sections('knowledge')).toEqual(['Theory Reading', 'Practice']);
-    expect(sections('media')).toEqual(['Music & Audio', 'Films & Series', 'Games']);
+    expect(sections('media')).toEqual([]);
     expect(sections('life')).toEqual(['Body & Outdoors', 'Kitchen', 'Wardrobe & Style']);
     expect(['work', 'knowledge', 'media', 'life'].flatMap((hub) => hubTabs(views, hub))).toHaveLength(HOBBY_KITS.length);
     // Audio DSP benchmarking sits with Electronics, ahead of the Deep-Tech hobbies.
