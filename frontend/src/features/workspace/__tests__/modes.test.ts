@@ -70,7 +70,7 @@ describe('mode partition', () => {
     expect(at('productivity')).toEqual(['time-tasks', 'planning']);
     expect(at('health')).toEqual(['life', 'health']);
     expect(at('money')).toEqual(['life', 'wealth']);
-    expect(at('hobbies')).toEqual(['work', 'hobbies']);
+    expect(at('hobbies')).toEqual(['life', 'hobbies']);
     expect(at('tools')).toEqual(['settings', 'integrations']);
     // These are hubs still, so they open where they were left.
     for (const hub of ['life', 'media', 'work', 'knowledge']) expect(at(hub)).toEqual([hub, undefined]);

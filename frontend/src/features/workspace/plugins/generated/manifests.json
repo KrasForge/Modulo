@@ -6,7 +6,7 @@
    {
     "view": "hobby-low-level",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -32,7 +32,7 @@
    {
     "view": "hobby-hardware-design",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -83,7 +83,7 @@
    {
     "view": "hobby-security-research",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -109,7 +109,7 @@
    {
     "view": "hobby-full-stack",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -184,9 +184,8 @@
   "mount": [
    {
     "view": "hobby-rock-bands",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -236,7 +235,7 @@
    {
     "view": "hobby-production",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -262,7 +261,7 @@
    {
     "view": "hobby-audio-dsp",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -288,7 +287,7 @@
    {
     "view": "hobby-drawing",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -314,7 +313,7 @@
    {
     "view": "hobby-design",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -390,7 +389,7 @@
    {
     "view": "hobby-art-appreciation",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -690,9 +689,8 @@
   "mount": [
    {
     "view": "hobby-league",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -716,9 +714,8 @@
   "mount": [
    {
     "view": "hobby-among-us",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -742,9 +739,8 @@
   "mount": [
    {
     "view": "hobby-minecraft",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -768,9 +764,8 @@
   "mount": [
    {
     "view": "hobby-pokemon",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -794,9 +789,8 @@
   "mount": [
    {
     "view": "hobby-yugioh",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -820,9 +814,8 @@
   "mount": [
    {
     "view": "hobby-rpg-maker",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -846,9 +839,8 @@
   "mount": [
    {
     "view": "hobby-lets-plays",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -873,7 +865,7 @@
    {
     "view": "hobby-film-photography",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -899,7 +891,7 @@
    {
     "view": "hobby-darkroom",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -925,7 +917,7 @@
    {
     "view": "hobby-zines",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -1000,9 +992,8 @@
   "mount": [
    {
     "view": "hobby-go",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -1026,9 +1017,8 @@
   "mount": [
    {
     "view": "hobby-arthouse",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -1052,9 +1042,8 @@
   "mount": [
    {
     "view": "hobby-film-theory",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -1078,9 +1067,8 @@
   "mount": [
    {
     "view": "hobby-video-essays",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -1753,7 +1741,7 @@
    {
     "view": "audit-core-browser",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1780,7 +1768,7 @@
    {
     "view": "audit-core-overview",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1807,7 +1795,7 @@
    {
     "view": "audit-core-scope",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table",
@@ -1836,7 +1824,7 @@
    {
     "view": "audit-core-threats",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1863,7 +1851,7 @@
    {
     "view": "audit-core-findings",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1890,7 +1878,7 @@
    {
     "view": "audit-core-tests",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1917,7 +1905,7 @@
    {
     "view": "audit-core-report",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1944,7 +1932,7 @@
    {
     "view": "audit-core-remediation",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2100,7 +2088,7 @@
    {
     "view": "cti-actors",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2125,7 +2113,7 @@
    {
     "view": "cti-identities",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2150,7 +2138,7 @@
    {
     "view": "cti-infrastructure",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2175,7 +2163,7 @@
    {
     "view": "cti-malware",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2200,7 +2188,7 @@
    {
     "view": "cti-indicators",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2225,7 +2213,7 @@
    {
     "view": "cti-campaigns",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2250,7 +2238,7 @@
    {
     "view": "cti-victims",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2275,7 +2263,7 @@
    {
     "view": "cti-leads",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2300,7 +2288,7 @@
    {
     "view": "cti-watches",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2325,7 +2313,7 @@
    {
     "view": "cti-enrichment",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2350,7 +2338,7 @@
    {
     "view": "cti-transactions",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2375,7 +2363,7 @@
    {
     "view": "cti-findings",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2400,7 +2388,7 @@
    {
     "view": "cti-tasks",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2425,7 +2413,7 @@
    {
     "view": "cti-disclosures",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2452,7 +2440,7 @@
    {
     "view": "cti-dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2461,7 +2449,7 @@
    {
     "view": "cti-graph",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2470,7 +2458,7 @@
    {
     "view": "cti-attack",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2479,7 +2467,7 @@
    {
     "view": "cti-exchange",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2488,7 +2476,7 @@
    {
     "view": "cti-taxii",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2853,7 +2841,7 @@
    {
     "view": "career-portfolio",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2888,7 +2876,7 @@
    {
     "view": "career-projects",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2932,7 +2920,7 @@
    {
     "view": "career-profiles",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2976,7 +2964,7 @@
    {
     "view": "career-opportunities",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3005,7 +2993,7 @@
    {
     "view": "career-dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3275,7 +3263,7 @@
    {
     "view": "invoices",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3302,7 +3290,7 @@
    {
     "view": "audit-reports",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3330,7 +3318,7 @@
    {
     "view": "vuln-kb",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3361,7 +3349,7 @@
    {
     "view": "findings",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3546,7 +3534,7 @@
    {
     "view": "vault",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3596,7 +3584,7 @@
    {
     "view": "books",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3623,7 +3611,7 @@
    {
     "view": "time",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3750,7 +3738,7 @@
    {
     "view": "simulations",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "chora_canvas"
@@ -4435,9 +4423,8 @@
   "mount": [
    {
     "view": "hobby-stack",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4460,9 +4447,8 @@
   "mount": [
    {
     "view": "hobby-practice",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4485,9 +4471,8 @@
   "mount": [
    {
     "view": "hobby-fun",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4510,9 +4495,8 @@
   "mount": [
    {
     "view": "hobby-dashboard",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4536,7 +4520,7 @@
    {
     "view": "music-track-lab",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -4585,7 +4569,7 @@
    {
     "view": "music-library",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -4610,7 +4594,7 @@
    {
     "view": "music-dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -4635,7 +4619,7 @@
    {
     "view": "electronics-projects",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4644,7 +4628,7 @@
    {
     "view": "electronics-boards",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4710,7 +4694,7 @@
    {
     "view": "electronics-lab",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4719,7 +4703,7 @@
    {
     "view": "electronics-fpga",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4747,7 +4731,7 @@
    {
     "view": "electronics-dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4796,7 +4780,7 @@
    {
     "view": "homelab-operations",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4821,7 +4805,7 @@
    {
     "view": "homelab-dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -4918,9 +4902,8 @@
   "mount": [
    {
     "view": "ttrpg-campaigns",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4943,9 +4926,8 @@
   "mount": [
    {
     "view": "ttrpg-world",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4968,9 +4950,8 @@
   "mount": [
    {
     "view": "ttrpg-sessions",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -4993,9 +4974,8 @@
   "mount": [
    {
     "view": "ttrpg-dashboard",
-    "hub": "work",
-    "sub_tab": "workspaces",
-    "workspace_kind": "creative",
+    "hub": "life",
+    "sub_tab": "hobbies",
     "supported_views": [
      "table"
     ]
@@ -5294,7 +5274,7 @@
    {
     "view": "business-directory",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -5319,7 +5299,7 @@
    {
     "view": "business-contracts",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -5345,7 +5325,7 @@
    {
     "view": "business-reconciliation",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -5372,7 +5352,7 @@
    {
     "view": "business-obligations",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -5397,7 +5377,7 @@
    {
     "view": "business-operations",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -5422,7 +5402,7 @@
    {
     "view": "business-dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -8257,7 +8237,7 @@
    {
     "view": "pipeline",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -9854,7 +9834,7 @@
    {
     "view": "engineering.praxis_graph_monitor",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -9883,7 +9863,7 @@
    {
     "view": "engineering.techne_session_inspector",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -9913,7 +9893,7 @@
    {
     "view": "engineering.basanos_audit_cockpit",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -9942,7 +9922,7 @@
    {
     "view": "engineering.basanos_cpg_explorer",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -9971,7 +9951,7 @@
    {
     "view": "engineering.logos_proof_workbench",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10000,7 +9980,7 @@
    {
     "view": "engineering.glossa_lowering_diff",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10029,7 +10009,7 @@
    {
     "view": "engineering.chora_sweep_dashboard",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10059,7 +10039,7 @@
    {
     "view": "engineering.laplace_trace_viewer",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10088,7 +10068,7 @@
    {
     "view": "engineering.morphe_eda_viewport",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10118,7 +10098,7 @@
    {
     "view": "engineering.mev_opportunity_desk",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10147,7 +10127,7 @@
    {
     "view": "engineering.oikos_telemetry_lens",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10176,7 +10156,7 @@
    {
     "view": "engineering.oikos_fleet_status",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10205,7 +10185,7 @@
    {
     "view": "engineering.git_forge_projector",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10234,7 +10214,7 @@
    {
     "view": "engineering.api_protocol_playground",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10263,7 +10243,7 @@
    {
     "view": "engineering.dependency_sbom_watch",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10292,7 +10272,7 @@
    {
     "view": "engineering.incident_postmortem_desk",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10321,7 +10301,7 @@
    {
     "view": "security_intel.bounty_program_radar",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10350,7 +10330,7 @@
    {
     "view": "security_intel.cve_exploit_feed",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10379,7 +10359,7 @@
    {
     "view": "security_intel.engagement_enclave_mgr",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10408,7 +10388,7 @@
    {
     "view": "security_intel.attack_tree_modeler",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10437,7 +10417,7 @@
    {
     "view": "security_intel.binary_firmware_triage",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10466,7 +10446,7 @@
    {
     "view": "security_intel.onchain_incident_tracer",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10495,7 +10475,7 @@
    {
     "view": "security_intel.yara_sigma_rule_studio",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10524,7 +10504,7 @@
    {
     "view": "security_intel.disclosure_coordinator",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10553,7 +10533,7 @@
    {
     "view": "security_intel.ioc_stix_graph",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10582,7 +10562,7 @@
    {
     "view": "security_intel.redteam_campaign_log",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10611,7 +10591,7 @@
    {
     "view": "security_intel.crypto_ceremony_desk",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10640,7 +10620,7 @@
    {
     "view": "security_intel.privacy_opsec_auditor",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "security-auditing",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11789,7 +11769,7 @@
    {
     "view": "legal_gov.contract_clause_lifecycle",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11818,7 +11798,7 @@
    {
     "view": "legal_gov.redline_semantic_diff",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11847,7 +11827,7 @@
    {
     "view": "legal_gov.corporate_minute_book",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11876,7 +11856,7 @@
    {
     "view": "legal_gov.cap_table_equity_waterfall",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11905,7 +11885,7 @@
    {
     "view": "legal_gov.ip_patent_prior_art",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11934,7 +11914,7 @@
    {
     "view": "legal_gov.oss_license_compliance",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11963,7 +11943,7 @@
    {
     "view": "legal_gov.regulatory_framework_mapper",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -11992,7 +11972,7 @@
    {
     "view": "legal_gov.insurance_policy_claims",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -12021,7 +12001,7 @@
    {
     "view": "legal_gov.civic_bureaucracy_dossier",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -12050,7 +12030,7 @@
    {
     "view": "legal_gov.notary_timestamp_anchor",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "business",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -12947,7 +12927,7 @@
    {
     "view": "media.music_synthesis_rack",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "studio",
     "workspace_kind": "creative",
     "supported_views": [
      "table"
@@ -13424,7 +13404,7 @@
    {
     "view": "lab_bench.parts_bom_fab_manager",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -13453,7 +13433,7 @@
    {
     "view": "lab_bench.scpi_power_instrument_rig",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -13482,7 +13462,7 @@
    {
     "view": "lab_bench.logic_serial_jtag_desk",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -13511,7 +13491,7 @@
    {
     "view": "lab_bench.sdr_rf_spectrum_lens",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -13540,7 +13520,7 @@
    {
     "view": "lab_bench.sidechannel_fault_rig",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -13569,7 +13549,7 @@
    {
     "view": "lab_bench.mechatronics_fab_notebook",
     "hub": "work",
-    "sub_tab": "workspaces",
+    "sub_tab": "engineering",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
