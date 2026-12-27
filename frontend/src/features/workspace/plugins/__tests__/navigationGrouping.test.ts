@@ -154,7 +154,7 @@ describe('installed-plugin navigation grouping', () => {
       'media-family-written', 'media-family-watched', 'media-family-listened', 'media-family-played',
       'media-family-seen', 'media-family-spoken', 'media-family-live',
     ]);
-    expect(Object.keys(placed('work'))).toEqual(['workspaces', 'engineering', 'security-auditing', 'business', 'studio', 'runs']);
+    expect(Object.keys(placed('work'))).toEqual(['workspaces', 'audit', 'cti', 'engineering', 'business', 'career', 'studio', 'runs']);
     expect(placed('work').workspaces).toEqual(['project-workspaces']);
     expect(placed('work').studio).toContain('music-library');
     expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Creative');

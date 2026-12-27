@@ -50,10 +50,11 @@ test('six hubs with large targets, keys, old addresses and the lens', async ({ p
 
   await page.goto('/app/hobby-drawing');
   const views = page.getByRole('tablist', { name: 'Work & Missions views' });
-  await expect(views.getByText('Build & Test')).toBeVisible();
-  await page.getByRole('switch', { name: 'Off-Hours' }).click();
+  await expect(views.getByText('Drawing')).toBeVisible();
   await expect(views.getByText('Build & Test')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Parts of Work & Missions' }).getByRole('button', { name: 'Live Runs' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Switch workbench' })).toBeVisible();
+  await page.getByRole('switch', { name: 'Off-Hours' }).click();
+  await expect(page.getByRole('combobox', { name: 'Switch workbench' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Off-Hours' })).toHaveAttribute('aria-checked', 'true');
 });

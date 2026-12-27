@@ -343,6 +343,10 @@ function WorkspaceShell() {
    */
   const goToOrTop = (target: string) => {
     if (target === activeNavId) {
+      if (target === 'work' && (activeHubTab?.id ?? view) !== 'workspaces') {
+        goTo('workspaces');
+        return;
+      }
       const scroller = contentRef.current?.querySelector<HTMLElement>(
         '[class*="overflow-y-auto"], [class*="overflow-auto"]',
       );
@@ -518,7 +522,7 @@ function WorkspaceShell() {
         {builtinId === 'triage' && <TriageView data={data} openNote={openNote} />}
         {builtinId === 'approvals' && <ApprovalInbox />}
         {builtinId === CONTEXTS_VIEW && <ContextsView contexts={contexts} />}
-        {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} />}
+        {builtinId === 'workspaces' && <WorkspacesView contexts={contexts} lens={lens} notes={data.notes} createNote={data.createNote} navigate={goTo} openNote={openNote} isInstalled={plugins.isInstalled} install={plugins.install} workTabs={hubTabs(shownViews, 'work')} />}
         {builtinId === 'triggers' && <TriggersView navigate={goTo} />}
         {builtinId === 'scheduled-runs' && <ScheduledRunsView navigate={goTo} />}
         {builtinId === 'dossiers' && <DossiersView navigate={goTo} query={params} />}

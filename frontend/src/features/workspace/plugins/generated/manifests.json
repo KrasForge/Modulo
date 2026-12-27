@@ -1741,7 +1741,7 @@
    {
     "view": "audit-core-browser",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1768,7 +1768,7 @@
    {
     "view": "audit-core-overview",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1795,7 +1795,7 @@
    {
     "view": "audit-core-scope",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table",
@@ -1824,7 +1824,7 @@
    {
     "view": "audit-core-threats",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1851,7 +1851,7 @@
    {
     "view": "audit-core-findings",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1878,7 +1878,7 @@
    {
     "view": "audit-core-tests",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1905,7 +1905,7 @@
    {
     "view": "audit-core-report",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -1932,7 +1932,7 @@
    {
     "view": "audit-core-remediation",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2088,7 +2088,7 @@
    {
     "view": "cti-actors",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2113,7 +2113,7 @@
    {
     "view": "cti-identities",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2138,7 +2138,7 @@
    {
     "view": "cti-infrastructure",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2163,7 +2163,7 @@
    {
     "view": "cti-malware",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2188,7 +2188,7 @@
    {
     "view": "cti-indicators",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2213,7 +2213,7 @@
    {
     "view": "cti-campaigns",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2238,7 +2238,7 @@
    {
     "view": "cti-victims",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2263,7 +2263,7 @@
    {
     "view": "cti-leads",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2288,7 +2288,7 @@
    {
     "view": "cti-watches",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2313,7 +2313,7 @@
    {
     "view": "cti-enrichment",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2338,7 +2338,7 @@
    {
     "view": "cti-transactions",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2363,7 +2363,7 @@
    {
     "view": "cti-findings",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2388,7 +2388,7 @@
    {
     "view": "cti-tasks",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2413,7 +2413,7 @@
    {
     "view": "cti-disclosures",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2440,7 +2440,7 @@
    {
     "view": "cti-dashboard",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2449,7 +2449,7 @@
    {
     "view": "cti-graph",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2458,7 +2458,7 @@
    {
     "view": "cti-attack",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2467,7 +2467,7 @@
    {
     "view": "cti-exchange",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2476,7 +2476,7 @@
    {
     "view": "cti-taxii",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2841,7 +2841,7 @@
    {
     "view": "career-portfolio",
     "hub": "work",
-    "sub_tab": "business",
+    "sub_tab": "career",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2876,7 +2876,7 @@
    {
     "view": "career-projects",
     "hub": "work",
-    "sub_tab": "business",
+    "sub_tab": "career",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2920,7 +2920,7 @@
    {
     "view": "career-profiles",
     "hub": "work",
-    "sub_tab": "business",
+    "sub_tab": "career",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2964,7 +2964,7 @@
    {
     "view": "career-opportunities",
     "hub": "work",
-    "sub_tab": "business",
+    "sub_tab": "career",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -2993,7 +2993,7 @@
    {
     "view": "career-dashboard",
     "hub": "work",
-    "sub_tab": "business",
+    "sub_tab": "career",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3290,7 +3290,7 @@
    {
     "view": "audit-reports",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3318,7 +3318,7 @@
    {
     "view": "vuln-kb",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -3349,7 +3349,7 @@
    {
     "view": "findings",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -8237,7 +8237,7 @@
    {
     "view": "pipeline",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "audit",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10301,7 +10301,7 @@
    {
     "view": "security_intel.bounty_program_radar",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10330,7 +10330,7 @@
    {
     "view": "security_intel.cve_exploit_feed",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10359,7 +10359,7 @@
    {
     "view": "security_intel.engagement_enclave_mgr",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10388,7 +10388,7 @@
    {
     "view": "security_intel.attack_tree_modeler",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10417,7 +10417,7 @@
    {
     "view": "security_intel.binary_firmware_triage",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10446,7 +10446,7 @@
    {
     "view": "security_intel.onchain_incident_tracer",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10475,7 +10475,7 @@
    {
     "view": "security_intel.yara_sigma_rule_studio",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10504,7 +10504,7 @@
    {
     "view": "security_intel.disclosure_coordinator",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10533,7 +10533,7 @@
    {
     "view": "security_intel.ioc_stix_graph",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10562,7 +10562,7 @@
    {
     "view": "security_intel.redteam_campaign_log",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10591,7 +10591,7 @@
    {
     "view": "security_intel.crypto_ceremony_desk",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"
@@ -10620,7 +10620,7 @@
    {
     "view": "security_intel.privacy_opsec_auditor",
     "hub": "work",
-    "sub_tab": "security-auditing",
+    "sub_tab": "cti",
     "workspace_kind": "engineering",
     "supported_views": [
      "table"

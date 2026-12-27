@@ -57,24 +57,29 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
     { id: 'gates', label: 'System Gates', sections: [{ id: 'gates', label: 'Decisions', queue: true }] },
   ],
   work: [
-    { id: 'workspaces', label: 'Workspaces', sections: [
+    { id: 'workspaces', label: 'Work Overview', sections: [
       { id: 'workspaces', label: 'Your workspaces' },
+    ] },
+    { id: 'audit', label: 'Smart Contract Auditing', sections: [
+      { id: 'audit', label: 'Smart Contract Auditing', kind: 'engineering' },
+    ] },
+    { id: 'cti', label: 'Threat Intelligence', sections: [
+      { id: 'cti', label: 'Threat Intelligence', kind: 'engineering' },
     ] },
     { id: 'engineering', label: 'Engineering & Lab', sections: [
       { id: 'hobby-tech', label: 'Tech & Making', kind: 'engineering' },
     ] },
-    { id: 'security-auditing', label: 'Security & Auditing', sections: [
-      { id: 'audit', label: 'Smart Contract Auditing', kind: 'engineering' },
-      { id: 'cti', label: 'Threat Intelligence', kind: 'engineering' },
+    { id: 'business', label: 'Business & Accounting', sections: [
+      { id: 'business', label: 'Operations & Contracts', kind: 'engineering' },
+      { id: 'accounting', label: 'Accounting & Billing', kind: 'engineering' },
     ] },
-    { id: 'business', label: 'Business & Career', sections: [
-      { id: 'business', label: 'Business Admin', kind: 'engineering' },
+    { id: 'career', label: 'Career & Portfolio', sections: [
       { id: 'career', label: 'Career', kind: 'engineering' },
     ] },
     { id: 'studio', label: 'Creative Studio', sections: [
       { id: 'creative', label: 'Creative', kind: 'creative' },
     ] },
-    { id: 'runs', label: 'Missions & Runs', sections: [
+    { id: 'runs', label: 'Missions & Automation', sections: [
       { id: 'missions', label: 'Missions', queue: true },
       { id: 'automation', label: 'Runs', queue: true },
     ] },
@@ -163,6 +168,7 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
   workspaces: 'workspaces', 'project-workspaces': 'workspaces', contexts: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation',
+  books: 'accounting', invoices: 'accounting', time: 'accounting', vault: 'accounting',
   'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
@@ -231,8 +237,10 @@ const VIEW_ORDER: Record<string, number> = {
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,
   'audit-reports': 30, 'audit-core-report': 31, 'audit-core-remediation': 32, 'vuln-kb': 40, 'audit-pack': 41,
-  // Work → Business & Career: Operations & Contracts, Accounting & Billing, Career.
-  'business-directory': 10, books: 20, 'career-portfolio': 10,
+  // Work → Business & Accounting + Career
+  'business-directory': 10, 'business-contracts': 11, 'business-obligations': 12, 'business-operations': 13, 'business-reconciliation': 14,
+  books: 20, invoices: 21, time: 22, vault: 23,
+  'career-portfolio': 10, 'career-projects': 20, 'career-profiles': 30, 'career-opportunities': 40,
   // Work → Missions & Runs: Missions, Praxis Tasks, Workflow runs, Triggers, Scheduled runs.
   missions: 10, 'praxis-tasks': 20, executions: 30, triggers: 40, 'scheduled-runs': 50,
   // Media: All media first, then the 7 format families in a flat list.
