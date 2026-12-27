@@ -18,15 +18,12 @@ import {
   Github,
   Link2,
   Paperclip,
-  Pause,
-  Play,
-  RefreshCw,
   Search,
   Sigma,
   Stamp,
   Workflow,
 } from 'lucide-react';
-import { Badge, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
+import { Badge, Button, Input } from '@/ui';
 import { authService } from '../../../auth/authService';
 import { KnowledgePanel } from '../../../knowledge/KnowledgePanel';
 import { KnowledgeProvider, type Preferences } from '../../../knowledge/KnowledgeProvider';
@@ -43,7 +40,7 @@ import {
 } from '../../advancedTools';
 import type { NoteFenceProps, NotePanelProps, PluginModule, WorkspaceViewProps } from '../types';
 import { useDurableRecord } from '../useDurableRecord';
-import { addFocusSession, useFocusSessions } from '../../focusSessions';
+import { FocusTimerView } from '../../FocusTimerView';
 import { PluginStateNotice } from '../PluginStateNotice';
 import { MermaidFence } from '../../MermaidFence';
 
@@ -192,30 +189,7 @@ function Web3IdentityView() {
   return <ToolShell title="Web3 Identity" subtitle="Create a portable EIP-191 wallet signature. Modulo stores only the public address, statement, and signature."><PluginStateNotice {...record} />{record.legacy && <Button size="sm" variant="outline" onClick={record.importLegacy}>Import browser proof</Button>}<div className="max-w-xl rounded-md border border-border p-4">{account ? <div className="space-y-3"><div><p className="font-mono text-xs">{account.walletAddress}</p><p className="text-xs text-muted-foreground">{account.networkName} · chain {account.chainId}</p></div><Button disabled={!record.ready || busy} onClick={() => void sign()}><Fingerprint className="size-4" />Sign identity statement</Button></div> : <Button disabled={busy} onClick={() => void connect()}><Fingerprint className="size-4" />Connect wallet</Button>}<ErrorText value={error} />{proof && <div className="mt-4 space-y-2 border-t border-border pt-4"><div className="flex items-center gap-2 text-xs font-medium text-emerald-500"><Check className="size-4" />Signed {new Date(proof.signedAt).toLocaleString()}</div><p className="break-all font-mono text-xxs text-muted-foreground">{proof.signature}</p><Button size="sm" variant="outline" onClick={() => downloadFile('modulo-identity-proof.json', JSON.stringify(proof, null, 2), 'application/json')}><Download className="size-3.5" />Export proof</Button></div>}</div></ToolShell>;
 }
 
-// ── Focus timer ────────────────────────────────────────────────────────────
-
-function FocusTimerView({ data, selectedId }: WorkspaceViewProps) {
-  const [minutes, setMinutes] = useState(25);
-  const [remaining, setRemaining] = useState(25 * 60);
-  const [running, setRunning] = useState(false);
-  const [noteId, setNoteId] = useState<number | undefined>(selectedId ?? undefined);
-  const record = useFocusSessions();
-  const sessions = record.value;
-  const startedFor = useRef(minutes);
-  const complete = () => {
-    const note = data.notes.find((item) => item.id === noteId);
-    const next = addFocusSession(sessions, { noteId, noteTitle: note?.title, minutes: startedFor.current });
-    record.set(next); setRunning(false); setRemaining(minutes * 60);
-  };
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => setRemaining((value) => { if (value <= 1) { window.clearInterval(timer); queueMicrotask(complete); return 0; } return value - 1; }), 1000);
-    return () => window.clearInterval(timer);
-  });
-  const reset = (nextMinutes = minutes) => { setRunning(false); setRemaining(nextMinutes * 60); startedFor.current = nextMinutes; };
-  const display = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-  return <ToolShell title="Focus timer" subtitle="A distraction-free timer with completed sessions linked to notes."><PluginStateNotice {...record} />{record.legacy && <Button size="sm" variant="outline" onClick={record.importLegacy}>Import browser sessions</Button>}<div className="max-w-4xl space-y-5"><section className="border-y border-border p-5 text-center"><div className="font-mono text-5xl font-semibold tabular-nums">{display}</div><div className="mt-4 flex justify-center gap-2">{[25, 50, 90].map((value) => <Button key={value} size="sm" variant={minutes === value ? 'primary' : 'outline'} disabled={running} onClick={() => { setMinutes(value); reset(value); }}>{value}m</Button>)}</div><div className="mx-auto mt-4 max-w-xs space-y-1 text-left"><Label className="text-xs text-muted-foreground">Linked note</Label><Select value={noteId == null ? 'none' : String(noteId)} onValueChange={(value) => setNoteId(value === 'none' ? undefined : Number(value))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No note</SelectItem>{data.notes.map((note) => <SelectItem key={note.id} value={String(note.id)}>{note.title}</SelectItem>)}</SelectContent></Select></div><div className="mt-4 flex justify-center gap-2"><Button disabled={!record.ready} onClick={() => { startedFor.current = minutes; setRunning((value) => !value); }}>{running ? <Pause className="size-4" /> : <Play className="size-4" />}{running ? 'Pause' : 'Start'}</Button><Button variant="outline" onClick={() => reset()}><RefreshCw className="size-4" />Reset</Button></div></section><section><h3 className="mb-2 text-xs font-medium text-muted-foreground">Completed sessions</h3>{sessions.length === 0 ? <p className="text-xs text-muted-foreground">No completed sessions yet.</p> : <div className="divide-y divide-border border-y border-border">{sessions.slice(0, 12).map((session) => <div key={session.id} className="flex items-center gap-3 px-3 py-2 text-xs"><Clock3 className="size-4 text-primary" /><span className="min-w-0 flex-1 truncate">{session.noteTitle ?? 'Unlinked focus'}</span><span className="tabular-nums text-muted-foreground">{session.minutes}m</span><span className="text-muted-foreground">{new Date(session.completedAt).toLocaleDateString()}</span></div>)}</div>}</section></div></ToolShell>;
-}
+// ── Focus timer (implemented in ../../FocusTimerView.tsx) ──────────────────
 
 // ── IPFS + timestamp proofs ────────────────────────────────────────────────
 

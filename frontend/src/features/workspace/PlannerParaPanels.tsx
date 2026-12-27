@@ -362,8 +362,8 @@ export function PlannerNextUp({ date, onOpenTasks }: { date: string; onOpenTasks
 
 export interface FocusTarget { taskId?: string; title?: string; projectId?: string }
 
-/** Focus bar under the Planner toolbar: a countdown for one task (or none) that logs its minutes. */
-export function PlannerFocusBar({ target, onClose }: { target: FocusTarget; onClose: () => void }) {
+/** Focus bar under the Planner or Tasks toolbar: a countdown for one task (or none) that logs its minutes. */
+export function PlannerFocusBar({ target, onClose, onExpand }: { target: FocusTarget; onClose: () => void; onExpand?: () => void }) {
   const sessions = useFocusSessions();
   const { toast } = useToast();
   const [length, setLength] = useState(25);
@@ -424,6 +424,11 @@ export function PlannerFocusBar({ target, onClose }: { target: FocusTarget; onCl
           </div>
         )}
         <div className="ml-auto flex items-center gap-1.5">
+          {onExpand && (
+            <Button size="sm" variant="ghost" className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground" onClick={onExpand}>
+              Full timer
+            </Button>
+          )}
           {!done && (startedAt === null
             ? <Button size="sm" variant="primary" className="h-7 rounded-lg text-xs" onClick={resume}><Play className="size-3" aria-hidden="true" />Resume</Button>
             : <Button size="sm" variant="outline" className="h-7 rounded-lg text-xs" onClick={pause}><Pause className="size-3" aria-hidden="true" />Pause</Button>)}
