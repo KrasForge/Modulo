@@ -2,7 +2,7 @@
 // content area, one item per view contributed to the mode. The active item id
 // is the route's view id, so `/app/:view` URLs keep working unchanged.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Home } from 'lucide-react';
 import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
@@ -42,8 +42,10 @@ export function HubView({
   /** Content of a view that the shell renders itself. */
   children?: ReactNode;
 }) {
-  const { preferences } = usePlugins();
+  const { preferences, isEnabled } = usePlugins();
   const [syncError, setSyncError] = useState<string>();
+  const knowledgeHomeAvailable = mode.id === 'knowledge' && (typeof isEnabled === 'function' ? isEnabled('knowledge-flow') : true);
+  const onKnowledgeHome = knowledgeHomeAvailable && activeTab.id === 'knowledge-flow';
   // A view showing a full-screen detail owns the phone screen: the strip of
   // sibling views is about somewhere else, and it was costing a bar's height
   // above the note you had opened.
@@ -82,7 +84,9 @@ export function HubView({
     const key = `${scopeKey}/${openSection}`;
     setSectionOpen((prev) => (prev[key] === true ? prev : { ...prev, [key]: true }));
   }, [scopeKey, openSection]);
-  if (activeSubTab) lastOfSubTab.set(`${mode.id}/${activeSubTab.id}`, activeTab.id);
+  if (activeSubTab && allTabs.some((tab) => tab.id === activeTab.id)) {
+    lastOfSubTab.set(`${mode.id}/${activeSubTab.id}`, activeTab.id);
+  }
   const openSubTab = (id: string, views: ViewContribution[]) => {
     const last = lastOfSubTab.get(`${mode.id}/${id}`);
     onSelectTab((views.find((tab) => tab.id === last) ?? views[0]).id);
@@ -112,14 +116,47 @@ export function HubView({
       {syncError && <span role="alert">{syncError}</span>}
       {!immersive && <HubViewPicker mode={mode} tabs={allTabs} activeTab={activeTab} onSelectTab={onSelectTab} />}
       <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-surface/40 sm:flex">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 text-sm font-semibold">
-          <ModeIcon className="size-3.5" aria-hidden="true" />
-          {mode.label}
-        </div>
+        {knowledgeHomeAvailable ? (
+          <button
+            type="button"
+            onClick={() => onSelectTab('knowledge-flow')}
+            aria-current={onKnowledgeHome ? 'page' : undefined}
+            title="Open Knowledge Home"
+            className={cn(
+              'flex h-12 w-full shrink-0 items-center gap-2 border-b border-border px-4 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              onKnowledgeHome
+                ? 'bg-primary/10 text-foreground'
+                : 'text-foreground hover:bg-muted/80',
+            )}
+          >
+            <ModeIcon className={cn('size-3.5 shrink-0', onKnowledgeHome && 'text-primary')} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{mode.label}</span>
+            <Home className={cn('size-3.5 shrink-0 transition-opacity', onKnowledgeHome ? 'text-primary opacity-100' : 'text-muted-foreground opacity-55')} aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 text-sm font-semibold">
+            <ModeIcon className="size-3.5" aria-hidden="true" />
+            {mode.label}
+          </div>
+        )}
         {subTabs.length > 1 && <nav aria-label={`Parts of ${mode.label}`} className={cn('flex shrink-0 flex-col gap-2 p-2', tabs.length > 1 && 'border-b border-border')}>
-          {subTabs.map((one) => <button key={one.id} type="button" aria-current={one.id === activeSubTab?.id ? 'page' : undefined} onClick={() => openSubTab(one.id, one.views)}
-            className={cn('flex min-h-12 w-full items-center rounded-md px-3 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              one.id === activeSubTab?.id ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>{one.label}</button>)}
+          {subTabs.map((one) => {
+            const isCurrentSubTab = !onKnowledgeHome && one.id === activeSubTab?.id;
+            return (
+              <button
+                key={one.id}
+                type="button"
+                aria-current={isCurrentSubTab ? 'page' : undefined}
+                onClick={() => openSubTab(one.id, one.views)}
+                className={cn(
+                  'flex min-h-12 w-full items-center rounded-md px-3 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  isCurrentSubTab ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                {one.label}
+              </button>
+            );
+          })}
         </nav>}
         {(subTabs.length <= 1 || tabs.length > 1) && <nav
           role="tablist"

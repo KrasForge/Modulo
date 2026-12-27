@@ -1584,7 +1584,16 @@
  {
   "plugin_api": "v2",
   "id": "graph-view",
-  "mount": [],
+  "mount": [
+   {
+    "view": "graph",
+    "hub": "knowledge",
+    "sub_tab": "notes-wiki",
+    "supported_views": [
+     "table"
+    ]
+   }
+  ],
   "omnibar_commands": [],
   "inbox_capture_types": [],
   "capabilities": {

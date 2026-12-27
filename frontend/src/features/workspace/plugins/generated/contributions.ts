@@ -900,7 +900,18 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
    }
   ]
  },
- "graph-view": {},
+ "graph-view": {
+  "views": [
+   {
+    "id": "graph",
+    "label": "Graph",
+    "order": 15,
+    "mode": "knowledge-tools",
+    "section": "Notes",
+    "icon": Waypoints
+   }
+  ]
+ },
  "canvas-board": {
   "views": [
    {

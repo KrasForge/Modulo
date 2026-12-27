@@ -155,7 +155,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
-  // Knowledge
+  // Knowledge (Home opens by clicking the Knowledge sidebar header, not listed under Notes)
+  'knowledge-flow': null,
   dossiers: 'evidence', 'living-documents': 'knowledge-tools',
   'semantic-search': 'search-organize', 'saved-searches': 'search-organize', 'property-queries': 'search-organize',
   tags: 'search-organize', timeline: 'search-organize',
@@ -197,8 +198,8 @@ const VIEW_ORDER: Record<string, number> = {
   'para-resources': 46, 'journal-reflection': 55, 'para-archive': 60,
   // Life -> People & Places: People, Places, Travel.
   'personal-crm': 10, 'places-library': 20, 'travel-planner': 30,
-  // Notes & Files: Notes, Search & Organize, Files; plus Study & Practice order.
-  'knowledge-flow': 5, notes: 10, canvas: 20, 'living-documents': 30,
+  // Notes & Files: Notes, Graph, Canvas, Living Documents; Search & Organize; Files; plus Study & Practice.
+  notes: 10, graph: 15, canvas: 20, 'living-documents': 30,
   'semantic-search': 10, 'saved-searches': 20, 'property-queries': 30, tags: 40, timeline: 50,
   'managed-files': 10, 'universal-attachments': 20, 'pdf-toolkit': 30,
   'hobby-psychoanalysis': 10, 'hobby-native-languages': 20, 'music-practice': 30, 'hobby-applied-math': 40, 'hobby-debating': 50,
