@@ -1,8 +1,8 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, Flame, NotebookPen, Plus, Timer } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger, badgeVariants, cn, useToast } from '@/ui';
+import { ArrowRight, Bell, ChevronLeft, ChevronRight, Flame, NotebookPen, Plus, Timer } from 'lucide-react';
+import { Button, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
 import type { WorkspaceViewProps } from './plugins/types';
 import {
@@ -22,6 +22,7 @@ import { JOURNAL_PLUGIN_ID } from './plannerJournalModel';
 import { PlannerWeekGrid, type PlannerWeekDay } from './PlannerWeek';
 import { usePlannerCalendars } from './plannerCalendarEvents';
 import { CALDAV_SYNC_PLUGIN_ID } from './selfHostedTools';
+import { MONTH_NAMES } from './noteDates';
 import {
   addDays,
   carryOverBlock,
@@ -45,7 +46,12 @@ import { LIFE_PLUGIN_CONFIGS, type LifePluginConfig } from './lifeConfigs';
 import { DOMAIN_COLLECTION_CONFIGS } from './domainConfigs';
 import { REMINDERS_CONFIG, REMINDERS_PLUGIN_ID } from './foundationTools';
 import { emptyLifeCollection, lifeOccurrenceDone, lifeRecordsOn, setLifeOccurrenceDone, type LifeRecord } from './lifeStore';
-import { PARA_CORE_PLUGIN_ID, PARA_GOALS_PLUGIN_ID, BUSINESS_OBLIGATIONS_PLUGIN_ID, BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID, HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID, ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID } from './plugins';
+import {
+  PARA_CORE_PLUGIN_ID, PARA_GOALS_PLUGIN_ID, BUSINESS_OBLIGATIONS_PLUGIN_ID,
+  BUSINESS_OPERATIONS_PLUGIN_ID, CALENDAR_PLUGIN_ID, ELECTRONICS_LAB_PLUGIN_ID,
+  HOBBY_PRACTICE_PLUGIN_ID, HOMELAB_OPERATIONS_PLUGIN_ID, MUSIC_PRACTICE_PLUGIN_ID,
+  ROUTINES_PLUGIN_ID, STYLE_STUDIO_PLUGIN_ID, TTRPG_SESSIONS_PLUGIN_ID,
+} from './plugins';
 import { usePlugins } from './plugins/pluginsContext';
 import { habitCount, habitStreak, habitsOn, routineDone, routinesOn, setHabitCount, setRoutineDone } from './routines';
 import { useParaStore } from './useParaStore';
@@ -75,7 +81,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const [wardrobeData, persistWardrobe] = useWardrobeStore();
   const [ttrpgData, persistTtrpg] = useTtrpgStore();
   const [businessData, persistBusiness] = useBusinessAdminStore();
-  const [layout, setLayout] = useState<PlannerLayout>(() => currentView === 'calendar' ? 'month' : 'day');
+  const [layout, setLayout] = useState<PlannerLayout>(() => (currentView === 'calendar' ? 'month' : 'day'));
   const [anchor, setAnchor] = useState(() => isoDate(new Date()));
   // Focus is part of the Planner: a session runs in the bar under the toolbar, optionally for one task.
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
@@ -93,7 +99,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const previous = addDays(anchor, -1);
   const previousNote = useMemo(() => findDailyNote(data.notes, previous), [data.notes, previous]);
   const carryable = useMemo(
-    () => previousNote ? uncheckedItems(previousNote.markdownContent ?? previousNote.content ?? '') : [],
+    () => (previousNote ? uncheckedItems(previousNote.markdownContent ?? previousNote.content ?? '') : []),
     [previousNote],
   );
   const scheduledTasks = useMemo(
@@ -125,6 +131,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
       void data.updateNote(selectedNote.id, { content: sync.body, markdownContent: sync.body }).catch(() => { lastSync.current = null; });
     }
   }, [paraReady, selectedNote, selectedBody, para.tasks, anchor, today]); // eslint-disable-line react-hooks/exhaustive-deps -- data/persist are stable per render
+
   const week = useMemo(() => weekOf(anchor), [anchor]);
   const weekBlocks = useBlocksForDates(data, week);
   const routinesEnabled = isEnabled(ROUTINES_PLUGIN_ID);
@@ -141,16 +148,16 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const isCalendarLayout = layout === 'month' || layout === 'year';
   const enabledLifeConfigs = [...LIFE_PLUGIN_CONFIGS, ...DOMAIN_COLLECTION_CONFIGS, REMINDERS_CONFIG].filter((config) => config.schedule && isEnabled(config.id));
   const lifeCollections = useLifeCollections(enabledLifeConfigs.map((config) => config.id));
-  const dailyRoutines = useMemo(() => routinesEnabled ? routinesOn(routineData, anchor) : [], [routineData, anchor, routinesEnabled]);
-  const dailyHabits = useMemo(() => routinesEnabled ? habitsOn(routineData, anchor) : [], [routineData, anchor, routinesEnabled]);
-  const dailyHobbies = useMemo(() => hobbiesEnabled ? hobbySessionsOn(hobbyData, anchor) : [], [hobbyData, anchor, hobbiesEnabled]);
-  const dailyMusic = useMemo(() => musicEnabled ? musicPracticeOn(musicData, anchor) : [], [musicData, anchor, musicEnabled]);
-  const dailyElectronics = useMemo(() => electronicsEnabled ? labEntriesOn(electronicsData, anchor) : [], [electronicsData, anchor, electronicsEnabled]);
-  const dailyHomelab = useMemo(() => homelabEnabled ? homelabRunsOn(homelabData, anchor) : [], [homelabData, anchor, homelabEnabled]);
-  const dailyStyle = useMemo(() => styleEnabled ? styleLogsOn(wardrobeData, anchor) : [], [wardrobeData, anchor, styleEnabled]);
-  const dailyTtrpg = useMemo(() => ttrpgEnabled ? gameSessionsOn(ttrpgData, anchor) : [], [ttrpgData, anchor, ttrpgEnabled]);
-  const dailyObligations = useMemo(() => businessEnabled ? obligationsOn(businessData, anchor) : [], [businessData, anchor, businessEnabled]);
-  const dailyCorrespondence = useMemo(() => businessEnabled ? correspondenceOn(businessData, anchor) : [], [businessData, anchor, businessEnabled]);
+  const dailyRoutines = useMemo(() => (routinesEnabled ? routinesOn(routineData, anchor) : []), [routineData, anchor, routinesEnabled]);
+  const dailyHabits = useMemo(() => (routinesEnabled ? habitsOn(routineData, anchor) : []), [routineData, anchor, routinesEnabled]);
+  const dailyHobbies = useMemo(() => (hobbiesEnabled ? hobbySessionsOn(hobbyData, anchor) : []), [hobbyData, anchor, hobbiesEnabled]);
+  const dailyMusic = useMemo(() => (musicEnabled ? musicPracticeOn(musicData, anchor) : []), [musicData, anchor, musicEnabled]);
+  const dailyElectronics = useMemo(() => (electronicsEnabled ? labEntriesOn(electronicsData, anchor) : []), [electronicsData, anchor, electronicsEnabled]);
+  const dailyHomelab = useMemo(() => (homelabEnabled ? homelabRunsOn(homelabData, anchor) : []), [homelabData, anchor, homelabEnabled]);
+  const dailyStyle = useMemo(() => (styleEnabled ? styleLogsOn(wardrobeData, anchor) : []), [wardrobeData, anchor, styleEnabled]);
+  const dailyTtrpg = useMemo(() => (ttrpgEnabled ? gameSessionsOn(ttrpgData, anchor) : []), [ttrpgData, anchor, ttrpgEnabled]);
+  const dailyObligations = useMemo(() => (businessEnabled ? obligationsOn(businessData, anchor) : []), [businessData, anchor, businessEnabled]);
+  const dailyCorrespondence = useMemo(() => (businessEnabled ? correspondenceOn(businessData, anchor) : []), [businessData, anchor, businessEnabled]);
   const dailyLifeRecords = enabledLifeConfigs.flatMap((config) => lifeRecordsOn(lifeCollections[config.id] ?? emptyLifeCollection(), anchor).map((record) => ({ config, record })));
 
   const ensureNote = async (date: string) => findDailyNote(data.notes, date) ?? data.createNote(date, dailyTemplate(date));
@@ -160,6 +167,22 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     if (note) onOpenNote(note.id);
   };
 
+  const openDayView = (date: string, blockId?: DayBlockId) => {
+    setAnchor(date);
+    setLayout('day');
+    if (blockId) {
+      window.setTimeout(() => document.getElementById(`block-${blockId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    }
+  };
+
+  const shiftCalendarPeriod = (delta: number) => {
+    const current = dateOf(anchor);
+    const next = layout === 'year'
+      ? new Date(current.getFullYear() + delta, 0, 1)
+      : new Date(current.getFullYear(), current.getMonth() + delta, 1);
+    setAnchor(isoDate(next));
+  };
+
   const updateBlock = (blockId: DayBlockId, update: (items: DayBlockPlan[DayBlockId]) => DayBlockPlan[DayBlockId]) => {
     void blockEditor.setItems(blockId, update([...blockPlan[blockId]]));
   };
@@ -167,7 +190,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   const patchTask = (id: string, update: Partial<ParaTask>) => {
     persistPara((current) => ({
       ...current,
-      tasks: current.tasks.map((task) => task.id === id ? { ...task, ...update } : task),
+      tasks: current.tasks.map((task) => (task.id === id ? { ...task, ...update } : task)),
     }));
   };
 
@@ -175,27 +198,27 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     const current = lifeCollections[config.id] ?? emptyLifeCollection();
     const next = setLifeOccurrenceDone(current, record.id, anchor, done);
     void workspaceState('life-collections')
-      .then(client => client.set(config.id, JSON.parse(JSON.stringify(next)), LIFE_COLLECTION_SCHEMA, 1))
-      .catch(reason => toast({
+      .then((client) => client.set(config.id, JSON.parse(JSON.stringify(next)), LIFE_COLLECTION_SCHEMA, 1))
+      .catch((reason) => toast({
         variant: 'destructive',
         title: 'Could not save planner item',
         description: reason instanceof Error ? reason.message : String(reason),
       }));
   };
 
-  const patchHobbySession = (id: string, update: Partial<HobbySession>) => persistHobbies((current) => ({ ...current, sessions: current.sessions.map((session) => session.id === id ? { ...session, ...update } : session) }));
-  const patchMusicPractice = (id: string, update: Partial<MusicPractice>) => persistMusic((current) => ({ ...current, practice: current.practice.map((session) => session.id === id ? { ...session, ...update } : session) }));
-  const patchLabEntry = (id: string, update: Partial<LabEntry>) => persistElectronics((current) => ({ ...current, lab: current.lab.map((entry) => entry.id === id ? { ...entry, ...update } : entry) }));
-  const patchHomelabRun = (id: string, update: Partial<HomelabRun>) => persistHomelab((current) => ({ ...current, runs: current.runs.map((run) => run.id === id ? { ...run, ...update } : run) }));
-  const patchStyleLog = (id: string, update: Partial<StyleLog>) => persistWardrobe((current) => ({ ...current, logs: current.logs.map((log) => log.id === id ? { ...log, ...update } : log) }));
-  const patchTtrpgSession = (id: string, update: Partial<GameSession>) => persistTtrpg((current) => ({ ...current, sessions: current.sessions.map((session) => session.id === id ? { ...session, ...update } : session) }));
-  const patchBusinessObligation = (id: string, update: Partial<BusinessObligation>) => persistBusiness((current) => ({ ...current, obligations: current.obligations.map((item) => item.id === id ? { ...item, ...update } : item) }));
-  const patchBusinessCorrespondence = (id: string, update: Partial<BusinessCorrespondence>) => persistBusiness((current) => ({ ...current, correspondence: current.correspondence.map((item) => item.id === id ? { ...item, ...update } : item) }));
+  const patchHobbySession = (id: string, update: Partial<HobbySession>) => persistHobbies((current) => ({ ...current, sessions: current.sessions.map((session) => (session.id === id ? { ...session, ...update } : session)) }));
+  const patchMusicPractice = (id: string, update: Partial<MusicPractice>) => persistMusic((current) => ({ ...current, practice: current.practice.map((session) => (session.id === id ? { ...session, ...update } : session)) }));
+  const patchLabEntry = (id: string, update: Partial<LabEntry>) => persistElectronics((current) => ({ ...current, lab: current.lab.map((entry) => (entry.id === id ? { ...entry, ...update } : entry)) }));
+  const patchHomelabRun = (id: string, update: Partial<HomelabRun>) => persistHomelab((current) => ({ ...current, runs: current.runs.map((run) => (run.id === id ? { ...run, ...update } : run)) }));
+  const patchStyleLog = (id: string, update: Partial<StyleLog>) => persistWardrobe((current) => ({ ...current, logs: current.logs.map((log) => (log.id === id ? { ...log, ...update } : log)) }));
+  const patchTtrpgSession = (id: string, update: Partial<GameSession>) => persistTtrpg((current) => ({ ...current, sessions: current.sessions.map((session) => (session.id === id ? { ...session, ...update } : session)) }));
+  const patchBusinessObligation = (id: string, update: Partial<BusinessObligation>) => persistBusiness((current) => ({ ...current, obligations: current.obligations.map((item) => (item.id === id ? { ...item, ...update } : item)) }));
+  const patchBusinessCorrespondence = (id: string, update: Partial<BusinessCorrespondence>) => persistBusiness((current) => ({ ...current, correspondence: current.correspondence.map((item) => (item.id === id ? { ...item, ...update } : item)) }));
 
   const carryOver = async () => {
     if (carryableTasks.length > 0) {
       const moving = new Set(carryableTasks.map((task) => task.id));
-      persistPara((current) => ({ ...current, tasks: current.tasks.map((task) => moving.has(task.id) ? { ...task, doDate: anchor } : task) }));
+      persistPara((current) => ({ ...current, tasks: current.tasks.map((task) => (moving.has(task.id) ? { ...task, doDate: anchor } : task)) }));
     }
     if (carryable.length === 0) {
       if (carryableTasks.length > 0) toast({ title: `${carryableTasks.length} task${carryableTasks.length === 1 ? '' : 's'} moved to ${anchor}` });
@@ -221,11 +244,22 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
   }, [calendarEnabled, currentView]); // eslint-disable-line react-hooks/exhaustive-deps -- switching calendar modes must not retrigger this route-sync effect
 
   const isToday = anchor === today;
+  const showTodayButton =
+    layout === 'day' ? !isToday :
+    layout === 'week' ? !week.includes(today) :
+    layout === 'month' ? anchor.slice(0, 7) !== today.slice(0, 7) :
+    anchor.slice(0, 4) !== today.slice(0, 4);
+
+  const anchorDate = dateOf(anchor);
+  const calendarPeriodLabel = layout === 'year'
+    ? String(anchorDate.getFullYear())
+    : `${MONTH_NAMES[anchorDate.getMonth()]} ${anchorDate.getFullYear()}`;
+
   const blockItems = (blockId: DayBlockId): PlannerItem[] => {
     // A line linked to a PARA task shows once, as that task.
     const noteItems: PlannerItem[] = blockPlan[blockId].map((item, index) => ({ item, index })).filter(({ item }) => !linkedTaskId(item.link, para.tasks)).map(({ item, index }) => ({
       key: `note-${index}-${item.text}`, label: item.text, done: item.done,
-      onToggle: (done) => updateBlock(blockId, (items) => items.map((entry, itemIndex) => itemIndex === index ? { ...entry, done } : entry)),
+      onToggle: (done) => updateBlock(blockId, (items) => items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, done } : entry))),
       onDelete: () => updateBlock(blockId, (items) => items.filter((_, itemIndex) => itemIndex !== index)),
     }));
     const tasks: PlannerItem[] = scheduledTasks.filter((task) => task.blockId === blockId).map((task) => ({
@@ -233,7 +267,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
       onToggle: (done) => patchTask(task.id, { status: done ? 'Done' : 'Next' }),
       source: { label: 'PARA', dot: 'bg-primary', onClick: () => navigateView('para-tasks') },
       action: focusEnabled && task.status !== 'Done'
-        ? <Button size="icon-sm" variant="ghost" aria-label={`Focus on ${task.title}`} onClick={() => setFocusTarget({ taskId: task.id, title: task.title, projectId: task.projectId })}><Timer /></Button>
+        ? <Button size="icon-sm" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-primary" aria-label={`Focus on ${task.title}`} onClick={() => setFocusTarget({ taskId: task.id, title: task.title, projectId: task.projectId })}><Timer className="size-3.5" /></Button>
         : undefined,
     }));
     const routines: PlannerItem[] = dailyRoutines.filter((routine) => routine.blockId === blockId).map((routine) => ({
@@ -250,7 +284,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
         key: `habit-${habit.id}`, label: habit.title, done,
         onToggle: (checked) => persistRoutines((current) => setHabitCount(current, habit.id, anchor, checked ? habit.target : 0)),
         meta: <span className="inline-flex items-center gap-1">{count}/{habit.target}{habit.unit ? ` ${habit.unit}` : ''}{streak > 0 && <span className="inline-flex items-center gap-0.5 text-warning"><Flame className="size-3" aria-hidden="true" />{streak}</span>}</span>,
-        action: !done ? <Button size="icon-sm" variant="ghost" aria-label={`Add one ${habit.unit ?? 'check-in'} for ${habit.title}`} onClick={() => persistRoutines((current) => setHabitCount(current, habit.id, anchor, count + 1))}><Plus /></Button> : undefined,
+        action: !done ? <Button size="icon-sm" variant="ghost" className="h-6 w-6" aria-label={`Add one ${habit.unit ?? 'check-in'} for ${habit.title}`} onClick={() => persistRoutines((current) => setHabitCount(current, habit.id, anchor, count + 1))}><Plus className="size-3.5" /></Button> : undefined,
         source: { label: 'Habit', dot: 'bg-warning' },
       };
     });
@@ -306,11 +340,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     }));
     return [...noteItems, ...tasks, ...routines, ...habits, ...life, ...hobbies, ...music, ...electronics, ...homelab, ...style, ...games, ...obligations, ...letters];
   };
+
   const dayBlocks = DAY_BLOCKS.map((block) => {
     const times = blockEditor.times[block.id];
     const items = blockItems(block.id);
     return { block, times, items, now: isToday && timeInRange(nowTime, times.start, times.end) };
   });
+  const totalDayItems = dayBlocks.reduce((sum, entry) => sum + entry.items.length, 0);
+  const doneDayItems = dayBlocks.reduce((sum, entry) => sum + entry.items.filter((item) => item.done).length, 0);
+
   const noteDays = useMemo(() => new Set(data.notes.map((note) => note.title.trim()).filter((title) => /^\d{4}-\d{2}-\d{2}$/.test(title))), [data.notes]);
   const openEvents = () => navigateView(CALDAV_SYNC_PLUGIN_ID);
   // Reminders fold into the Planner: their due dates appear in the views above; the full list is one click away.
@@ -320,47 +358,122 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
 
   return (
     <div className={cn('flex min-w-0 flex-1 flex-col', isCalendarLayout ? 'overflow-hidden' : 'overflow-y-auto')}>
-      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <h2 className="mr-1 text-sm font-semibold">Planner &amp; Calendar</h2>
-        <Tabs value={layout} onValueChange={(value) => setLayout(value as PlannerLayout)}>
-          <TabsList className="h-8 coarse:h-10">
-            {layoutOptions.map((view) => <TabsTrigger key={view} value={view} className="px-2.5 py-1 text-xs capitalize">{view}</TabsTrigger>)}
-          </TabsList>
-        </Tabs>
-        <PlannerCalendarSelect planner={plannerCalendars} className="h-8 w-48 text-xs" />
-        {isEnabled(PARA_CORE_PLUGIN_ID) && <PlannerCapture />}
-        {focusEnabled && !focusTarget && (
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setFocusTarget({})}><Timer aria-hidden="true" />Focus</Button>
-        )}
-        {remindersEnabled && (
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => navigateView(REMINDERS_PLUGIN_ID)}>
-            <Bell aria-hidden="true" />
-            Reminders
-            {openReminders > 0 && <span className="tabular-nums text-muted-foreground">{openReminders}</span>}
-          </Button>
-        )}
-        {!isCalendarLayout && (
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            {!isToday && <Button size="sm" variant="outline" onClick={() => setAnchor(today)}>Today</Button>}
-            <PlannerDateNav
-              value={anchor}
-              onChange={setAnchor}
-              step={layout === 'week' ? 7 : 1}
-              label={layout === 'week' ? `Week of ${formatDay(week[0], 'short')}` : formatDay(anchor, 'short')}
-              marked={(date) => noteDays.has(date)}
-            />
-            <Button size="sm" variant={selectedNote ? 'outline' : 'primary'} onClick={() => void openOrCreate(anchor)}>
-              <NotebookPen aria-hidden="true" />
-              {selectedNote ? 'Open day note' : 'Create day note'}
+      {/* Single unified top toolbar across Day, Week, Month and Year */}
+      <header className="sticky top-0 z-20 flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border/75 bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+        <h2 className="sr-only">Planner &amp; Calendar</h2>
+
+        {/* Segmented layout switcher */}
+        <div className="inline-flex items-center rounded-lg bg-surface-2/80 p-0.5" role="tablist" aria-label="Calendar layout">
+          {layoutOptions.map((view) => (
+            <button
+              key={view}
+              type="button"
+              role="tab"
+              aria-selected={layout === view}
+              onClick={() => setLayout(view)}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-all',
+                layout === view
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {view}
+            </button>
+          ))}
+        </div>
+
+        {/* Unified period navigation for every layout */}
+        {isCalendarLayout ? (
+          <div className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="h-8 w-7 rounded-r-none text-muted-foreground hover:text-foreground"
+              aria-label={`Previous ${layout}`}
+              onClick={() => shiftCalendarPeriod(-1)}
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+            <span className="min-w-[8rem] border-x border-border/70 px-3 text-center text-xs font-semibold tabular-nums text-foreground">
+              {calendarPeriodLabel}
+            </span>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="h-8 w-7 rounded-l-none text-muted-foreground hover:text-foreground"
+              aria-label={`Next ${layout}`}
+              onClick={() => shiftCalendarPeriod(1)}
+            >
+              <ChevronRight className="size-4" />
             </Button>
           </div>
+        ) : (
+          <PlannerDateNav
+            value={anchor}
+            onChange={setAnchor}
+            step={layout === 'week' ? 7 : 1}
+            label={layout === 'week' ? `Week of ${formatDay(week[0], 'short')}` : formatDay(anchor, 'short')}
+            marked={(date) => noteDays.has(date)}
+          />
         )}
-      </div>
+
+        {showTodayButton && (
+          <Button size="sm" variant="outline" className="h-8 rounded-lg border-border/80 bg-surface/60 px-2.5 text-xs shadow-none hover:bg-surface" onClick={() => setAnchor(today)}>
+            Today
+          </Button>
+        )}
+
+        {/* Right utilities */}
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <PlannerCalendarSelect planner={plannerCalendars} />
+          {isEnabled(PARA_CORE_PLUGIN_ID) && <PlannerCapture />}
+          {focusEnabled && !focusTarget && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 px-2.5 text-xs shadow-none hover:bg-surface"
+              onClick={() => setFocusTarget({})}
+            >
+              <Timer className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              Focus
+            </Button>
+          )}
+          {remindersEnabled && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 px-2.5 text-xs shadow-none hover:bg-surface"
+              onClick={() => navigateView(REMINDERS_PLUGIN_ID)}
+            >
+              <Bell className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              Reminders
+              {openReminders > 0 && (
+                <span className="rounded-full bg-surface-2 px-1.5 py-px text-xxs font-medium tabular-nums text-foreground">
+                  {openReminders}
+                </span>
+              )}
+            </Button>
+          )}
+          {!isCalendarLayout && (
+            <Button
+              size="sm"
+              variant={selectedNote ? 'outline' : 'primary'}
+              className={cn('h-8 gap-1.5 rounded-lg px-2.5 text-xs', selectedNote && 'border-border/80 bg-surface/60 shadow-none hover:bg-surface')}
+              onClick={() => void openOrCreate(anchor)}
+            >
+              <NotebookPen className="size-3.5" aria-hidden="true" />
+              {selectedNote ? 'Day note' : 'Create day note'}
+            </Button>
+          )}
+        </div>
+      </header>
+
       {focusEnabled && focusTarget && <PlannerFocusBar key={focusTarget.taskId ?? 'free'} target={focusTarget} onClose={() => setFocusTarget(null)} />}
       {layout !== 'day' && isEnabled(PARA_GOALS_PLUGIN_ID) && <PlannerArcsStrip onOpenArcs={() => navigateView('para-goals')} />}
 
       {isCalendarLayout ? (
-        <Suspense fallback={<div className="flex flex-1 items-center justify-center text-muted-foreground">Loading calendar…</div>}>
+        <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">Loading calendar…</div>}>
           <CalendarView
             data={data}
             onOpenNote={onOpenNote}
@@ -368,28 +481,60 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
             onLayoutChange={setLayout}
             anchor={anchor}
             onAnchorChange={setAnchor}
+            onOpenDayView={openDayView}
             embedded
           />
         </Suspense>
       ) : layout === 'day' ? (
-        <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-5">
-            <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+            {/* Sleek Day hero header */}
+            <div className="flex flex-wrap items-end justify-between gap-3 pl-[4.75rem]">
               <div className="flex flex-col">
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{dateOf(anchor).toLocaleDateString('en-GB', { weekday: 'long' })}</span>
-                <h3 className="text-2xl font-semibold tracking-tight">{dateOf(anchor).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {anchorDate.toLocaleDateString('en-GB', { weekday: 'long' })}
+                  </span>
+                  {isToday && (
+                    <span className="rounded-full bg-primary/15 px-2 py-px text-xxs font-medium text-primary">
+                      Today
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-2xl font-semibold tracking-tight">
+                  {anchorDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </h3>
               </div>
-              <div className="mb-1 flex flex-wrap gap-1.5">
-                {isToday && <Badge variant="default">Today</Badge>}
-                {dayEvents.length > 0 && <Badge variant="secondary">{dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}</Badge>}
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {totalDayItems > 0 && (
+                  <span
+                    className={cn(
+                      'rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums',
+                      doneDayItems === totalDayItems ? 'bg-success/15 text-success' : 'bg-surface-2 text-muted-foreground',
+                    )}
+                  >
+                    {doneDayItems}/{totalDayItems} done
+                  </span>
+                )}
+                {dayEvents.length > 0 && (
+                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                    {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}
+                  </span>
+                )}
                 {selectedUnchecked.length > 0 && (
-                  <button type="button" onClick={() => void openOrCreate(anchor)} className={cn(badgeVariants({ variant: 'outline' }), 'hover:bg-surface-2')}>
+                  <button
+                    type="button"
+                    onClick={() => void openOrCreate(anchor)}
+                    className="rounded-full border border-border/80 bg-surface/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                  >
                     {selectedUnchecked.length} open outside blocks
                   </button>
                 )}
               </div>
             </div>
 
+            {/* Timeblock timeline (preserved time rail + block cards) */}
             <ol className="flex flex-col gap-3" aria-label="Day blocks">
               {dayBlocks.map(({ block, times, items, now }, index) => (
                 <PlannerBlockCard
@@ -416,15 +561,15 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
               onOpenEvent={openEvents}
             >
               {unassignedTasks.length > 0 && (
-                <Card>
-                  <CardHeader className="p-4 pb-2">
-                    <CardTitle className="text-sm">Tasks without a block</CardTitle>
-                    <CardDescription className="text-xs">Scheduled for this day; pick a block.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-2 p-4 pt-0">
+                <section className="rounded-xl border border-border/75 bg-card/75 p-3.5">
+                  <div className="mb-2">
+                    <h3 className="text-xs font-semibold tracking-tight text-foreground">Tasks without a block</h3>
+                    <p className="text-xxs text-muted-foreground">Scheduled for this day — assign a timeblock.</p>
+                  </div>
+                  <div className="flex flex-col gap-2">
                     {unassignedTasks.map((task) => (
-                      <div key={task.id} className="flex flex-col gap-1">
-                        <span className="truncate text-sm">{task.title}</span>
+                      <div key={task.id} className="flex flex-col gap-1.5 rounded-lg border border-border/50 bg-surface/45 p-2">
+                        <span className="truncate text-xs font-medium">{task.title}</span>
                         <ChoiceInline
                           label={`Assign ${task.title} to a day block`}
                           value=""
@@ -435,41 +580,41 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                         />
                       </div>
                     ))}
-                  </CardContent>
-                </Card>
+                  </div>
+                </section>
               )}
               {isEnabled(PARA_CORE_PLUGIN_ID) && <PlannerNextUp date={anchor} onOpenTasks={() => navigateView('para-tasks')} />}
               {focusEnabled && <PlannerFocusToday date={anchor} />}
               {isEnabled(JOURNAL_PLUGIN_ID) && <PlannerJournal date={anchor} onOpenJournal={() => navigateView(JOURNAL_PLUGIN_ID)} />}
               {carryable.length + carryableTasks.length > 0 && (
-                <Card className="border-warning/40">
-                  <CardHeader className="p-4 pb-2">
-                    <CardTitle className="text-sm">Unfinished from {formatDay(previous, 'short')}</CardTitle>
-                    <CardDescription className="text-xs">{carryable.length + carryableTasks.length} open item{carryable.length + carryableTasks.length === 1 ? '' : 's'}; tasks move to this day.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-2 p-4 pt-0">
-                    <ul className="flex flex-col gap-1">
-                      {carryableTasks.map((task) => <li key={task.id} className="truncate text-xs text-muted-foreground">{task.title}</li>)}
-                      {carryable.map((item, index) => <li key={`${item}-${index}`} className="truncate text-xs text-muted-foreground">{item}</li>)}
-                    </ul>
-                    <Button size="sm" variant="outline" onClick={() => void carryOver()}>
-                      <ArrowRight aria-hidden="true" />Carry over
+                <section className="rounded-xl border border-warning/40 bg-warning/[0.04] p-3.5">
+                  <div className="mb-2 flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-semibold tracking-tight text-foreground">Unfinished from {formatDay(previous, 'short')}</h3>
+                      <p className="text-xxs text-muted-foreground">
+                        {carryable.length + carryableTasks.length} open item{carryable.length + carryableTasks.length === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" className="h-7 shrink-0 rounded-lg px-2 text-xs" onClick={() => void carryOver()}>
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                      Carry over
                     </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <ul className="flex flex-col gap-1">
+                    {carryableTasks.map((task) => <li key={task.id} className="truncate text-xs text-muted-foreground">• {task.title}</li>)}
+                    {carryable.map((item, index) => <li key={`${item}-${index}`} className="truncate text-xs text-muted-foreground">• {item}</li>)}
+                  </ul>
+                </section>
               )}
             </PlannerDayOverview>
           </aside>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col p-4 lg:p-6">
+        <div className="flex flex-1 flex-col p-3 lg:p-4">
           <PlannerWeekGrid
             nowTime={nowTime}
             onOpenEvent={openEvents}
-            onOpenDay={(date, blockId) => {
-              setAnchor(date); setLayout('day');
-              if (blockId) window.setTimeout(() => document.getElementById(`block-${blockId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-            }}
+            onOpenDay={openDayView}
             days={week.map((date, index): PlannerWeekDay => {
               const note = findDailyNote(data.notes, date);
               const body = note ? note.markdownContent ?? note.content ?? '' : '';
