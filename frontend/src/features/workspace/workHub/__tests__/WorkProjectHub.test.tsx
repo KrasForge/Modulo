@@ -164,4 +164,49 @@ describe('WorkProjectHub', () => {
     expect(mockPara.tasks[0].title).toBe('Write lexer tests');
     expect(mockPara.tasks[0].projectId).toBe(mockPara.projects[0].id);
   });
+
+  it('merges Missions, Praxis Tasks, Triggers, and Scheduled runs into Agent Runs and hides legacy Workflow runs', () => {
+    const onSelectTab = vi.fn();
+    const runTabs = [
+      { id: 'missions', label: 'Missions', icon: Terminal, order: 10, mode: 'missions', component: () => null },
+      { id: 'praxis-tasks', label: 'Praxis Tasks', icon: Terminal, order: 20, mode: 'automation', component: () => null },
+      { id: 'executions', label: 'Workflow runs', icon: Terminal, order: 30, mode: 'automation', component: () => null },
+      { id: 'triggers', label: 'Triggers', icon: Terminal, order: 40, mode: 'automation', component: () => null },
+      { id: 'scheduled-runs', label: 'Scheduled runs', icon: Terminal, order: 50, mode: 'automation', component: () => null },
+    ] as unknown as ViewContribution[];
+
+    const { rerender } = render(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, WORKSPACES_TAB, ...runTabs]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={makeViewProps()}
+        onSelectTab={onSelectTab}
+      />,
+    );
+
+    expect(screen.getByTestId('sidebar-agent-runs-btn')).toHaveTextContent('Agent Runs');
+    expect(screen.queryByText('Workflow runs')).not.toBeInTheDocument();
+    expect(screen.queryByText('Praxis Tasks')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('sidebar-agent-runs-btn'));
+    expect(onSelectTab).toHaveBeenCalledWith('missions');
+
+    rerender(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, WORKSPACES_TAB, ...runTabs]}
+        activeTab={runTabs[0]}
+        viewProps={makeViewProps()}
+        onSelectTab={onSelectTab}
+        drilledContent={<div>Missions body</div>}
+      />,
+    );
+
+    expect(screen.getByTestId('agent-runs-tabbar')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-runs-tab-missions')).toHaveTextContent('Missions');
+    expect(screen.getByTestId('agent-runs-tab-praxis-tasks')).toHaveTextContent('Live Runs');
+    expect(screen.getByTestId('agent-runs-tab-triggers')).toHaveTextContent('Triggers');
+    expect(screen.getByTestId('agent-runs-tab-scheduled-runs')).toHaveTextContent('Schedule');
+  });
 });
