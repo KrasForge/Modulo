@@ -193,9 +193,9 @@ export function addTextCard(
   board: CanvasBoard,
   x: number,
   y: number,
-  seed: { title?: string; text?: string; color?: CanvasColor; w?: number; h?: number } = {},
+  seed: { id?: string; title?: string; text?: string; color?: CanvasColor; w?: number; h?: number } = {},
 ): { board: CanvasBoard; id: string } {
-  const id = newId('tx');
+  const id = seed.id ?? newId('tx');
   const card: CanvasTextCard = {
     id,
     title: seed.title,
@@ -236,9 +236,9 @@ export function addGroup(
   x: number,
   y: number,
   label = 'Group',
-  size: { w?: number; h?: number; color?: CanvasColor } = {},
+  size: { id?: string; w?: number; h?: number; color?: CanvasColor } = {},
 ): { board: CanvasBoard; id: string } {
-  const id = newId('gp');
+  const id = size.id ?? newId('gp');
   const group: CanvasGroup = {
     id,
     label,
