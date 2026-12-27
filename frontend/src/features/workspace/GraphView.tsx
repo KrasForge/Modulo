@@ -556,7 +556,7 @@ export function GraphView({ notes, links, selectedId, onSelectNode, onOpenNote }
   };
 
   return (
-    <div ref={containerRef} className="relative flex flex-1 animate-fade-in overflow-hidden bg-background">
+    <div ref={containerRef} className="relative flex h-full w-full flex-1 animate-fade-in overflow-hidden bg-background">
       <canvas
         ref={canvasRef}
         className="block h-full w-full cursor-grab touch-none"

@@ -1021,6 +1021,11 @@
    "notes.read"
   ]
  },
+ "graph-view": {
+  "db_scope": [
+   "notes.read"
+  ]
+ },
  "health-tracker": {
   "db_scope": [
    "api:/api/integrations/noesis/intake/call",

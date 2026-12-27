@@ -1597,7 +1597,9 @@
   "omnibar_commands": [],
   "inbox_capture_types": [],
   "capabilities": {
-   "db_scope": [],
+   "db_scope": [
+    "notes.read"
+   ],
    "metron_read_views": [],
    "net_egress": "none",
    "device": []
