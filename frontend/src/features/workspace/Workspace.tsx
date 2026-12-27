@@ -403,9 +403,12 @@ function WorkspaceShell() {
   const allHubTabs = hubModeId ? hubTabs(contributedViews, hubModeId) : [];
   const section = hubModeId && !activeView ? sectionOfAddress(hubModeId) : undefined;
   const savedHubTabKey = hubMode ? (hubMode.id === 'work' ? 'tab.work.v2' : `tab.${hubMode.id}`) : '';
+  const parentHubTab = activeView?.parentViewId
+    ? allHubTabs.find((tab) => tab.id === activeView.parentViewId)
+    : undefined;
   const activeHubTab = hubMode
-    ? (activeView?.parentViewId
-      ? allHubTabs.find((tab) => tab.id === activeView.parentViewId) ?? activeView
+    ? (parentHubTab?.groupMembers
+      ? parentHubTab
       : activeView?.mode ? activeView : (section && firstOfSection(allHubTabs, section)) || resolveHubTab(hubViewTabs, hubMode.id, typeof plugins.preferences?.get(savedHubTabKey)?.value === 'string'
         ? plugins.preferences.get(savedHubTabKey)!.value as string : null))
     : undefined;

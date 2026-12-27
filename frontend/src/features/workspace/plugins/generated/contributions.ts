@@ -6166,7 +6166,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 555,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Praxis Graph Monitor",
@@ -6185,7 +6185,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 556,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Techne Session Inspector",
@@ -6204,7 +6204,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 557,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Basanos Audit Cockpit",
@@ -6223,7 +6223,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 558,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Basanos Cpg Explorer",
@@ -6242,7 +6242,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 559,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Logos Proof Workbench",
@@ -6261,7 +6261,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 560,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Glossa Lowering Diff",
@@ -6280,7 +6280,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 561,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Chora Sweep Dashboard",
@@ -6299,7 +6299,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 562,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Laplace Trace Viewer",
@@ -6318,7 +6318,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 563,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Morphe EDA Viewport",
@@ -6337,7 +6337,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 564,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open MEV Opportunity Desk",
@@ -6356,7 +6356,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 565,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Oikos Telemetry Lens",
@@ -6375,7 +6375,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 566,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Oikos Fleet Status",
@@ -6394,7 +6394,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 567,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open GIT Forge Projector",
@@ -6442,7 +6442,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 568,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open API Protocol Playground",
@@ -6490,7 +6490,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 569,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Dependency Sbom Watch",
@@ -6538,7 +6538,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 570,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Incident Postmortem Desk",
@@ -6586,7 +6586,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 571,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Bounty Program Radar",
@@ -6634,7 +6634,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 572,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open CVE Exploit Feed",
@@ -6682,7 +6682,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 573,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Engagement Enclave Mgr",
@@ -6701,7 +6701,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 574,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Attack Tree Modeler",
@@ -6720,7 +6720,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 575,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Binary Firmware Triage",
@@ -6739,7 +6739,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 576,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Onchain Incident Tracer",
@@ -6758,7 +6758,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 577,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Yara Sigma Rule Studio",
@@ -6806,7 +6806,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 578,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Disclosure Coordinator",
@@ -6854,7 +6854,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 579,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Ioc STIX Graph",
@@ -6902,7 +6902,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 580,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Redteam Campaign Log",
@@ -6921,7 +6921,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 581,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Crypto Ceremony Desk",
@@ -6969,7 +6969,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 582,
     "mode": "cti",
     "section": "Threat Intelligence",
-    "parentViewId": "audit-core-findings",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Privacy Opsec Auditor",
@@ -7017,7 +7017,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 583,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Visual DAG Canvas",
@@ -7036,7 +7036,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 584,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open WASM Polyglot Runner",
@@ -7084,7 +7084,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 585,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Cron Temporal Triggers",
@@ -7132,7 +7132,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 586,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Filesystem Vault Watcher",
@@ -7180,7 +7180,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 587,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Eventbus NATS Router",
@@ -7228,7 +7228,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 588,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Json Jq Schema Transform",
@@ -7276,7 +7276,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 589,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open State Machine Saga",
@@ -7324,7 +7324,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 590,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Rate Limiter Circuit Breaker",
@@ -7372,7 +7372,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 591,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Webhook Ingress Gateway",
@@ -7420,7 +7420,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 592,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open HTTP Graphql Client",
@@ -7468,7 +7468,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 593,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Local LLM Structured Op",
@@ -7516,7 +7516,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 594,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Batch Map Reduce",
@@ -7564,7 +7564,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 595,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Notification Dispatcher",
@@ -7612,7 +7612,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 596,
     "mode": "automation",
     "section": "Runs",
-    "parentViewId": "praxis-tasks",
+    "parentViewId": "missions",
     "commands": [
      {
       "verb": "Open Test Fixture Recorder",
@@ -8705,7 +8705,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 623,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Contract Clause Lifecycle",
@@ -8753,7 +8753,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 624,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Redline Semantic Diff",
@@ -8801,7 +8801,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 625,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Corporate Minute Book",
@@ -8820,7 +8820,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 626,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Cap Table Equity Waterfall",
@@ -8839,7 +8839,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 627,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open IP Patent Prior Art",
@@ -8858,7 +8858,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 628,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Oss License Compliance",
@@ -8906,7 +8906,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 629,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Regulatory Framework Mapper",
@@ -8925,7 +8925,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 630,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Insurance Policy Claims",
@@ -8944,7 +8944,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 631,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Civic Bureaucracy Dossier",
@@ -8992,7 +8992,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 632,
     "mode": "business",
     "section": "Business Admin",
-    "parentViewId": "business-contracts",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Notary Timestamp Anchor",
@@ -10880,7 +10880,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 681,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Parts BOM Fab Manager",
@@ -10928,7 +10928,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 682,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open SCPI Power Instrument Rig",
@@ -10976,7 +10976,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 683,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Logic Serial JTAG Desk",
@@ -11024,7 +11024,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 684,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Sdr Rf Spectrum Lens",
@@ -11043,7 +11043,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 685,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Sidechannel Fault Rig",
@@ -11091,7 +11091,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 686,
     "mode": "hobby-tech",
     "section": "Tech & Making",
-    "parentViewId": "simulations",
+    "parentViewId": "flight-deck",
     "commands": [
      {
       "verb": "Open Mechatronics Fab Notebook",
@@ -11139,7 +11139,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 687,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open TLP Custody Firewall",
@@ -11187,7 +11187,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 688,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Key Keyring Custody",
@@ -11206,7 +11206,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 689,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Credentials Secret Broker",
@@ -11254,7 +11254,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 690,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Custom Entity Builder",
@@ -11302,7 +11302,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 691,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Caldav Carddav Sync",
@@ -11350,7 +11350,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 692,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Storage S3 Webdav GIT Ipfs",
@@ -11398,7 +11398,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 693,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Mobile Offline CRDT Sync",
@@ -11417,7 +11417,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 694,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Legal Identity Dossier",
@@ -11436,7 +11436,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 695,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Digital Estate Deadman",
@@ -11484,7 +11484,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 696,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Universal Importer Migrator",
@@ -11532,7 +11532,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 697,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Universal Export Archiver",
@@ -11580,7 +11580,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 698,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Plugin Pack Manager",
@@ -11599,7 +11599,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 699,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Command Palette Omnibar",
@@ -11618,7 +11618,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 700,
     "mode": "workspace-admin",
     "section": "Workspace",
-    "parentViewId": "workspace-health",
+    "parentViewId": "recovery",
     "commands": [
      {
       "verb": "Open Self Audit Telemetry",

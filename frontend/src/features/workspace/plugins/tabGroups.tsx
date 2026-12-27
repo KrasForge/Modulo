@@ -3,7 +3,7 @@
 // Members keep their plugin, route and data; they fold into the group through `parentViewId`,
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
-  BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot, Cpu,
+  BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot,
   Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Network, Palette,
   Radar, Rss, Scale, ScrollText, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
 } from 'lucide-react';
@@ -27,8 +27,7 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
   // Work → Engineering & Lab
   { id: 'group-engineering-software', label: 'Software & Homelab', icon: Terminal, members: ['hobby-full-stack', 'homelab-operations', 'hobby-low-level', 'hobby-security-research'] },
-  { id: 'group-electronics-projects', label: 'Electronics Lab', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards', 'electronics-lab'] },
-  { id: 'group-hardware-design', label: 'Hardware & DSP', icon: Cpu, members: ['hobby-hardware-design', 'electronics-fpga', 'hobby-audio-dsp'] },
+  { id: 'group-hardware-lab', label: 'Hardware & Electronics', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards', 'electronics-lab', 'hobby-hardware-design', 'electronics-fpga', 'hobby-audio-dsp'] },
   // Life → Inventory
   { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
   // Work → Security & Auditing (Smart Contract Auditing flow)
