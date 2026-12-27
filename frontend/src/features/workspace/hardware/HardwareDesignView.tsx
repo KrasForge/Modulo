@@ -1,44 +1,61 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
-import { Box, CircuitBoard, ExternalLink, Image as ImageIcon, Layers, Plus, Upload, X } from 'lucide-react';
-import { Button, Input, Textarea, cn } from '@/ui';
+import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
-  Choice,
-  ConfirmDelete,
-  Fact,
-  FactGrid,
-  Field,
-  FieldGroup,
-  LinkOut,
-  RecordSheet,
-} from '../viewkit';
-import { PopoverEditor } from '../EntryPopover';
+  Box,
+  CircuitBoard,
+  ExternalLink,
+  Grid3X3,
+  Image as ImageIcon,
+  MapPin,
+  Maximize2,
+  Plus,
+  Trash2,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { Button, Input, Textarea, cn } from '@/ui';
 import { isoDate } from '../planner';
 import { newKitId, type KitItem } from '../hobbyKits';
 import type { BespokeKitViewProps } from '../life/WeightliftingView';
+import {
+  StlViewportCanvas,
+  decodeBase64ToArrayBuffer,
+  parseStlBuffer,
+  type ParsedStlMesh,
+} from './StlViewportCanvas';
 
 const DESIGN_TYPES = [
   'CAD / Mechanical',
   'PCB / KiCad',
   'Enclosure / 3D Print',
   'FPGA / RTL',
-  'Schematic / Module',
+  'Schematic',
 ] as const;
 const DESIGN_STAGES = ['Concept', 'CAD / Layout', 'Simulated', 'Fabricated', 'Verified'] as const;
-const ARTIFACT_TYPES = [
-  'CAD Rendering',
-  'Schematic / PDF',
-  'STEP / STL Model',
-  'Gerber / BOM',
-  'Thermal / Sim Capture',
-  'Bench Test Photo',
-] as const;
 
-const cleanValues = (values: Record<string, string>) =>
-  Object.fromEntries(
-    Object.entries(values)
-      .map(([k, v]) => [k, v.trim()])
-      .filter(([, v]) => v),
-  );
+interface CalloutPin {
+  id: string;
+  xPct: number;
+  yPct: number;
+  label: string;
+}
+
+interface BomRow {
+  id: string;
+  part: string;
+  qty: string;
+  spec: string;
+}
+
+function parseJsonArray<T>(raw?: string): T[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? (v as T[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 function stageTone(stage?: string): string {
   switch (stage) {
@@ -53,584 +70,770 @@ function stageTone(stage?: string): string {
   }
 }
 
-function readImageDataUrl(file: File): Promise<string> {
+function readAsDataUrl(file: File, maxMb = 8): Promise<string> {
   return new Promise((resolve, reject) => {
-    if (file.size > 4 * 1024 * 1024) {
-      reject(new Error('Image exceeds 4 MB limit'));
+    if (file.size > maxMb * 1024 * 1024) {
+      reject(new Error(`File exceeds ${maxMb} MB limit`));
       return;
     }
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('Failed to read image'));
+    reader.onerror = () => reject(new Error('Failed to read file'));
     reader.readAsDataURL(file);
   });
 }
 
 /**
- * Engineering Designs, CAD Renderings & Hardware Artifacts Studio (`hobby-hardware-design`).
- * Stores real design records (`designs`), CAD renderings (uploaded image/SVG previews or links),
- * and hardware artifacts (`cad_artifacts`) without generic hobby-minutes clutter.
+ * Interactive Engineering Designs & CAD Viewport Studio (`hobby-hardware-design`).
+ * Full-bleed 3-zone workbench:
+ * - Left: Design & Revision Tree (`+ New design` inline, zero popups)
+ * - Center: Interactive CAD Rendering / Schematic Pan+Zoom Canvas with clickable Callout Pins
+ *           AND real drag-to-orbit 3D `.stl` viewer (drop PNG/JPG/WebP/SVG/STL directly!)
+ * - Right: Live inline Properties, BOM Table, Callout Annotations & Specs
  */
-export function HardwareDesignView({
-  data,
-  persist,
-  laneBanner,
-}: BespokeKitViewProps) {
+export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
   const today = isoDate(new Date());
-  const [stageFilter, setStageFilter] = useState<string>('All');
-  const [lightbox, setLightbox] = useState<{ title: string; src: string; meta?: string } | null>(null);
-
-  const blankDesign = (): KitItem => ({
-    id: newKitId('item'),
-    collection: 'designs',
-    values: { type: 'CAD / Mechanical', status: 'CAD / Layout', revision: 'Rev A' },
-    createdAt: new Date().toISOString(),
-  });
-
-  const blankArtifact = (): KitItem => ({
-    id: newKitId('item'),
-    collection: 'cad_artifacts',
-    values: { kind: 'CAD Rendering', revision: 'Rev A', date: today },
-    createdAt: new Date().toISOString(),
-  });
-
-  const [designDraft, setDesignDraft] = useState<KitItem>(blankDesign);
-  const [artifactDraft, setArtifactDraft] = useState<KitItem>(blankArtifact);
-  const [openDesignId, setOpenDesignId] = useState<string | null>(null);
-  const [openArtifactId, setOpenArtifactId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const designs = useMemo(
-    () => data.items.filter((item) => item.collection === 'designs'),
-    [data.items],
-  );
-  const visibleDesigns = useMemo(
-    () => (stageFilter === 'All' ? designs : designs.filter((d) => d.values.status === stageFilter)),
-    [designs, stageFilter],
-  );
-
-  const artifacts = useMemo(
     () =>
       data.items
-        .filter((item) => item.collection === 'cad_artifacts')
-        .sort((a, b) => (b.values.date ?? b.createdAt).localeCompare(a.values.date ?? a.createdAt)),
+        .filter((item) => item.collection === 'designs')
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [data.items],
   );
 
-  const renderGallery = useMemo(
-    () => [
-      ...designs
-        .filter((d) => Boolean(d.values.previewImage))
-        .map((d) => ({
-          id: d.id,
-          title: d.values.name || 'Untitled design',
-          src: d.values.previewImage,
-          meta: [d.values.type, d.values.revision].filter(Boolean).join(' · '),
-        })),
-      ...artifacts
-        .filter((a) => Boolean(a.values.previewImage))
-        .map((a) => ({
-          id: a.id,
-          title: a.values.name || 'CAD rendering',
-          src: a.values.previewImage,
-          meta: [a.values.kind, a.values.revision].filter(Boolean).join(' · '),
-        })),
-    ],
-    [designs, artifacts],
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [showGrid, setShowGrid] = useState(true);
+  const [pinMode, setPinMode] = useState(false);
+  const [activePinId, setActivePinId] = useState<string | null>(null);
+  const [uploadErr, setUploadErr] = useState('');
+  const [draggingOver, setDraggingOver] = useState(false);
+  const [newBomPart, setNewBomPart] = useState('');
+  const [newBomQty, setNewBomQty] = useState('1');
+  const [newBomSpec, setNewBomSpec] = useState('');
+  const [rightTab, setRightTab] = useState<'specs' | 'bom' | 'pins'>('specs');
+  const panStartRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+
+  const selected = useMemo(
+    () => designs.find((d) => d.id === selectedId) ?? designs[0] ?? null,
+    [designs, selectedId],
   );
 
-  const addDesign = () => {
-    if (!(designDraft.values.name ?? '').trim()) return;
-    persist((cur) => ({
-      ...cur,
-      items: [{ ...designDraft, values: cleanValues(designDraft.values) }, ...cur.items],
-    }));
-    setDesignDraft(blankDesign());
-  };
-
-  const addArtifact = () => {
-    if (!(artifactDraft.values.name ?? '').trim()) return;
-    persist((cur) => ({
-      ...cur,
-      items: [{ ...artifactDraft, values: cleanValues(artifactDraft.values) }, ...cur.items],
-    }));
-    setArtifactDraft(blankArtifact());
-  };
-
-  const saveItem = (next: KitItem) =>
+  const updateSelected = (patch: Record<string, string>) => {
+    if (!selected) return;
     persist((cur) => ({
       ...cur,
       items: cur.items.map((item) =>
-        item.id === next.id ? { ...next, values: cleanValues(next.values) } : item,
+        item.id === selected.id
+          ? { ...item, values: { ...item.values, ...patch, updated: today } }
+          : item,
       ),
     }));
+  };
 
-  const removeItem = (id: string) =>
-    persist((cur) => ({ ...cur, items: cur.items.filter((item) => item.id !== id) }));
+  const createDesign = (titleRaw?: string) => {
+    const name = (titleRaw ?? newName).trim();
+    if (!name) return;
+    const created: KitItem = {
+      id: newKitId('item'),
+      collection: 'designs',
+      values: {
+        name,
+        type: 'CAD / Mechanical',
+        status: 'CAD / Layout',
+        revision: 'Rev A',
+        updated: today,
+      },
+      createdAt: new Date().toISOString(),
+    };
+    persist((cur) => ({ ...cur, items: [created, ...cur.items] }));
+    setSelectedId(created.id);
+    setNewName('');
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
 
-  const openDesign = designs.find((d) => d.id === openDesignId) ?? null;
-  const openArtifact = artifacts.find((a) => a.id === openArtifactId) ?? null;
+  const deleteDesign = (id: string) => {
+    persist((cur) => ({ ...cur, items: cur.items.filter((i) => i.id !== id) }));
+    if (selectedId === id) setSelectedId(null);
+  };
+
+  const handleIngestFile = async (file: File) => {
+    if (!selected) return;
+    setUploadErr('');
+    const lower = file.name.toLowerCase();
+    try {
+      if (lower.endsWith('.stl')) {
+        const buf = await file.arrayBuffer();
+        const mesh = parseStlBuffer(buf);
+        const dataUrl = await readAsDataUrl(file, 6);
+        updateSelected({
+          stlData: dataUrl,
+          stlFileName: file.name,
+          dimensions: `${mesh.sizeMm.x} × ${mesh.sizeMm.y} × ${mesh.sizeMm.z} mm`,
+        });
+      } else if (file.type.startsWith('image/') || lower.endsWith('.svg')) {
+        const dataUrl = await readAsDataUrl(file, 6);
+        updateSelected({
+          previewImage: dataUrl,
+          stlData: '',
+          stlFileName: '',
+        });
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+      } else {
+        setUploadErr('Drop a PNG, JPG, WebP, SVG rendering/schematic or a 3D .STL mesh.');
+      }
+    } catch (err) {
+      setUploadErr(err instanceof Error ? err.message : 'Failed to load CAD file');
+    }
+  };
+
+  const onFileInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) void handleIngestFile(f);
+    e.target.value = '';
+  };
+
+  const onDropFile = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDraggingOver(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f) void handleIngestFile(f);
+  };
+
+  const parsedMesh: ParsedStlMesh | null = useMemo(() => {
+    if (!selected?.values.stlData) return null;
+    try {
+      return parseStlBuffer(decodeBase64ToArrayBuffer(selected.values.stlData));
+    } catch {
+      return null;
+    }
+  }, [selected?.values.stlData]);
+
+  const callouts = useMemo(
+    () => parseJsonArray<CalloutPin>(selected?.values.calloutsJson),
+    [selected?.values.calloutsJson],
+  );
+  const bomRows = useMemo(
+    () => parseJsonArray<BomRow>(selected?.values.bomJson),
+    [selected?.values.bomJson],
+  );
+
+  const saveCallouts = (next: CalloutPin[]) =>
+    updateSelected({ calloutsJson: JSON.stringify(next) });
+  const saveBom = (next: BomRow[]) => updateSelected({ bomJson: JSON.stringify(next) });
+
+  const addBomRow = () => {
+    if (!newBomPart.trim()) return;
+    saveBom([
+      ...bomRows,
+      { id: `bom-${Date.now()}`, part: newBomPart.trim(), qty: newBomQty || '1', spec: newBomSpec.trim() },
+    ]);
+    setNewBomPart('');
+    setNewBomQty('1');
+    setNewBomSpec('');
+  };
 
   return (
     <div
       data-testid="hardware-design-cad-view"
-      className="min-h-0 flex-1 overflow-y-auto bg-background"
+      className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
     >
-      <header className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/40 px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <CircuitBoard className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <h1 className="truncate text-sm font-semibold text-foreground">
-            Engineering Designs &amp; CAD
-          </h1>
-          <span className="hidden rounded-full bg-surface-2 px-2 py-px text-xxs tabular-nums text-muted-foreground sm:inline">
-            {designs.length} designs · {renderGallery.length} renderings · {artifacts.length} artifacts
+      {/* LEFT: Design Tree (`w-60`) */}
+      <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/30">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <CircuitBoard className="size-3.5 text-primary" />
+            <span>Designs ({designs.length})</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <PopoverEditor title="Add CAD rendering / artifact">
-            <CadArtifactFields draft={artifactDraft} setDraft={setArtifactDraft} />
-            <Button onClick={addArtifact} disabled={!(artifactDraft.values.name ?? '').trim()}>
-              <Plus className="size-4" aria-hidden="true" />
-              Save artifact
-            </Button>
-          </PopoverEditor>
-          <PopoverEditor title="New design">
-            <DesignFields draft={designDraft} setDraft={setDesignDraft} />
-            <Button onClick={addDesign} disabled={!(designDraft.values.name ?? '').trim()}>
-              <Plus className="size-4" aria-hidden="true" />
-              Save design
-            </Button>
-          </PopoverEditor>
-        </div>
-      </header>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createDesign();
+          }}
+          className="flex items-center gap-1.5 border-b border-border p-2"
+        >
+          <Input
+            data-testid="cad-new-design-input"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="New CAD / PCB design…"
+            className="h-7 flex-1 bg-background text-xs"
+          />
+          <Button type="submit" size="icon-sm" variant="outline" aria-label="Create design" className="h-7 w-7">
+            <Plus className="size-3.5" />
+          </Button>
+        </form>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        {/* Left: CAD Renderings Gallery + Engineering Design Records */}
-        <main className="min-w-0 space-y-6">
-          {laneBanner}
-
-          {/* CAD Renderings & Visual Previews Gallery */}
-          {renderGallery.length > 0 && (
-            <section aria-label="CAD renderings" className="space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <ImageIcon className="size-3.5 text-primary" />
-                <span>CAD Renderings &amp; Previews ({renderGallery.length})</span>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {renderGallery.map((item) => (
+        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          {designs.length === 0 ? (
+            <p className="p-3 text-center text-xs text-muted-foreground">
+              Type a design name above to open a live CAD &amp; rendering viewport.
+            </p>
+          ) : (
+            <div className="space-y-0.5">
+              {designs.map((d) => {
+                const active = selected?.id === d.id;
+                const has3d = Boolean(d.values.stlData);
+                const hasImg = Boolean(d.values.previewImage);
+                return (
                   <button
-                    key={item.id}
+                    key={d.id}
                     type="button"
-                    onClick={() => setLightbox(item)}
-                    className="group overflow-hidden rounded-xl border border-border bg-surface/40 text-left transition-colors hover:border-primary/50"
-                  >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-surface-2/60">
-                      <img
-                        src={item.src}
-                        alt={item.title}
-                        className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                      />
-                    </div>
-                    <div className="p-2.5">
-                      <div className="truncate text-xs font-semibold text-foreground">
-                        {item.title}
-                      </div>
-                      {item.meta && (
-                        <div className="truncate text-xxs text-muted-foreground">{item.meta}</div>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Engineering Design Records */}
-          <section aria-label="Engineering designs" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex flex-wrap items-center rounded-lg border border-border/80 bg-surface/60 p-0.5">
-                {['All', ...DESIGN_STAGES].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStageFilter(st)}
+                    onClick={() => {
+                      setSelectedId(d.id);
+                      setZoom(1);
+                      setPan({ x: 0, y: 0 });
+                    }}
                     className={cn(
-                      'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                      stageFilter === st
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground',
+                      'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors',
+                      active
+                        ? 'bg-primary/10 font-medium text-foreground'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
-                    {st}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {visibleDesigns.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-surface/30 p-8 text-center">
-                <Box className="size-6 text-muted-foreground" />
-                <div className="text-sm font-medium text-foreground">No engineering designs yet</div>
-                <p className="max-w-md text-xs text-muted-foreground">
-                  Track CAD assemblies, enclosures, PCBs, schematics, revisions, and attached CAD
-                  renderings in one place.
-                </p>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {visibleDesigns.map((design) => (
-                  <button
-                    key={design.id}
-                    type="button"
-                    onClick={() => setOpenDesignId(design.id)}
-                    className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface/40 text-left transition-colors hover:border-primary/45 hover:bg-surface/70"
-                  >
-                    {design.values.previewImage && (
-                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-surface-2/60">
-                        <img
-                          src={design.values.previewImage}
-                          alt={design.values.name || 'CAD preview'}
-                          className="size-full object-cover"
-                        />
-                      </div>
-                    )}
-                    <div className="flex flex-1 flex-col gap-2 p-3.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
-                            {design.values.name || 'Untitled design'}
-                          </div>
-                          <div className="mt-0.5 text-xxs text-muted-foreground">
-                            {[design.values.type, design.values.revision, design.values.dimensions]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </div>
-                        </div>
-                        <span
-                          className={cn(
-                            'shrink-0 rounded-full px-2 py-0.5 text-xxs font-medium',
-                            stageTone(design.values.status),
-                          )}
-                        >
-                          {design.values.status || 'Concept'}
-                        </span>
-                      </div>
-                      {design.values.notes && (
-                        <p className="line-clamp-2 text-xs text-muted-foreground">
-                          {design.values.notes}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        </main>
-
-        {/* Right: CAD Files, Schematics, Gerbers & BOM Artifacts */}
-        <aside className="min-w-0 space-y-3">
-          <div className="space-y-3 rounded-xl border border-border bg-surface/40 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <Layers className="size-3.5 text-primary" />
-              <span>Artifacts &amp; Drawings ({artifacts.length})</span>
-            </div>
-
-            {artifacts.length === 0 ? (
-              <p className="py-4 text-center text-xs text-muted-foreground">
-                Upload CAD renderings, schematics, STEP/STL links, Gerbers, or bench test photos.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {artifacts.map((art) => (
-                  <button
-                    key={art.id}
-                    type="button"
-                    onClick={() => setOpenArtifactId(art.id)}
-                    className="flex w-full items-center gap-2.5 rounded-lg border border-border/80 bg-background p-2.5 text-left text-xs transition-colors hover:border-primary/40 hover:bg-surface"
-                  >
-                    {art.values.previewImage ? (
-                      <img
-                        src={art.values.previewImage}
-                        alt={art.values.name || 'Preview'}
-                        className="size-10 shrink-0 rounded border border-border object-cover"
-                      />
+                    {has3d ? (
+                      <Box className="size-3.5 shrink-0 text-primary" />
+                    ) : hasImg ? (
+                      <ImageIcon className="size-3.5 shrink-0 text-primary" />
                     ) : (
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded border border-border bg-surface-2 text-muted-foreground">
-                        <Box className="size-4" />
-                      </div>
+                      <CircuitBoard className="size-3.5 shrink-0 opacity-60" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium text-foreground">
-                        {art.values.name || 'Untitled artifact'}
-                      </div>
+                      <div className="truncate text-foreground">{d.values.name || 'Untitled'}</div>
                       <div className="truncate text-xxs text-muted-foreground">
-                        {[art.values.kind, art.values.revision, art.values.date]
-                          .filter(Boolean)
-                          .join(' · ')}
+                        {d.values.revision || 'Rev A'} · {d.values.status || 'Concept'}
                       </div>
                     </div>
-                    {art.values.url && <ExternalLink className="size-3 shrink-0 text-muted-foreground" />}
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </aside>
-      </div>
-
-      {/* Design Detail Sheet */}
-      <RecordSheet
-        record={openDesign}
-        onClose={() => setOpenDesignId(null)}
-        contentClassName="sm:w-[min(94vw,760px)]"
-        title={openDesign?.values.name || 'Engineering Design'}
-        subtitle={
-          openDesign
-            ? [openDesign.values.type, openDesign.values.revision, openDesign.values.status]
-                .filter(Boolean)
-                .join(' · ')
-            : undefined
-        }
-        renderEdit={(current, setCurrent) => <DesignFields draft={current} setDraft={setCurrent} />}
-        onSave={saveItem}
-        actions={
-          openDesign && (
-            <ConfirmDelete
-              itemName={openDesign.values.name || 'design'}
-              itemLabel="design"
-              onDelete={() => {
-                removeItem(openDesign.id);
-                setOpenDesignId(null);
-              }}
-            />
-          )
-        }
-      >
-        {openDesign && (
-          <div className="space-y-4">
-            {openDesign.values.previewImage && (
-              <div className="overflow-hidden rounded-xl border border-border bg-surface-2/50">
-                <img
-                  src={openDesign.values.previewImage}
-                  alt={openDesign.values.name || 'CAD rendering'}
-                  className="max-h-80 w-full object-contain"
-                />
-              </div>
-            )}
-            <FactGrid>
-              <Fact label="Format / Type" value={openDesign.values.type} />
-              <Fact label="Stage" value={openDesign.values.status} />
-              <Fact label="Revision" value={openDesign.values.revision} />
-              <Fact label="Dimensions / Envelope" value={openDesign.values.dimensions} />
-              <Fact
-                label="CAD / Repo Link"
-                value={openDesign.values.url ? <LinkOut url={openDesign.values.url} /> : undefined}
-                wide
-              />
-              <Fact label="Specs & BOM Notes" value={openDesign.values.notes} wide />
-            </FactGrid>
-          </div>
-        )}
-      </RecordSheet>
-
-      {/* Artifact Detail Sheet */}
-      <RecordSheet
-        record={openArtifact}
-        onClose={() => setOpenArtifactId(null)}
-        title={openArtifact?.values.name || 'CAD Artifact'}
-        subtitle={
-          openArtifact
-            ? [openArtifact.values.kind, openArtifact.values.revision, openArtifact.values.date]
-                .filter(Boolean)
-                .join(' · ')
-            : undefined
-        }
-        renderEdit={(current, setCurrent) => (
-          <CadArtifactFields draft={current} setDraft={setCurrent} />
-        )}
-        onSave={saveItem}
-        actions={
-          openArtifact && (
-            <ConfirmDelete
-              itemName={openArtifact.values.name || 'artifact'}
-              itemLabel="artifact"
-              onDelete={() => {
-                removeItem(openArtifact.id);
-                setOpenArtifactId(null);
-              }}
-            />
-          )
-        }
-      >
-        {openArtifact && (
-          <div className="space-y-4">
-            {openArtifact.values.previewImage && (
-              <div className="overflow-hidden rounded-xl border border-border bg-surface-2/50">
-                <img
-                  src={openArtifact.values.previewImage}
-                  alt={openArtifact.values.name || 'CAD preview'}
-                  className="max-h-80 w-full object-contain"
-                />
-              </div>
-            )}
-            <FactGrid>
-              <Fact label="Type" value={openArtifact.values.kind} />
-              <Fact label="Revision" value={openArtifact.values.revision} />
-              <Fact
-                label="File / Model Link"
-                value={openArtifact.values.url ? <LinkOut url={openArtifact.values.url} /> : undefined}
-                wide
-              />
-              <Fact label="Notes" value={openArtifact.values.notes} wide />
-            </FactGrid>
-          </div>
-        )}
-      </RecordSheet>
-
-      {/* Fullscreen CAD Rendering Lightbox */}
-      {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox.title}
-          onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90vh] max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-border px-4 py-2.5 text-xs">
-              <div>
-                <div className="font-semibold text-foreground">{lightbox.title}</div>
-                {lightbox.meta && <div className="text-xxs text-muted-foreground">{lightbox.meta}</div>}
-              </div>
-              <Button size="icon-sm" variant="ghost" aria-label="Close preview" onClick={() => setLightbox(null)}>
-                <X className="size-4" />
-              </Button>
+                );
+              })}
             </div>
-            <div className="min-h-0 flex-1 overflow-auto bg-surface-2/40 p-4">
-              <img src={lightbox.src} alt={lightbox.title} className="mx-auto max-h-[75vh] object-contain" />
-            </div>
-          </div>
+          )}
         </div>
-      )}
-    </div>
-  );
-}
+      </aside>
 
-function ImageUploadField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  const [err, setErr] = useState('');
-  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setErr('');
-    try {
-      const dataUrl = await readImageDataUrl(file);
-      onChange(dataUrl);
-    } catch (reason) {
-      setErr(reason instanceof Error ? reason.message : 'Could not load image');
-    }
-  };
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-2">
-        <Input
-          value={value.startsWith('data:') ? '(Uploaded image)' : value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Paste image URL or upload PNG/JPG/WebP/SVG…"
-          className="h-8 flex-1 text-xs"
-        />
-        <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground hover:bg-muted">
-          <Upload className="size-3.5" />
-          <span>Upload</span>
-          <input type="file" accept="image/*,.svg" className="hidden" onChange={(e) => void onFile(e)} />
-        </label>
-        {value && (
-          <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear image" onClick={() => onChange('')}>
-            <X className="size-3.5" />
+      {/* CENTER: Interactive CAD Rendering / 3D STL Viewport */}
+      {!selected ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <Box className="size-8 text-muted-foreground" />
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-foreground">Engineering Designs &amp; CAD Viewport</h2>
+            <p className="max-w-md text-xs text-muted-foreground">
+              Create a design on the left, then drop PNG/SVG CAD renderings, schematics, or 3D
+              <code className="mx-1 rounded bg-surface-2 px-1">.stl</code> meshes right onto the
+              viewport to orbit, zoom, pin dimensional callouts, and manage your BOM.
+            </p>
+          </div>
+          <Button size="sm" onClick={() => createDesign('Main Enclosure Assembly')} className="gap-1.5">
+            <Plus className="size-3.5" />
+            <span>Create first design</span>
           </Button>
-        )}
-      </div>
-      {err && <p className="text-xxs text-destructive">{err}</p>}
-      {value && (
-        <img
-          src={value}
-          alt="Preview"
-          className="h-24 w-full rounded-md border border-border bg-surface-2/40 object-contain"
-        />
+        </div>
+      ) : (
+        <>
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            {/* Viewport Top Toolbar */}
+            <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/40 px-3 text-xs">
+              <div className="flex min-w-0 items-center gap-2">
+                <Input
+                  value={selected.values.name ?? ''}
+                  onChange={(e) => updateSelected({ name: e.target.value })}
+                  aria-label="Design name"
+                  className="h-7 w-48 border-transparent bg-transparent px-1.5 text-sm font-semibold shadow-none hover:border-border focus-visible:border-primary focus-visible:bg-background"
+                />
+                <span className={cn('rounded-full px-2 py-0.5 text-xxs font-medium', stageTone(selected.values.status))}>
+                  {selected.values.status || 'Concept'}
+                </span>
+                <span className="hidden font-mono text-xxs text-muted-foreground md:inline">
+                  {selected.values.revision || 'Rev A'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.svg,.stl"
+                  className="hidden"
+                  onChange={onFileInput}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-7 gap-1 px-2 text-xxs"
+                >
+                  <Upload className="size-3" />
+                  <span>Load Render / STL</span>
+                </Button>
+                {!parsedMesh && selected.values.previewImage && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={pinMode ? 'secondary' : 'outline'}
+                      onClick={() => setPinMode((v) => !v)}
+                      title="Click on rendering to place a numbered callout pin"
+                      className="h-7 gap-1 px-2 text-xxs"
+                    >
+                      <MapPin className="size-3" />
+                      <span>{pinMode ? 'Placing pin…' : 'Pin Callout'}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      title="Zoom out"
+                      onClick={() => setZoom((z) => Math.max(0.3, z - 0.25))}
+                      className="h-7 w-7"
+                    >
+                      <ZoomOut className="size-3.5" />
+                    </Button>
+                    <span className="w-10 text-center font-mono text-xxs tabular-nums text-muted-foreground">
+                      {Math.round(zoom * 100)}%
+                    </span>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      title="Zoom in"
+                      onClick={() => setZoom((z) => Math.min(4, z + 0.25))}
+                      className="h-7 w-7"
+                    >
+                      <ZoomIn className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      title="Fit to viewport"
+                      onClick={() => {
+                        setZoom(1);
+                        setPan({ x: 0, y: 0 });
+                      }}
+                      className="h-7 w-7"
+                    >
+                      <Maximize2 className="size-3.5" />
+                    </Button>
+                  </>
+                )}
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant={showGrid ? 'secondary' : 'ghost'}
+                  title="Toggle drafting grid"
+                  onClick={() => setShowGrid((v) => !v)}
+                  className="h-7 w-7"
+                >
+                  <Grid3X3 className="size-3.5" />
+                </Button>
+              </div>
+            </header>
+
+            {uploadErr && (
+              <div className="border-b border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
+                {uploadErr}
+              </div>
+            )}
+
+            {/* Drafting Canvas / 3D STL / Zoomable CAD Image */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDraggingOver(true);
+              }}
+              onDragLeave={() => setDraggingOver(false)}
+              onDrop={onDropFile}
+              className={cn(
+                'relative flex min-h-0 flex-1 overflow-hidden bg-surface-2/40',
+                draggingOver && 'ring-2 ring-inset ring-primary',
+              )}
+              style={
+                showGrid && !parsedMesh
+                  ? {
+                      backgroundImage:
+                        'radial-gradient(circle, rgba(148,163,184,0.22) 1px, transparent 1px)',
+                      backgroundSize: '20px 20px',
+                    }
+                  : undefined
+              }
+            >
+              {parsedMesh ? (
+                <StlViewportCanvas mesh={parsedMesh} showGrid={showGrid} />
+              ) : selected.values.previewImage ? (
+                <div
+                  onPointerDown={(e) => {
+                    if (pinMode) return;
+                    panStartRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+                  }}
+                  onPointerMove={(e) => {
+                    if (!panStartRef.current) return;
+                    setPan({
+                      x: panStartRef.current.px + (e.clientX - panStartRef.current.x),
+                      y: panStartRef.current.py + (e.clientY - panStartRef.current.y),
+                    });
+                  }}
+                  onPointerUp={() => {
+                    panStartRef.current = null;
+                  }}
+                  onWheel={(e) => {
+                    e.preventDefault();
+                    setZoom((z) => Math.max(0.3, Math.min(4, z * (e.deltaY > 0 ? 0.92 : 1.08))));
+                  }}
+                  className={cn(
+                    'flex size-full items-center justify-center overflow-hidden',
+                    pinMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
+                  )}
+                >
+                  <div
+                    style={{
+                      transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                      transformOrigin: 'center center',
+                    }}
+                    onClick={(e) => {
+                      if (!pinMode) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const xPct = Number((((e.clientX - rect.left) / rect.width) * 100).toFixed(1));
+                      const yPct = Number((((e.clientY - rect.top) / rect.height) * 100).toFixed(1));
+                      const pin: CalloutPin = {
+                        id: `pin-${Date.now()}`,
+                        xPct,
+                        yPct,
+                        label: `Callout #${callouts.length + 1}`,
+                      };
+                      saveCallouts([...callouts, pin]);
+                      setActivePinId(pin.id);
+                      setRightTab('pins');
+                      setPinMode(false);
+                    }}
+                    className="relative inline-block select-none"
+                  >
+                    <img
+                      src={selected.values.previewImage}
+                      alt={selected.values.name || 'CAD rendering'}
+                      draggable={false}
+                      className="max-h-[70vh] max-w-[70vw] rounded-lg border border-border/80 bg-background object-contain shadow-md"
+                    />
+                    {callouts.map((pin, idx) => (
+                      <button
+                        key={pin.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActivePinId(pin.id);
+                          setRightTab('pins');
+                        }}
+                        style={{ left: `${pin.xPct}%`, top: `${pin.yPct}%` }}
+                        title={pin.label}
+                        className={cn(
+                          'absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[10px] font-bold shadow-md transition-transform hover:scale-110',
+                          activePinId === pin.id
+                            ? 'border-background bg-primary text-primary-foreground'
+                            : 'border-primary bg-background text-primary',
+                        )}
+                      >
+                        {idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex size-full flex-col items-center justify-center gap-3 p-8 text-center">
+                  <div className="flex size-12 items-center justify-center rounded-2xl border border-dashed border-border bg-background/80 text-muted-foreground">
+                    <Upload className="size-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium text-foreground">
+                      Drop a CAD rendering, schematic, or 3D .STL mesh here
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Supports PNG, JPG, WebP, SVG (with pan/zoom &amp; callout pins) and interactive
+                      3D .STL orbit preview.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                      Choose file
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </main>
+
+          {/* RIGHT: Live Properties, BOM & Callout Inspector (`w-72`) */}
+          <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
+            <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
+              {(
+                [
+                  { id: 'specs', label: 'Specs' },
+                  { id: 'bom', label: `BOM (${bomRows.length})` },
+                  { id: 'pins', label: `Pins (${callouts.length})` },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setRightTab(t.id)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                    rightTab === t.id
+                      ? 'bg-background text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+              {rightTab === 'specs' && (
+                <>
+                  <div className="space-y-1">
+                    <label className="text-xxs font-medium text-muted-foreground">Stage</label>
+                    <div className="flex flex-wrap gap-1">
+                      {DESIGN_STAGES.map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => updateSelected({ status: st })}
+                          className={cn(
+                            'rounded-md px-2 py-0.5 text-xxs font-medium transition-colors',
+                            selected.values.status === st
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-surface-2 text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xxs font-medium text-muted-foreground">Format / Type</label>
+                    <div className="flex flex-wrap gap-1">
+                      {DESIGN_TYPES.map((tp) => (
+                        <button
+                          key={tp}
+                          type="button"
+                          onClick={() => updateSelected({ type: tp })}
+                          className={cn(
+                            'rounded-md border px-2 py-0.5 text-xxs transition-colors',
+                            selected.values.type === tp
+                              ? 'border-primary bg-primary/10 font-medium text-foreground'
+                              : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {tp}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                      <span className="text-xxs text-muted-foreground">Revision</span>
+                      <Input
+                        value={selected.values.revision ?? ''}
+                        onChange={(e) => updateSelected({ revision: e.target.value })}
+                        placeholder="Rev A"
+                        className="h-7 bg-background font-mono text-xs"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-xxs text-muted-foreground">Envelope / Size</span>
+                      <Input
+                        value={selected.values.dimensions ?? ''}
+                        onChange={(e) => updateSelected({ dimensions: e.target.value })}
+                        placeholder="120×80×35 mm"
+                        className="h-7 bg-background font-mono text-xs"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1">
+                    <span className="text-xxs text-muted-foreground">CAD / Repo URL</span>
+                    <div className="flex items-center gap-1">
+                      <Input
+                        value={selected.values.url ?? ''}
+                        onChange={(e) => updateSelected({ url: e.target.value })}
+                        placeholder="https://… or path/to/file.step"
+                        className="h-7 flex-1 bg-background font-mono text-xxs"
+                      />
+                      {selected.values.url && (
+                        <a
+                          href={selected.values.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded border border-border p-1 text-muted-foreground hover:text-foreground"
+                        >
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-xxs text-muted-foreground">Image Render URL (optional)</span>
+                    <Input
+                      value={
+                        selected.values.previewImage?.startsWith('data:')
+                          ? ''
+                          : selected.values.previewImage ?? ''
+                      }
+                      onChange={(e) => updateSelected({ previewImage: e.target.value, stlData: '' })}
+                      placeholder="https://…/render.png"
+                      className="h-7 bg-background font-mono text-xxs"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-xxs text-muted-foreground">Engineering Notes &amp; Tolerances</span>
+                    <Textarea
+                      rows={6}
+                      value={selected.values.notes ?? ''}
+                      onChange={(e) => updateSelected({ notes: e.target.value })}
+                      placeholder="Materials, tolerances, stackup, thermal limits, fabrication notes…"
+                      className="resize-none bg-background text-xs"
+                    />
+                  </label>
+
+                  <div className="border-t border-border pt-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => deleteDesign(selected.id)}
+                      className="h-7 w-full gap-1 text-xxs text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="size-3" />
+                      <span>Delete design</span>
+                    </Button>
+                  </div>
+                </>
+              )}
+
+              {rightTab === 'bom' && (
+                <div className="space-y-3">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addBomRow();
+                    }}
+                    className="space-y-1.5 rounded-lg border border-border bg-background p-2.5"
+                  >
+                    <Input
+                      value={newBomPart}
+                      onChange={(e) => setNewBomPart(e.target.value)}
+                      placeholder="Part / MPN (e.g. STM32H743)"
+                      className="h-7 text-xs"
+                    />
+                    <div className="flex gap-1.5">
+                      <Input
+                        value={newBomQty}
+                        onChange={(e) => setNewBomQty(e.target.value)}
+                        placeholder="Qty"
+                        className="h-7 w-14 text-xs tabular-nums"
+                      />
+                      <Input
+                        value={newBomSpec}
+                        onChange={(e) => setNewBomSpec(e.target.value)}
+                        placeholder="Material / package / note"
+                        className="h-7 flex-1 text-xs"
+                      />
+                    </div>
+                    <Button type="submit" size="sm" variant="outline" className="h-7 w-full text-xxs">
+                      + Add BOM item
+                    </Button>
+                  </form>
+
+                  {bomRows.length === 0 ? (
+                    <p className="py-4 text-center text-muted-foreground">No BOM parts listed yet.</p>
+                  ) : (
+                    <div className="divide-y divide-border/70 rounded-lg border border-border bg-background">
+                      {bomRows.map((row) => (
+                        <div key={row.id} className="flex items-start justify-between gap-2 p-2">
+                          <div className="min-w-0">
+                            <div className="font-medium text-foreground">
+                              <span className="mr-1.5 font-mono text-primary">{row.qty}×</span>
+                              {row.part}
+                            </div>
+                            {row.spec && <div className="text-xxs text-muted-foreground">{row.spec}</div>}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${row.part}`}
+                            onClick={() => saveBom(bomRows.filter((r) => r.id !== row.id))}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="size-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {rightTab === 'pins' && (
+                <div className="space-y-2">
+                  <p className="text-xxs text-muted-foreground">
+                    Enable <strong>Pin Callout</strong> in the viewport toolbar, then click anywhere
+                    on your rendering to place a numbered annotation.
+                  </p>
+                  {callouts.length === 0 ? (
+                    <p className="py-4 text-center text-muted-foreground">No callouts placed yet.</p>
+                  ) : (
+                    callouts.map((pin, idx) => (
+                      <div
+                        key={pin.id}
+                        className={cn(
+                          'flex items-center gap-2 rounded-lg border bg-background p-2',
+                          activePinId === pin.id ? 'border-primary' : 'border-border',
+                        )}
+                      >
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-xxs font-bold text-primary">
+                          {idx + 1}
+                        </span>
+                        <Input
+                          value={pin.label}
+                          onChange={(e) =>
+                            saveCallouts(
+                              callouts.map((c) =>
+                                c.id === pin.id ? { ...c, label: e.target.value } : c,
+                              ),
+                            )
+                          }
+                          className="h-7 flex-1 border-0 bg-transparent px-1 text-xs shadow-none focus-visible:ring-0"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Delete callout"
+                          onClick={() => saveCallouts(callouts.filter((c) => c.id !== pin.id))}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3" />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </aside>
+        </>
       )}
     </div>
-  );
-}
-
-function DesignFields({
-  draft,
-  setDraft,
-}: {
-  draft: KitItem;
-  setDraft: (next: KitItem) => void;
-}) {
-  const set = (k: string, v: string) => setDraft({ ...draft, values: { ...draft.values, [k]: v } });
-  return (
-    <FieldGroup legend="Design & CAD details" columns={2}>
-      <Field label="Design name" className="sm:col-span-2">
-        <Input value={draft.values.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Aluminum CNC enclosure rev B" />
-      </Field>
-      <Choice label="Format / Type" value={draft.values.type ?? ''} options={[...DESIGN_TYPES]} onChange={(v) => set('type', v)} />
-      <Choice label="Stage" value={draft.values.status ?? ''} options={[...DESIGN_STAGES]} onChange={(v) => set('status', v)} />
-      <Field label="Revision">
-        <Input value={draft.values.revision ?? ''} onChange={(e) => set('revision', e.target.value)} placeholder="Rev A" />
-      </Field>
-      <Field label="Dimensions / Envelope">
-        <Input value={draft.values.dimensions ?? ''} onChange={(e) => set('dimensions', e.target.value)} placeholder="120 × 80 × 35 mm" />
-      </Field>
-      <Field label="CAD Rendering / Schematic Preview" className="sm:col-span-2">
-        <ImageUploadField value={draft.values.previewImage ?? ''} onChange={(v) => set('previewImage', v)} />
-      </Field>
-      <Field label="CAD / Repo URL" className="sm:col-span-2">
-        <Input value={draft.values.url ?? ''} onChange={(e) => set('url', e.target.value)} placeholder="https://… or path/to/model.step" />
-      </Field>
-      <Field label="Design Spec & BOM Notes" className="sm:col-span-2">
-        <Textarea rows={3} value={draft.values.notes ?? ''} onChange={(e) => set('notes', e.target.value)} placeholder="Materials, tolerances, stackup, key parts…" />
-      </Field>
-    </FieldGroup>
-  );
-}
-
-function CadArtifactFields({
-  draft,
-  setDraft,
-}: {
-  draft: KitItem;
-  setDraft: (next: KitItem) => void;
-}) {
-  const set = (k: string, v: string) => setDraft({ ...draft, values: { ...draft.values, [k]: v } });
-  return (
-    <FieldGroup legend="Design & CAD details" columns={2}>
-      <Field label="Artifact title" className="sm:col-span-2">
-        <Input value={draft.values.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Isometric CAD render or Top copper Gerber" />
-      </Field>
-      <Choice label="Type" value={draft.values.kind ?? ''} options={[...ARTIFACT_TYPES]} onChange={(v) => set('kind', v)} />
-      <Field label="Revision">
-        <Input value={draft.values.revision ?? ''} onChange={(e) => set('revision', e.target.value)} placeholder="Rev A" />
-      </Field>
-      <Field label="Rendering / Image Preview" className="sm:col-span-2">
-        <ImageUploadField value={draft.values.previewImage ?? ''} onChange={(v) => set('previewImage', v)} />
-      </Field>
-      <Field label="Model / File URL" className="sm:col-span-2">
-        <Input value={draft.values.url ?? ''} onChange={(e) => set('url', e.target.value)} placeholder="https://… or local path" />
-      </Field>
-      <Field label="Notes" className="sm:col-span-2">
-        <Textarea rows={2} value={draft.values.notes ?? ''} onChange={(e) => set('notes', e.target.value)} placeholder="Render settings, measurements, test conditions…" />
-      </Field>
-    </FieldGroup>
   );
 }
