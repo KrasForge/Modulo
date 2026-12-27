@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { CircuitBoard, Clock, Plus } from 'lucide-react';
-import { Badge, Button, Input, Textarea, cn } from '@/ui';
+import { useMemo, useState, type ChangeEvent } from 'react';
+import { Box, CircuitBoard, ExternalLink, Image as ImageIcon, Layers, Plus, Upload, X } from 'lucide-react';
+import { Button, Input, Textarea, cn } from '@/ui';
 import {
   Choice,
   ConfirmDelete,
@@ -13,23 +13,36 @@ import {
 } from '../viewkit';
 import { PopoverEditor } from '../EntryPopover';
 import { isoDate } from '../planner';
-import {
-  computeMetric,
-  newKitId,
-  type KitEntry,
-  type KitItem,
-} from '../hobbyKits';
+import { newKitId, type KitItem } from '../hobbyKits';
 import type { BespokeKitViewProps } from '../life/WeightliftingView';
 
-const TOOLS = ['VHDL / FPGA', 'KiCad', 'Simulation', 'Bring-up'] as const;
-const DESIGN_TYPES = ['FPGA', 'PCB', 'Module'] as const;
-const DESIGN_STAGES = ['Idea', 'Design', 'Simulated', 'Fabricated', 'Working'] as const;
+const DESIGN_TYPES = [
+  'CAD / Mechanical',
+  'PCB / KiCad',
+  'Enclosure / 3D Print',
+  'FPGA / RTL',
+  'Schematic / Module',
+] as const;
+const DESIGN_STAGES = ['Concept', 'CAD / Layout', 'Simulated', 'Fabricated', 'Verified'] as const;
+const ARTIFACT_TYPES = [
+  'CAD Rendering',
+  'Schematic / PDF',
+  'STEP / STL Model',
+  'Gerber / BOM',
+  'Thermal / Sim Capture',
+  'Bench Test Photo',
+] as const;
 
 const cleanValues = (values: Record<string, string>) =>
-  Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+  Object.fromEntries(
+    Object.entries(values)
+      .map(([k, v]) => [k, v.trim()])
+      .filter(([, v]) => v),
+  );
 
 function stageTone(stage?: string): string {
   switch (stage) {
+    case 'Verified':
     case 'Working':
       return 'bg-success/15 text-success';
     case 'Fabricated':
@@ -40,31 +53,51 @@ function stageTone(stage?: string): string {
   }
 }
 
+function readImageDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (file.size > 4 * 1024 * 1024) {
+      reject(new Error('Image exceeds 4 MB limit'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('Failed to read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Engineering Designs, CAD Renderings & Hardware Artifacts Studio (`hobby-hardware-design`).
+ * Stores real design records (`designs`), CAD renderings (uploaded image/SVG previews or links),
+ * and hardware artifacts (`cad_artifacts`) without generic hobby-minutes clutter.
+ */
 export function HardwareDesignView({
-  kit,
   data,
   persist,
-  onLogEntry,
-  onSaveEntry,
-  onRemoveEntry,
   laneBanner,
 }: BespokeKitViewProps) {
   const today = isoDate(new Date());
-  const [toolFilter, setToolFilter] = useState<string>('All');
   const [stageFilter, setStageFilter] = useState<string>('All');
+  const [lightbox, setLightbox] = useState<{ title: string; src: string; meta?: string } | null>(null);
 
-  const blankEntry = (): KitEntry => ({ id: newKitId('entry'), date: today, values: { tool: 'KiCad' } });
   const blankDesign = (): KitItem => ({
     id: newKitId('item'),
     collection: 'designs',
-    values: { type: 'PCB', status: 'Design' },
+    values: { type: 'CAD / Mechanical', status: 'CAD / Layout', revision: 'Rev A' },
     createdAt: new Date().toISOString(),
   });
 
-  const [entryDraft, setEntryDraft] = useState<KitEntry>(blankEntry);
+  const blankArtifact = (): KitItem => ({
+    id: newKitId('item'),
+    collection: 'cad_artifacts',
+    values: { kind: 'CAD Rendering', revision: 'Rev A', date: today },
+    createdAt: new Date().toISOString(),
+  });
+
   const [designDraft, setDesignDraft] = useState<KitItem>(blankDesign);
+  const [artifactDraft, setArtifactDraft] = useState<KitItem>(blankArtifact);
   const [openDesignId, setOpenDesignId] = useState<string | null>(null);
-  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
+  const [openArtifactId, setOpenArtifactId] = useState<string | null>(null);
 
   const designs = useMemo(
     () => data.items.filter((item) => item.collection === 'designs'),
@@ -75,443 +108,299 @@ export function HardwareDesignView({
     [designs, stageFilter],
   );
 
-  const entries = useMemo(
-    () => [...data.entries].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
-    [data.entries],
-  );
-  const visibleEntries = useMemo(
-    () => (toolFilter === 'All' ? entries : entries.filter((e) => e.values.tool === toolFilter)),
-    [entries, toolFilter],
+  const artifacts = useMemo(
+    () =>
+      data.items
+        .filter((item) => item.collection === 'cad_artifacts')
+        .sort((a, b) => (b.values.date ?? b.createdAt).localeCompare(a.values.date ?? a.createdAt)),
+    [data.items],
   );
 
-  const toolCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const entry of entries) {
-      const t = entry.values.tool;
-      if (t) map.set(t, (map.get(t) ?? 0) + 1);
-    }
-    return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [entries]);
-
-  const workingCount = designs.filter((d) => d.values.status === 'Working').length;
-  const monthMinutes = computeMetric(kit, data, kit.metrics[1], today).value;
-  const openDesign = designs.find((d) => d.id === openDesignId) ?? null;
-  const openEntry = entries.find((e) => e.id === openEntryId) ?? null;
+  const renderGallery = useMemo(
+    () => [
+      ...designs
+        .filter((d) => Boolean(d.values.previewImage))
+        .map((d) => ({
+          id: d.id,
+          title: d.values.name || 'Untitled design',
+          src: d.values.previewImage,
+          meta: [d.values.type, d.values.revision].filter(Boolean).join(' · '),
+        })),
+      ...artifacts
+        .filter((a) => Boolean(a.values.previewImage))
+        .map((a) => ({
+          id: a.id,
+          title: a.values.name || 'CAD rendering',
+          src: a.values.previewImage,
+          meta: [a.values.kind, a.values.revision].filter(Boolean).join(' · '),
+        })),
+    ],
+    [designs, artifacts],
+  );
 
   const addDesign = () => {
-    const values = cleanValues(designDraft.values);
-    if (!values.name) return;
-    if (persist((current) => ({ ...current, items: [...current.items, { ...designDraft, values }] }))) {
-      setDesignDraft(blankDesign());
-    }
+    if (!(designDraft.values.name ?? '').trim()) return;
+    persist((cur) => ({
+      ...cur,
+      items: [{ ...designDraft, values: cleanValues(designDraft.values) }, ...cur.items],
+    }));
+    setDesignDraft(blankDesign());
   };
 
-  const advanceStage = (design: KitItem) => {
-    const idx = DESIGN_STAGES.indexOf((design.values.status ?? 'Idea') as (typeof DESIGN_STAGES)[number]);
-    const nextStage = DESIGN_STAGES[(idx + 1) % DESIGN_STAGES.length];
-    persist((current) => ({
-      ...current,
-      items: current.items.map((item) =>
-        item.id === design.id ? { ...item, values: { ...item.values, status: nextStage } } : item,
+  const addArtifact = () => {
+    if (!(artifactDraft.values.name ?? '').trim()) return;
+    persist((cur) => ({
+      ...cur,
+      items: [{ ...artifactDraft, values: cleanValues(artifactDraft.values) }, ...cur.items],
+    }));
+    setArtifactDraft(blankArtifact());
+  };
+
+  const saveItem = (next: KitItem) =>
+    persist((cur) => ({
+      ...cur,
+      items: cur.items.map((item) =>
+        item.id === next.id ? { ...next, values: cleanValues(next.values) } : item,
       ),
     }));
-  };
 
-  const logSession = () => {
-    if (!entryDraft.date) return;
-    if (onLogEntry({ ...entryDraft, values: cleanValues(entryDraft.values) })) {
-      setEntryDraft(blankEntry());
-    }
-  };
+  const removeItem = (id: string) =>
+    persist((cur) => ({ ...cur, items: cur.items.filter((item) => item.id !== id) }));
+
+  const openDesign = designs.find((d) => d.id === openDesignId) ?? null;
+  const openArtifact = artifacts.find((a) => a.id === openArtifactId) ?? null;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      {/* Calm h-12 toolbar */}
-      <header className="flex h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/40 px-4">
-        <div
-          role="tablist"
-          aria-label="Filter designs by stage"
-          className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5"
-        >
-          {(['All', ...DESIGN_STAGES] as const).map((stage) => (
-            <button
-              key={stage}
-              type="button"
-              role="tab"
-              aria-selected={stageFilter === stage}
-              onClick={() => setStageFilter(stage)}
-              className={cn(
-                'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
-                stageFilter === stage
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {stage}
-            </button>
-          ))}
+    <div
+      data-testid="hardware-design-cad-view"
+      className="min-h-0 flex-1 overflow-y-auto bg-background"
+    >
+      <header className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/40 px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <CircuitBoard className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <h1 className="truncate text-sm font-semibold text-foreground">
+            Engineering Designs &amp; CAD
+          </h1>
+          <span className="hidden rounded-full bg-surface-2 px-2 py-px text-xxs tabular-nums text-muted-foreground sm:inline">
+            {designs.length} designs · {renderGallery.length} renderings · {artifacts.length} artifacts
+          </span>
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5">
-          <PopoverEditor title="Add design">
-            <FieldGroup legend="Hardware design" columns={2}>
-              <Field label="Name" className="sm:col-span-2">
-                <Input
-                  value={designDraft.values.name ?? ''}
-                  onChange={(e) =>
-                    setDesignDraft({ ...designDraft, values: { ...designDraft.values, name: e.target.value } })
-                  }
-                  placeholder="Courant DAC Rev B"
-                />
-              </Field>
-              <Choice
-                label="Type"
-                value={designDraft.values.type ?? 'PCB'}
-                options={DESIGN_TYPES}
-                onChange={(type) => setDesignDraft({ ...designDraft, values: { ...designDraft.values, type } })}
-              />
-              <Choice
-                label="Status"
-                value={designDraft.values.status ?? 'Design'}
-                options={DESIGN_STAGES}
-                onChange={(status) => setDesignDraft({ ...designDraft, values: { ...designDraft.values, status } })}
-              />
-              <Field label="Project">
-                <Input
-                  value={designDraft.values.project ?? ''}
-                  onChange={(e) =>
-                    setDesignDraft({ ...designDraft, values: { ...designDraft.values, project: e.target.value } })
-                  }
-                  placeholder="Courant"
-                />
-              </Field>
-              <Field label="Link">
-                <Input
-                  type="url"
-                  value={designDraft.values.url ?? ''}
-                  onChange={(e) =>
-                    setDesignDraft({ ...designDraft, values: { ...designDraft.values, url: e.target.value } })
-                  }
-                  placeholder="https://"
-                />
-              </Field>
-            </FieldGroup>
-            <Button onClick={addDesign} disabled={!designDraft.values.name?.trim()}>
+        <div className="flex items-center gap-1.5">
+          <PopoverEditor title="Add CAD rendering / artifact">
+            <CadArtifactFields draft={artifactDraft} setDraft={setArtifactDraft} />
+            <Button onClick={addArtifact} disabled={!(artifactDraft.values.name ?? '').trim()}>
               <Plus className="size-4" aria-hidden="true" />
-              Add design
+              Save artifact
             </Button>
           </PopoverEditor>
-
-          <PopoverEditor title="Log session">
-            <FieldGroup legend="Design session" columns={2}>
-              <Field label="Date">
-                <Input
-                  type="date"
-                  value={entryDraft.date}
-                  onChange={(e) => setEntryDraft({ ...entryDraft, date: e.target.value })}
-                />
-              </Field>
-              <Field label="Minutes">
-                <Input
-                  inputMode="numeric"
-                  value={entryDraft.minutes === undefined ? '' : String(entryDraft.minutes)}
-                  onChange={(e) => {
-                    const m = Math.round(Number(e.target.value));
-                    setEntryDraft({ ...entryDraft, minutes: Number.isFinite(m) && m > 0 ? m : undefined });
-                  }}
-                  placeholder="60"
-                />
-              </Field>
-              <Choice
-                label="Tool"
-                value={entryDraft.values.tool ?? ''}
-                options={TOOLS}
-                onChange={(tool) => setEntryDraft({ ...entryDraft, values: { ...entryDraft.values, tool } })}
-              />
-              <Field label="Design">
-                <Input
-                  value={entryDraft.values.design ?? ''}
-                  onChange={(e) =>
-                    setEntryDraft({ ...entryDraft, values: { ...entryDraft.values, design: e.target.value } })
-                  }
-                  placeholder="Wave core, power rail…"
-                />
-              </Field>
-              <Field label="Result" className="sm:col-span-2">
-                <Input
-                  value={entryDraft.values.result ?? ''}
-                  onChange={(e) =>
-                    setEntryDraft({ ...entryDraft, values: { ...entryDraft.values, result: e.target.value } })
-                  }
-                  placeholder="Timing met at 150 MHz, 62% LUTs…"
-                />
-              </Field>
-              <Field label="Notes" className="sm:col-span-2">
-                <Textarea
-                  rows={2}
-                  value={entryDraft.notes ?? ''}
-                  onChange={(e) => setEntryDraft({ ...entryDraft, notes: e.target.value || undefined })}
-                />
-              </Field>
-            </FieldGroup>
-            <Button onClick={logSession} disabled={!entryDraft.date}>
+          <PopoverEditor title="New design">
+            <DesignFields draft={designDraft} setDraft={setDesignDraft} />
+            <Button onClick={addDesign} disabled={!(designDraft.values.name ?? '').trim()}>
               <Plus className="size-4" aria-hidden="true" />
-              Log session
+              Save design
             </Button>
           </PopoverEditor>
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-          {/* Left: Designs list & stage pipeline */}
-          <main className="min-w-0 space-y-5">
-            {laneBanner}
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-                  VHDL · FPGA · KiCad
-                </span>
-                <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">
-                  Hardware Design
-                </h2>
+      <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {/* Left: CAD Renderings Gallery + Engineering Design Records */}
+        <main className="min-w-0 space-y-6">
+          {laneBanner}
+
+          {/* CAD Renderings & Visual Previews Gallery */}
+          {renderGallery.length > 0 && (
+            <section aria-label="CAD renderings" className="space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <ImageIcon className="size-3.5 text-primary" />
+                <span>CAD Renderings &amp; Previews ({renderGallery.length})</span>
               </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-medium tabular-nums">
-                  {workingCount}/{designs.length} working
-                </span>
-                <span className="rounded-full bg-surface-2 px-2.5 py-0.5 tabular-nums">
-                  {monthMinutes} this month
-                </span>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {renderGallery.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setLightbox(item)}
+                    className="group overflow-hidden rounded-xl border border-border bg-surface/40 text-left transition-colors hover:border-primary/50"
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-surface-2/60">
+                      <img
+                        src={item.src}
+                        alt={item.title}
+                        className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      />
+                    </div>
+                    <div className="p-2.5">
+                      <div className="truncate text-xs font-semibold text-foreground">
+                        {item.title}
+                      </div>
+                      {item.meta && (
+                        <div className="truncate text-xxs text-muted-foreground">{item.meta}</div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Engineering Design Records */}
+          <section aria-label="Engineering designs" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex flex-wrap items-center rounded-lg border border-border/80 bg-surface/60 p-0.5">
+                {['All', ...DESIGN_STAGES].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStageFilter(st)}
+                    className={cn(
+                      'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                      stageFilter === st
+                        ? 'bg-background text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {st}
+                  </button>
+                ))}
               </div>
             </div>
 
             {visibleDesigns.length === 0 ? (
-              <div className="rounded-xl border border-border bg-surface/40 p-10 text-center">
-                <CircuitBoard className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
-                <p className="mt-2 text-sm font-medium text-foreground">
-                  {designs.length === 0 ? 'No hardware designs yet' : `No designs in ${stageFilter}`}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Track FPGA cores, PCBs, and modules from initial concept through bring-up.
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-surface/30 p-8 text-center">
+                <Box className="size-6 text-muted-foreground" />
+                <div className="text-sm font-medium text-foreground">No engineering designs yet</div>
+                <p className="max-w-md text-xs text-muted-foreground">
+                  Track CAD assemblies, enclosures, PCBs, schematics, revisions, and attached CAD
+                  renderings in one place.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-surface/50">
-                {visibleDesigns.map((design) => {
-                  const stageIdx = Math.max(
-                    0,
-                    DESIGN_STAGES.indexOf((design.values.status ?? 'Idea') as (typeof DESIGN_STAGES)[number]),
-                  );
-                  return (
-                    <div
-                      key={design.id}
-                      onClick={() => setOpenDesignId(design.id)}
-                      className="flex cursor-pointer flex-wrap items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {design.values.name}
-                          </span>
-                          {design.values.type && (
-                            <Badge variant="outline" className="text-xxs">
-                              {design.values.type}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="mt-1 flex items-center gap-3">
-                          <div className="flex items-center gap-1" aria-hidden="true">
-                            {DESIGN_STAGES.map((st, idx) => (
-                              <span
-                                key={st}
-                                className={cn(
-                                  'h-1.5 w-6 rounded-full',
-                                  idx <= stageIdx ? 'bg-primary' : 'bg-surface-2',
-                                )}
-                              />
-                            ))}
-                          </div>
-                          {design.values.project && (
-                            <span className="truncate text-xs text-muted-foreground">
-                              {design.values.project}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          advanceStage(design);
-                        }}
-                        title="Click to advance stage"
-                        className={cn(
-                          'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium transition-opacity hover:opacity-80',
-                          stageTone(design.values.status),
-                        )}
-                      >
-                        {design.values.status ?? 'Idea'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </main>
-
-          {/* Right: Recent sessions + tool breakdown */}
-          <aside className="space-y-5">
-            {toolCounts.length > 0 && (
-              <section className="space-y-2.5 rounded-xl border border-border bg-surface/50 p-4">
-                <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  By tool
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {visibleDesigns.map((design) => (
                   <button
+                    key={design.id}
                     type="button"
-                    onClick={() => setToolFilter('All')}
-                    className={cn(
-                      'rounded-full px-2.5 py-0.5 text-xs transition-colors',
-                      toolFilter === 'All'
-                        ? 'bg-primary/15 font-medium text-primary'
-                        : 'bg-surface-2 text-muted-foreground hover:text-foreground',
-                    )}
+                    onClick={() => setOpenDesignId(design.id)}
+                    className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface/40 text-left transition-colors hover:border-primary/45 hover:bg-surface/70"
                   >
-                    All ({entries.length})
-                  </button>
-                  {toolCounts.map(([tool, count]) => (
-                    <button
-                      key={tool}
-                      type="button"
-                      onClick={() => setToolFilter(toolFilter === tool ? 'All' : tool)}
-                      className={cn(
-                        'rounded-full px-2.5 py-0.5 text-xs transition-colors',
-                        toolFilter === tool
-                          ? 'bg-primary/15 font-medium text-primary'
-                          : 'bg-surface-2 text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {tool} ({count})
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <section className="space-y-2.5 rounded-xl border border-border bg-surface/50 p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Design sessions
-                </h3>
-                <span className="text-xxs tabular-nums text-muted-foreground">
-                  {visibleEntries.length}
-                </span>
-              </div>
-              {visibleEntries.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">
-                  No sessions logged yet.
-                </p>
-              ) : (
-                <div className="divide-y divide-border/60">
-                  {visibleEntries.slice(0, 15).map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      onClick={() => setOpenEntryId(entry.id)}
-                      className="flex w-full flex-col gap-0.5 py-2.5 text-left transition-colors hover:text-primary"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-medium text-foreground">
-                          {entry.values.design || entry.values.tool || 'Session'}
-                        </span>
-                        <span className="shrink-0 font-mono text-xxs text-muted-foreground">
-                          {entry.date}
+                    {design.values.previewImage && (
+                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-surface-2/60">
+                        <img
+                          src={design.values.previewImage}
+                          alt={design.values.name || 'CAD preview'}
+                          className="size-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col gap-2 p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
+                            {design.values.name || 'Untitled design'}
+                          </div>
+                          <div className="mt-0.5 text-xxs text-muted-foreground">
+                            {[design.values.type, design.values.revision, design.values.dimensions]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full px-2 py-0.5 text-xxs font-medium',
+                            stageTone(design.values.status),
+                          )}
+                        >
+                          {design.values.status || 'Concept'}
                         </span>
                       </div>
-                      {entry.values.result && (
+                      {design.values.notes && (
                         <p className="line-clamp-2 text-xs text-muted-foreground">
-                          {entry.values.result}
+                          {design.values.notes}
                         </p>
                       )}
-                      <div className="flex items-center gap-2 text-xxs text-muted-foreground">
-                        {entry.values.tool && <span>{entry.values.tool}</span>}
-                        {entry.minutes && (
-                          <span className="inline-flex items-center gap-0.5 tabular-nums">
-                            <Clock className="size-2.5" aria-hidden="true" />
-                            {entry.minutes}m
-                          </span>
-                        )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
+
+        {/* Right: CAD Files, Schematics, Gerbers & BOM Artifacts */}
+        <aside className="min-w-0 space-y-3">
+          <div className="space-y-3 rounded-xl border border-border bg-surface/40 p-4">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Layers className="size-3.5 text-primary" />
+              <span>Artifacts &amp; Drawings ({artifacts.length})</span>
+            </div>
+
+            {artifacts.length === 0 ? (
+              <p className="py-4 text-center text-xs text-muted-foreground">
+                Upload CAD renderings, schematics, STEP/STL links, Gerbers, or bench test photos.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {artifacts.map((art) => (
+                  <button
+                    key={art.id}
+                    type="button"
+                    onClick={() => setOpenArtifactId(art.id)}
+                    className="flex w-full items-center gap-2.5 rounded-lg border border-border/80 bg-background p-2.5 text-left text-xs transition-colors hover:border-primary/40 hover:bg-surface"
+                  >
+                    {art.values.previewImage ? (
+                      <img
+                        src={art.values.previewImage}
+                        alt={art.values.name || 'Preview'}
+                        className="size-10 shrink-0 rounded border border-border object-cover"
+                      />
+                    ) : (
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded border border-border bg-surface-2 text-muted-foreground">
+                        <Box className="size-4" />
                       </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-          </aside>
-        </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium text-foreground">
+                        {art.values.name || 'Untitled artifact'}
+                      </div>
+                      <div className="truncate text-xxs text-muted-foreground">
+                        {[art.values.kind, art.values.revision, art.values.date]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                    </div>
+                    {art.values.url && <ExternalLink className="size-3 shrink-0 text-muted-foreground" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
 
-      {/* Edit Design Sheet */}
+      {/* Design Detail Sheet */}
       <RecordSheet
         record={openDesign}
         onClose={() => setOpenDesignId(null)}
-        title={openDesign?.values.name ?? ''}
-        subtitle={openDesign?.values.type}
-        renderEdit={(current, setCurrent) => (
-          <FieldGroup legend="Design" columns={2}>
-            <Field label="Name" className="sm:col-span-2">
-              <Input
-                value={current.values.name ?? ''}
-                onChange={(e) => setCurrent({ ...current, values: { ...current.values, name: e.target.value } })}
-              />
-            </Field>
-            <Choice
-              label="Type"
-              value={current.values.type ?? 'PCB'}
-              options={DESIGN_TYPES}
-              onChange={(type) => setCurrent({ ...current, values: { ...current.values, type } })}
-            />
-            <Choice
-              label="Status"
-              value={current.values.status ?? 'Idea'}
-              options={DESIGN_STAGES}
-              onChange={(status) => setCurrent({ ...current, values: { ...current.values, status } })}
-            />
-            <Field label="Project">
-              <Input
-                value={current.values.project ?? ''}
-                onChange={(e) => setCurrent({ ...current, values: { ...current.values, project: e.target.value } })}
-              />
-            </Field>
-            <Field label="Link">
-              <Input
-                type="url"
-                value={current.values.url ?? ''}
-                onChange={(e) => setCurrent({ ...current, values: { ...current.values, url: e.target.value } })}
-              />
-            </Field>
-          </FieldGroup>
-        )}
-        onSave={(next) =>
-          persist((current) => ({
-            ...current,
-            items: current.items.map((item) =>
-              item.id === next.id ? { ...next, values: cleanValues(next.values) } : item,
-            ),
-          }))
+        contentClassName="sm:w-[min(94vw,760px)]"
+        title={openDesign?.values.name || 'Engineering Design'}
+        subtitle={
+          openDesign
+            ? [openDesign.values.type, openDesign.values.revision, openDesign.values.status]
+                .filter(Boolean)
+                .join(' · ')
+            : undefined
         }
+        renderEdit={(current, setCurrent) => <DesignFields draft={current} setDraft={setCurrent} />}
+        onSave={saveItem}
         actions={
           openDesign && (
             <ConfirmDelete
-              itemName={openDesign.values.name ?? 'design'}
+              itemName={openDesign.values.name || 'design'}
               itemLabel="design"
               onDelete={() => {
-                persist((current) => ({
-                  ...current,
-                  items: current.items.filter((item) => item.id !== openDesign.id),
-                }));
+                removeItem(openDesign.id);
                 setOpenDesignId(null);
               }}
             />
@@ -519,93 +408,229 @@ export function HardwareDesignView({
         }
       >
         {openDesign && (
-          <FactGrid>
-            <Fact label="Type" value={openDesign.values.type} />
-            <Fact label="Status" value={openDesign.values.status} />
-            <Fact label="Project" value={openDesign.values.project} />
-            <Fact
-              label="Link"
-              value={openDesign.values.url ? <LinkOut url={openDesign.values.url} /> : undefined}
-            />
-          </FactGrid>
+          <div className="space-y-4">
+            {openDesign.values.previewImage && (
+              <div className="overflow-hidden rounded-xl border border-border bg-surface-2/50">
+                <img
+                  src={openDesign.values.previewImage}
+                  alt={openDesign.values.name || 'CAD rendering'}
+                  className="max-h-80 w-full object-contain"
+                />
+              </div>
+            )}
+            <FactGrid>
+              <Fact label="Format / Type" value={openDesign.values.type} />
+              <Fact label="Stage" value={openDesign.values.status} />
+              <Fact label="Revision" value={openDesign.values.revision} />
+              <Fact label="Dimensions / Envelope" value={openDesign.values.dimensions} />
+              <Fact
+                label="CAD / Repo Link"
+                value={openDesign.values.url ? <LinkOut url={openDesign.values.url} /> : undefined}
+                wide
+              />
+              <Fact label="Specs & BOM Notes" value={openDesign.values.notes} wide />
+            </FactGrid>
+          </div>
         )}
       </RecordSheet>
 
-      {/* Edit Session Sheet */}
+      {/* Artifact Detail Sheet */}
       <RecordSheet
-        record={openEntry}
-        onClose={() => setOpenEntryId(null)}
-        title={openEntry ? `Session · ${openEntry.date}` : ''}
+        record={openArtifact}
+        onClose={() => setOpenArtifactId(null)}
+        title={openArtifact?.values.name || 'CAD Artifact'}
+        subtitle={
+          openArtifact
+            ? [openArtifact.values.kind, openArtifact.values.revision, openArtifact.values.date]
+                .filter(Boolean)
+                .join(' · ')
+            : undefined
+        }
         renderEdit={(current, setCurrent) => (
-          <FieldGroup legend="Session" columns={2}>
-            <Field label="Date">
-              <Input
-                type="date"
-                value={current.date}
-                onChange={(e) => setCurrent({ ...current, date: e.target.value })}
-              />
-            </Field>
-            <Field label="Minutes">
-              <Input
-                inputMode="numeric"
-                value={current.minutes === undefined ? '' : String(current.minutes)}
-                onChange={(e) => {
-                  const m = Math.round(Number(e.target.value));
-                  setCurrent({ ...current, minutes: Number.isFinite(m) && m > 0 ? m : undefined });
-                }}
-              />
-            </Field>
-            <Choice
-              label="Tool"
-              value={current.values.tool ?? ''}
-              options={TOOLS}
-              onChange={(tool) => setCurrent({ ...current, values: { ...current.values, tool } })}
-            />
-            <Field label="Design">
-              <Input
-                value={current.values.design ?? ''}
-                onChange={(e) => setCurrent({ ...current, values: { ...current.values, design: e.target.value } })}
-              />
-            </Field>
-            <Field label="Result" className="sm:col-span-2">
-              <Input
-                value={current.values.result ?? ''}
-                onChange={(e) => setCurrent({ ...current, values: { ...current.values, result: e.target.value } })}
-              />
-            </Field>
-            <Field label="Notes" className="sm:col-span-2">
-              <Textarea
-                rows={2}
-                value={current.notes ?? ''}
-                onChange={(e) => setCurrent({ ...current, notes: e.target.value || undefined })}
-              />
-            </Field>
-          </FieldGroup>
+          <CadArtifactFields draft={current} setDraft={setCurrent} />
         )}
-        onSave={onSaveEntry}
+        onSave={saveItem}
         actions={
-          openEntry && (
+          openArtifact && (
             <ConfirmDelete
-              itemName={`session of ${openEntry.date}`}
-              itemLabel="session"
+              itemName={openArtifact.values.name || 'artifact'}
+              itemLabel="artifact"
               onDelete={() => {
-                onRemoveEntry(openEntry);
-                setOpenEntryId(null);
+                removeItem(openArtifact.id);
+                setOpenArtifactId(null);
               }}
             />
           )
         }
       >
-        {openEntry && (
-          <FactGrid>
-            <Fact label="Tool" value={openEntry.values.tool} />
-            <Fact label="Design" value={openEntry.values.design} />
-            <Fact label="Minutes" value={openEntry.minutes ? `${openEntry.minutes} min` : undefined} />
-            <Fact label="Result" value={openEntry.values.result} wide />
-            <Fact label="Notes" value={openEntry.notes} wide />
-          </FactGrid>
+        {openArtifact && (
+          <div className="space-y-4">
+            {openArtifact.values.previewImage && (
+              <div className="overflow-hidden rounded-xl border border-border bg-surface-2/50">
+                <img
+                  src={openArtifact.values.previewImage}
+                  alt={openArtifact.values.name || 'CAD preview'}
+                  className="max-h-80 w-full object-contain"
+                />
+              </div>
+            )}
+            <FactGrid>
+              <Fact label="Type" value={openArtifact.values.kind} />
+              <Fact label="Revision" value={openArtifact.values.revision} />
+              <Fact
+                label="File / Model Link"
+                value={openArtifact.values.url ? <LinkOut url={openArtifact.values.url} /> : undefined}
+                wide
+              />
+              <Fact label="Notes" value={openArtifact.values.notes} wide />
+            </FactGrid>
+          </div>
         )}
       </RecordSheet>
+
+      {/* Fullscreen CAD Rendering Lightbox */}
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.title}
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[90vh] max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5 text-xs">
+              <div>
+                <div className="font-semibold text-foreground">{lightbox.title}</div>
+                {lightbox.meta && <div className="text-xxs text-muted-foreground">{lightbox.meta}</div>}
+              </div>
+              <Button size="icon-sm" variant="ghost" aria-label="Close preview" onClick={() => setLightbox(null)}>
+                <X className="size-4" />
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto bg-surface-2/40 p-4">
+              <img src={lightbox.src} alt={lightbox.title} className="mx-auto max-h-[75vh] object-contain" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function ImageUploadField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const [err, setErr] = useState('');
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErr('');
+    try {
+      const dataUrl = await readImageDataUrl(file);
+      onChange(dataUrl);
+    } catch (reason) {
+      setErr(reason instanceof Error ? reason.message : 'Could not load image');
+    }
+  };
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <Input
+          value={value.startsWith('data:') ? '(Uploaded image)' : value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Paste image URL or upload PNG/JPG/WebP/SVG…"
+          className="h-8 flex-1 text-xs"
+        />
+        <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground hover:bg-muted">
+          <Upload className="size-3.5" />
+          <span>Upload</span>
+          <input type="file" accept="image/*,.svg" className="hidden" onChange={(e) => void onFile(e)} />
+        </label>
+        {value && (
+          <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear image" onClick={() => onChange('')}>
+            <X className="size-3.5" />
+          </Button>
+        )}
+      </div>
+      {err && <p className="text-xxs text-destructive">{err}</p>}
+      {value && (
+        <img
+          src={value}
+          alt="Preview"
+          className="h-24 w-full rounded-md border border-border bg-surface-2/40 object-contain"
+        />
+      )}
+    </div>
+  );
+}
+
+function DesignFields({
+  draft,
+  setDraft,
+}: {
+  draft: KitItem;
+  setDraft: (next: KitItem) => void;
+}) {
+  const set = (k: string, v: string) => setDraft({ ...draft, values: { ...draft.values, [k]: v } });
+  return (
+    <FieldGroup legend="Design & CAD details" columns={2}>
+      <Field label="Design name" className="sm:col-span-2">
+        <Input value={draft.values.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Aluminum CNC enclosure rev B" />
+      </Field>
+      <Choice label="Format / Type" value={draft.values.type ?? ''} options={[...DESIGN_TYPES]} onChange={(v) => set('type', v)} />
+      <Choice label="Stage" value={draft.values.status ?? ''} options={[...DESIGN_STAGES]} onChange={(v) => set('status', v)} />
+      <Field label="Revision">
+        <Input value={draft.values.revision ?? ''} onChange={(e) => set('revision', e.target.value)} placeholder="Rev A" />
+      </Field>
+      <Field label="Dimensions / Envelope">
+        <Input value={draft.values.dimensions ?? ''} onChange={(e) => set('dimensions', e.target.value)} placeholder="120 × 80 × 35 mm" />
+      </Field>
+      <Field label="CAD Rendering / Schematic Preview" className="sm:col-span-2">
+        <ImageUploadField value={draft.values.previewImage ?? ''} onChange={(v) => set('previewImage', v)} />
+      </Field>
+      <Field label="CAD / Repo URL" className="sm:col-span-2">
+        <Input value={draft.values.url ?? ''} onChange={(e) => set('url', e.target.value)} placeholder="https://… or path/to/model.step" />
+      </Field>
+      <Field label="Design Spec & BOM Notes" className="sm:col-span-2">
+        <Textarea rows={3} value={draft.values.notes ?? ''} onChange={(e) => set('notes', e.target.value)} placeholder="Materials, tolerances, stackup, key parts…" />
+      </Field>
+    </FieldGroup>
+  );
+}
+
+function CadArtifactFields({
+  draft,
+  setDraft,
+}: {
+  draft: KitItem;
+  setDraft: (next: KitItem) => void;
+}) {
+  const set = (k: string, v: string) => setDraft({ ...draft, values: { ...draft.values, [k]: v } });
+  return (
+    <FieldGroup legend="Design & CAD details" columns={2}>
+      <Field label="Artifact title" className="sm:col-span-2">
+        <Input value={draft.values.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Isometric CAD render or Top copper Gerber" />
+      </Field>
+      <Choice label="Type" value={draft.values.kind ?? ''} options={[...ARTIFACT_TYPES]} onChange={(v) => set('kind', v)} />
+      <Field label="Revision">
+        <Input value={draft.values.revision ?? ''} onChange={(e) => set('revision', e.target.value)} placeholder="Rev A" />
+      </Field>
+      <Field label="Rendering / Image Preview" className="sm:col-span-2">
+        <ImageUploadField value={draft.values.previewImage ?? ''} onChange={(v) => set('previewImage', v)} />
+      </Field>
+      <Field label="Model / File URL" className="sm:col-span-2">
+        <Input value={draft.values.url ?? ''} onChange={(e) => set('url', e.target.value)} placeholder="https://… or local path" />
+      </Field>
+      <Field label="Notes" className="sm:col-span-2">
+        <Textarea rows={2} value={draft.values.notes ?? ''} onChange={(e) => set('notes', e.target.value)} placeholder="Render settings, measurements, test conditions…" />
+      </Field>
+    </FieldGroup>
   );
 }
