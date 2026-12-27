@@ -1,7 +1,25 @@
-// Knowledge Graph — adds the canvas of links to Notes (notesPlugin asks whether this plugin is on). It has no tab of its
-// own; its old address leads to that canvas (movedViewPath).
-import type { PluginModule } from '../types';
+/* eslint-disable react-refresh/only-export-components -- lazy plugin module exports a descriptor beside its private React surface */
+// Knowledge Graph — contributes the dedicated interactive force-directed graph view under Knowledge -> Notes.
+import { Waypoints } from 'lucide-react';
+import { GraphView } from '../../GraphView';
+import type { PluginModule, WorkspaceViewProps } from '../types';
 
-const graphPlugin: PluginModule = { activate() { /* The canvas is a part of Notes. */ } };
+function GraphSurface(p: WorkspaceViewProps) {
+  return (
+    <GraphView
+      notes={p.data.notes}
+      links={p.graphLinks}
+      selectedId={p.selectedId}
+      onSelectNode={p.setSelectedId}
+      onOpenNote={p.onOpenNote}
+    />
+  );
+}
+
+const graphPlugin: PluginModule = {
+  activate(ctx) {
+    ctx.addView({ id: 'graph', label: 'Graph', icon: Waypoints, order: 15, mode: 'knowledge-tools', section: 'Notes', component: GraphSurface });
+  },
+};
 
 export default graphPlugin;

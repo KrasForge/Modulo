@@ -47,7 +47,7 @@ describe('installed-plugin navigation grouping', () => {
     for (const view of all) expect(modeInfo(placedMode(view) ?? view.mode!), view.id).toBeDefined();
     expect(modeInfo('knowledge')?.label).toBe('Knowledge');
     const researchTabs = hubTabs(views, 'research');
-    const noteIds = ['knowledge-flow', 'notes', 'canvas', 'living-documents'];
+    const noteIds = ['notes', 'graph', 'canvas', 'living-documents'];
     expect(researchTabs.slice(0, 4).map(view => view.id)).toEqual(noteIds);
     expect(researchTabs.slice(0, 4).map(viewSectionLabel)).toEqual(noteIds.map(() => 'Notes'));
     expect(modeInfo('knowledge-tools')?.id).toBe('knowledge');
