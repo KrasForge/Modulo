@@ -3175,8 +3175,8 @@
   "mount": [
    {
     "view": "travel-planner",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -3199,16 +3199,16 @@
    },
    {
     "view": "mobility-documents",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
    },
    {
     "view": "mobility-dashboard",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -3638,7 +3638,7 @@
    {
     "view": "focus",
     "hub": "time-tasks",
-    "sub_tab": "tasks",
+    "sub_tab": "calendar",
     "supported_views": [
      "table"
     ]
@@ -4254,8 +4254,8 @@
   "mount": [
    {
     "view": "personal-crm",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -5468,8 +5468,8 @@
   "mount": [
    {
     "view": "places-library",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12456,8 +12456,8 @@
   "mount": [
    {
     "view": "comms.email_jmap_imap_bridge",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12484,8 +12484,8 @@
   "mount": [
    {
     "view": "comms.personal_crm_rolodex",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12512,8 +12512,8 @@
   "mount": [
    {
     "view": "comms.matrix_chat_bridge",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12540,8 +12540,8 @@
   "mount": [
    {
     "view": "comms.signal_telegram_ingest",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12568,8 +12568,8 @@
   "mount": [
    {
     "view": "comms.rss_atom_reader",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12596,8 +12596,8 @@
   "mount": [
    {
     "view": "comms.social_posse_syndicator",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12624,8 +12624,8 @@
   "mount": [
    {
     "view": "comms.calendar_scheduling_links",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12652,8 +12652,8 @@
   "mount": [
    {
     "view": "comms.voice_transcription_memo",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12680,8 +12680,8 @@
   "mount": [
    {
     "view": "comms.newsletter_digest_compiler",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12708,8 +12708,8 @@
   "mount": [
    {
     "view": "comms.encrypted_drop_portal",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12736,8 +12736,8 @@
   "mount": [
    {
     "view": "comms.contact_dedup_enrichment",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12764,8 +12764,8 @@
   "mount": [
    {
     "view": "comms.correspondence_archive",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12792,8 +12792,8 @@
   "mount": [
    {
     "view": "comms.discourse_forum_watcher",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]
@@ -12820,8 +12820,8 @@
   "mount": [
    {
     "view": "comms.survey_form_collector",
-    "hub": "time-tasks",
-    "sub_tab": "calendar",
+    "hub": "life",
+    "sub_tab": "people-places",
     "supported_views": [
      "table"
     ]

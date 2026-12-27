@@ -88,8 +88,8 @@ describe('mode partition', () => {
       view('hobby-studio', 100, 'life', undefined, 'People & Leisure'),
     ];
     const tabs = (hub: string) => hubTabs(views, hub).map((tab) => [subTabOf(tab)?.id, tab.id]);
-    expect(tabs('life')).toEqual([['fitness-food', 'meal-planner'], ['finance', 'finance-subscriptions'], ['inventory', 'home-maintenance'], ['journal', 'journal-reflection']]);
-    expect(tabs('time-tasks')).toEqual([['calendar', 'routines-habits'], ['calendar', 'personal-crm']]);
+    expect(tabs('life')).toEqual([['fitness-food', 'meal-planner'], ['people-places', 'personal-crm'], ['finance', 'finance-subscriptions'], ['inventory', 'home-maintenance'], ['journal', 'journal-reflection']]);
+    expect(tabs('time-tasks')).toEqual([['calendar', 'routines-habits']]);
     expect(modeOfView(views, 'routines-habits')).toBe('time-tasks');
     expect(modeOfView(views, 'hobby-studio')).toBe('life');
   });
