@@ -6,8 +6,16 @@
 // Alt+Arrow keyboard shortcuts.
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { ChevronRight, FileText, MoreVertical, Plus } from 'lucide-react';
-import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui';
+import { ChevronRight, FileText, MoreVertical, Plus, Trash2 } from 'lucide-react';
+import {
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/ui';
+import type { CoreNote } from '@modulo/core';
 import { isAnchored } from './workspaceUtils';
 import { treeMoveOptions, type DropPos, type TreeMoveOption, type NoteTreeApi, type TreeNode } from './noteTree';
 
@@ -17,6 +25,10 @@ interface NoteTreeProps {
   onSelect: (id: number) => void;
   /** Create a new subnote under the given parent and open it. */
   onAddChild: (parentId: number) => void;
+  /** Open the right-click context menu for a note. */
+  onNoteContextMenu?: (e: React.MouseEvent, note: CoreNote) => void;
+  /** Request deleting a note (Move to Trash). */
+  onDeleteNote?: (note: CoreNote) => void;
 }
 
 interface DragState {
@@ -46,7 +58,7 @@ const useTreeCtx = () => {
  */
 export const TREE_PAGE = 50;
 
-export function NoteTree({ tree, selectedId, onSelect, onAddChild }: NoteTreeProps) {
+export function NoteTree({ tree, selectedId, onSelect, onAddChild, onNoteContextMenu, onDeleteNote }: NoteTreeProps) {
   const [drag, setDrag] = useState<DragState>({ dragId: null, hint: null });
   const [shown, setShown] = useState(TREE_PAGE);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -65,7 +77,7 @@ export function NoteTree({ tree, selectedId, onSelect, onAddChild }: NoteTreePro
     return () => observer.disconnect();
   }, [more, limit]);
 
-  const value: TreeContext = { tree, selectedId, onSelect, onAddChild, drag, setDrag };
+  const value: TreeContext = { tree, selectedId, onSelect, onAddChild, onNoteContextMenu, onDeleteNote, drag, setDrag };
 
   return (
     <Ctx.Provider value={value}>
@@ -94,7 +106,7 @@ function containsNote(node: TreeNode, id: number): boolean {
 }
 
 function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblings: TreeNode[]; index: number; parent?: TreeNode }) {
-  const { tree, selectedId, onSelect, onAddChild, drag, setDrag } = useTreeCtx();
+  const { tree, selectedId, onSelect, onAddChild, onNoteContextMenu, onDeleteNote, drag, setDrag } = useTreeCtx();
   const { note, depth, children } = node;
 
   const hasChildren = children.length > 0;
@@ -152,6 +164,7 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
           onDragOver={onDragOver}
           onDrop={onDrop}
           onClick={() => onSelect(note.id)}
+          onContextMenu={(e) => onNoteContextMenu?.(e, note)}
           onKeyDown={(e) => {
             if (e.altKey && keyMoves[e.key]) {
               const option = moves.find((candidate) => candidate.id === keyMoves[e.key]);
@@ -240,14 +253,14 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
           >
             <Plus className="size-3 coarse:size-4" aria-hidden="true" />
           </button>
-          {moves.length > 0 && (
+          {(moves.length > 0 || onDeleteNote) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   onClick={(e) => e.stopPropagation()}
-                  aria-label={`Move ${note.title || 'Untitled Note'}`}
-                  title="Move (Alt+Arrow keys)"
+                  aria-label={`Actions for ${note.title || 'Untitled Note'}`}
+                  title="Note actions"
                   tabIndex={-1}
                   className="flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 coarse:h-12 coarse:w-12 coarse:rounded-full coarse:opacity-100 coarse:active:bg-surface-3"
                 >
@@ -260,6 +273,16 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
                     {option.label}
                   </DropdownMenuItem>
                 ))}
+                {moves.length > 0 && onDeleteNote && <DropdownMenuSeparator />}
+                {onDeleteNote && (
+                  <DropdownMenuItem
+                    onSelect={() => onDeleteNote(note)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    Move to Trash
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
