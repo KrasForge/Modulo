@@ -134,4 +134,23 @@ describe('startMobileViewport', () => {
     expect(reveals).toEqual([first, second]);
     first.remove(); second.remove(); toggle.remove();
   });
+
+  it('shrinks --app-viewport-height on window resize even if visualViewport lags', () => {
+    window.innerHeight = 1080;
+    stubViewport(1080);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 0;
+    });
+
+    stop = startMobileViewport();
+    expect(document.documentElement.style.getPropertyValue('--app-viewport-height')).toBe('1080px');
+
+    act(() => {
+      window.innerHeight = 720;
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    expect(document.documentElement.style.getPropertyValue('--app-viewport-height')).toBe('720px');
+  });
 });

@@ -221,7 +221,11 @@ export async function run(): Promise<void> {
       await embedder.call('ready');
       return;
     }
-    if (kind === 'view') root.className = 'flex h-app min-h-0 min-w-0 flex-col overflow-hidden';
+    if (kind === 'view') {
+      document.documentElement.classList.add('h-full', 'overflow-hidden');
+      document.body.classList.add('h-full', 'overflow-hidden', '!p-0');
+      root.className = 'flex h-full min-h-0 min-w-0 flex-col overflow-hidden';
+    }
     document.body.classList.add('bg-background', 'text-[13.5px]', 'text-foreground', 'font-sans');
     createRoot(root).render(<StrictMode><Workspace><Shown component={part.component!} /></Workspace></StrictMode>);
     if (kind !== 'view') new ResizeObserver(() => { void embedder.call('height', Math.ceil(root.getBoundingClientRect().height)).catch(() => undefined); }).observe(root);

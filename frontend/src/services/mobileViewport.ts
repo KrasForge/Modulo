@@ -111,13 +111,14 @@ export function startMobileViewport(): () => void {
   let frame = 0;
   const apply = () => {
     frame = 0;
-    const visible = viewport.height;
+    const rawVisible = viewport.height;
+    const visible = window.innerHeight > 0 ? Math.min(rawVisible, window.innerHeight) : rawVisible;
     root.style.setProperty('--app-viewport-height', `${Math.round(visible)}px`);
     if (nativeKeyboard) return;
 
     // The keyboard covers the gap between the layout viewport and what is left
     // visible below the (possibly scrolled) visual viewport.
-    const covered = Math.max(0, window.innerHeight - visible - viewport.offsetTop);
+    const covered = Math.max(0, window.innerHeight - rawVisible - viewport.offsetTop);
     const keyboard = covered >= KEYBOARD_THRESHOLD_PX ? covered : 0;
     publishKeyboard(root, keyboard > 0, keyboard);
   };
@@ -130,7 +131,9 @@ export function startMobileViewport(): () => void {
   apply();
   viewport.addEventListener('resize', schedule);
   viewport.addEventListener('scroll', schedule);
+  window.addEventListener('resize', schedule);
   window.addEventListener('orientationchange', schedule);
+  document.addEventListener('visibilitychange', schedule);
 
   return () => {
     disposed = true;
@@ -138,7 +141,9 @@ export function startMobileViewport(): () => void {
     if (frame) window.cancelAnimationFrame(frame);
     viewport.removeEventListener('resize', schedule);
     viewport.removeEventListener('scroll', schedule);
+    window.removeEventListener('resize', schedule);
     window.removeEventListener('orientationchange', schedule);
+    document.removeEventListener('visibilitychange', schedule);
     document.removeEventListener('focusin', onFocus);
     root.style.removeProperty('--app-viewport-height');
     root.style.removeProperty('--keyboard-inset');

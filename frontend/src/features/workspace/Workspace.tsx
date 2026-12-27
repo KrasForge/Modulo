@@ -530,8 +530,24 @@ function WorkspaceShell() {
         {builtinId === 'marketplace' && <MarketplaceView />}
   </>;
 
+  // Lock outer document scroll while the workspace app shell is mounted so
+  // resizing or unmaximizing the window never makes the whole app scrollable.
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const root = document.getElementById('root');
+    html.classList.add('h-full', 'overflow-hidden');
+    body.classList.add('h-full', 'overflow-hidden');
+    root?.classList.add('h-full', 'overflow-hidden');
+    return () => {
+      html.classList.remove('h-full', 'overflow-hidden');
+      body.classList.remove('h-full', 'overflow-hidden');
+      root?.classList.remove('h-full', 'overflow-hidden');
+    };
+  }, []);
+
   return (
-    <WorkspaceEntityContext.Provider value={entities}><div className="flex h-app flex-col overflow-hidden bg-background font-sans text-[13.5px] text-foreground">
+    <WorkspaceEntityContext.Provider value={entities}><div className="flex h-app max-h-full flex-col overflow-hidden bg-background font-sans text-[13.5px] text-foreground">
       <DesktopTitleBar
         hubLabel={view === 'dashboard' ? undefined : hubMode?.label}
         screenLabel={screenTitle}
