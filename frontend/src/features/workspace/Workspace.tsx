@@ -639,7 +639,6 @@ function WorkspaceShell() {
               onSelectTab={goTo}
               lens={lens}
               hostStatus={host}
-              onOpenOmnibar={() => setCommandOpen(true)}
             >{BUILTIN_IDS.has(activeHubTab.id) ? builtin : undefined}</HubView>
           ) : ActiveViewComponent ? (
             <PluginErrorBoundary key={`${plugins.stateSessionKey}:${view}`} name={activeView?.label ?? view}>

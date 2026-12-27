@@ -36,7 +36,6 @@ export function HubView({
   onSelectTab,
   lens,
   hostStatus,
-  onOpenOmnibar,
   children,
 }: {
   mode: ModeInfo;
@@ -46,7 +45,6 @@ export function HubView({
   onSelectTab: (viewId: string) => void;
   lens?: Lens;
   hostStatus?: HostStatus | null;
-  onOpenOmnibar?: () => void;
   /** Content of a view that the shell renders itself. */
   children?: ReactNode;
 }) {
@@ -169,13 +167,13 @@ export function HubView({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {syncError && <span role="alert">{syncError}</span>}
         <WorkMissionsPerspective
+          mode={mode}
           tabs={allTabs}
           activeTab={activeTab}
           viewProps={viewProps}
           lens={lens}
           hostStatus={hostStatus}
           onSelectTab={onSelectTab}
-          onOpenOmnibar={onOpenOmnibar}
           drilledCockpitContent={drilledContent}
         />
       </div>

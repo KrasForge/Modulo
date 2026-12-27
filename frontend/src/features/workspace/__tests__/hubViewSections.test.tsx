@@ -177,19 +177,19 @@ describe('HubView section headings', () => {
       />,
     );
 
-    // Full-bleed Composite Perspective without a secondary left plugin sidebar
+    // Standard w-52 Work & Missions sidebar + calm Overview without stacked Parts sub-tabs
     expect(screen.queryByRole('navigation', { name: 'Parts of Work & Missions' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('work-hub-sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('work-missions-perspective')).toHaveAttribute('data-perspective-id', 'perspective.work_missions');
     expect(screen.getByTestId('physics-custody-ribbon')).toBeInTheDocument();
     expect(screen.getByTestId('altitude-flight-deck')).toBeInTheDocument();
 
-    // Opening Cockpits & Tools launcher drills into a domain cockpit
+    // Expanding Tools in the sidebar opens a domain tool while keeping the exact same sidebar
     fireEvent.click(screen.getByTestId('cockpits-launcher-btn'));
     const menu = screen.getByRole('menu', { name: 'Work & Missions views' });
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Finding Tracker' }));
     expect(onSelectTab).toHaveBeenCalledWith('findings');
 
-    // Drilled-in cockpit keeps the Top Physics & Custody Ribbon with a '← Flight Deck' return pill
     rerender(
       <HubView
         mode={WORK}
@@ -199,8 +199,9 @@ describe('HubView section headings', () => {
         onSelectTab={onSelectTab}
       />,
     );
+    expect(screen.getByTestId('work-hub-sidebar')).toBeInTheDocument();
     expect(screen.getByText('Audit Cockpit Body')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('back-to-flight-deck-btn'));
+    fireEvent.click(screen.getByTestId('altitude-btn-flight_deck'));
     expect(onSelectTab).toHaveBeenCalledWith('flight-deck');
   });
 });
