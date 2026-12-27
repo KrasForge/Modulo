@@ -101,4 +101,20 @@ describe('synchronized Canvas', () => {
     expect(() => readSyncedCanvas(state)).toThrow('Unsupported canvas version');
     expect(state.recoverySnapshot().entries[0].pending?.schemaVersion).toBe(2); state.close();
   });
+  it('round-trips extended text cards, groups, card sizes/colors, and labeled edges', async () => {
+    const { transport } = server(); const state = await client(transport);
+    const rich: CanvasBoard = {
+      id: 'rich',
+      name: 'Research',
+      cards: [{ noteId: 1, x: 10, y: 20, w: 300, h: 160, color: 'info' }],
+      connections: [],
+      textCards: [{ id: 'tx_1', title: 'Hypothesis', text: 'Test spatial layout', x: 360, y: 40, w: 240, h: 148, color: 'warning' }],
+      groups: [{ id: 'gp_1', label: 'Cluster', x: -20, y: -20, w: 660, h: 280, color: 'primary' }],
+      edges: [{ id: 'ed_1', from: 'note:1', to: 'text:tx_1', label: 'supports', style: 'dashed', color: 'success' }],
+    };
+    await state.set('board.rich', rich as never, CANVAS_SCHEMA, 1);
+    await state.synchronize();
+    expect(readSyncedCanvas(state).boards).toEqual([rich]);
+    state.close();
+  });
 });
