@@ -250,16 +250,17 @@ describe('Work & Missions Workspace Perspective Specification v1.0 (SAB-UI-01..0
       />,
     );
 
-    // Clingo detects UNSAT overload and shows [1]/[2]/[3] Conflict Resolution Banner
-    expect(screen.getByTestId('clingo-schedule-pill')).toHaveTextContent('Clingo: UNSAT');
+    // Clingo detects overload and shows [1]/[2]/[3] adjustment banner
+    expect(screen.getByTestId('clingo-schedule-pill')).toHaveTextContent('Schedule overloaded');
     expect(screen.getByTestId('clingo-conflict-banner')).toBeInTheDocument();
 
-    // Selecting [1] defers lowest-priority task and snaps back to OPTIMAL_SAT
+    // Selecting [1] defers lowest-priority task and snaps back to balanced schedule
     fireEvent.click(screen.getByTestId('clingo-resolve-1'));
-    expect(screen.getByTestId('clingo-schedule-pill')).toHaveTextContent('Clingo: OPTIMAL_SAT');
+    expect(screen.getByTestId('clingo-schedule-pill')).toHaveTextContent('Schedule balanced');
     expect(screen.queryByTestId('clingo-conflict-banner')).not.toBeInTheDocument();
 
-    // Promoting a 3rd staged mission M-16 when 2/2 WIP slots are full opens the WIP Swap Dialog
+    // Expand Backlog and promote a 3rd staged mission M-16 when 2/2 WIP slots are full
+    fireEvent.click(screen.getByRole('button', { name: /Backlog/ }));
     fireEvent.click(screen.getByTestId('activate-staged-M-16'));
     expect(screen.getByTestId('wip-swap-dialog')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('swap-into-slot-1'));

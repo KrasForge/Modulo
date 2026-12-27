@@ -6,13 +6,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { BriefcaseBusiness } from 'lucide-react';
 import { Button, Input, Textarea } from '@/ui';
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
 import { webSocketService } from '../../../services/websocket';
 import { praxisApi } from '../../praxis/praxisApi';
 import { inboxCards } from '../../approvals/inboxCards';
 import { usePhoneLayout } from '../mobile/usePhoneLayout';
-import type { Lens } from '../plugins/modes';
+import type { Lens, ModeInfo } from '../plugins/modes';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 import type { HostStatus } from '../shell/hostStatus';
 import {
@@ -40,6 +41,7 @@ import {
   type WorkMissionsStateV1,
 } from './workMissionsModel';
 import { PhysicsCustodyRibbon } from './PhysicsCustodyRibbon';
+import { WorkHubSidebar } from './WorkHubSidebar';
 import {
   FlightDeckAltitude,
   type FocusedSelection,
@@ -64,13 +66,13 @@ function loadInitialPerspectiveState(seed?: WorkMissionsStateV1): WorkMissionsSt
 }
 
 export interface WorkMissionsPerspectiveProps {
+  mode?: ModeInfo;
   tabs: ViewContribution[];
   activeTab: ViewContribution;
   viewProps?: WorkspaceViewProps;
   lens?: Lens;
   hostStatus?: HostStatus | null;
   onSelectTab: (viewId: string) => void;
-  onOpenOmnibar?: () => void;
   /** Optional rendered cockpit content when `activeTab.id !== 'flight-deck'`. */
   drilledCockpitContent?: ReactNode;
   /** Optional deterministic state override for verification & sabotage tests (`SAB-UI-01..05`). */
@@ -79,14 +81,21 @@ export interface WorkMissionsPerspectiveProps {
   disableLivePolling?: boolean;
 }
 
+const DEFAULT_WORK_MODE: ModeInfo = {
+  id: 'work',
+  label: 'Work & Missions',
+  icon: BriefcaseBusiness,
+  order: 3,
+};
+
 export function WorkMissionsPerspective({
+  mode = DEFAULT_WORK_MODE,
   tabs,
   activeTab,
   viewProps,
   lens = 'standard',
   hostStatus,
   onSelectTab,
-  onOpenOmnibar,
   drilledCockpitContent,
   initialState,
   disableLivePolling = false,
@@ -128,6 +137,8 @@ export function WorkMissionsPerspective({
   const [signingBusy, setSigningBusy] = useState(false);
   const [shutdownSummary, setShutdownSummary] = useState<string | null>(null);
   const [distractionOpen, setDistractionOpen] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+  const [creatingMission, setCreatingMission] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [captureTitle, setCaptureTitle] = useState('');
   const [captureBody, setCaptureBody] = useState('');
@@ -766,345 +777,376 @@ export function WorkMissionsPerspective({
     [viewProps, onSelectTab],
   );
 
+  const showSidebar = isDrilledIn || altitude !== 'deep_work_focus';
+
   return (
     <div
       data-testid="work-missions-perspective"
       data-perspective-id="perspective.work_missions"
       data-altitude={isDrilledIn ? 'cockpit_drill_in' : altitude}
       data-enclave={state.active_enclave}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background sm:flex-row"
     >
-      {/* Persistent Top Physics & Custody Ribbon (§2.1) */}
-      <PhysicsCustodyRibbon
-        activeEnclave={state.active_enclave}
-        altitude={altitude}
-        drilledCockpitTab={isDrilledIn ? activeTab : null}
-        activeWipCount={projected.activeWipCount}
-        maxConcurrentEpics={projected.maxConcurrentEpics}
-        clingoVerdict={clingoVerdict}
-        oikosSlice={state.oikos_slice}
-        hostStatus={hostStatus}
-        workTabs={tabs}
-        lens={lens}
-        pendingEnclaveTarget={pendingEnclaveTarget}
-        onRequestEnclaveSwitch={(target) => setPendingEnclaveTarget(target)}
-        onConfirmEnclaveSwitch={handleConfirmEnclaveSwitch}
-        onCancelEnclaveSwitch={() => setPendingEnclaveTarget(null)}
-        onSelectAltitude={(nextAlt) => setAltitude(nextAlt)}
-        onBackToFlightDeck={() => onSelectTab('flight-deck')}
-        onSelectCockpit={(viewId) => onSelectTab(viewId)}
-        onRunPlanCycle={() =>
-          setGateSignSuccess(
-            `Clingo /plan-cycle verified: ${clingoVerdict.status} (${clingoVerdict.slackHours >= 0 ? `+${clingoVerdict.slackHours.toFixed(1)}h slack` : `${clingoVerdict.conflictCount} conflicts`})`,
-          )
-        }
-        onOpenOmnibar={onOpenOmnibar}
-      />
+      {/* Standard w-52 Hub Sidebar (consistent with Time & Tasks, Knowledge, Media, Life) */}
+      {showSidebar && (
+        <WorkHubSidebar
+          mode={mode}
+          tabs={tabs}
+          activeTab={activeTab}
+          altitude={altitude}
+          projected={projected}
+          selectedMissionId={activeMission?.mission_id ?? null}
+          lens={lens}
+          onSelectAltitude={(nextAlt) => setAltitude(nextAlt)}
+          onSelectMission={(id) => setSelectedMissionId(id)}
+          onSelectTab={onSelectTab}
+          onRequestEnclaveSwitch={(target) => setPendingEnclaveTarget(target)}
+          onNewMission={() => {
+            if (isDrilledIn) onSelectTab('flight-deck');
+            setAltitude('flight_deck');
+            setCreatingMission(true);
+          }}
+        />
+      )}
 
-      {/* Drilled-In Domain Cockpit / Workbench Surface vs. Three-Altitude Composite Perspective */}
-      {isDrilledIn ? (
-        <div
-          data-testid={`drilled-cockpit-${activeTab.id}`}
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-        >
-          {drilledCockpitContent}
-        </div>
-      ) : isPhone && altitude === 'flight_deck' ? (
-        <MobileWorkCompanion
-          projected={projected}
-          signingBusy={signingBusy}
-          gateSignError={gateSignError}
-          onSignReviewerGate={(id) => void handleSignReviewerGate(id)}
-          onStartDeepWorkFocus={handleStartDeepWorkFocus}
-          onQuickCaptureNote={(title, body) => void handleQuickCaptureSubmit(title, body)}
-          onRequestSwitchEnclave={(target) => setPendingEnclaveTarget(target)}
-        />
-      ) : altitude === 'flight_deck' ? (
-        <FlightDeckAltitude
-          projected={projected}
-          selectedMissionId={activeMission?.mission_id ?? null}
-          lensTab={lensTab}
-          activePane={activePane}
-          focusedItem={focusedItem}
-          clingoVerdict={clingoVerdict}
-          manualTickNotice={manualTickNotice}
-          gateSignError={gateSignError}
-          gateSignSuccess={gateSignSuccess}
-          signingBusy={signingBusy}
-          swapPromptMissionId={swapPromptMissionId}
-          onSelectMission={(id) => setSelectedMissionId(id)}
-          onFocusItem={(item, pane) => {
-            setFocusedItem(item);
-            if (pane) setActivePane(pane);
-          }}
-          onSelectLensTab={setLensTab}
-          onToggleHumanTask={handleToggleHumanTask}
-          onAttemptTickSystemGate={handleAttemptTickSystemGate}
-          onSignReviewerGate={(id, rationale) => void handleSignReviewerGate(id, rationale)}
-          onRequestGateRevision={handleRequestGateRevision}
-          onOpenCockpit={(viewId) => onSelectTab(viewId)}
-          onOpenMissionDossier={(missionId) => {
-            setSelectedMissionId(missionId);
-            setAltitude('mission_dossier');
-          }}
-          onStartDeepWorkFocus={handleStartDeepWorkFocus}
-          onRequestSwitchEnclave={(target) => setPendingEnclaveTarget(target)}
-          onPromoteStagedMission={handlePromoteStagedMission}
-          onCancelSwapPrompt={() => setSwapPromptMissionId(null)}
-          onResolveClingoConflict={(choice) =>
-            updateState((prev) => applyClingoConflictResolution(prev, choice))
-          }
-          onCreateMission={(title, targetHours) => {
-            const nextNum = state.missions.length + 14;
-            const newId = `M-${nextNum}`;
-            updateState((prev) => ({
-              ...prev,
-              missions: [
-                ...prev.missions,
-                {
-                  schema: 'modulo.mission-entity-v1',
-                  mission_id: newId,
-                  title,
-                  status: 'staged',
-                  custody_tier: prev.active_enclave,
-                  tlp: ENCLAVE_PROFILES[prev.active_enclave].defaultTlp,
-                  okr_parent: '[[OKR-2027-Q1]]',
-                  wip_slot: null,
-                  weekly_hours_target: targetHours,
-                  target_date: '2027-02-01',
-                  chora_forecast: {
-                    receipt_ref: 'sha256:pending',
-                    p50_date: 'Jan 25',
-                    p80_date: 'Jan 29',
-                    p95_date: 'Feb 03',
+      {/* Main Content Area */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {!isDrilledIn && (
+          <PhysicsCustodyRibbon
+            activeEnclave={state.active_enclave}
+            altitude={altitude}
+            lensTab={lensTab}
+            activeWipCount={projected.activeWipCount}
+            maxConcurrentEpics={projected.maxConcurrentEpics}
+            clingoVerdict={clingoVerdict}
+            oikosSlice={state.oikos_slice}
+            hostStatus={hostStatus}
+            lens={lens}
+            pendingEnclaveTarget={pendingEnclaveTarget}
+            onSelectLensTab={setLensTab}
+            onRequestEnclaveSwitch={(target) => setPendingEnclaveTarget(target)}
+            onConfirmEnclaveSwitch={handleConfirmEnclaveSwitch}
+            onCancelEnclaveSwitch={() => setPendingEnclaveTarget(null)}
+            onSelectAltitude={(nextAlt) => setAltitude(nextAlt)}
+            onRunPlanCycle={() =>
+              setGateSignSuccess(
+                clingoVerdict.status === 'OPTIMAL_SAT'
+                  ? `Schedule is balanced (+${clingoVerdict.slackHours.toFixed(1)}h open capacity).`
+                  : `Schedule has ${clingoVerdict.conflictCount} overload conflict(s).`,
+              )
+            }
+            onNewTask={() => setCreatingTask((v) => !v)}
+          />
+        )}
+
+        {/* Drilled-In Tool / Workbench vs. Overview / Dossier / Focus */}
+        {isDrilledIn ? (
+          <div
+            data-testid={`drilled-cockpit-${activeTab.id}`}
+            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          >
+            {drilledCockpitContent}
+          </div>
+        ) : isPhone && altitude === 'flight_deck' ? (
+          <MobileWorkCompanion
+            projected={projected}
+            signingBusy={signingBusy}
+            gateSignError={gateSignError}
+            onSignReviewerGate={(id) => void handleSignReviewerGate(id)}
+            onStartDeepWorkFocus={handleStartDeepWorkFocus}
+            onQuickCaptureNote={(title, body) => void handleQuickCaptureSubmit(title, body)}
+            onRequestSwitchEnclave={(target) => setPendingEnclaveTarget(target)}
+          />
+        ) : altitude === 'flight_deck' ? (
+          <FlightDeckAltitude
+            projected={projected}
+            selectedMissionId={activeMission?.mission_id ?? null}
+            lensTab={lensTab}
+            activePane={activePane}
+            focusedItem={focusedItem}
+            clingoVerdict={clingoVerdict}
+            manualTickNotice={manualTickNotice}
+            gateSignError={gateSignError}
+            gateSignSuccess={gateSignSuccess}
+            signingBusy={signingBusy}
+            swapPromptMissionId={swapPromptMissionId}
+            creatingTask={creatingTask}
+            creatingMission={creatingMission}
+            onSetCreatingTask={setCreatingTask}
+            onSetCreatingMission={setCreatingMission}
+            onSelectMission={(id) => setSelectedMissionId(id)}
+            onFocusItem={(item, pane) => {
+              setFocusedItem(item);
+              if (pane) setActivePane(pane);
+            }}
+            onToggleHumanTask={handleToggleHumanTask}
+            onAttemptTickSystemGate={handleAttemptTickSystemGate}
+            onSignReviewerGate={(id, rationale) => void handleSignReviewerGate(id, rationale)}
+            onRequestGateRevision={handleRequestGateRevision}
+            onOpenCockpit={(viewId) => onSelectTab(viewId)}
+            onOpenMissionDossier={(missionId) => {
+              setSelectedMissionId(missionId);
+              setAltitude('mission_dossier');
+            }}
+            onStartDeepWorkFocus={handleStartDeepWorkFocus}
+            onRequestSwitchEnclave={(target) => setPendingEnclaveTarget(target)}
+            onPromoteStagedMission={handlePromoteStagedMission}
+            onCancelSwapPrompt={() => setSwapPromptMissionId(null)}
+            onResolveClingoConflict={(choice) =>
+              updateState((prev) => applyClingoConflictResolution(prev, choice))
+            }
+            onCreateMission={(title, targetHours) => {
+              const nextNum = state.missions.length + 14;
+              const newId = `M-${nextNum}`;
+              updateState((prev) => ({
+                ...prev,
+                missions: [
+                  ...prev.missions,
+                  {
+                    schema: 'modulo.mission-entity-v1',
+                    mission_id: newId,
+                    title,
+                    status: 'staged',
+                    custody_tier: prev.active_enclave,
+                    tlp: ENCLAVE_PROFILES[prev.active_enclave].defaultTlp,
+                    okr_parent: '[[OKR-2027-Q1]]',
+                    wip_slot: null,
+                    weekly_hours_target: targetHours,
+                    target_date: '2027-02-01',
+                    chora_forecast: {
+                      receipt_ref: 'sha256:pending',
+                      p50_date: 'Jan 25',
+                      p80_date: 'Jan 29',
+                      p95_date: 'Feb 03',
+                    },
+                    linked_praxis_graphs: [],
+                    linked_repos: [],
+                    charter_markdown: `# ${title}\n\nOutline the scope and acceptance criteria.`,
+                    wikilinks: [],
+                    decisions: [],
+                    premortems: [],
+                    waiting_for: [],
                   },
-                  linked_praxis_graphs: [],
-                  linked_repos: [],
-                  charter_markdown: `# ${newId}: ${title}\n\nDefine campaign acceptance criteria.`,
-                  wikilinks: [],
-                  decisions: [],
-                  premortems: [],
-                  waiting_for: [],
-                },
-              ],
-            }));
-          }}
-          onCreateHumanTask={(title, startHhmm, durationMin) => {
-            const mId = activeMission?.mission_id ?? 'M-14';
-            updateState((prev) => ({
-              ...prev,
-              human_tasks: [
-                ...prev.human_tasks,
-                {
-                  kind: 'human_task',
-                  id: `ht-${Date.now()}`,
-                  mission_id: mId,
-                  custody_tier: prev.active_enclave,
-                  title,
-                  start_hhmm: startHhmm,
-                  duration_min: durationMin,
-                  priority: 3,
-                  energy: durationMin >= 60 ? 'Deep' : 'Medium',
-                  completed: false,
-                  spec_markdown: `Spec for ${title}`,
-                  wikilinks: [],
-                  blocked_by: [],
-                  logged_minutes: 0,
-                },
-              ],
-            }));
-          }}
-          onOpenWikilink={handleOpenWikilink}
-        />
-      ) : altitude === 'mission_dossier' ? (
-        <MissionDossierAltitude
-          projected={projected}
-          selectedMissionId={activeMission?.mission_id ?? null}
-          oikosSlice={state.oikos_slice}
-          shutdownSummary={shutdownSummary}
-          onSelectMission={(id) => setSelectedMissionId(id)}
-          onUpdateCharter={(missionId, md) =>
-            updateState((prev) => ({
-              ...prev,
-              missions: prev.missions.map((m) =>
-                m.mission_id === missionId ? { ...m, charter_markdown: md } : m,
-              ),
-            }))
-          }
-          onSyncMissionToVaultNote={(m) => void handleSyncMissionToVaultNote(m)}
-          onAddDecision={(missionId, entry) =>
-            updateState((prev) => ({
-              ...prev,
-              missions: prev.missions.map((m) =>
-                m.mission_id === missionId
-                  ? {
-                      ...m,
-                      decisions: [
-                        ...m.decisions,
-                        {
-                          id: `dec-${Date.now()}`,
-                          createdAt: new Date().toISOString().slice(0, 10),
-                          ...entry,
-                        },
-                      ],
-                    }
-                  : m,
-              ),
-            }))
-          }
-          onAddPremortem={(missionId, entry) =>
-            updateState((prev) => ({
-              ...prev,
-              missions: prev.missions.map((m) =>
-                m.mission_id === missionId
-                  ? {
-                      ...m,
-                      premortems: [
-                        ...m.premortems,
-                        { id: `pm-${Date.now()}`, status: 'watch', ...entry },
-                      ],
-                    }
-                  : m,
-              ),
-            }))
-          }
-          onCyclePremortemStatus={(missionId, pmId) =>
-            updateState((prev) => ({
-              ...prev,
-              missions: prev.missions.map((m) =>
-                m.mission_id === missionId
-                  ? {
-                      ...m,
-                      premortems: m.premortems.map((p) =>
-                        p.id === pmId
-                          ? {
-                              ...p,
-                              status:
-                                p.status === 'clear'
-                                  ? 'watch'
-                                  : p.status === 'watch'
-                                    ? 'triggered'
-                                    : 'clear',
-                            }
-                          : p,
-                      ),
-                    }
-                  : m,
-              ),
-            }))
-          }
-          onAddWaitingFor={(missionId, entry) =>
-            updateState((prev) => ({
-              ...prev,
-              missions: prev.missions.map((m) =>
-                m.mission_id === missionId
-                  ? {
-                      ...m,
-                      waiting_for: [
-                        ...m.waiting_for,
-                        { id: `wf-${Date.now()}`, status: 'waiting', ...entry },
-                      ],
-                    }
-                  : m,
-              ),
-            }))
-          }
-          onToggleHumanTask={handleToggleHumanTask}
-          onAttemptTickSystemGate={handleAttemptTickSystemGate}
-          onOpenCockpit={(viewId) => onSelectTab(viewId)}
-          onRunDailyShutdownRitual={(missionId, distilled) => {
-            const unfinished = projected.humanTasks.filter(
-              (t) => t.mission_id === missionId && !t.completed,
-            ).length;
-            const verifiedGates = projected.systemGates.filter(
-              (g) => g.mission_id === missionId && g.state === 'VERIFIED_RECEIPT',
-            ).length;
-            updateState((prev) => ({
-              ...prev,
-              missions: distilled
-                ? prev.missions.map((m) =>
-                    m.mission_id === missionId
-                      ? {
-                          ...m,
-                          decisions: [
-                            ...m.decisions,
-                            {
-                              id: `dec-distill-${Date.now()}`,
-                              title: distilled,
-                              expectedValue: 'Distilled during /vault-review shutdown (#036)',
-                              confidenceLowPct: 80,
-                              confidenceHighPct: 95,
-                              brierCalibrationDate: '2027-01-31',
-                              rationale: `Custody preserved under ${prev.active_enclave} (${ENCLAVE_PROFILES[prev.active_enclave].defaultTlp})`,
-                              createdAt: new Date().toISOString().slice(0, 10),
-                            },
-                          ],
-                        }
-                      : m,
-                  )
-                : prev.missions,
-            }));
-            setShutdownSummary(
-              `Shutdown complete: rolled ${unfinished} unfinished block(s) to tomorrow's queue • ${verifiedGates} verified ◈ gate receipt(s) archived${distilled ? ' • distilled 1 decision log (#039)' : ''}.`,
-            );
-          }}
-        />
-      ) : (
-        <DeepWorkFocusAltitude
-          activeEnclave={state.active_enclave}
-          focusedTask={deepWorkTask}
-          activeMission={activeMission}
-          distractionOpen={distractionOpen}
-          recentDistractions={state.distractions}
-          onToggleDistractionPopover={setDistractionOpen}
-          onUpdateTaskSpec={(taskId, md) =>
-            updateState((prev) => ({
-              ...prev,
-              human_tasks: prev.human_tasks.map((t) =>
-                t.id === taskId ? { ...t, spec_markdown: md } : t,
-              ),
-            }))
-          }
-          onUpdateMissionCharter={(missionId, md) =>
-            updateState((prev) => ({
-              ...prev,
-              missions: prev.missions.map((m) =>
-                m.mission_id === missionId ? { ...m, charter_markdown: md } : m,
-              ),
-            }))
-          }
-          onLogDistraction={(fiveWordCause) =>
-            updateState((prev) => ({
-              ...prev,
-              distractions: [
-                ...prev.distractions,
-                {
-                  id: `dist-${Date.now()}`,
-                  mission_id: activeMission?.mission_id ?? null,
-                  task_id: deepWorkTask?.id ?? null,
-                  five_word_cause: fiveWordCause,
-                  logged_at: new Date().toISOString(),
-                },
-              ],
-            }))
-          }
-          onCompleteFocusBlock={(elapsedMinutes) => {
-            if (deepWorkTask) {
+                ],
+              }));
+            }}
+            onCreateHumanTask={(title, startHhmm, durationMin) => {
+              const mId = activeMission?.mission_id ?? 'M-14';
+              updateState((prev) => ({
+                ...prev,
+                human_tasks: [
+                  ...prev.human_tasks,
+                  {
+                    kind: 'human_task',
+                    id: `ht-${Date.now()}`,
+                    mission_id: mId,
+                    custody_tier: prev.active_enclave,
+                    title,
+                    start_hhmm: startHhmm,
+                    duration_min: durationMin,
+                    priority: 3,
+                    energy: durationMin >= 60 ? 'Deep' : 'Medium',
+                    completed: false,
+                    spec_markdown: `Notes for ${title}`,
+                    wikilinks: [],
+                    blocked_by: [],
+                    logged_minutes: 0,
+                  },
+                ],
+              }));
+            }}
+            onOpenWikilink={handleOpenWikilink}
+          />
+        ) : altitude === 'mission_dossier' ? (
+          <MissionDossierAltitude
+            projected={projected}
+            selectedMissionId={activeMission?.mission_id ?? null}
+            oikosSlice={state.oikos_slice}
+            shutdownSummary={shutdownSummary}
+            onSelectMission={(id) => setSelectedMissionId(id)}
+            onUpdateCharter={(missionId, md) =>
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId ? { ...m, charter_markdown: md } : m,
+                ),
+              }))
+            }
+            onSyncMissionToVaultNote={(m) => void handleSyncMissionToVaultNote(m)}
+            onAddDecision={(missionId, entry) =>
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId
+                    ? {
+                        ...m,
+                        decisions: [
+                          ...m.decisions,
+                          {
+                            id: `dec-${Date.now()}`,
+                            createdAt: new Date().toISOString().slice(0, 10),
+                            ...entry,
+                          },
+                        ],
+                      }
+                    : m,
+                ),
+              }))
+            }
+            onAddPremortem={(missionId, entry) =>
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId
+                    ? {
+                        ...m,
+                        premortems: [
+                          ...m.premortems,
+                          { id: `pm-${Date.now()}`, status: 'watch', ...entry },
+                        ],
+                      }
+                    : m,
+                ),
+              }))
+            }
+            onCyclePremortemStatus={(missionId, pmId) =>
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId
+                    ? {
+                        ...m,
+                        premortems: m.premortems.map((p) =>
+                          p.id === pmId
+                            ? {
+                                ...p,
+                                status:
+                                  p.status === 'clear'
+                                    ? 'watch'
+                                    : p.status === 'watch'
+                                      ? 'triggered'
+                                      : 'clear',
+                              }
+                            : p,
+                        ),
+                      }
+                    : m,
+                ),
+              }))
+            }
+            onAddWaitingFor={(missionId, entry) =>
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId
+                    ? {
+                        ...m,
+                        waiting_for: [
+                          ...m.waiting_for,
+                          { id: `wf-${Date.now()}`, status: 'waiting', ...entry },
+                        ],
+                      }
+                    : m,
+                ),
+              }))
+            }
+            onToggleHumanTask={handleToggleHumanTask}
+            onAttemptTickSystemGate={handleAttemptTickSystemGate}
+            onOpenCockpit={(viewId) => onSelectTab(viewId)}
+            onRunDailyShutdownRitual={(missionId, distilled) => {
+              const unfinished = projected.humanTasks.filter(
+                (t) => t.mission_id === missionId && !t.completed,
+              ).length;
+              const verifiedGates = projected.systemGates.filter(
+                (g) => g.mission_id === missionId && g.state === 'VERIFIED_RECEIPT',
+              ).length;
+              updateState((prev) => ({
+                ...prev,
+                missions: distilled
+                  ? prev.missions.map((m) =>
+                      m.mission_id === missionId
+                        ? {
+                            ...m,
+                            decisions: [
+                              ...m.decisions,
+                              {
+                                id: `dec-distill-${Date.now()}`,
+                                title: distilled,
+                                expectedValue: 'Captured during end-of-day wrap-up',
+                                confidenceLowPct: 80,
+                                confidenceHighPct: 95,
+                                brierCalibrationDate: '2027-01-31',
+                                rationale: `Saved in ${prev.active_enclave}`,
+                                createdAt: new Date().toISOString().slice(0, 10),
+                              },
+                            ],
+                          }
+                        : m,
+                    )
+                  : prev.missions,
+              }));
+              setShutdownSummary(
+                `Shutdown complete: rolled ${unfinished} unfinished block(s) to tomorrow • ${verifiedGates} verified milestone(s)${distilled ? ' • saved 1 takeaway' : ''}.`,
+              );
+            }}
+          />
+        ) : (
+          <DeepWorkFocusAltitude
+            activeEnclave={state.active_enclave}
+            focusedTask={deepWorkTask}
+            activeMission={activeMission}
+            distractionOpen={distractionOpen}
+            recentDistractions={state.distractions}
+            onToggleDistractionPopover={setDistractionOpen}
+            onUpdateTaskSpec={(taskId, md) =>
               updateState((prev) => ({
                 ...prev,
                 human_tasks: prev.human_tasks.map((t) =>
-                  t.id === deepWorkTask.id
-                    ? { ...t, logged_minutes: t.logged_minutes + elapsedMinutes, completed: true }
-                    : t,
+                  t.id === taskId ? { ...t, spec_markdown: md } : t,
                 ),
-              }));
+              }))
             }
-            setAltitude('flight_deck');
-          }}
-          onOpenQuickCapture={() => setQuickCaptureOpen(true)}
-          onExitFocus={() => setAltitude('flight_deck')}
-        />
-      )}
+            onUpdateMissionCharter={(missionId, md) =>
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId ? { ...m, charter_markdown: md } : m,
+                ),
+              }))
+            }
+            onLogDistraction={(fiveWordCause) =>
+              updateState((prev) => ({
+                ...prev,
+                distractions: [
+                  ...prev.distractions,
+                  {
+                    id: `dist-${Date.now()}`,
+                    mission_id: activeMission?.mission_id ?? null,
+                    task_id: deepWorkTask?.id ?? null,
+                    five_word_cause: fiveWordCause,
+                    logged_at: new Date().toISOString(),
+                  },
+                ],
+              }))
+            }
+            onCompleteFocusBlock={(elapsedMinutes) => {
+              if (deepWorkTask) {
+                updateState((prev) => ({
+                  ...prev,
+                  human_tasks: prev.human_tasks.map((t) =>
+                    t.id === deepWorkTask.id
+                      ? { ...t, logged_minutes: t.logged_minutes + elapsedMinutes, completed: true }
+                      : t,
+                  ),
+                }));
+              }
+              setAltitude('flight_deck');
+            }}
+            onOpenQuickCapture={() => setQuickCaptureOpen(true)}
+            onExitFocus={() => setAltitude('flight_deck')}
+          />
+        )}
+      </div>
 
       {/* Enclave-Scoped Quick Capture Modal (`c` / `#007`) */}
       {quickCaptureOpen && (
