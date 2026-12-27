@@ -159,84 +159,48 @@ describe('HubView section headings', () => {
     expect(onSelectTab).toHaveBeenCalledWith('exploration-history');
   });
 
-  it('renders Work & Missions with a persistent Workspace tree, Pinned tools, and collapsed More tools catalog', () => {
+  it('renders Work & Missions as the full-bleed 3-Altitude Composite Perspective with drill-in cockpits', () => {
     localStorage.clear();
     const WORK = { id: 'work', label: 'Work & Missions', icon: BookOpen, order: 3 } as ModeInfo;
-    const overview = { id: 'workspaces', label: 'Workspaces', icon: BookOpen, order: 1, mode: 'builtin', component: () => <p>Workspaces</p> } as unknown as ViewContribution;
-    const projects = { id: 'project-workspaces', label: 'Project Workspaces', icon: BookOpen, order: 2, mode: 'builtin', component: () => <p>Projects</p> } as unknown as ViewContribution;
-    const audit = { id: 'findings', label: 'Finding Tracker', icon: BookOpen, order: 20, mode: 'audit', component: () => <p>Audit Body</p> } as unknown as ViewContribution;
+    const flightDeck = { id: 'flight-deck', label: 'Flight Deck', icon: BookOpen, order: 0, mode: 'builtin', component: () => null } as unknown as ViewContribution;
+    const audit = { id: 'findings', label: 'Finding Tracker', icon: BookOpen, order: 20, mode: 'audit', component: () => <p>Audit Cockpit Body</p> } as unknown as ViewContribution;
     const studio = { id: 'music-track-lab', label: 'Track Lab', icon: BookOpen, order: 30, mode: 'creative', component: () => <p>Studio Body</p> } as unknown as ViewContribution;
-    const runs = { id: 'missions', label: 'Missions', icon: BookOpen, order: 10, mode: 'builtin', component: () => <p>Missions</p> } as unknown as ViewContribution;
     const onSelectTab = vi.fn();
-    const resume = vi.fn();
-    const contexts = {
-      state: {
-        active: 1,
-        limit: null,
-        contexts: [
-          {
-            slot: 1,
-            name: 'Uniswap v4 Audit',
-            nextStep: '',
-            leftAt: '',
-            place: { path: '/app/findings', label: 'Finding Tracker', noteId: null, editMode: false, search: '', scroll: [], focus: null, drafts: [] },
-            workspace: {
-              id: 'ws-1',
-              kit: {
-                name: 'security_engagement',
-                title: 'Security engagement',
-                description: 'Audit',
-                workspace_kind: 'engineering' as const,
-                default_view: 'findings',
-                plugins: ['findings'],
-                areas: ['security'],
-                missions: ['security-auditor'],
-                inbox_queue: 'gates' as const,
-                folders: ['Scope', 'Findings'],
-              },
-            },
-          },
-        ],
-      },
-      resume,
-    } as never;
 
-    render(
+    const { rerender } = render(
       <HubView
         mode={WORK}
-        tabs={[overview, projects, audit, studio, runs]}
-        activeTab={overview}
+        tabs={[flightDeck, audit, studio]}
+        activeTab={flightDeck}
         viewProps={{} as WorkspaceViewProps}
-        contexts={contexts}
         onSelectTab={onSelectTab}
       />,
     );
 
-    // No top Parts sub-tab block; persistent sidebar stays visible
+    // Full-bleed Composite Perspective without a secondary left plugin sidebar
     expect(screen.queryByRole('navigation', { name: 'Parts of Work & Missions' })).not.toBeInTheDocument();
-    const nav = screen.getByRole('tablist', { name: 'Work & Missions views' });
-    expect(within(nav).getByRole('tab', { name: 'Workspaces' })).toBeInTheDocument();
-    expect(within(nav).getByRole('tab', { name: 'Project Workspaces' })).toBeInTheDocument();
+    expect(screen.getByTestId('work-missions-perspective')).toHaveAttribute('data-perspective-id', 'perspective.work_missions');
+    expect(screen.getByTestId('physics-custody-ribbon')).toBeInTheDocument();
+    expect(screen.getByTestId('altitude-flight-deck')).toBeInTheDocument();
 
-    // Workspace-first tree shows the active kit workspace with its resolved tool & mission
-    expect(within(nav).getByText('Uniswap v4 Audit')).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'security-auditor' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Folders (2)' })).toBeInTheDocument();
+    // Opening Cockpits & Tools launcher drills into a domain cockpit
+    fireEvent.click(screen.getByTestId('cockpits-launcher-btn'));
+    const menu = screen.getByRole('menu', { name: 'Work & Missions views' });
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Finding Tracker' }));
+    expect(onSelectTab).toHaveBeenCalledWith('findings');
 
-    // Unpinned catalog tools start collapsed inside "More tools (2)"
-    const moreBtn = within(nav).getByRole('button', { name: 'More tools (2)' });
-    expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(moreBtn);
-    expect(within(nav).getByRole('tab', { name: 'Track Lab' })).toBeInTheDocument();
-
-    // Pinning promotes a tool to Pinned and shrinks More tools
-    fireEvent.click(within(nav).getByRole('button', { name: 'Pin Track Lab' }));
-    expect(within(nav).getByText('Pinned')).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'More tools (1)' })).toBeInTheDocument();
-
-    // Unpinning returns it to More tools
-    fireEvent.click(within(nav).getByRole('button', { name: 'Unpin Track Lab' }));
-    expect(within(nav).queryByText('Pinned')).not.toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'More tools (2)' })).toBeInTheDocument();
+    // Drilled-in cockpit keeps the Top Physics & Custody Ribbon with a '← Flight Deck' return pill
+    rerender(
+      <HubView
+        mode={WORK}
+        tabs={[flightDeck, audit, studio]}
+        activeTab={audit}
+        viewProps={{} as WorkspaceViewProps}
+        onSelectTab={onSelectTab}
+      />,
+    );
+    expect(screen.getByText('Audit Cockpit Body')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('back-to-flight-deck-btn'));
+    expect(onSelectTab).toHaveBeenCalledWith('flight-deck');
   });
 });

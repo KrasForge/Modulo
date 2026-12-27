@@ -402,11 +402,12 @@ function WorkspaceShell() {
   const hubViewTabs = hubModeId ? hubTabs(shownViews, hubModeId) : [];
   const allHubTabs = hubModeId ? hubTabs(contributedViews, hubModeId) : [];
   const section = hubModeId && !activeView ? sectionOfAddress(hubModeId) : undefined;
+  const savedHubTabKey = hubMode ? (hubMode.id === 'work' ? 'tab.work.v2' : `tab.${hubMode.id}`) : '';
   const activeHubTab = hubMode
     ? (activeView?.parentViewId
       ? allHubTabs.find((tab) => tab.id === activeView.parentViewId) ?? activeView
-      : activeView?.mode ? activeView : (section && firstOfSection(allHubTabs, section)) || resolveHubTab(hubViewTabs, hubMode.id, typeof plugins.preferences?.get(`tab.${hubMode.id}`)?.value === 'string'
-        ? plugins.preferences.get(`tab.${hubMode.id}`)!.value as string : null))
+      : activeView?.mode ? activeView : (section && firstOfSection(allHubTabs, section)) || resolveHubTab(hubViewTabs, hubMode.id, typeof plugins.preferences?.get(savedHubTabKey)?.value === 'string'
+        ? plugins.preferences.get(savedHubTabKey)!.value as string : null))
     : undefined;
 
   // The nav entry to highlight: main menu stands on its own; hub tabs highlight their hub.
@@ -636,9 +637,9 @@ function WorkspaceShell() {
               activeTab={activeHubTab}
               viewProps={viewProps}
               onSelectTab={goTo}
-              contexts={contexts}
               lens={lens}
-              allViews={shownViews}
+              hostStatus={host}
+              onOpenOmnibar={() => setCommandOpen(true)}
             >{BUILTIN_IDS.has(activeHubTab.id) ? builtin : undefined}</HubView>
           ) : ActiveViewComponent ? (
             <PluginErrorBoundary key={`${plugins.stateSessionKey}:${view}`} name={activeView?.label ?? view}>

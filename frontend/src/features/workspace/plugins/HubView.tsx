@@ -8,8 +8,8 @@ import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { HubTopBarContext } from './hubChrome';
 import { SUB_TABS, subTabOf, viewSectionLabel, type Lens, type ModeInfo } from './modes';
-import { WorkSidebar } from './WorkSidebar';
-import type { ContextActions } from '../contexts/useFocusContexts';
+import { WorkMissionsPerspective } from '../workMissions/WorkMissionsPerspective';
+import type { HostStatus } from '../shell/hostStatus';
 import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
 import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
@@ -34,9 +34,9 @@ export function HubView({
   activeTab,
   viewProps,
   onSelectTab,
-  contexts,
   lens,
-  allViews,
+  hostStatus,
+  onOpenOmnibar,
   children,
 }: {
   mode: ModeInfo;
@@ -44,9 +44,9 @@ export function HubView({
   activeTab: ViewContribution;
   viewProps: WorkspaceViewProps;
   onSelectTab: (viewId: string) => void;
-  contexts?: ContextActions;
   lens?: Lens;
-  allViews?: ViewContribution[];
+  hostStatus?: HostStatus | null;
+  onOpenOmnibar?: () => void;
   /** Content of a view that the shell renders itself. */
   children?: ReactNode;
 }) {
@@ -58,15 +58,16 @@ export function HubView({
   // sibling views is about somewhere else, and it was costing a bar's height
   // above the note you had opened.
   const immersive = usePhoneScreen();
+  const tabPrefKey = mode.id === 'work' ? 'tab.work.v2' : `tab.${mode.id}`;
   // Remember the tab in the current account's settings namespace.
   useEffect(() => {
     let disposed = false;
-    if (preferences && preferences.status !== 'closed' && preferences.get(`tab.${mode.id}`)?.value !== activeTab.id) {
-      void preferences.set(`tab.${mode.id}`, activeTab.id, 'modulo.workspace.hub-tab', 1)
+    if (preferences && preferences.status !== 'closed' && preferences.get(tabPrefKey)?.value !== activeTab.id) {
+      void preferences.set(tabPrefKey, activeTab.id, 'modulo.workspace.hub-tab', 1)
         .catch(reason => { if (!disposed) setSyncError(String(reason)); });
     }
     return () => { disposed = true; };
-  }, [mode.id, activeTab.id, preferences]);
+  }, [tabPrefKey, activeTab.id, preferences]);
 
   const ActiveComponent = activeTab.component;
   const activeSubTab = subTabOf(activeTab);
@@ -119,21 +120,72 @@ export function HubView({
   // When a hub/sub-tab has only one section, skip the redundant heading above a flat list.
   const anyHeading = (mode.id === 'knowledge' && sectionCounts.size > 1) || sectionDashboards.size > 0 || (sectionCounts.size > 1 && [...sectionCounts.values()].some((count) => count > 1));
 
+  if (mode.id === 'work') {
+    const drilledContent = activeTab.id !== 'flight-deck' ? (
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {showUnifiedTopBar && (
+          <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface/20 px-4 py-1">
+            {groupMembers ? (
+              <nav aria-label={activeTab.label} className="flex min-w-0 items-center gap-1 overflow-x-auto">
+                {groupMembers.map((member) => {
+                  const MemberIcon = member.icon;
+                  const current = member.id === activeGroupMember?.id;
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      aria-current={current ? 'page' : undefined}
+                      onClick={() => onSelectTab(member.id)}
+                      className={cn(
+                        'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
+                        current ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                      )}
+                    >
+                      <MemberIcon className={cn('size-3.5', current && 'text-primary')} aria-hidden="true" />
+                      {member.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+                <ActiveTabIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate">{activeTab.label}</span>
+              </div>
+            )}
+          </div>
+        )}
+        <HubTopBarContext.Provider value={showUnifiedTopBar}>
+          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+            <PluginErrorBoundary name={activeTab.label}>
+              {children ?? <ActiveComponent {...viewProps} />}
+            </PluginErrorBoundary>
+          </div>
+        </HubTopBarContext.Provider>
+      </div>
+    ) : null;
+
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {syncError && <span role="alert">{syncError}</span>}
+        <WorkMissionsPerspective
+          tabs={allTabs}
+          activeTab={activeTab}
+          viewProps={viewProps}
+          lens={lens}
+          hostStatus={hostStatus}
+          onSelectTab={onSelectTab}
+          onOpenOmnibar={onOpenOmnibar}
+          drilledCockpitContent={drilledContent}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-row">
       {syncError && <span role="alert">{syncError}</span>}
       {!immersive && <HubViewPicker mode={mode} tabs={allTabs} activeTab={activeTab} onSelectTab={onSelectTab} />}
-      {mode.id === 'work' ? (
-        <WorkSidebar
-          mode={mode}
-          tabs={allTabs}
-          activeTab={activeTab}
-          contexts={contexts}
-          lens={lens}
-          allViews={allViews}
-          onSelectTab={onSelectTab}
-        />
-      ) : (
       <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-surface/40 sm:flex">
         {knowledgeHomeAvailable ? (
           <button
@@ -274,7 +326,6 @@ export function HubView({
           })}
         </nav>}
       </aside>
-      )}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {mode.id === 'knowledge' && (
           <>

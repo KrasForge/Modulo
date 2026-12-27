@@ -155,8 +155,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   todo: null, 'hobby-studio': null,
   // Inbox
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
-  // Work & Missions
-  workspaces: 'workspaces', 'project-workspaces': 'workspaces', contexts: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation',
+  // Work & Missions (perspective.work_missions Flight Deck is primary root view; cockpits & kits drill in)
+  'flight-deck': 'workspaces', workspaces: 'workspaces', 'project-workspaces': 'workspaces', contexts: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation',
   time: 'business',
   'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
@@ -220,8 +220,8 @@ const VIEW_ORDER: Record<string, number> = {
   // Life → Inventory → Home: Inventory first, Emergency sheet last.
   'home-inventory': 10, 'home-supplies': 20, 'home-maintenance': 30, 'home-housing': 40,
   'home-meters': 50, 'home-documents': 60, 'paperless-records': 70, 'home-emergency': 80,
-  // Work → Workspaces: Workspaces, Project Workspaces, Parked Contexts.
-  workspaces: 10, 'project-workspaces': 20, contexts: 30,
+  // Work → Workspaces: Flight Deck (Composite Perspective), then Kit Workspaces, Project Workspaces, Parked Contexts.
+  'flight-deck': 1, workspaces: 10, 'project-workspaces': 20, contexts: 30,
   // Work → Engineering & Lab: Simulations, Software & Homelab, Electronics Lab, Hardware & DSP.
   simulations: 10, 'hobby-full-stack': 20, 'electronics-projects': 30, 'hobby-hardware-design': 40,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.

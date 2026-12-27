@@ -49,11 +49,14 @@ test('six hubs with large targets, keys, old addresses and the lens', async ({ p
   await expect(rail.getByRole('button', { name: 'Work & Missions' })).toHaveAttribute('aria-current', 'page');
 
   await page.goto('/app/hobby-production');
-  const views = page.getByRole('tablist', { name: 'Work & Missions views' });
+  await expect(page.getByTestId('physics-custody-ribbon')).toBeVisible();
+  await page.getByTestId('cockpits-launcher-btn').click();
+  const views = page.getByRole('menu', { name: 'Work & Missions views' });
   await expect(views.getByText('Build & Test')).toBeVisible();
   await page.getByRole('switch', { name: 'Off-Hours' }).click();
+  await page.getByTestId('cockpits-launcher-btn').click();
   await expect(views.getByText('Build & Test')).toHaveCount(0);
-  await expect(views.getByRole('button', { name: 'Missions & Runs' })).toHaveCount(0);
+  await expect(views.getByText('Missions & Runs')).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Off-Hours' })).toHaveAttribute('aria-checked', 'true');
 });
