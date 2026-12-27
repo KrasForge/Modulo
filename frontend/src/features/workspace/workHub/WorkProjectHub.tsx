@@ -408,10 +408,10 @@ export function WorkProjectHub({
         </button>
 
         <nav className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
-          {/* Top-level Workspaces link at the very top of the sidebar */}
-          {workspacesTab && (
-            <div className="border-b border-border pb-2">
-              {(() => {
+          {/* Top-level Workspaces & Agent Runs at the top of the sidebar */}
+          {(workspacesTab || (lens !== 'off-hours' && availableAgentRunTabs.length > 0)) && (
+            <div className="flex flex-col gap-0.5 border-b border-border pb-2">
+              {workspacesTab && (() => {
                 const WsIcon = workspacesTab.icon;
                 const active = !isOnHub && activeTab.id === workspacesTab.id;
                 return (
@@ -432,6 +432,23 @@ export function WorkProjectHub({
                   </button>
                 );
               })()}
+              {lens !== 'off-hours' && availableAgentRunTabs.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="sidebar-agent-runs-btn"
+                  aria-current={isOnAgentRuns ? 'page' : undefined}
+                  onClick={() => onSelectTab(availableAgentRunTabs[0].id)}
+                  className={cn(
+                    'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
+                    isOnAgentRuns
+                      ? 'bg-primary/10 font-medium text-foreground [&>svg]:text-primary'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  <Workflow className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Agent Runs</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -549,8 +566,8 @@ export function WorkProjectHub({
             )}
           </div>
 
-          {/* Section 2: Clean Workbenches + Merged Agent Runs */}
-          {(workbenchSections.length > 0 || (lens !== 'off-hours' && availableAgentRunTabs.length > 0)) && (
+          {/* Section 2: Clean Workbenches */}
+          {workbenchSections.length > 0 && (
             <div className="border-t border-border pt-2.5">
               <div className="mb-1 px-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
                 Workbenches
@@ -610,26 +627,6 @@ export function WorkProjectHub({
                     </div>
                   );
                 })}
-
-                {lens !== 'off-hours' && availableAgentRunTabs.length > 0 && (
-                  <div className="mt-1 border-t border-border/70 pt-1.5">
-                    <button
-                      type="button"
-                      data-testid="sidebar-agent-runs-btn"
-                      aria-current={isOnAgentRuns ? 'page' : undefined}
-                      onClick={() => onSelectTab(availableAgentRunTabs[0].id)}
-                      className={cn(
-                        'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs transition-colors',
-                        isOnAgentRuns
-                          ? 'bg-primary/10 font-medium text-foreground [&>svg]:text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                      )}
-                    >
-                      <Workflow className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Agent Runs</span>
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           )}
