@@ -11,36 +11,43 @@ function ChecklistPanel({ note }: NotePanelProps) {
   const progress = parseChecklistProgress(note.markdownContent ?? note.content ?? '');
   if (progress.total === 0) {
     return (
-      <p className="px-0.5 py-1 text-xs text-muted-foreground">
-        No checklist yet — insert one from the editor toolbar.
-      </p>
+      <div className="rounded-xl border border-border/70 bg-surface/40 p-3 text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">No checklist items</p>
+        <p className="mt-1 leading-relaxed">
+          Add <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">- [ ] item</code> or insert a checklist template from the editor <span className="font-medium text-foreground">Insert</span> menu.
+        </p>
+      </div>
     );
   }
   const pct = Math.round((progress.done / progress.total) * 100);
   return (
-    <div className="flex flex-col gap-2 py-1">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium">
-          {progress.done}/{progress.total} done
-        </span>
-        <span className="text-muted-foreground">{pct}%</span>
+    <div className="space-y-3 rounded-xl border border-border/70 bg-surface/40 p-3">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-foreground">
+            {progress.done} of {progress.total} done
+          </span>
+          <span className="tabular-nums text-muted-foreground">{pct}%</span>
+        </div>
+        <Progress value={pct} aria-label="Checklist progress" />
       </div>
-      <Progress value={pct} aria-label="Checklist progress" />
-      <ul className="mt-1 flex flex-col gap-1.5">
-        {progress.sections.map((s, i) => (
-          <li key={`${s.title}-${i}`} className="text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-muted-foreground" title={s.title}>
-                {s.title}
-              </span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                {s.done}/{s.total}
-              </span>
-            </div>
-            <Progress value={s.total === 0 ? 0 : Math.round((s.done / s.total) * 100)} className="mt-0.5 h-1" />
-          </li>
-        ))}
-      </ul>
+      {progress.sections.length > 0 && (
+        <ul className="space-y-2 border-t border-border/60 pt-2.5">
+          {progress.sections.map((s, i) => (
+            <li key={`${s.title}-${i}`} className="text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-muted-foreground" title={s.title}>
+                  {s.title}
+                </span>
+                <span className="shrink-0 text-xxs tabular-nums text-muted-foreground">
+                  {s.done}/{s.total}
+                </span>
+              </div>
+              <Progress value={s.total === 0 ? 0 : Math.round((s.done / s.total) * 100)} className="mt-1 h-1" />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

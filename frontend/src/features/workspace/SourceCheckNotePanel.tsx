@@ -8,12 +8,12 @@ export function SourceCheckNotePanel({ note }: NotePanelProps) {
   const flagged = useMemo(() => unsupportedSentences(note.markdownContent ?? note.content ?? ''), [note.content, note.markdownContent]);
   if (!flagged.length) {
     return (
-      <div className="space-y-1.5 text-xs text-muted-foreground">
+      <div className="rounded-xl border border-border/70 bg-surface/40 p-3 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5 font-medium text-success">
           <CheckCircle2 className="size-3.5" aria-hidden="true" />
           All clear
         </div>
-        <p>No unsupported factual claims were flagged in this note.</p>
+        <p className="mt-1 leading-relaxed">No unsupported factual claims were flagged in this note.</p>
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronRight, RefreshCw, Search, Settings2, Sparkles } from 'lucide-react';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
-import { Badge, Button, Input } from '@/ui';
+import { Badge, Button, Input, cn } from '@/ui';
 import type { BitemporalKgData } from '../chora/bitemporalKg';
 import { ChoraCanvas } from '../chora/ChoraCanvas';
 import { useAskesisDraftQueue } from './askesisInternalize';
@@ -45,6 +46,7 @@ export function KnowledgePanel({
   embedded?: boolean;
 }) {
   const [open, setOpen] = useState(embedded);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<Hit[]>([]);
   const [answer, setAnswer] = useState<Answer>();
@@ -155,10 +157,185 @@ export function KnowledgePanel({
   );
 
   if (embedded) {
+    const providerLabel =
+      preferences?.provider_mode === 'REMOTE'
+        ? 'Noesis semantic'
+        : preferences?.provider_mode === 'OFF'
+          ? 'Keyword only'
+          : 'Local server';
     return (
-      <div className="space-y-2.5">
-        <IntakeSessionPill compact onParkToContext={onParkToContext ? () => onParkToContext() : undefined} />
-        {body}
+      <div className="space-y-3 text-xs">
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async (signal) => {
+              const result = await request<Hit[]>(`search?q=${encodeURIComponent(query)}&limit=20`, signal);
+              if (!signal.aborted) {
+                setHits(result);
+                setAnswer(undefined);
+                setNotice(
+                  !result.length
+                    ? 'No matching notes found.'
+                    : preferences?.provider_mode === 'REMOTE' && result[0].provider !== 'noesis'
+                      ? 'Found with local search (Noesis unavailable).'
+                      : '',
+                );
+              }
+            });
+          }}
+        >
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              aria-label="Knowledge question or search"
+              placeholder="Search vault or ask a question…"
+              className="h-8 pl-8 text-xs"
+              value={query}
+              maxLength={2000}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Button size="sm" variant="outline" className="h-7 flex-1 gap-1.5 text-xs" disabled={busy || !query.trim()}>
+              <Search className="size-3" aria-hidden="true" />
+              Search
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              className="h-7 flex-1 gap-1.5 text-xs"
+              disabled={busy || !query.trim() || !preferences || preferences.provider_mode === 'OFF'}
+              onClick={() =>
+                void run(async (signal) => {
+                  const result = await request<Answer>('ask', signal, { question: query, maxCitations: 5 });
+                  if (!signal.aborted) {
+                    setAnswer(result);
+                    setHits([]);
+                  }
+                })
+              }
+            >
+              <Sparkles className="size-3" aria-hidden="true" />
+              Ask
+            </Button>
+            {busy && (
+              <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={cancel}>
+                Stop
+              </Button>
+            )}
+          </div>
+        </form>
+
+        {error && (
+          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-destructive">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg border border-border bg-surface/60 px-2.5 py-1.5 text-xxs text-muted-foreground">
+            {notice}
+          </p>
+        )}
+
+        {answer && (
+          <section aria-label="Cited answer" className="space-y-2.5 rounded-xl border border-border bg-surface/60 p-3">
+            <p className="whitespace-pre-wrap leading-relaxed text-foreground">{answer.answer}</p>
+            {answer.notice && <p className="text-xxs text-muted-foreground">{answer.notice}</p>}
+            {answer.citations.length > 0 && (
+              <ol className="space-y-2 border-t border-border/60 pt-2">
+                {answer.citations.map((citation, index) => (
+                  <li key={`${citation.noteId}:${index}`} className="space-y-0.5">
+                    <button
+                      type="button"
+                      className="text-left text-xs font-medium text-primary hover:underline"
+                      onClick={() => onSelect(citation.noteId)}
+                    >
+                      [{index + 1}] {citation.title}
+                    </button>
+                    <p className="line-clamp-3 border-l-2 border-border pl-2 text-xxs text-muted-foreground">
+                      {citation.excerpt}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
+
+        {hits.length > 0 && (
+          <ul aria-label="Knowledge results" className="space-y-1.5">
+            {hits.map((hit) => (
+              <li key={hit.noteId}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(hit.noteId)}
+                  className="w-full rounded-xl border border-border/70 bg-surface/50 p-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-medium text-foreground">{hit.title}</span>
+                    <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.2 font-mono text-xxs text-muted-foreground">
+                      {Math.round(hit.score * 100)}%
+                    </span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xxs leading-relaxed text-muted-foreground">{hit.excerpt}</p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Quiet collapsible search engine & indexing settings */}
+        <div className="rounded-xl border border-border/60 bg-surface/30">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((v) => !v)}
+            className="flex w-full items-center gap-1.5 px-2.5 py-2 text-left text-xxs text-muted-foreground hover:text-foreground"
+          >
+            <ChevronRight className={cn('size-3 transition-transform', settingsOpen && 'rotate-90')} aria-hidden="true" />
+            <Settings2 className="size-3" aria-hidden="true" />
+            <span className="flex-1 font-medium">Search engine</span>
+            <span className="text-muted-foreground/80">{providerLabel}</span>
+          </button>
+          {settingsOpen && (
+            <div className="space-y-2.5 border-t border-border/60 px-2.5 py-2.5">
+              <KnowledgeProvider
+                value={preferences}
+                disabled={busy}
+                onChange={(next) =>
+                  void run(async (signal) => {
+                    const value = await request<Preferences>('preferences', signal, next, 'PUT');
+                    if (!signal.aborted) {
+                      setPreferences(value);
+                      setAnswer(undefined);
+                      setHits([]);
+                      setSuggestions([]);
+                    }
+                  })
+                }
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 w-full justify-center gap-1.5 text-xs"
+                disabled={busy || !preferences || preferences.provider_mode === 'OFF'}
+                onClick={() =>
+                  void run(async (signal) => {
+                    const result = await request<{ embedded: number; failed: number }>('embeddings/backfill', signal, {});
+                    if (!signal.aborted) {
+                      setNotice(`Indexed ${result.embedded} notes${result.failed ? ` (${result.failed} failed)` : ''}.`);
+                    }
+                  })
+                }
+              >
+                <RefreshCw className="size-3" aria-hidden="true" />
+                Index next 100 notes
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     );
   }

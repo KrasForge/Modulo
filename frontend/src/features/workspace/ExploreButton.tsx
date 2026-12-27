@@ -21,14 +21,18 @@ export function ExploreButton({ title, url, label = 'Explore', variant = 'ghost'
 export function ExploreNotePanel({ note }: NotePanelProps) {
   const plugins = useOptionalPlugins();
   if (plugins && !plugins.isEnabled('information-intake')) {
-    return <p className="text-xs text-muted-foreground">Enable Information Intake to launch explorations from notes.</p>;
+    return (
+      <div className="rounded-xl border border-border/70 bg-surface/40 p-3 text-xs text-muted-foreground">
+        Enable Information Intake to launch explorations from notes.
+      </div>
+    );
   }
   return (
-    <div className="space-y-2.5 text-xs">
-      <p className="text-muted-foreground">
+    <div className="space-y-2.5 rounded-xl border border-border/70 bg-surface/40 p-3 text-xs">
+      <p className="leading-relaxed text-muted-foreground">
         Launch a guided Noesis exploration session seeded with <span className="font-medium text-foreground">{note.title || 'this note'}</span>.
       </p>
-      <ExploreButton title={note.title || 'Untitled Note'} label="Explore this topic" variant="outline" className="w-full justify-center gap-1.5" />
+      <ExploreButton title={note.title || 'Untitled Note'} label="Explore this topic" variant="primary" className="h-8 w-full justify-center gap-1.5 text-xs" />
     </div>
   );
 }
