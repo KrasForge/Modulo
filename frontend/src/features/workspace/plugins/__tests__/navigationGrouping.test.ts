@@ -139,10 +139,10 @@ describe('installed-plugin navigation grouping', () => {
       for (const view of hubTabs(views, hub)) (tabs[subTabOf(view)!.id] ??= []).push(view.id);
       return tabs;
     };
-    // Calendar and Reminders open in the Planner; Routines live with Timeblocks; Focus lives with Tasks.
+    // Calendar and Reminders open in the Planner; Routines & Focus live with Timeblocks; Tasks & Projects is pure PARA.
     expect(placed('time-tasks')).toEqual({
-      calendar: ['planner', 'routines-habits', 'personal-crm', 'places-library', 'travel-planner'],
-      tasks: ['para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources', 'focus'],
+      calendar: ['planner', 'routines-habits', 'focus'],
+      tasks: ['para-tasks', 'para-projects', 'para-areas', 'para-goals', 'para-resources'],
     });
     expect(views.find((view) => view.id === 'reminders-notifications')?.parentViewId).toBe('planner');
     expect(placed('inbox')).toEqual({ triage: ['para-capture', 'universal-inbox'] });
@@ -160,6 +160,7 @@ describe('installed-plugin navigation grouping', () => {
     expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([
       'workout-planner', 'hobby-weightlifting', 'hobby-running', 'hobby-urbex', 'meal-planner', 'hobby-cooking',
     ]);
+    expect(placed('life')['people-places']).toEqual(['personal-crm', 'places-library', 'travel-planner']);
     expect(placed('life').inventory.slice(0, 8)).toEqual([
       'home-inventory', 'home-supplies', 'home-maintenance', 'home-housing',
       'home-meters', 'home-documents', 'paperless-records', 'home-emergency',

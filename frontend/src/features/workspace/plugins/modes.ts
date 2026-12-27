@@ -49,10 +49,6 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
   'time-tasks': [
     { id: 'calendar', label: 'Calendar & Timeblocks', sections: [
       { id: 'planning', label: 'Calendar' },
-      // Contacts, places and trips are things to plan.
-      { id: 'life-personal', label: 'People & Places' },
-      { id: 'mobility', label: 'Travel' },
-      { id: 'agent-runs', label: 'Agent runs', queue: true },
     ] },
     { id: 'tasks', label: 'Tasks & Projects', sections: [{ id: 'para', label: 'Tasks & Projects' }] },
   ],
@@ -108,6 +104,9 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'kitchen', label: 'Kitchen' },
       { id: 'health', label: 'Health' },
     ] },
+    { id: 'people-places', label: 'People & Places', sections: [
+      { id: 'life-personal', label: 'People & Places' },
+    ] },
     { id: 'finance', label: 'Finance', sections: [{ id: 'wealth', label: 'Finance & Wealth' }] },
     { id: 'inventory', label: 'Inventory', sections: [
       { id: 'life-home', label: 'Home' },
@@ -137,12 +136,14 @@ export const HUB_SECTIONS: Record<string, readonly ModeSection[]> =
 const VIEW_PLACEMENT: Record<string, string | null> = {
   // Main menu (/app/dashboard) opens from the top-left Modulo mark, not inside Time & Tasks.
   dashboard: null,
-  // Time & Tasks. Calendar and Reminders open inside the Planner.
+  // Time & Tasks. Calendar and Reminders open inside the Planner; Focus sits alongside Routines.
   planner: 'planning', calendar: 'planning', 'reminders-notifications': 'planning',
-  'scheduled-runs': 'agent-runs',
-  'personal-crm': 'life-personal', 'places-library': 'life-personal', 'travel-planner': 'mobility',
+  'routines-habits': 'planning', focus: 'planning',
   'para-tasks': 'para', 'para-projects': 'para', 'para-areas': 'para', 'para-goals': 'para', 'para-resources': 'para',
-  'routines-habits': 'planning', focus: 'para',
+  // Scheduled runs live with Work -> Live Runs alongside Triggers and Executions.
+  'scheduled-runs': 'automation',
+  // People, Places & Travel live under Life -> People & Places.
+  'personal-crm': 'life-personal', 'places-library': 'life-personal', 'travel-planner': 'life-personal',
   // PARA Review and Weekly Review were empty; the Journal covers them. Archived records sit under each list.
   'para-review': null, 'life-os-review': null, 'para-archive': null,
   // Duplicates of PARA Tasks and of the Hobby Studio; their addresses stay.
@@ -191,9 +192,11 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
 
 /** Order overrides (view id → order) for tabs that must sit next to a tab from another plugin. */
 const VIEW_ORDER: Record<string, number> = {
-  // Planning: Planner & Calendar, Routines, the PARA flow + Focus, Journal, Archive last.
-  planner: 30, 'routines-habits': 32, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
-  'para-resources': 46, focus: 50, 'journal-reflection': 55, 'para-archive': 60,
+  // Planning: Planner & Calendar, Routines & Habits, Focus; then PARA flow.
+  planner: 30, 'routines-habits': 32, focus: 34, dashboard: 35, 'para-capture': 41, 'para-tasks': 42, 'para-projects': 43, 'para-areas': 44, 'para-goals': 45,
+  'para-resources': 46, 'journal-reflection': 55, 'para-archive': 60,
+  // Life -> People & Places: People, Places, Travel.
+  'personal-crm': 10, 'places-library': 20, 'travel-planner': 30,
   // Notes & Files: Notes, Search & Organize, Files; plus Study & Practice order.
   'knowledge-flow': 5, notes: 10, canvas: 20, 'living-documents': 30,
   'semantic-search': 10, 'saved-searches': 20, 'property-queries': 30, tags: 40, timeline: 50,
@@ -231,7 +234,8 @@ const MERGED_SECTIONS: Record<string, string> = {
   'hobby-stack-physical': 'hobby-body', 'hobby-stack-ritual': 'kitchen',
   'hobby-stack-cinema': 'hobbies',
   'hobby-stack-strategy': 'hobbies', 'hobby-stack-gaming': 'hobbies', ttrpg: 'hobbies',
-  productivity: 'planning', routines: 'planning', 'focus-timer': 'para', 'life-os': 'workspace-admin',
+  productivity: 'planning', routines: 'planning', 'focus-timer': 'planning', 'life-os': 'workspace-admin',
+  mobility: 'life-personal', 'agent-runs': 'automation',
   // Former headings and hubs, still used as addresses.
   'hobby-arts': 'creative', 'hobby-mind': 'study-practice', 'hobby-games': 'hobbies',
   money: 'wealth', tools: 'integrations',
