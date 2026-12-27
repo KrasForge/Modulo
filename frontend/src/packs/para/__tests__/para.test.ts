@@ -105,4 +105,16 @@ describe('PARA forward compatibility', () => {
     expect(merged.futureCollection).toEqual([{ id: 'x' }]);
     expect(merged.projects[0]).toMatchObject({ laterField: { nested: true } });
   });
+
+  it('parses positive estimatedMinutes on tasks and drops invalid values', () => {
+    const parsed = parsePara({
+      tasks: [
+        { id: 't1', title: 'Valid', estimatedMinutes: 45 },
+        { id: 't2', title: 'String', estimatedMinutes: '30' },
+        { id: 't3', title: 'Zero', estimatedMinutes: 0 },
+        { id: 't4', title: 'Negative', estimatedMinutes: -10 },
+      ],
+    });
+    expect(parsed.tasks.map((t) => t.estimatedMinutes)).toEqual([45, 30, undefined, undefined]);
+  });
 });

@@ -101,6 +101,19 @@ const PRIORITY_CHECKBOX: Record<ParaTask['priority'], string> = {
 
 const MAX_INLINE_TAGS = 2;
 
+const ESTIMATE_PRESETS = [
+  { value: '', label: 'Est.' },
+  { value: '15', label: '15m' },
+  { value: '30', label: '30m' },
+  { value: '45', label: '45m' },
+  { value: '60', label: '1h' },
+  { value: '90', label: '1.5h' },
+  { value: '120', label: '2h' },
+  { value: '180', label: '3h' },
+] as const;
+
+const FIELD_ESTIMATE_CHIPS = [15, 30, 45, 60, 120] as const;
+
 const emptyTask = (): ParaTask => ({
   id: newParaId('task'),
   title: '',
@@ -176,6 +189,43 @@ function TaskFields({
           onChange={(energy) => setDraft({ ...draft, energy: energy as ParaTask['energy'] })}
           layout="stacked"
         />
+        <Field label="Est. time needed" hint="Minutes expected to complete." layout="stacked">
+          <div className="grid gap-1.5">
+            <Input
+              type="number"
+              min={1}
+              step={5}
+              placeholder="e.g. 30"
+              value={draft.estimatedMinutes ?? ''}
+              onChange={(event) => {
+                const raw = event.target.value.trim();
+                const parsed = raw ? Math.round(Number(raw)) : undefined;
+                setDraft({
+                  ...draft,
+                  estimatedMinutes: parsed && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined,
+                });
+              }}
+            />
+            <div className="flex flex-wrap gap-1" aria-label="Estimate presets">
+              {FIELD_ESTIMATE_CHIPS.map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  aria-pressed={draft.estimatedMinutes === mins}
+                  onClick={() => setDraft({ ...draft, estimatedMinutes: draft.estimatedMinutes === mins ? undefined : mins })}
+                  className={cn(
+                    'rounded border px-1.5 py-0.5 font-mono text-xxs tabular-nums transition-colors',
+                    draft.estimatedMinutes === mins
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:border-border-strong hover:text-foreground',
+                  )}
+                >
+                  {formatMinutes(mins)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Field>
         <Field label="Context" hint="Where or with what this can be done." className="sm:col-span-2" layout="stacked">
           <Textarea
             rows={3}
@@ -282,6 +332,7 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
   const [draft, setDraft] = useState(emptyTask);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickPriority, setQuickPriority] = useState<ParaTask['priority']>('P3');
+  const [quickEstimate, setQuickEstimate] = useState('');
   const [quickToday, setQuickToday] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('open');
@@ -441,18 +492,21 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
     event.preventDefault();
     const title = quickTitle.trim();
     if (!title) return;
+    const estimatedMinutes = quickEstimate ? Number(quickEstimate) : undefined;
     const task: ParaTask = {
       id: newParaId('task'),
       title,
       status: quickToday ? 'Scheduled' : 'Next',
       priority: quickPriority,
       energy: 'Medium',
+      estimatedMinutes: estimatedMinutes && Number.isFinite(estimatedMinutes) && estimatedMinutes > 0 ? estimatedMinutes : undefined,
       doDate: quickToday || filter === 'today' ? today : undefined,
       projectId: projectFilter || undefined,
       tags: tagFilter ? [tagFilter] : undefined,
     };
     persist((current) => ({ ...current, tasks: [task, ...current.tasks] }));
     setQuickTitle('');
+    setQuickEstimate('');
   };
 
   const patch = (id: string, update: Partial<ParaTask>) =>
@@ -525,6 +579,15 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
             <Sun className="size-3.5" aria-hidden="true" />
             Today
           </button>
+          <Combobox
+            aria-label="Quick add estimate"
+            value={quickEstimate}
+            onValueChange={setQuickEstimate}
+            options={ESTIMATE_PRESETS.map((opt) => ({ value: opt.value, label: opt.label }))}
+            searchable={false}
+            className="h-7 w-16 px-2 text-xs"
+            contentClassName="min-w-[6.5rem]"
+          />
           <Combobox
             aria-label="Quick add priority"
             value={quickPriority}
@@ -773,13 +836,23 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
                             <span className="whitespace-nowrap text-xxs font-medium text-primary">Today</span>
                           )}
 
-                          {loggedFocus > 0 && (
+                          {(loggedFocus > 0 || task.estimatedMinutes) && (
                             <span
                               className="hidden items-center gap-1 whitespace-nowrap font-mono text-xxs tabular-nums text-muted-foreground sm:inline-flex"
-                              title={`${formatMinutes(loggedFocus)} focused`}
+                              title={
+                                loggedFocus > 0 && task.estimatedMinutes
+                                  ? `${formatMinutes(loggedFocus)} focused of ${formatMinutes(task.estimatedMinutes)} estimated`
+                                  : loggedFocus > 0
+                                    ? `${formatMinutes(loggedFocus)} focused`
+                                    : `Estimated ${formatMinutes(task.estimatedMinutes!)}`
+                              }
                             >
-                              <Timer className="size-3 text-primary/80" aria-hidden="true" />
-                              {formatMinutes(loggedFocus)}
+                              <Timer className={cn('size-3', loggedFocus > 0 ? 'text-primary/80' : 'text-muted-foreground/70')} aria-hidden="true" />
+                              {loggedFocus > 0 && task.estimatedMinutes
+                                ? `${formatMinutes(loggedFocus)} / ${formatMinutes(task.estimatedMinutes)}`
+                                : loggedFocus > 0
+                                  ? formatMinutes(loggedFocus)
+                                  : `~${formatMinutes(task.estimatedMinutes!)}`}
                             </span>
                           )}
 
@@ -887,6 +960,11 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
               emphasis={Boolean(open.deadline && open.deadline < today)}
             />
             <Fact label="Energy" value={`${open.energy} energy`} />
+            <Fact
+              label="Est. time needed"
+              value={open.estimatedMinutes ? formatMinutes(open.estimatedMinutes) : undefined}
+              placeholder="No estimate"
+            />
             <Fact label="Day block" value={blockLabel(open.blockId)} placeholder="Unblocked" />
             <Fact
               label="Focus time"
