@@ -1,7 +1,24 @@
-import { useMemo, useState } from 'react';
-import { Activity, ArrowRight, Cpu, DatabaseBackup, ExternalLink, History, Network, Plus, Server, Wrench } from 'lucide-react';
-import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
-import { hostTone, useHostStatus } from '../../features/workspace/shell/hostStatus';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  Cpu,
+  DatabaseBackup,
+  ExternalLink,
+  History,
+  Network,
+  Plus,
+  RefreshCw,
+  Search,
+  Server,
+  ShieldCheck,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
+import { Badge, Button, Checkbox, Input, Textarea, cn } from '@/ui';
+import { authenticatedRequest } from '../../services/authenticatedRequest';
+import { hostTone, useHostStatus, type HostStatus } from '../../features/workspace/shell/hostStatus';
 import {
   CardGrid,
   Choice,
@@ -30,7 +47,6 @@ import {
 } from '../../features/workspace/viewkit';
 import { PopoverEditor } from '../../features/workspace/EntryPopover';
 import { backupAge, backupHealthState, parseBackupHealth } from '../../features/workspace/backupHealth';
-import { DAY_BLOCKS } from '../../features/workspace/dayBlocks';
 import {
   HOMELAB_ASSET_TYPES,
   HOMELAB_RUN_STATUSES,
@@ -62,17 +78,6 @@ const blankAsset = (): HomelabAsset => ({
   environment: 'Home',
   criticality: 'Medium',
   notes: '',
-});
-
-const blankRun = (): HomelabRun => ({
-  id: newHomelabId('run'),
-  type: 'Experiment',
-  title: '',
-  date: isoDay(),
-  minutes: 60,
-  status: 'Planned',
-  outcome: '',
-  nextAction: '',
 });
 
 /** Asset fields shared by the create form and the edit sheet. */
@@ -355,353 +360,1382 @@ export function HomelabAssetsView() {
   );
 }
 
-/** Operation fields shared by the create form and the edit sheet. */
-function RunFields({
-  draft,
-  setDraft,
-  assets,
+type ControlRoomTab = 'services' | 'log' | 'backups';
+
+const STATUS_CYCLE: readonly HomelabAsset['status'][] = ['Online', 'Degraded', 'Offline', 'Planned'];
+
+function assetStatusDot(status: HomelabAsset['status']): string {
+  switch (status) {
+    case 'Online':
+      return 'bg-success';
+    case 'Degraded':
+      return 'bg-warning';
+    case 'Offline':
+      return 'bg-destructive';
+    default:
+      return 'bg-muted-foreground/60';
+  }
+}
+
+function assetStatusPill(status: HomelabAsset['status']): string {
+  switch (status) {
+    case 'Online':
+      return 'bg-success/15 text-success border-success/30';
+    case 'Degraded':
+      return 'bg-warning/15 text-warning border-warning/30';
+    case 'Offline':
+      return 'bg-destructive/15 text-destructive border-destructive/30';
+    default:
+      return 'bg-surface-2 text-muted-foreground border-border';
+  }
+}
+
+function runStatusPill(status: HomelabRun['status']): string {
+  switch (status) {
+    case 'Done':
+      return 'bg-success/15 text-success border-success/30';
+    case 'In progress':
+      return 'bg-primary/15 text-primary border-primary/30';
+    case 'Failed':
+      return 'bg-destructive/15 text-destructive border-destructive/30';
+    default:
+      return 'bg-surface-2 text-muted-foreground border-border';
+  }
+}
+
+function safeUrl(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+function TelemetrySparkline({
+  points,
+  maxValue,
+  strokeClass,
+  fillClass,
+  label,
 }: {
-  draft: HomelabRun;
-  setDraft: (next: HomelabRun) => void;
-  assets: HomelabAsset[];
+  points: number[];
+  maxValue: number;
+  strokeClass: string;
+  fillClass: string;
+  label: string;
 }) {
+  const width = 180;
+  const height = 38;
+  const padY = 4;
+  const safeMax = Math.max(maxValue, ...points, 1);
+
+  if (points.length === 0) {
+    return (
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-9 w-full" role="img" aria-label={`${label} awaiting samples`}>
+        <line
+          x1="0"
+          y1={height - 6}
+          x2={width}
+          y2={height - 6}
+          className="stroke-border"
+          strokeDasharray="3 3"
+          strokeWidth="1"
+        />
+      </svg>
+    );
+  }
+
+  const samples = points.length === 1 ? [points[0], points[0]] : points;
+  const coords = samples.map((val, idx) => {
+    const x = (idx / (samples.length - 1)) * width;
+    const clamped = Math.max(0, Math.min(safeMax, val));
+    const y = height - padY - (clamped / safeMax) * (height - padY * 2);
+    return { x, y };
+  });
+
+  const linePath = coords.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L ${width} ${height} L 0 ${height} Z`;
+  const last = coords[coords.length - 1];
+
   return (
-    <>
-      <FieldGroup legend="Operation" columns={2}>
-        <Field label="Title" className="sm:col-span-2">
-          <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
-        </Field>
-        <Choice
-          label="Asset"
-          value={draft.assetId ?? ''}
-          clearable
-          clearLabel="General infrastructure"
-          placeholder="General infrastructure"
-          options={assets.map((item) => ({ value: item.id, label: item.name }))}
-          onChange={(assetId) => setDraft({ ...draft, assetId: assetId || undefined })}
-          className="sm:col-span-2"
-        />
-        <Choice
-          label="Type"
-          value={draft.type}
-          options={HOMELAB_RUN_TYPES}
-          onChange={(type) => setDraft({ ...draft, type: type as HomelabRun['type'] })}
-        />
-        <Choice
-          label="Status"
-          value={draft.status}
-          options={HOMELAB_RUN_STATUSES}
-          onChange={(status) => setDraft({ ...draft, status: status as HomelabRun['status'] })}
-        />
-        <Field label="Date">
-          <Input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} />
-        </Field>
-        <Field label="Minutes">
-          <Input
-            type="number"
-            min={5}
-            value={draft.minutes}
-            onChange={(event) => setDraft({ ...draft, minutes: Number(event.target.value) })}
-          />
-        </Field>
-        <Choice
-          label="Day block"
-          value={draft.blockId ?? ''}
-          clearable
-          clearLabel="Unblocked"
-          placeholder="Unblocked"
-          options={DAY_BLOCKS.map((item) => ({ value: item.id, label: item.label }))}
-          onChange={(blockId) => setDraft({ ...draft, blockId: (blockId || undefined) as HomelabRun['blockId'] })}
-          className="sm:col-span-2"
-        />
-      </FieldGroup>
-      <FieldGroup legend="Result" columns={1}>
-        <Field label="Outcome">
-          <Textarea rows={2} value={draft.outcome} onChange={(event) => setDraft({ ...draft, outcome: event.target.value })} />
-        </Field>
-        <Field label="Next action" hint="What the operation leaves open.">
-          <Input value={draft.nextAction} onChange={(event) => setDraft({ ...draft, nextAction: event.target.value })} />
-        </Field>
-      </FieldGroup>
-    </>
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-9 w-full overflow-visible" role="img" aria-label={label}>
+      <path d={areaPath} className={fillClass} />
+      <path d={linePath} fill="none" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={strokeClass} />
+      <circle cx={last.x} cy={last.y} r="2.5" className={strokeClass.replace('stroke-', 'fill-')} />
+    </svg>
   );
 }
 
+/**
+ * Interactive Full-Bleed Homelab & Observability Control Room.
+ * - Top: Live `/api/host` rolling SVG sparklines (Memory % + CPU Load), Service Matrix summary, Backup Health, manual Refresh
+ * - Left: Segmented Services & Dashboards grid (inline add + 1-click status cycle) | Change & Incident Log (inline quick-log) | Backups & Probes table
+ * - Right: Live inline Inspector for selected host/service or incident/change record (zero modal popups)
+ */
 export function HomelabOperationsView() {
   const [data, setData] = useHomelabStore();
-  const host = useHostStatus();
+  const hostFromHook = useHostStatus();
   const paperless = usePluginNamespace('paperless');
-  const [draft, setDraft] = useState(blankRun);
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<string>('all');
-  const [openId, setOpenId] = useState<string | null>(null);
+
+  const [tab, setTab] = useState<ControlRoomTab>('services');
+  const [liveHost, setLiveHost] = useState<HostStatus | null>(null);
+  const [memHistory, setMemHistory] = useState<number[]>([]);
+  const [loadHistory, setLoadHistory] = useState<number[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [assetQuery, setAssetQuery] = useState('');
+  const [assetStatusFilter, setAssetStatusFilter] = useState<string>('all');
+  const [runQuery, setRunQuery] = useState('');
+  const [runStatusFilter, setRunStatusFilter] = useState<string>('all');
+
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(() => data.assets[0]?.id ?? null);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(() => data.runs[0]?.id ?? null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  // Quick-add service/host inline fields
+  const [newAssetName, setNewAssetName] = useState('');
+  const [newAssetType, setNewAssetType] = useState<HomelabAsset['type']>('Service');
+  const [newAssetAddress, setNewAssetAddress] = useState('');
+  const [newAssetUrl, setNewAssetUrl] = useState('');
+
+  // Quick-log incident/change inline fields
+  const [newRunTitle, setNewRunTitle] = useState('');
+  const [newRunType, setNewRunType] = useState<HomelabRun['type']>('Deployment');
+  const [newRunAssetId, setNewRunAssetId] = useState('');
+
+  const host = liveHost ?? hostFromHook;
+
+  const recordSample = useCallback((sample: HostStatus) => {
+    const memPct =
+      sample.memoryTotalBytes > 0
+        ? Math.round(((sample.memoryTotalBytes - sample.memoryAvailableBytes) / sample.memoryTotalBytes) * 100)
+        : 0;
+    setMemHistory((prev) => [...prev.slice(-23), memPct]);
+    if (sample.load !== null) {
+      setLoadHistory((prev) => [...prev.slice(-23), Number(sample.load?.toFixed(2))]);
+    }
+  }, []);
+
+  const hookProfile = hostFromHook?.profile;
+  const hookProcs = hostFromHook?.processors;
+  const hookLoad = hostFromHook?.load;
+  const hookMemTotal = hostFromHook?.memoryTotalBytes;
+  const hookMemAvail = hostFromHook?.memoryAvailableBytes;
+
+  useEffect(() => {
+    if (
+      hookProfile === undefined ||
+      hookProcs === undefined ||
+      hookMemTotal === undefined ||
+      hookMemAvail === undefined
+    ) {
+      return;
+    }
+    const sample: HostStatus = {
+      profile: hookProfile,
+      processors: hookProcs,
+      load: hookLoad ?? null,
+      memoryTotalBytes: hookMemTotal,
+      memoryAvailableBytes: hookMemAvail,
+    };
+    setLiveHost(sample);
+    recordSample(sample);
+  }, [hookProfile, hookProcs, hookLoad, hookMemTotal, hookMemAvail, recordSample]);
+
+  const pollHostNow = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const response = await authenticatedRequest('/api/host');
+      if (response.ok) {
+        const next = (await response.json()) as HostStatus;
+        if (typeof next?.memoryTotalBytes === 'number' && typeof next?.processors === 'number') {
+          setLiveHost(next);
+          recordSample(next);
+        }
+      }
+    } catch {
+      // Keep last known sample cleanly
+    } finally {
+      setRefreshing(false);
+    }
+  }, [recordSample]);
+
+  // Higher-frequency live sparkline sampling while the Control Room is actively open (every 15s)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void pollHostNow();
+      }
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [pollHostNow]);
 
   const backups = parseBackupHealth(
     paperless.records.find((record) => record.key === 'backup-health' && !record.deleted)?.value,
   ).map((health) => ({ health, state: backupHealthState(health) }));
+
   const healthyBackups = backups.filter((b) => b.state.healthy).length;
   const onlineAssets = data.assets.filter((a) => a.status === 'Online').length;
-  const degradedAssets = data.assets.filter((a) => a.status === 'Degraded' || a.status === 'Offline').length;
-  const dashboardLinks = data.assets.filter((a) => Boolean(a.url));
+  const degradedAssets = data.assets.filter((a) => a.status === 'Degraded').length;
+  const offlineAssets = data.assets.filter((a) => a.status === 'Offline').length;
+  const plannedAssets = data.assets.filter((a) => a.status === 'Planned' || a.status === 'Retired').length;
+  const restoreTestsPassed = data.runs.filter((r) => r.type === 'Restore Test' && r.status === 'Done').length;
+
   const memUsedPct =
     host && host.memoryTotalBytes > 0
       ? Math.round(((host.memoryTotalBytes - host.memoryAvailableBytes) / host.memoryTotalBytes) * 100)
       : null;
   const tone = host ? hostTone(host) : null;
 
-  const add = () => {
-    if (!draft.title.trim()) return;
-    setData((current) => ({ ...current, runs: [...current.runs, { ...draft, title: draft.title.trim() }] }));
-    setDraft(blankRun());
-  };
-
   const assetName = (id?: string) => (id ? data.assets.find((item) => item.id === id)?.name ?? 'Removed asset' : 'General');
 
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return [...data.runs]
-      .filter((item) => {
-        if (status !== 'all' && item.status !== status) return false;
-        if (!needle) return true;
-        return [item.title, item.type, item.outcome, item.nextAction, assetName(item.assetId)]
+  const visibleAssets = useMemo(() => {
+    const q = assetQuery.trim().toLowerCase();
+    return [...data.assets]
+      .filter((a) => {
+        if (assetStatusFilter !== 'all' && a.status !== assetStatusFilter) return false;
+        if (!q) return true;
+        return [a.name, a.type, a.environment, a.address, a.url, a.notes]
+          .filter(Boolean)
           .join(' ')
           .toLowerCase()
-          .includes(needle);
+          .includes(q);
+      })
+      .sort((a, b) => {
+        const order = (s: HomelabAsset['status']) =>
+          s === 'Offline' ? 0 : s === 'Degraded' ? 1 : s === 'Online' ? 2 : 3;
+        return order(a.status) - order(b.status) || a.name.localeCompare(b.name);
+      });
+  }, [data.assets, assetQuery, assetStatusFilter]);
+
+  const visibleRuns = useMemo(() => {
+    const q = runQuery.trim().toLowerCase();
+    return [...data.runs]
+      .filter((r) => {
+        if (runStatusFilter !== 'all' && r.status !== runStatusFilter) return false;
+        if (!q) return true;
+        return [r.title, r.type, r.outcome, r.nextAction, assetName(r.assetId)]
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
       })
       .sort((a, b) => b.date.localeCompare(a.date));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.runs, data.assets, query, status]);
+  }, [data.runs, data.assets, runQuery, runStatusFilter]);
 
-  const open = data.runs.find((item) => item.id === openId) ?? null;
+  const backupRuns = useMemo(
+    () =>
+      [...data.runs]
+        .filter((r) => r.type === 'Backup' || r.type === 'Restore Test')
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    [data.runs],
+  );
+
+  const activeAsset = useMemo(() => {
+    if (selectedAssetId) {
+      const found = data.assets.find((a) => a.id === selectedAssetId);
+      if (found) return found;
+    }
+    return data.assets[0] ?? null;
+  }, [data.assets, selectedAssetId]);
+
+  const activeRun = useMemo(() => {
+    if (selectedRunId) {
+      const found = data.runs.find((r) => r.id === selectedRunId);
+      if (found) return found;
+    }
+    return data.runs[0] ?? null;
+  }, [data.runs, selectedRunId]);
+
+  const addAssetInline = () => {
+    const name = newAssetName.trim();
+    if (!name) return;
+    const item: HomelabAsset = {
+      id: newHomelabId('asset'),
+      name,
+      type: newAssetType,
+      status: 'Online',
+      environment: 'Homelab',
+      criticality: 'Medium',
+      address: newAssetAddress.trim() || undefined,
+      url: newAssetUrl.trim() || undefined,
+      notes: '',
+    };
+    setData((cur) => ({ ...cur, assets: [...cur.assets, item] }));
+    setSelectedAssetId(item.id);
+    setNewAssetName('');
+    setNewAssetAddress('');
+    setNewAssetUrl('');
+    setConfirmDelete(null);
+  };
+
+  const patchAsset = (id: string, patch: Partial<HomelabAsset>) => {
+    setData((cur) => ({
+      ...cur,
+      assets: cur.assets.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+    }));
+  };
+
+  const cycleAssetStatus = (asset: HomelabAsset) => {
+    const idx = STATUS_CYCLE.indexOf(asset.status);
+    const next = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+    patchAsset(asset.id, { status: next });
+  };
+
+  const deleteAsset = (id: string) => {
+    setData((cur) => ({
+      ...cur,
+      assets: cur.assets
+        .filter((a) => a.id !== id)
+        .map((a) => (a.hostId === id ? { ...a, hostId: undefined } : a)),
+      runs: cur.runs.map((r) => (r.assetId === id ? { ...r, assetId: undefined } : r)),
+    }));
+    if (selectedAssetId === id) {
+      setSelectedAssetId(data.assets.find((a) => a.id !== id)?.id ?? null);
+    }
+    setConfirmDelete(null);
+  };
+
+  const addRunInline = (override?: Partial<HomelabRun>) => {
+    const title = (override?.title ?? newRunTitle).trim();
+    if (!title) return;
+    const item: HomelabRun = {
+      id: newHomelabId('run'),
+      type: override?.type ?? newRunType,
+      title,
+      assetId: override?.assetId ?? (newRunAssetId || undefined),
+      date: isoDay(),
+      minutes: override?.minutes ?? 30,
+      status: override?.status ?? 'In progress',
+      outcome: override?.outcome ?? '',
+      nextAction: override?.nextAction ?? '',
+    };
+    setData((cur) => ({ ...cur, runs: [item, ...cur.runs] }));
+    setSelectedRunId(item.id);
+    if (!override) setNewRunTitle('');
+    setConfirmDelete(null);
+  };
+
+  const patchRun = (id: string, patch: Partial<HomelabRun>) => {
+    setData((cur) => ({
+      ...cur,
+      runs: cur.runs.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+    }));
+  };
+
+  const deleteRun = (id: string) => {
+    setData((cur) => ({ ...cur, runs: cur.runs.filter((r) => r.id !== id) }));
+    if (selectedRunId === id) {
+      setSelectedRunId(data.runs.find((r) => r.id !== id)?.id ?? null);
+    }
+    setConfirmDelete(null);
+  };
+
+  const totalAssets = Math.max(data.assets.length, 1);
 
   return (
-    <ViewShell
-      title="Homelab & Observability"
-      icon={Activity}
-      subtitle="Live host telemetry, dashboards, backup health, deployments, and incident records."
-      actions={
-        <PopoverEditor title="Plan or log record">
-          <RunFields draft={draft} setDraft={setDraft} assets={data.assets} />
-          <Button onClick={add} disabled={!draft.title.trim()}>
-            <Plus className="size-4" aria-hidden="true" />
-            Add record
-          </Button>
-        </PopoverEditor>
-      }
-      toolbar={
-        <Toolbar>
-          <SearchInput value={query} onChange={setQuery} placeholder="Search records…" label="Search operations" />
-          <FilterChips
-            label="Filter operations by status"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: 'all', label: 'All', count: data.runs.length },
-              ...HOMELAB_RUN_STATUSES.map((value) => ({
-                value,
-                label: value,
-                count: data.runs.filter((item) => item.status === value).length,
-              })),
-            ]}
-          />
-        </Toolbar>
-      }
+    <div
+      data-testid="homelab-control-room"
+      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background"
     >
-      {/* Live Host & Observability Telemetry Strip */}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1.5 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-medium">
-              <Cpu className="size-3.5 text-primary" />
-              Host Memory
-            </span>
-            {tone && (
-              <span
+      {/* Top Control Room Header */}
+      <header className="flex h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/40 px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={cn(
+              'size-2 shrink-0 rounded-full',
+              offlineAssets > 0 || tone === 'full'
+                ? 'bg-destructive'
+                : degradedAssets > 0 || tone === 'busy'
+                  ? 'bg-warning'
+                  : 'bg-success',
+            )}
+          />
+          <Activity className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <h1 className="truncate text-sm font-semibold text-foreground">Homelab &amp; Observability</h1>
+          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
+            {onlineAssets} online
+            {degradedAssets + offlineAssets > 0 ? ` · ${degradedAssets + offlineAssets} alert` : ''}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Segmented Control Room Tabs */}
+          <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
+            {(
+              [
+                { id: 'services', label: `Services (${data.assets.length})`, Icon: Server },
+                { id: 'log', label: `Change & Incident Log (${data.runs.length})`, Icon: Wrench },
+                { id: 'backups', label: `Backups & Probes (${backups.length})`, Icon: DatabaseBackup },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setTab(id);
+                  setConfirmDelete(null);
+                }}
                 className={cn(
-                  'rounded-full px-2 py-px text-xxs font-medium',
-                  tone === 'calm'
-                    ? 'bg-success/15 text-success'
-                    : tone === 'busy'
-                      ? 'bg-warning/15 text-warning'
-                      : 'bg-destructive/15 text-destructive',
+                  'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors',
+                  tab === id
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {tone}
-              </span>
-            )}
-          </div>
-          {host && memUsedPct !== null ? (
-            <>
-              <div className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {((host.memoryTotalBytes - host.memoryAvailableBytes) / 1024 ** 3).toFixed(1)} /{' '}
-                {(host.memoryTotalBytes / 1024 ** 3).toFixed(1)} GB
-              </div>
-              <Progress value={memUsedPct} className="h-1.5" />
-            </>
-          ) : (
-            <div className="text-muted-foreground">Waiting for /api/host…</div>
-          )}
-        </div>
-
-        <div className="space-y-1 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
-          <div className="flex items-center gap-1 font-medium text-muted-foreground">
-            <Activity className="size-3.5 text-primary" />
-            CPU Load
-          </div>
-          <div className="font-mono text-sm font-semibold tabular-nums text-foreground">
-            {host
-              ? host.load !== null
-                ? `${host.load.toFixed(2)} (${host.processors} cores)`
-                : `${host.processors} cores`
-              : '—'}
-          </div>
-          <div className="text-xxs text-muted-foreground">
-            Profile: {host?.profile ?? 'standard'}
-          </div>
-        </div>
-
-        <div className="space-y-1 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
-          <div className="flex items-center gap-1 font-medium text-muted-foreground">
-            <Server className="size-3.5 text-primary" />
-            Services &amp; Hosts
-          </div>
-          <div className="text-sm font-semibold tabular-nums text-foreground">
-            {onlineAssets} online{degradedAssets > 0 ? ` · ${degradedAssets} degraded` : ''}
-          </div>
-          <div className="text-xxs text-muted-foreground">
-            {data.assets.length} tracked assets
-          </div>
-        </div>
-
-        <div className="space-y-1 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
-          <div className="flex items-center gap-1 font-medium text-muted-foreground">
-            <DatabaseBackup className="size-3.5 text-primary" />
-            Backup Health
-          </div>
-          <div className="text-sm font-semibold tabular-nums text-foreground">
-            {backups.length > 0 ? `${healthyBackups} / ${backups.length} healthy` : 'No probes yet'}
-          </div>
-          <div className="text-xxs text-muted-foreground">
-            {backups.length > 0 ? backupAge(backups[0].health) : 'Connect backup health check'}
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Observability & Service Endpoints */}
-      {dashboardLinks.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/30 px-3.5 py-2.5 text-xs">
-          <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-            Dashboards &amp; Endpoints
-          </span>
-          {dashboardLinks.map((asset) => (
-            <a
-              key={asset.id}
-              href={asset.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-background px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-            >
-              <span>{asset.name}</span>
-              <ExternalLink className="size-3 text-muted-foreground" />
-            </a>
-          ))}
-        </div>
-      )}
-      <Panel title="Operations log" icon={Wrench} bodyClassName="p-0">
-        {filtered.length === 0 ? (
-          <EmptyPanel
-            icon={Wrench}
-            title={data.runs.length === 0 ? 'No operations logged' : 'Nothing matches'}
-            description={
-              data.runs.length === 0
-                ? 'Log a deployment, incident, backup or restore test to build the operational record.'
-                : 'Try another search or status filter.'
-            }
-          />
-        ) : (
-          <ListRows>
-            {filtered.map((item) => (
-              <ListRow
-                key={item.id}
-                title={item.title}
-                muted={item.status === 'Done'}
-                onOpen={() => setOpenId(item.id)}
-                leading={
-                  <Checkbox
-                    checked={item.status === 'Done'}
-                    aria-label={item.status === 'Done' ? `Reopen “${item.title}”` : `Mark “${item.title}” done`}
-                    onCheckedChange={(checked) =>
-                      setData((current) => ({
-                        ...current,
-                        runs: current.runs.map((run) =>
-                          run.id === item.id ? { ...run, status: checked === true ? 'Done' : 'Planned' } : run,
-                        ),
-                      }))
-                    }
-                  />
-                }
-                detail={
-                  <>
-                    {item.type} · {assetName(item.assetId)} · {item.date} · {item.minutes}m
-                    {item.nextAction ? ` · next: ${item.nextAction}` : ''}
-                  </>
-                }
-                meta={<StatusBadge status={item.status} />}
-                actions={
-                  <ConfirmDelete
-                    itemName={item.title}
-                    itemLabel="operation"
-                    onDelete={() =>
-                      setData((current) => ({ ...current, runs: current.runs.filter((run) => run.id !== item.id) }))
-                    }
-                  />
-                }
-              />
+                <Icon className="size-3.5" />
+                <span>{label}</span>
+              </button>
             ))}
-          </ListRows>
-        )}
-      </Panel>
+          </div>
 
-      <RecordSheet
-        record={open}
-        onClose={() => setOpenId(null)}
-        title={open?.title ?? ''}
-        subtitle={open ? `${open.type} · ${assetName(open.assetId)} · ${open.date}` : undefined}
-        badges={open && <StatusBadge status={open.status} />}
-        renderEdit={(current, setCurrent) => <RunFields draft={current} setDraft={setCurrent} assets={data.assets} />}
-        onSave={(next) =>
-          setData((current) => ({
-            ...current,
-            runs: current.runs.map((item) => (item.id === next.id ? next : item)),
-          }))
-        }
-        actions={
-          open && (
-            <ConfirmDelete
-              itemName={open.title}
-              itemLabel="operation"
-              onDelete={() => {
-                setData((current) => ({ ...current, runs: current.runs.filter((item) => item.id !== open.id) }));
-                setOpenId(null);
-              }}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 px-2 text-xs"
+            onClick={() => void pollHostNow()}
+            disabled={refreshing}
+            aria-label="Refresh host telemetry"
+          >
+            <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
+        </div>
+      </header>
+
+      {/* Live Telemetry Sparkline Strip */}
+      <section className="shrink-0 border-b border-border bg-surface/20 px-4 py-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Card 1: Host Memory + Sparkline */}
+          <div className="rounded-xl border border-border bg-background/80 p-3">
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                <Cpu className="size-3.5 text-primary" />
+                Host Memory
+              </span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-px font-mono text-[10px] font-semibold',
+                  tone === 'full'
+                    ? 'bg-destructive/15 text-destructive'
+                    : tone === 'busy'
+                      ? 'bg-warning/15 text-warning'
+                      : 'bg-success/15 text-success',
+                )}
+              >
+                {memUsedPct !== null ? `${memUsedPct}% · ${tone}` : 'polling'}
+              </span>
+            </div>
+            <div className="mb-1.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+              {host
+                ? `${((host.memoryTotalBytes - host.memoryAvailableBytes) / 1024 ** 3).toFixed(1)} / ${(host.memoryTotalBytes / 1024 ** 3).toFixed(1)} GB`
+                : 'Awaiting /api/host…'}
+            </div>
+            <TelemetrySparkline
+              points={memHistory}
+              maxValue={100}
+              strokeClass={
+                tone === 'full' ? 'stroke-destructive' : tone === 'busy' ? 'stroke-warning' : 'stroke-primary'
+              }
+              fillClass={
+                tone === 'full' ? 'fill-destructive/15' : tone === 'busy' ? 'fill-warning/15' : 'fill-primary/15'
+              }
+              label="Host memory usage sparkline"
             />
-          )
-        }
-      >
-        {open && (
-          <FactGrid>
-            <Fact label="Duration" value={`${open.minutes} minutes`} />
-            <Fact
-              label="Day block"
-              value={DAY_BLOCKS.find((block) => block.id === open.blockId)?.label}
-              placeholder="Unblocked"
+          </div>
+
+          {/* Card 2: CPU Load + Sparkline */}
+          <div className="rounded-xl border border-border bg-background/80 p-3">
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                <Activity className="size-3.5 text-primary" />
+                CPU Load (1m)
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {host ? `${host.processors} cores · ${host.profile}` : '—'}
+              </span>
+            </div>
+            <div className="mb-1.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+              {host ? (host.load !== null ? host.load.toFixed(2) : 'n/a') : '—'}
+            </div>
+            <TelemetrySparkline
+              points={loadHistory}
+              maxValue={Math.max(host?.processors ?? 4, 1)}
+              strokeClass="stroke-success"
+              fillClass="fill-success/15"
+              label="CPU load average sparkline"
             />
-            <Fact label="Outcome" value={open.outcome} wide />
-            <Fact label="Next action" value={open.nextAction} wide emphasis placeholder="Nothing left open" />
-          </FactGrid>
-        )}
-      </RecordSheet>
-    </ViewShell>
+          </div>
+
+          {/* Card 3: Fleet Availability Bar */}
+          <div className="flex flex-col justify-between rounded-xl border border-border bg-background/80 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                <Server className="size-3.5 text-primary" />
+                Fleet Status
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">{data.assets.length} total</span>
+            </div>
+            <div className="my-1.5 flex items-baseline gap-2">
+              <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
+                {data.assets.length > 0 ? `${Math.round((onlineAssets / data.assets.length) * 100)}%` : '—'}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {onlineAssets} up · {degradedAssets} degraded · {offlineAssets} down
+              </span>
+            </div>
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2">
+              {onlineAssets > 0 && (
+                <div className="bg-success" style={{ width: `${(onlineAssets / totalAssets) * 100}%` }} />
+              )}
+              {degradedAssets > 0 && (
+                <div className="bg-warning" style={{ width: `${(degradedAssets / totalAssets) * 100}%` }} />
+              )}
+              {offlineAssets > 0 && (
+                <div className="bg-destructive" style={{ width: `${(offlineAssets / totalAssets) * 100}%` }} />
+              )}
+              {plannedAssets > 0 && (
+                <div className="bg-muted-foreground/30" style={{ width: `${(plannedAssets / totalAssets) * 100}%` }} />
+              )}
+            </div>
+          </div>
+
+          {/* Card 4: Backup & Restore Confidence */}
+          <div className="flex flex-col justify-between rounded-xl border border-border bg-background/80 p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                <ShieldCheck className="size-3.5 text-primary" />
+                Backups &amp; Restores
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {restoreTestsPassed} restore test{restoreTestsPassed === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className="my-1.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+              {backups.length > 0 ? `${healthyBackups} / ${backups.length} probes healthy` : 'No probes reporting'}
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              {backups.length > 0 ? `Latest: ${backupAge(backups[0].health)}` : 'Record restore tests in Backups tab'}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 2-Pane Interactive Workspace */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* LEFT MAIN CANVAS */}
+        <main className="min-w-0 flex-1 overflow-y-auto p-4">
+          {tab === 'services' && (
+            <div className="space-y-4">
+              {/* Inline Quick-Add Host / Service / Dashboard Bar (zero modals) */}
+              <div className="rounded-xl border border-border bg-surface/35 p-3">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.4fr)_120px_130px_minmax(0,1.5fr)_auto]">
+                  <Input
+                    value={newAssetName}
+                    onChange={(e) => setNewAssetName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addAssetInline();
+                      }
+                    }}
+                    placeholder="Add host, service, or dashboard (e.g. Grafana, Proxmox, NAS)…"
+                    aria-label="New service or host name"
+                    className="h-8 bg-background text-xs"
+                  />
+                  <select
+                    aria-label="New asset type"
+                    value={newAssetType}
+                    onChange={(e) => setNewAssetType(e.target.value as HomelabAsset['type'])}
+                    className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                  >
+                    {HOMELAB_ASSET_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    value={newAssetAddress}
+                    onChange={(e) => setNewAssetAddress(e.target.value)}
+                    placeholder="IP / VLAN"
+                    aria-label="New asset address"
+                    className="h-8 bg-background font-mono text-xs"
+                  />
+                  <Input
+                    value={newAssetUrl}
+                    onChange={(e) => setNewAssetUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addAssetInline();
+                      }
+                    }}
+                    placeholder="Dashboard URL (https://…)"
+                    aria-label="New asset dashboard URL"
+                    className="h-8 bg-background font-mono text-xs"
+                  />
+                  <Button size="sm" className="h-8" disabled={!newAssetName.trim()} onClick={addAssetInline}>
+                    <Plus className="size-3.5" />
+                    Add
+                  </Button>
+                </div>
+              </div>
+
+              {/* Filter Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex flex-wrap items-center rounded-md border border-border bg-surface/40 p-0.5">
+                  {(['all', ...HOMELAB_STATUSES] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setAssetStatusFilter(st)}
+                      className={cn(
+                        'rounded px-2 py-0.5 text-xs font-medium transition-colors',
+                        assetStatusFilter === st
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {st === 'all' ? 'All' : st}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-52">
+                  <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
+                  <Input
+                    value={assetQuery}
+                    onChange={(e) => setAssetQuery(e.target.value)}
+                    placeholder="Filter hosts & services…"
+                    aria-label="Filter hosts and services"
+                    className="h-8 bg-background pl-8 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Service & Dashboard Matrix */}
+              {visibleAssets.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/20 p-10 text-center">
+                  <Server className="mb-2 size-6 text-muted-foreground" />
+                  <div className="text-sm font-medium text-foreground">
+                    {data.assets.length === 0 ? 'No hosts or services tracked yet' : 'No matching hosts or services'}
+                  </div>
+                  <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                    Add your servers, containers, Grafana/Prometheus dashboards, or routers above to monitor status and launch dashboards directly.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {visibleAssets.map((asset) => {
+                    const selected = activeAsset?.id === asset.id;
+                    const dashboardUrl = safeUrl(asset.url);
+                    return (
+                      <div
+                        key={asset.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => {
+                          setSelectedAssetId(asset.id);
+                          setConfirmDelete(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedAssetId(asset.id);
+                          }
+                        }}
+                        className={cn(
+                          'flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl border p-3.5 text-left transition-colors',
+                          selected
+                            ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/20'
+                            : 'border-border bg-surface/35 hover:border-border hover:bg-surface/70',
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className={cn('size-2 shrink-0 rounded-full', assetStatusDot(asset.status))} />
+                              <span className="truncate text-sm font-semibold text-foreground">{asset.name}</span>
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                              <span>{asset.type}</span>
+                              {asset.environment && <span>· {asset.environment}</span>}
+                              {asset.criticality === 'High' && (
+                                <span className="rounded bg-warning/15 px-1 text-[10px] font-medium text-warning">
+                                  High crit
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* 1-click live status cycler */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              cycleAssetStatus(asset);
+                            }}
+                            title="Click to cycle status"
+                            className={cn(
+                              'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-80',
+                              assetStatusPill(asset.status),
+                            )}
+                          >
+                            {asset.status}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px]">
+                          <span className="truncate font-mono text-muted-foreground">
+                            {asset.address || (asset.hostId ? `on ${assetName(asset.hostId)}` : 'No address')}
+                          </span>
+                          {dashboardUrl ? (
+                            <a
+                              href={dashboardUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                            >
+                              <span>Dashboard</span>
+                              <ExternalLink className="size-3" />
+                            </a>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'log' && (
+            <div className="space-y-4">
+              {/* Inline Quick-Log Bar */}
+              <div className="rounded-xl border border-border bg-surface/35 p-3">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,2fr)_140px_160px_auto]">
+                  <Input
+                    value={newRunTitle}
+                    onChange={(e) => setNewRunTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addRunInline();
+                      }
+                    }}
+                    placeholder="Log deployment, incident, maintenance, or restore test…"
+                    aria-label="New change or incident title"
+                    className="h-8 bg-background text-xs"
+                  />
+                  <select
+                    aria-label="Log entry type"
+                    value={newRunType}
+                    onChange={(e) => setNewRunType(e.target.value as HomelabRun['type'])}
+                    className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                  >
+                    {HOMELAB_RUN_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Target host or service"
+                    value={newRunAssetId}
+                    onChange={(e) => setNewRunAssetId(e.target.value)}
+                    className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                  >
+                    <option value="">General infrastructure</option>
+                    {data.assets.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Button size="sm" className="h-8" disabled={!newRunTitle.trim()} onClick={() => addRunInline()}>
+                    <Plus className="size-3.5" />
+                    Log
+                  </Button>
+                </div>
+              </div>
+
+              {/* Filter Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex flex-wrap items-center rounded-md border border-border bg-surface/40 p-0.5">
+                  {(['all', ...HOMELAB_RUN_STATUSES] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setRunStatusFilter(st)}
+                      className={cn(
+                        'rounded px-2 py-0.5 text-xs font-medium transition-colors',
+                        runStatusFilter === st
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {st === 'all' ? 'All' : st}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-52">
+                  <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
+                  <Input
+                    value={runQuery}
+                    onChange={(e) => setRunQuery(e.target.value)}
+                    placeholder="Filter incidents & changes…"
+                    aria-label="Filter incidents and changes"
+                    className="h-8 bg-background pl-8 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Timeline List */}
+              {visibleRuns.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/20 p-10 text-center">
+                  <Wrench className="mb-2 size-6 text-muted-foreground" />
+                  <div className="text-sm font-medium text-foreground">No operational records yet</div>
+                  <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                    Log a deployment, incident, backup, or restore test above to keep an audit trail for your cluster.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-surface/30">
+                  {visibleRuns.map((run) => {
+                    const selected = activeRun?.id === run.id;
+                    return (
+                      <div
+                        key={run.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => {
+                          setSelectedRunId(run.id);
+                          setConfirmDelete(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedRunId(run.id);
+                          }
+                        }}
+                        className={cn(
+                          'flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition-colors',
+                          selected ? 'bg-primary/10' : 'hover:bg-surface/70',
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={run.status === 'Done'}
+                              aria-label={run.status === 'Done' ? `Reopen ${run.title}` : `Mark ${run.title} done`}
+                              onCheckedChange={(checked) =>
+                                patchRun(run.id, { status: checked === true ? 'Done' : 'Planned' })
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div
+                              className={cn(
+                                'truncate text-xs font-semibold',
+                                run.status === 'Done' ? 'line-through text-muted-foreground' : 'text-foreground',
+                              )}
+                            >
+                              {run.title}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                              <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] font-medium text-foreground">
+                                {run.type}
+                              </span>
+                              <span>{assetName(run.assetId)}</span>
+                              <span className="font-mono">{run.date}</span>
+                              {run.outcome && <span className="truncate">· {run.outcome}</span>}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                            runStatusPill(run.status),
+                          )}
+                        >
+                          {run.status}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'backups' && (
+            <div className="space-y-4">
+              {/* Reported Backup Probes Table */}
+              <div className="overflow-hidden rounded-xl border border-border bg-surface/30">
+                <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-foreground">
+                    <DatabaseBackup className="size-4 text-primary" />
+                    <span>Backup Health Probes</span>
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {healthyBackups}/{backups.length} healthy
+                  </span>
+                </div>
+
+                {backups.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-muted-foreground">
+                    {paperless.error || 'No backup health probes have reported into the paperless namespace yet.'}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-border bg-surface/50 text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-2 font-medium">Asset</th>
+                          <th className="px-3 py-2 font-medium">State</th>
+                          <th className="px-3 py-2 font-medium">Last Success</th>
+                          <th className="px-3 py-2 font-medium">Integrity</th>
+                          <th className="px-3 py-2 font-medium">Restore Test</th>
+                          <th className="px-3 py-2 font-medium">Free Space</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/70">
+                        {backups.map(({ health, state }) => (
+                          <tr key={health.assetId} className="bg-background/50">
+                            <td className="px-4 py-2.5 font-medium text-foreground">
+                              {assetName(health.assetId) !== 'Removed asset' ? assetName(health.assetId) : health.assetId}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <Badge variant={state.healthy ? 'success' : 'destructive'}>{state.label}</Badge>
+                            </td>
+                            <td className="px-3 py-2.5 font-mono text-muted-foreground">{backupAge(health)}</td>
+                            <td className="px-3 py-2.5 text-muted-foreground">{health.integrity}</td>
+                            <td className="px-3 py-2.5 font-mono text-muted-foreground">
+                              {`${health.restore.status} ${health.restore.observedAt}`.trim()}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono text-muted-foreground">
+                              {(health.capacityKiB / 1024 / 1024).toFixed(1)} GiB
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Restore Test Verification Log */}
+              <div className="overflow-hidden rounded-xl border border-border bg-surface/30">
+                <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-foreground">
+                    <CheckCircle2 className="size-4 text-success" />
+                    <span>Backup &amp; Restore Test Records ({backupRuns.length})</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 text-xs"
+                    onClick={() => {
+                      addRunInline({
+                        title: `Restore drill (${isoDay()})`,
+                        type: 'Restore Test',
+                        status: 'Done',
+                        outcome: 'Verified snapshot integrity and recovery procedure',
+                      });
+                      setTab('log');
+                    }}
+                  >
+                    <Plus className="size-3.5" />
+                    Record restore drill
+                  </Button>
+                </div>
+                {backupRuns.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-muted-foreground">
+                    No backup or restore drills logged yet. Click &ldquo;Record restore drill&rdquo; to verify recovery readiness.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/70">
+                    {backupRuns.map((run) => (
+                      <div key={run.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-medium text-foreground">{run.title}</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {run.type} · {assetName(run.assetId)} · {run.date}
+                            {run.outcome ? ` · ${run.outcome}` : ''}
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                            runStatusPill(run.status),
+                          )}
+                        >
+                          {run.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </main>
+
+        {/* RIGHT LIVE INSPECTOR (zero modals, edits directly) */}
+        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-border bg-surface/25 p-4 lg:block xl:w-96">
+          {tab === 'log' ? (
+            activeRun ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Record Inspector
+                  </span>
+                  {confirmDelete === activeRun.id ? (
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => deleteRun(activeRun.id)}
+                        className="font-semibold text-destructive hover:underline"
+                      >
+                        Confirm delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(null)}
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(activeRun.id)}
+                      aria-label={`Delete ${activeRun.title}`}
+                      className="rounded p-1 text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <input
+                  aria-label="Record title"
+                  value={activeRun.title}
+                  onChange={(e) => patchRun(activeRun.id, { title: e.target.value })}
+                  className="w-full bg-transparent text-base font-semibold text-foreground outline-none"
+                />
+
+                {/* Status pills */}
+                <div className="space-y-1">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</div>
+                  <div className="flex flex-wrap gap-1">
+                    {HOMELAB_RUN_STATUSES.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => patchRun(activeRun.id, { status: st })}
+                        className={cn(
+                          'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                          activeRun.status === st
+                            ? runStatusPill(st)
+                            : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</span>
+                    <select
+                      value={activeRun.type}
+                      onChange={(e) => patchRun(activeRun.id, { type: e.target.value as HomelabRun['type'] })}
+                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
+                    >
+                      {HOMELAB_RUN_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</span>
+                    <Input
+                      type="date"
+                      value={activeRun.date}
+                      onChange={(e) => patchRun(activeRun.id, { date: e.target.value })}
+                      className="h-8 bg-background font-mono text-xs"
+                    />
+                  </label>
+                  <label className="col-span-2 space-y-1">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Host / Service
+                    </span>
+                    <select
+                      value={activeRun.assetId ?? ''}
+                      onChange={(e) => patchRun(activeRun.id, { assetId: e.target.value || undefined })}
+                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
+                    >
+                      <option value="">General infrastructure</option>
+                      {data.assets.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Outcome &amp; Root Cause
+                  </span>
+                  <Textarea
+                    rows={4}
+                    value={activeRun.outcome}
+                    onChange={(e) => patchRun(activeRun.id, { outcome: e.target.value })}
+                    placeholder="What changed, what broke, metrics observed…"
+                    className="bg-background text-xs"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Follow-up / Next Action
+                  </span>
+                  <Input
+                    value={activeRun.nextAction}
+                    onChange={(e) => patchRun(activeRun.id, { nextAction: e.target.value })}
+                    placeholder="Optional next step…"
+                    className="h-8 bg-background text-xs"
+                  />
+                </label>
+              </div>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center text-center text-xs text-muted-foreground">
+                <Wrench className="mb-2 size-5 opacity-60" />
+                Select a log record to inspect and edit inline.
+              </div>
+            )
+          ) : activeAsset ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Host / Service Inspector
+                </span>
+                {confirmDelete === activeAsset.id ? (
+                  <div className="flex items-center gap-1.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => deleteAsset(activeAsset.id)}
+                      className="font-semibold text-destructive hover:underline"
+                    >
+                      Confirm delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(null)}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(activeAsset.id)}
+                    aria-label={`Delete ${activeAsset.name}`}
+                    className="rounded p-1 text-muted-foreground hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <input
+                aria-label="Service or host name"
+                value={activeAsset.name}
+                onChange={(e) => patchAsset(activeAsset.id, { name: e.target.value })}
+                className="w-full bg-transparent text-base font-semibold text-foreground outline-none"
+              />
+
+              {/* Live Status Pill Selector */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Status</div>
+                <div className="flex flex-wrap gap-1">
+                  {HOMELAB_STATUSES.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => patchAsset(activeAsset.id, { status: st })}
+                      className={cn(
+                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        activeAsset.status === st
+                          ? assetStatusPill(st)
+                          : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Criticality Pills */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Criticality
+                </div>
+                <div className="inline-flex rounded-md border border-border bg-background p-0.5">
+                  {CRITICALITIES.map((crit) => (
+                    <button
+                      key={crit}
+                      type="button"
+                      onClick={() => patchAsset(activeAsset.id, { criticality: crit })}
+                      className={cn(
+                        'rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                        activeAsset.criticality === crit
+                          ? crit === 'High'
+                            ? 'bg-warning/15 text-warning'
+                            : 'bg-primary/15 text-primary'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {crit}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <label className="space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</span>
+                  <select
+                    value={activeAsset.type}
+                    onChange={(e) => patchAsset(activeAsset.id, { type: e.target.value as HomelabAsset['type'] })}
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
+                  >
+                    {HOMELAB_ASSET_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Environment
+                  </span>
+                  <Input
+                    value={activeAsset.environment}
+                    onChange={(e) => patchAsset(activeAsset.id, { environment: e.target.value })}
+                    className="h-8 bg-background text-xs"
+                  />
+                </label>
+                <label className="col-span-2 space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Address / IP / VLAN
+                  </span>
+                  <Input
+                    value={activeAsset.address ?? ''}
+                    onChange={(e) => patchAsset(activeAsset.id, { address: e.target.value || undefined })}
+                    placeholder="10.0.0.10 / vlan20"
+                    className="h-8 bg-background font-mono text-xs"
+                  />
+                </label>
+                <label className="col-span-2 space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Dashboard / Endpoint URL
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      value={activeAsset.url ?? ''}
+                      onChange={(e) => patchAsset(activeAsset.id, { url: e.target.value || undefined })}
+                      placeholder="https://grafana.local/…"
+                      className="h-8 bg-background font-mono text-xs"
+                    />
+                    {safeUrl(activeAsset.url) && (
+                      <a
+                        href={safeUrl(activeAsset.url)!}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${activeAsset.name} dashboard`}
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-2 text-primary hover:bg-surface"
+                      >
+                        <ExternalLink className="size-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </label>
+                <label className="col-span-2 space-y-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Runs on Host
+                  </span>
+                  <select
+                    value={activeAsset.hostId ?? ''}
+                    onChange={(e) => patchAsset(activeAsset.id, { hostId: e.target.value || undefined })}
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
+                  >
+                    <option value="">Top level</option>
+                    {data.assets
+                      .filter((candidate) => candidate.id !== activeAsset.id)
+                      .map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {candidate.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Runbook &amp; Notes
+                </span>
+                <Textarea
+                  rows={4}
+                  value={activeAsset.notes}
+                  onChange={(e) => patchAsset(activeAsset.id, { notes: e.target.value })}
+                  placeholder="Ports, systemd units, compose path, recovery commands…"
+                  className="bg-background font-mono text-xs"
+                />
+              </label>
+
+              {/* Quick action: log change/incident for this host */}
+              <div className="border-t border-border pt-3">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="w-full text-xs"
+                  onClick={() => {
+                    addRunInline({
+                      title: `${activeAsset.name} — maintenance / check`,
+                      type: 'Maintenance',
+                      assetId: activeAsset.id,
+                      status: 'In progress',
+                    });
+                    setTab('log');
+                  }}
+                >
+                  <Plus className="size-3.5" />
+                  Log change / incident for {activeAsset.name}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center text-center text-xs text-muted-foreground">
+              <Server className="mb-2 size-5 opacity-60" />
+              Select or add a host or service to inspect its config, URL, and runbook inline.
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
   );
 }
 
