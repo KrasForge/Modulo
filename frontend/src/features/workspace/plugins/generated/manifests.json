@@ -3659,7 +3659,8 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
-    "notes.read"
+    "notes.read",
+    "workspace:para"
    ],
    "metron_read_views": [],
    "net_egress": "none",

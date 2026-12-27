@@ -9,6 +9,7 @@ import {
   Plus,
   Sun,
   Tag,
+  Timer,
   X,
 } from 'lucide-react';
 import { Badge, Button, Checkbox, Combobox, Input, Textarea, cn } from '@/ui';
@@ -27,8 +28,10 @@ import {
   type StatusVariant,
 } from '../../features/workspace/viewkit';
 import { PopoverEditor } from '../../features/workspace/EntryPopover';
-import { PlanTaskControl } from '../../features/workspace/PlannerParaPanels';
-import { focusMinutesFor, formatMinutes, useFocusSessions } from '../../features/workspace/focusSessions';
+import { PlanTaskControl, PlannerFocusBar, type FocusTarget } from '../../features/workspace/PlannerParaPanels';
+import { FOCUS_PLUGIN_ID, focusMinutesFor, formatMinutes, useFocusSessions } from '../../features/workspace/focusSessions';
+import { usePlugins } from '../../features/workspace/plugins/pluginsContext';
+import type { WorkspaceViewProps } from '../../features/workspace/plugins/types';
 import {
   ENERGIES,
   PRIORITIES,
@@ -271,7 +274,10 @@ interface TaskSection {
   items: ParaTask[];
 }
 
-export function ParaTasksView() {
+export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
+  const navigateView = props?.navigateView;
+  const { isEnabled } = usePlugins();
+  const focusEnabled = isEnabled(FOCUS_PLUGIN_ID);
   const [data, persist] = useParaStore();
   const [draft, setDraft] = useState(emptyTask);
   const [quickTitle, setQuickTitle] = useState('');
@@ -283,6 +289,7 @@ export function ParaTasksView() {
   const [projectFilter, setProjectFilter] = useState('');
   const [groupBy, setGroupBy] = useState<GroupBy>('smart');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
   const today = isoDay();
   const focusSessions = useFocusSessions().value;
 
@@ -483,6 +490,17 @@ export function ParaTasksView() {
       }
     >
       <div className="mx-auto max-w-5xl space-y-4">
+        {focusEnabled && focusTarget && (
+          <div className="overflow-hidden rounded-xl border border-primary/30">
+            <PlannerFocusBar
+              key={focusTarget.taskId ?? 'free'}
+              target={focusTarget}
+              onClose={() => setFocusTarget(null)}
+              onExpand={navigateView && focusTarget.taskId ? () => navigateView(`focus?task=${encodeURIComponent(focusTarget.taskId!)}`) : undefined}
+            />
+          </div>
+        )}
+
         {/* Inline Quick-Add */}
         <form onSubmit={quickAdd} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2">
           <Plus className="ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -674,6 +692,7 @@ export function ParaTasksView() {
                     const extraTags = tags.length - shownTags.length;
                     const proj = task.projectId ? projectById.get(task.projectId) : undefined;
                     const block = blockLabel(task.blockId);
+                    const loggedFocus = focusMinutesFor(focusSessions, { taskId: task.id });
 
                     return (
                       <li
@@ -754,9 +773,31 @@ export function ParaTasksView() {
                             <span className="whitespace-nowrap text-xxs font-medium text-primary">Today</span>
                           )}
 
+                          {loggedFocus > 0 && (
+                            <span
+                              className="hidden items-center gap-1 whitespace-nowrap font-mono text-xxs tabular-nums text-muted-foreground sm:inline-flex"
+                              title={`${formatMinutes(loggedFocus)} focused`}
+                            >
+                              <Timer className="size-3 text-primary/80" aria-hidden="true" />
+                              {formatMinutes(loggedFocus)}
+                            </span>
+                          )}
+
                           <span className={cn('w-6 text-right text-xxs tabular-nums', PRIORITY_TEXT[task.priority])}>
                             {task.priority}
                           </span>
+
+                          {!done && focusEnabled && (
+                            <button
+                              type="button"
+                              aria-label={`Focus on ${task.title}`}
+                              title="Start focus session"
+                              onClick={() => setFocusTarget({ taskId: task.id, title: task.title, projectId: task.projectId })}
+                              className="hidden rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-primary group-hover:opacity-100 focus-visible:opacity-100 sm:inline-flex"
+                            >
+                              <Timer className="size-3.5" aria-hidden="true" />
+                            </button>
+                          )}
 
                           {!done && task.doDate !== today && (
                             <button
@@ -804,6 +845,19 @@ export function ParaTasksView() {
         actions={
           open && (
             <>
+              {focusEnabled && open.status !== 'Done' && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setFocusTarget({ taskId: open.id, title: open.title, projectId: open.projectId });
+                    setOpenId(null);
+                  }}
+                >
+                  <Timer className="size-4" aria-hidden="true" />
+                  Focus
+                </Button>
+              )}
               <PlanTaskControl
                 task={open}
                 defaultDate={today}
