@@ -1,0 +1,137 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { BriefcaseBusiness, FolderKanban, Terminal } from 'lucide-react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createEmptyPara, type ParaData } from '../../para';
+import type { ViewContribution, WorkspaceViewProps } from '../../plugins/types';
+import { WorkProjectHub } from '../WorkProjectHub';
+
+let mockPara: ParaData = createEmptyPara();
+let mockMeta = { version: 1 as const, byProjectId: {} as Record<string, unknown> };
+
+vi.mock('../../useParaStore', () => ({
+  useParaStore: () => [
+    mockPara,
+    (updater: ParaData | ((prev: ParaData) => ParaData)) => {
+      mockPara = typeof updater === 'function' ? updater(mockPara) : updater;
+      return true;
+    },
+    true,
+  ],
+}));
+
+vi.mock('../../useWorkspaceStore', () => ({
+  useServerWorkspaceStore: () => [
+    mockMeta,
+    (updater: typeof mockMeta | ((prev: typeof mockMeta) => typeof mockMeta)) => {
+      mockMeta = typeof updater === 'function' ? updater(mockMeta) : updater;
+      return true;
+    },
+    true,
+  ],
+}));
+
+vi.mock('../../mobile/phoneScreen', () => ({ usePhoneScreen: () => false }));
+
+const FLIGHT_DECK_TAB = {
+  id: 'flight-deck',
+  label: 'Projects',
+  icon: FolderKanban,
+  order: 1,
+  mode: 'work',
+  component: () => null,
+} as unknown as ViewContribution;
+
+const SOFTWARE_TAB = {
+  id: 'group-engineering-software',
+  label: 'Software & Homelab',
+  icon: Terminal,
+  order: 20,
+  mode: 'hobby-tech',
+  component: () => <div>Software Workbench</div>,
+} as unknown as ViewContribution;
+
+const WORK_MODE = {
+  id: 'work',
+  label: 'Work & Missions',
+  icon: BriefcaseBusiness,
+  order: 3,
+};
+
+function makeViewProps(): WorkspaceViewProps {
+  return {
+    data: {
+      notes: [],
+      createNote: vi.fn().mockResolvedValue({ id: 42, title: 'Untitled', content: '' }),
+      updateNote: vi.fn().mockResolvedValue(undefined),
+    },
+    onOpenNote: vi.fn(),
+    navigateView: vi.fn(),
+    currentView: 'flight-deck',
+  } as unknown as WorkspaceViewProps;
+}
+
+beforeEach(() => {
+  mockPara = createEmptyPara();
+  mockMeta = { version: 1, byProjectId: {} };
+});
+
+describe('WorkProjectHub', () => {
+  it('renders a calm empty state with zero fake demo data when no projects exist', () => {
+    const { container } = render(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, SOFTWARE_TAB]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={makeViewProps()}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('work-empty-state')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('Basanos');
+    expect(container.textContent).not.toContain('CHG-0412');
+    expect(container.textContent).not.toContain('Clingo');
+    expect(container.textContent).not.toContain('Enclave');
+  });
+
+  it('creates real PARA projects and tasks directly in useParaStore', () => {
+    const { rerender } = render(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, SOFTWARE_TAB]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={makeViewProps()}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('toolbar-new-project-btn'));
+    fireEvent.change(screen.getByTestId('new-project-name-input'), {
+      target: { value: 'Compiler Rewrite' },
+    });
+    fireEvent.submit(screen.getByTestId('create-project-form'));
+
+    expect(mockPara.projects).toHaveLength(1);
+    expect(mockPara.projects[0].name).toBe('Compiler Rewrite');
+
+    rerender(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, SOFTWARE_TAB]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={makeViewProps()}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Compiler Rewrite' })).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('project-add-task-input'), {
+      target: { value: 'Write lexer tests' },
+    });
+    fireEvent.click(screen.getByTestId('project-add-task-btn'));
+
+    expect(mockPara.tasks).toHaveLength(1);
+    expect(mockPara.tasks[0].title).toBe('Write lexer tests');
+    expect(mockPara.tasks[0].projectId).toBe(mockPara.projects[0].id);
+  });
+});
