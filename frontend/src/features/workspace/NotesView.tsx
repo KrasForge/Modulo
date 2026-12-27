@@ -1,17 +1,32 @@
-import {PropertyQueryResults} from '../knowledge/PropertyQueryView';
-import {NotePropertyPanel} from '../knowledge/NotePropertyPanel';
+import { PropertyQueryResults } from '../knowledge/PropertyQueryView';
+import { NotePropertyPanel } from '../knowledge/NotePropertyPanel';
 import { lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Anchor,
   ArrowLeft,
   ArrowRight,
+  Bold,
   Check,
   ChevronLeft,
+  ChevronRight,
+  Clock,
+  Code,
   Eye,
+  FilePlus2,
+  Hash,
+  Heading2,
   Info,
+  Italic,
+  Link2,
+  ListChecks,
+  ListTree,
+  MoreHorizontal,
+  PanelRight,
   Pencil,
   Plus,
   Search,
+  Sparkles,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -25,11 +40,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
   Badge,
   Button,
   buttonVariants,
   cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   EmptyState,
   Input,
   Popover,
@@ -98,6 +117,12 @@ interface NoteRelation {
   note: CoreNote;
 }
 
+function noteStats(markdown: string): { words: number; chars: number; minutes: number } {
+  const cleaned = markdown.replace(/^---[\s\S]*?---\s*/, '').trim();
+  const words = cleaned ? cleaned.split(/\s+/).length : 0;
+  return { words, chars: cleaned.length, minutes: Math.max(1, Math.round(words / 220)) };
+}
+
 export function NotesView({
   data,
   selectedId,
@@ -116,7 +141,6 @@ export function NotesView({
   onPick,
   start,
 }: NotesViewProps) {
-  // The newest notes can be read and edited while the rest is loading.
   const partial = data.firstNotes !== undefined;
   const notes = data.firstNotes ?? data.notes;
   const {
@@ -129,23 +153,25 @@ export function NotesView({
     createLink,
     removeLink,
   } = data;
-  // <md: the list is primary; opening a note switches to the full-width editor.
+
   const [mobileDetailOpen, setMobileDetailOpen] = useState(selectedId !== null);
-  useEffect(() => { if (selectedId !== null) setMobileDetailOpen(true); }, [selectedId]);
+  useEffect(() => {
+    if (selectedId !== null) setMobileDetailOpen(true);
+  }, [selectedId]);
   const [infoOpen, setInfoOpen] = useState(false);
-  // Notion-style hierarchy (parent/order kept client-side) over the note list.
+  const [desktopInspectorOpen, setDesktopInspectorOpen] = useState(true);
+  const [trashConfirmOpen, setTrashConfirmOpen] = useState(false);
+
   const wholeTree = useNoteTree(notes);
-  // Moving a note numbers its siblings, so all of them have to be here.
   const tree = useMemo(() => (partial ? { ...wholeTree, move: () => {} } : wholeTree), [partial, wholeTree]);
 
   const note = useMemo(
-    () => selectedId === null ? notes[0] ?? null : notes.find((n) => n.id === selectedId) ?? null,
+    () => (selectedId === null ? notes[0] ?? null : notes.find((n) => n.id === selectedId) ?? null),
     [notes, selectedId],
   );
 
   const searchResults = useMemo(() => searchNotes(notes, searchQuery), [notes, searchQuery]);
 
-  // Outgoing / incoming derived from the global link set.
   const outgoingLinks = useMemo<NoteRelation[]>(() => {
     if (!note) return [];
     return links
@@ -169,9 +195,8 @@ export function NotesView({
     setMobileDetailOpen(true);
   };
 
-  // Obsidian-style: clicking a [[Missing Note]] link creates it and opens it.
   const createFromLink = async (title: string) => {
-    if (partial) return; // The note may exist and not be here yet.
+    if (partial) return;
     const created = await data.createNote(title);
     if (created) {
       openNote(created.id);
@@ -179,7 +204,6 @@ export function NotesView({
     }
   };
 
-  // Notion-style "+" on a row: create a subnote nested under that note.
   const addChild = async (parentId: number) => {
     const created = await data.createNote();
     if (created) {
@@ -190,10 +214,16 @@ export function NotesView({
     }
   };
 
+  const handleDeleteCurrent = () => {
+    if (!note) return;
+    setTrashConfirmOpen(false);
+    setInfoOpen(false);
+    setMobileDetailOpen(false);
+    onClearSelection?.();
+    void deleteNote(note.id);
+  };
+
   const showDetailOnMobile = mobileDetailOpen && note != null;
-  // An open note is the whole phone screen: the shell folds away the app bar
-  // and the hub's tab strip, and the editor's own header — which carries the
-  // back arrow — becomes the only bar. See mobile/phoneScreen.tsx.
   const phoneLayout = usePhoneLayout();
   usePhoneImmersive('notes', phoneLayout && showDetailOnMobile);
 
@@ -209,22 +239,23 @@ export function NotesView({
         onAddTag: (name: string) => addTag(note.id, name),
         onRemoveTag: (tagId: string) => removeTag(note.id, tagId),
         onCreateLink: (targetId: number) => createLink(note.id, targetId),
-        onRemoveLink: (linkId: string) => { void removeLink(linkId); },
+        onRemoveLink: (linkId: string) => {
+          void removeLink(linkId);
+        },
         onLinksChanged: data.refresh,
         outgoingLinks,
         backlinkLinks,
-        onDelete: () => {
-          setInfoOpen(false);
-          setMobileDetailOpen(false);
-          onClearSelection?.();
-          void deleteNote(note.id);
-        },
+        onRequestDelete: () => setTrashConfirmOpen(true),
       }
     : null;
 
-  const shownIds = useMemo(() => (searchQuery.trim() ? searchResults.map((one) => String(one.note.id)) : undefined), [searchQuery, searchResults]);
+  const shownIds = useMemo(
+    () => (searchQuery.trim() ? searchResults.map((one) => String(one.note.id)) : undefined),
+    [searchQuery, searchResults],
+  );
+
   const content = (form: Shown) => (
-    <div className="flex h-full w-full animate-fade-in overflow-hidden">
+    <div className="flex h-full w-full animate-fade-in overflow-hidden bg-background">
       <NoteListColumn
         className={cn('w-full md:w-64', showDetailOnMobile ? 'hidden md:flex' : 'flex')}
         notes={notes}
@@ -242,73 +273,162 @@ export function NotesView({
 
       <div className={cn('min-w-0 flex-1 flex-col overflow-hidden', showDetailOnMobile ? 'flex' : 'hidden md:flex')}>
         {note ? (
-          <Editor
+          <NoteDocumentEditor
             key={note.id}
             note={note}
             editMode={editMode}
             passage={note.id === selectedId ? passage : undefined}
             onToggleEdit={onToggleEdit}
-            onPropertySaved={()=>void data.refresh()}
-            onSave={(title, content) => updateNote(note.id, { title, content, markdownContent: content })}
+            onPropertySaved={() => void data.refresh()}
+            onSave={(title, body) => updateNote(note.id, { title, content: body, markdownContent: body })}
             onSelectNote={openNote}
             allNotes={notes}
             onBack={() => setMobileDetailOpen(false)}
-            onOpenInfo={() => setInfoOpen(true)}
+            inspectorOpen={wide ? desktopInspectorOpen : infoOpen}
+            onToggleInspector={() => {
+              if (wide) setDesktopInspectorOpen((v) => !v);
+              else setInfoOpen(true);
+            }}
+            onAddTag={(name) => addTag(note.id, name)}
+            onRemoveTag={(tagId) => removeTag(note.id, tagId)}
+            onAnchor={() => anchorNote(note.id)}
+            onRequestDelete={() => setTrashConfirmOpen(true)}
             onCreateNote={createFromLink}
             noteFences={noteFences}
             editorActions={editorActions}
           />
         ) : (
-          <div className="flex flex-1 items-center justify-center">
+          <div className="flex flex-1 items-center justify-center p-6">
             {data.loading ? (
               <Spinner className="size-5 text-muted-foreground" />
             ) : (
               <EmptyState
                 icon={<NoteGlyph />}
-                title={notes.length ? "Note unavailable" : "No notes yet"}
-                description={notes.length ? "This note may be in Trash. Choose a note from the list or open Recovery." : "Create your first note to start building your knowledge base."}
-                action={<Button size="sm" onClick={onNewNote}>New note</Button>}
+                title={notes.length ? 'Note unavailable' : 'No notes yet'}
+                description={
+                  notes.length
+                    ? 'This note may be in Trash. Choose a note from the list or open Recovery.'
+                    : 'Create your first note to start building your knowledge base.'
+                }
+                action={
+                  <Button size="sm" variant="primary" onClick={onNewNote}>
+                    New note
+                  </Button>
+                }
               />
             )}
           </div>
         )}
       </div>
 
-      {/* ≥lg: info panel inline as the third column. Not only hidden below that: its panels would load their frames. */}
-      {infoPanelProps && wide && form !== 'split' && <InfoPanel {...infoPanelProps} className="hidden lg:flex" />}
+      {/* ≥lg: collapsible docked right inspector */}
+      {infoPanelProps && wide && desktopInspectorOpen && form !== 'split' && (
+        <NoteInspector {...infoPanelProps} className="hidden lg:flex" />
+      )}
 
-      {/* <lg: same panel in a right-hand sheet, opened from the editor header. */}
+      {/* <lg: same inspector in a right-hand sheet */}
       {infoPanelProps && (
         <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
           <SheetContent side="right" className="w-full gap-0 bg-surface p-0 sm:w-80 sm:max-w-80">
-            <SheetHeader className="border-b border-border px-4 py-3.5 text-left">
+            <SheetHeader className="border-b border-border px-4 py-3 text-left">
               <SheetTitle className="text-sm">Note details</SheetTitle>
-              <SheetDescription className="sr-only">Tags, links and on-chain status for the selected note</SheetDescription>
+              <SheetDescription className="sr-only">
+                Outline, links, tags, and extensions for the selected note
+              </SheetDescription>
             </SheetHeader>
-            <InfoPanel {...infoPanelProps} className="flex w-full border-l-0" />
+            <NoteInspector {...infoPanelProps} className="flex w-full border-l-0" />
           </SheetContent>
         </Sheet>
       )}
+
+      {/* Shared Move to Trash confirmation dialog */}
+      {note && (
+        <AlertDialog open={trashConfirmOpen} onOpenChange={setTrashConfirmOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Move “{note.title || 'Untitled Note'}” to Trash?</AlertDialogTitle>
+              <AlertDialogDescription>
+                The note moves to Trash on this device. You can restore it with its links from Recovery.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={handleDeleteCurrent}>
+                Move to Trash
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
+
   if (!graphLinks) return content('list');
-  return <ViewSwitch fill label="Notes" start={start} bar={!(phoneLayout && showDetailOnMobile)} list={content}
-    canvas={(show) => <NotesCanvas notes={notes} links={graphLinks} shown={shownIds} selectedId={note?.id ?? null}
-      onPick={onPick ?? openNote} onOpen={(id) => { openNote(id); show('list'); }} />} />;
+  return (
+    <ViewSwitch
+      fill
+      label="Notes"
+      start={start}
+      bar={!(phoneLayout && showDetailOnMobile)}
+      list={content}
+      canvas={(show) => (
+        <NotesCanvas
+          notes={notes}
+          links={graphLinks}
+          shown={shownIds}
+          selectedId={note?.id ?? null}
+          onPick={onPick ?? openNote}
+          onOpen={(id) => {
+            openNote(id);
+            show('list');
+          }}
+        />
+      )}
+    />
+  );
 }
 
-function NotesCanvas({ notes, links, shown, selectedId, onPick, onOpen }: {
-  notes: CoreNote[]; links: CoreLink[]; shown?: string[]; selectedId: number | null; onPick: (id: number) => void; onOpen: (id: number) => void;
+function NotesCanvas({
+  notes,
+  links,
+  shown,
+  selectedId,
+  onPick,
+  onOpen,
+}: {
+  notes: CoreNote[];
+  links: CoreLink[];
+  shown?: string[];
+  selectedId: number | null;
+  onPick: (id: number) => void;
+  onOpen: (id: number) => void;
 }) {
   const graph = useMemo(() => notesGraph(notes, links), [notes, links]);
-  return <LinkCanvas fill label="Links between notes" graph={graph} shown={shown} selected={selectedId === null ? null : String(selectedId)}
-    onSelect={(id) => { if (id !== null) onPick(Number(id)); }} onOpen={(id) => onOpen(Number(id))} empty="Create a few notes and link them to see them here." />;
+  return (
+    <LinkCanvas
+      fill
+      label="Links between notes"
+      graph={graph}
+      shown={shown}
+      selected={selectedId === null ? null : String(selectedId)}
+      onSelect={(id) => {
+        if (id !== null) onPick(Number(id));
+      }}
+      onOpen={(id) => onOpen(Number(id))}
+      empty="Create a few notes and link them to see them here."
+    />
+  );
 }
 
 function NoteGlyph() {
   return (
     <svg viewBox="0 0 15 15" fill="none" aria-hidden="true">
-      <path d="M3 1.5h9a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1v-10a1 1 0 011-1z" stroke="currentColor" strokeWidth={1.2} fill="none" />
+      <path
+        d="M3 1.5h9a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1v-10a1 1 0 011-1z"
+        stroke="currentColor"
+        strokeWidth={1.2}
+        fill="none"
+      />
       <path d="M4 5h7M4 7.5h7M4 10h4" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" />
     </svg>
   );
@@ -317,7 +437,6 @@ function NoteGlyph() {
 // ── Note list column ───────────────────────────────────────────────────────
 
 interface NoteListColumnProps {
-  /** Only the newest notes are here yet. */
   partial: boolean;
   notes: CoreNote[];
   searchResults: NoteSearchResult[];
@@ -332,32 +451,91 @@ interface NoteListColumnProps {
   className?: string;
 }
 
-function NoteListColumn({ notes, searchResults, tree, selectedId, loading, partial, searchQuery, onSearch, onNewNote, onSelect, onAddChild, className }: NoteListColumnProps) {
-  // While filtering, show a flat match list; otherwise the draggable tree.
+function NoteListColumn({
+  notes,
+  searchResults,
+  tree,
+  selectedId,
+  loading,
+  partial,
+  searchQuery,
+  onSearch,
+  onNewNote,
+  onSelect,
+  onAddChild,
+  className,
+}: NoteListColumnProps) {
+  const [listMode, setListMode] = useState<'tree' | 'recent'>('tree');
   const searching = searchQuery.trim().length > 0;
+
+  const recentNotes = useMemo(
+    () =>
+      [...notes].sort((a, b) => {
+        const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+        const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+        return tb - ta || b.id - a.id;
+      }),
+    [notes],
+  );
+
   return (
-    <div className={cn('shrink-0 flex-col overflow-hidden border-r border-border', className)}>
-      {/* The phone shell already titles this screen "Notes" and offers the
-          floating New note button, so the header is desktop-only chrome. */}
-      <div className="flex shrink-0 items-center justify-between px-3 pb-2 pt-3 phone:hidden">
-        <SectionLabel>Notes</SectionLabel>
-        <Button variant="ghost" size="icon-sm" className="h-6 w-6" onClick={onNewNote} aria-label="New note" title="New note">
-          <Plus aria-hidden="true" />
-        </Button>
+    <div className={cn('shrink-0 flex-col overflow-hidden border-r border-border bg-surface/35', className)}>
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 phone:hidden">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold tracking-tight text-foreground">Notes</span>
+          <span className="rounded-full bg-surface-2 px-1.5 py-0.2 text-xxs tabular-nums text-muted-foreground">
+            {partial ? '…' : notes.length}
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5">
+          <Button
+            variant={listMode === 'tree' ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            className="h-7 w-7"
+            onClick={() => setListMode('tree')}
+            aria-label="Tree view"
+            title="Hierarchy tree"
+          >
+            <ListTree className="size-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            variant={listMode === 'recent' ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            className="h-7 w-7"
+            onClick={() => setListMode('recent')}
+            aria-label="Recent view"
+            title="Recently updated"
+          >
+            <Clock className="size-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="h-7 w-7"
+            onClick={onNewNote}
+            aria-label="New note"
+            title="New note"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
-      <div className="shrink-0 px-2.5 pb-2 phone:px-3 phone:pt-3">
+      <div className="shrink-0 px-2.5 py-2 phone:px-3 phone:pt-3">
         <div className="relative">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground coarse:left-3 coarse:size-4"
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground coarse:left-3 coarse:size-4"
           />
           <Input
             value={searchQuery}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="Search notes, tags, and content…"
+            placeholder="Filter notes…"
             aria-label="Search notes"
-            className={cn('h-8 pl-8 text-xs coarse:h-12 coarse:pl-9 coarse:text-[15px]', searchQuery && 'pr-8')}
+            className={cn(
+              'h-8 border-border/70 bg-background/80 pl-8 text-xs coarse:h-12 coarse:pl-9 coarse:text-[15px]',
+              searchQuery && 'pr-8',
+            )}
           />
           {searchQuery && (
             <button
@@ -370,28 +548,36 @@ function NoteListColumn({ notes, searchResults, tree, selectedId, loading, parti
             </button>
           )}
         </div>
-        <p className="mt-1 px-0.5 text-xxs text-muted-foreground" aria-live="polite">
-          {partial ? 'Loading all notes…' : searching
-            ? `${searchResults.length} ${searchResults.length === 1 ? 'match' : 'matches'}`
-            : `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`}
-        </p>
+        {searching && (
+          <p className="mt-1 px-0.5 text-xxs text-muted-foreground" aria-live="polite">
+            {searchResults.length} {searchResults.length === 1 ? 'match' : 'matches'}
+          </p>
+        )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-2">
+      <div className="flex-1 overflow-y-auto px-2 pb-3">
         {loading && notes.length === 0 ? (
           <div className="flex flex-col gap-1.5 px-1 pt-1" aria-hidden="true">
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <Skeleton key={i} className="h-9 w-full rounded-md" />
             ))}
           </div>
         ) : (searching ? searchResults.length === 0 : notes.length === 0) ? (
-          <p className="px-2 pt-2 text-xs text-muted-foreground">
+          <p className="px-2 pt-3 text-xs text-muted-foreground">
             {partial ? 'Loading all notes…' : searching ? 'No notes match your search.' : 'No notes yet.'}
           </p>
         ) : searching ? (
-          searchResults.map(({ note, excerpt }) => (
-            <NoteRow key={note.id} note={note} excerpt={excerpt} selected={note.id === selectedId} onSelect={onSelect} />
-          ))
+          <div className="space-y-0.5">
+            {searchResults.map(({ note, excerpt }) => (
+              <NoteRow key={note.id} note={note} excerpt={excerpt} selected={note.id === selectedId} onSelect={onSelect} />
+            ))}
+          </div>
+        ) : listMode === 'recent' ? (
+          <div className="space-y-0.5">
+            {recentNotes.map((n) => (
+              <NoteRow key={n.id} note={n} selected={n.id === selectedId} onSelect={onSelect} />
+            ))}
+          </div>
         ) : (
           <NoteTree tree={tree} selectedId={selectedId} onSelect={onSelect} onAddChild={onAddChild} />
         )}
@@ -400,17 +586,27 @@ function NoteListColumn({ notes, searchResults, tree, selectedId, loading, parti
   );
 }
 
-function NoteRow({ note, excerpt = noteExcerpt(note), selected, onSelect }: { note: CoreNote; excerpt?: string; selected: boolean; onSelect: (id: number) => void }) {
+function NoteRow({
+  note,
+  excerpt = noteExcerpt(note),
+  selected,
+  onSelect,
+}: {
+  note: CoreNote;
+  excerpt?: string;
+  selected: boolean;
+  onSelect: (id: number) => void;
+}) {
   return (
     <button
       type="button"
       onClick={() => onSelect(note.id)}
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'flex w-full items-center gap-1.5 rounded-md px-2.5 py-1 text-left transition-colors',
+        'flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left transition-colors',
         'coarse:min-h-touch coarse:px-3 coarse:text-[15px] coarse:active:bg-surface-2',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-        selected ? 'bg-surface-3' : 'hover:bg-surface-2',
+        selected ? 'bg-surface-3 text-foreground' : 'hover:bg-surface-2',
       )}
     >
       <span className="min-w-0 flex-1">
@@ -418,7 +614,9 @@ function NoteRow({ note, excerpt = noteExcerpt(note), selected, onSelect }: { no
           <span className={cn('min-w-0 flex-1 truncate text-[13px]', selected ? 'font-medium text-foreground' : 'text-subtle-foreground')}>
             {note.title || 'Untitled Note'}
           </span>
-          {note.updatedAt && <span className="shrink-0 text-xxs tabular-nums text-muted-foreground">{relativeTime(note.updatedAt)}</span>}
+          {note.updatedAt && (
+            <span className="shrink-0 text-xxs tabular-nums text-muted-foreground">{relativeTime(note.updatedAt)}</span>
+          )}
         </span>
         {excerpt && <span className="mt-0.5 block line-clamp-1 text-xxs leading-relaxed text-muted-foreground">{excerpt}</span>}
       </span>
@@ -429,9 +627,9 @@ function NoteRow({ note, excerpt = noteExcerpt(note), selected, onSelect }: { no
   );
 }
 
-// ── Editor ───────────────────────────────────────────────────────────────────
+// ── Document Editor ──────────────────────────────────────────────────────────
 
-interface EditorProps {
+interface NoteDocumentEditorProps {
   note: CoreNote;
   passage?: Range;
   editMode: boolean;
@@ -441,71 +639,141 @@ interface EditorProps {
   onSelectNote: (id: number) => void;
   allNotes: CoreNote[];
   onBack: () => void;
-  onOpenInfo: () => void;
+  inspectorOpen: boolean;
+  onToggleInspector: () => void;
+  onAddTag: (name: string) => void;
+  onRemoveTag: (tagId: string) => void;
+  onAnchor: () => void;
+  onRequestDelete: () => void;
   onCreateNote: (title: string) => void;
   noteFences: NoteFenceContribution[];
   editorActions: EditorActionContribution[];
 }
 
-function Editor({ note, passage, editMode, onToggleEdit, onSave, onPropertySaved, onSelectNote, allNotes, onBack, onOpenInfo, onCreateNote, noteFences, editorActions }: EditorProps) {
+function NoteDocumentEditor({
+  note,
+  passage,
+  editMode,
+  onToggleEdit,
+  onSave,
+  onPropertySaved,
+  onSelectNote,
+  allNotes,
+  onBack,
+  inspectorOpen,
+  onToggleInspector,
+  onAddTag,
+  onRemoveTag,
+  onAnchor,
+  onRequestDelete,
+  onCreateNote,
+  noteFences,
+  editorActions,
+}: NoteDocumentEditorProps) {
   const draft = getNoteDraft(note, (text) => onSave(text.title, text.content));
   const { title, content, status, local } = useSyncExternalStore(draft.subscribe, draft.getSnapshot);
   const setTitle = (value: string) => draft.change({ title: value });
   const setContent = (value: string) => draft.change({ content: value });
-  const flush = () => { void draft.flush(); };
-  useEffect(() => { draft.accept(noteText(note)); }, [draft, note]);
-  useEffect(() => () => { void draft.flush(); }, [draft]);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const flush = () => {
+    void draft.flush();
+  };
+  useEffect(() => {
+    draft.accept(noteText(note));
+  }, [draft, note]);
+  useEffect(() => () => {
+    void draft.flush();
+  }, [draft]);
 
-  // Generic insert-at-cursor handed to plugin editor actions (e.g. the Database
-  // plugin's "Insert database"), so the editor stays agnostic of any one plugin.
-  const insertAtCursor = (text: string) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [addingTag, setAddingTag] = useState(false);
+  const [tagInput, setTagInput] = useState('');
+
+  const stats = useMemo(() => noteStats(content), [content]);
+
+  const insertAtCursor = (text: string, cursorBack = 0) => {
     const ta = textareaRef.current;
     const start = ta?.selectionStart ?? content.length;
     const end = ta?.selectionEnd ?? content.length;
     const next = content.slice(0, start) + text + content.slice(end);
     setContent(next);
     requestAnimationFrame(() => {
-      const pos = start + text.length;
+      const pos = start + text.length - cursorBack;
       ta?.focus();
       ta?.setSelectionRange(pos, pos);
     });
   };
 
+  const wrapSelection = (before: string, after = before, placeholder = 'text') => {
+    const ta = textareaRef.current;
+    const start = ta?.selectionStart ?? content.length;
+    const end = ta?.selectionEnd ?? content.length;
+    const selected = content.slice(start, end) || placeholder;
+    const next = content.slice(0, start) + before + selected + after + content.slice(end);
+    setContent(next);
+    requestAnimationFrame(() => {
+      ta?.focus();
+      ta?.setSelectionRange(start + before.length, start + before.length + selected.length);
+    });
+  };
+
+  const commitInlineTag = () => {
+    const cleaned = tagInput.trim().replace(/^#/, '');
+    if (cleaned) onAddTag(cleaned);
+    setTagInput('');
+    setAddingTag(false);
+  };
+
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      {/* Below `md` this header *is* the app bar — the shell has folded its own
-          away — so it carries the status bar inset and full-size controls
-          rather than the 28px icons a dense desktop toolbar can use. */}
-      <div className="-mt-safe-top flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-3 pt-safe-top phone:h-auto phone:min-h-14 phone:gap-0.5 phone:px-1 md:mt-0 md:bg-transparent md:px-5 md:pt-0">
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      {/* Slim top utility bar */}
+      <div className="-mt-safe-top flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-surface/50 px-3 pt-safe-top phone:h-auto phone:min-h-14 phone:gap-0.5 phone:px-1 md:mt-0 md:px-4 md:pt-0">
         <div className="flex min-w-0 flex-1 items-center gap-2 phone:gap-0.5">
-          <Button variant="ghost" size="icon-sm" className="md:hidden phone:size-12" onClick={onBack} aria-label="Back to note list">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="md:hidden phone:size-12"
+            onClick={onBack}
+            aria-label="Back to note list"
+          >
             <ChevronLeft aria-hidden="true" className="phone:size-5" />
           </Button>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={flush}
-            placeholder="Untitled Note"
-            aria-label="Note title"
-            className="min-w-0 flex-1 truncate bg-transparent text-sm font-semibold text-foreground outline-none placeholder:text-muted-foreground phone:text-base"
-          />
+
+          <div className="hidden min-w-0 items-center gap-2 text-xxs text-muted-foreground sm:flex">
+            {note.updatedAt && <span className="truncate">Edited {relativeTime(note.updatedAt)}</span>}
+            <span>·</span>
+            <span className="tabular-nums">{stats.words} {stats.words === 1 ? 'word' : 'words'}</span>
+            {stats.words > 40 && (
+              <>
+                <span>·</span>
+                <span className="tabular-nums">{stats.minutes} min read</span>
+              </>
+            )}
+          </div>
+
           {isAnchored(note) && (
-            <Badge variant="success" className="shrink-0 tracking-wider">
+            <Badge variant="success" className="h-5 shrink-0 px-1.5 text-xxs tracking-wider">
               ON-CHAIN
             </Badge>
           )}
         </div>
+
         <div className="flex shrink-0 items-center gap-1.5">
-          {/* "Saved" on every keystroke is reassurance a desktop can afford;
-              a phone header cannot, so only states that need action show. */}
           <span
             role="status"
-            className={cn('text-xs text-muted-foreground', status === 'Saved' && 'phone:hidden')}
+            className={cn(
+              'text-xxs',
+              status === 'Save failed' ? 'font-medium text-destructive' : 'text-muted-foreground',
+              status === 'Saved' && 'phone:hidden',
+            )}
           >
             {status}
           </span>
-          {(status === 'Save failed' || status === 'Unsaved') && <Button size="sm" variant="ghost" onClick={flush}>Retry save</Button>}
+          {(status === 'Save failed' || status === 'Unsaved') && (
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={flush}>
+              Retry save
+            </Button>
+          )}
+
           <Tabs
             className="phone:hidden"
             value={editMode ? 'edit' : 'preview'}
@@ -514,17 +782,16 @@ function Editor({ note, passage, editMode, onToggleEdit, onSave, onPropertySaved
               onToggleEdit(v === 'edit');
             }}
           >
-            <TabsList className="h-8 p-0.5">
-              <TabsTrigger value="edit" aria-controls={undefined} className="px-3 py-1 text-xs">
+            <TabsList className="h-7 p-0.5">
+              <TabsTrigger value="edit" aria-controls={undefined} className="px-2.5 py-0.5 text-xs">
                 Edit
               </TabsTrigger>
-              <TabsTrigger value="preview" aria-controls={undefined} className="px-3 py-1 text-xs">
+              <TabsTrigger value="preview" aria-controls={undefined} className="px-2.5 py-0.5 text-xs">
                 Preview
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          {/* A 120px segmented control leaves no room for the note's title on a
-              360dp screen; the same choice is one labelled icon here. */}
+
           <Button
             variant="ghost"
             size="icon-sm"
@@ -537,59 +804,246 @@ function Editor({ note, passage, editMode, onToggleEdit, onSave, onPropertySaved
           >
             {editMode ? <Eye aria-hidden="true" /> : <Pencil aria-hidden="true" />}
           </Button>
-          <Button variant="ghost" size="icon-sm" className="lg:hidden phone:size-12 phone:[&_svg]:size-5" onClick={onOpenInfo} aria-label="Note details">
-            <Info aria-hidden="true" />
+
+          <Button
+            variant={inspectorOpen ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            className="h-7 w-7 phone:size-12 phone:[&_svg]:size-5"
+            onClick={onToggleInspector}
+            aria-label="Note details"
+            title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+          >
+            <PanelRight className="hidden size-3.5 lg:block" aria-hidden="true" />
+            <Info className="size-4 lg:hidden" aria-hidden="true" />
           </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" className="h-7 w-7" aria-label="Note actions">
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              {!isAnchored(note) && (
+                <DropdownMenuItem onSelect={onAnchor}>
+                  <Anchor className="size-3.5" aria-hidden="true" />
+                  Anchor to chain
+                </DropdownMenuItem>
+              )}
+              {!isAnchored(note) && <DropdownMenuSeparator />}
+              <DropdownMenuItem
+                onSelect={onRequestDelete}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Move to Trash
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {!local && <p role="alert" className="px-3 py-2 text-xs text-destructive">Draft recovery is unavailable. Keep this page open until the note is saved.</p>}
-      <NotePropertyPanel key={note.id} noteId={note.id} content={content} notes={allNotes} contentBusy={status !== 'Saved'} onSaved={next => { draft.accept({ title, content: next }); onPropertySaved(); }}/>
-      <div className="relative flex-1 overflow-hidden">
-        {editMode ? (
-          <div className="flex h-full flex-col">
-            {editorActions.length > 0 && (
-              <div className="scroll-strip flex shrink-0 items-center gap-1 border-b border-border px-3 py-1.5 md:px-8">
-                {editorActions.map((action) => {
-                  const Icon = action.icon;
-                  return (
-                    <Button
-                      key={action.id}
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                      onClick={() => action.run({ insertAtCursor })}
-                      title={action.label}
-                    >
-                      <Icon className="size-3.5" aria-hidden="true" />
-                      {action.label}
-                    </Button>
-                  );
-                })}
-              </div>
+      {!local && (
+        <p role="alert" className="border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive">
+          Draft recovery is unavailable. Keep this page open until the note is saved.
+        </p>
+      )}
+
+      {/* Main scrollable document surface */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-12 pt-6 phone:px-4 phone:pt-4 md:px-10 md:pt-8">
+          {/* Document title */}
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={flush}
+            placeholder="Untitled Note"
+            aria-label="Note title"
+            className="w-full bg-transparent text-2xl font-bold tracking-tight text-foreground outline-none placeholder:text-muted-foreground/50 phone:text-xl"
+          />
+
+          {/* Compact inline tags bar */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {(note.tags ?? []).map((tag) => (
+              <span
+                key={tag.id}
+                className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xxs font-medium text-muted-foreground"
+              >
+                <Hash className="size-2.5 text-muted-foreground/70" aria-hidden="true" />
+                <span>{tag.name}</span>
+                <button
+                  type="button"
+                  onClick={() => onRemoveTag(tag.id)}
+                  aria-label={`Remove tag ${tag.name}`}
+                  className="rounded p-0.5 text-muted-foreground/70 transition-colors hover:bg-surface-3 hover:text-foreground"
+                >
+                  <X className="size-2.5" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+
+            {addingTag ? (
+              <input
+                autoFocus
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onBlur={commitInlineTag}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitInlineTag();
+                  } else if (e.key === 'Escape') {
+                    setTagInput('');
+                    setAddingTag(false);
+                  }
+                }}
+                placeholder="tag-name"
+                aria-label="New inline tag"
+                className="h-5 w-28 rounded-md border border-border bg-surface px-1.5 text-xxs text-foreground outline-none focus:border-primary"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAddingTag(true)}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xxs text-muted-foreground/80 transition-colors hover:bg-surface-2 hover:text-foreground"
+              >
+                <Tag className="size-2.5" aria-hidden="true" />
+                <span>Add tag</span>
+              </button>
             )}
-            <textarea
-              ref={textareaRef}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              onBlur={flush}
-              aria-label="Note content (Markdown)"
-              className="w-full flex-1 resize-none bg-transparent px-5 py-5 font-mono text-sm leading-[1.8] text-foreground/90 outline-none [tab-size:2] placeholder:text-muted-foreground phone:px-4 phone:py-4 phone:text-[15px] phone:leading-[1.7] md:px-10"
+          </div>
+
+          {/* Embedded Obsidian/Notion-style Properties panel */}
+          <div className="mt-3">
+            <NotePropertyPanel
+              key={note.id}
+              embedded
+              noteId={note.id}
+              content={content}
+              notes={allNotes}
+              contentBusy={status !== 'Saved'}
+              onSaved={(next) => {
+                draft.accept({ title, content: next });
+                onPropertySaved();
+              }}
             />
           </div>
-        ) : (
-          <div className="h-full overflow-y-auto overscroll-contain px-5 py-6 phone:px-4 phone:py-5 md:px-10 md:py-8">
-            <Markdown content={content} passage={passage} notes={allNotes} onSelectNote={onSelectNote} onCreateNote={onCreateNote} fences={[...noteFences,{language:"property-query",component:({source}:{source:string})=>/^[0-9a-f-]{36}$/.test(source.trim())?<PropertyQueryResults id={source.trim()}/>:<p>Invalid saved query ID.</p>}]} />
+
+          {/* Edit mode formatting micro-bar + consolidated plugin Insert menu */}
+          {editMode && (
+            <div className="mt-4 flex flex-wrap items-center gap-0.5 border-y border-border/50 py-1">
+              <FormatBtn label="Heading" onClick={() => insertAtCursor('\n## ', 0)}>
+                <Heading2 className="size-3.5" aria-hidden="true" />
+              </FormatBtn>
+              <FormatBtn label="Bold" onClick={() => wrapSelection('**', '**', 'bold')}>
+                <Bold className="size-3.5" aria-hidden="true" />
+              </FormatBtn>
+              <FormatBtn label="Italic" onClick={() => wrapSelection('*', '*', 'italic')}>
+                <Italic className="size-3.5" aria-hidden="true" />
+              </FormatBtn>
+              <FormatBtn label="Inline code" onClick={() => wrapSelection('`', '`', 'code')}>
+                <Code className="size-3.5" aria-hidden="true" />
+              </FormatBtn>
+              <FormatBtn label="Checklist item" onClick={() => insertAtCursor('\n- [ ] ', 0)}>
+                <ListChecks className="size-3.5" aria-hidden="true" />
+              </FormatBtn>
+              <FormatBtn label="Wiki link" onClick={() => insertAtCursor('[[]]', 2)}>
+                <Link2 className="size-3.5" aria-hidden="true" />
+              </FormatBtn>
+
+              {editorActions.length > 0 && (
+                <div className="ml-auto">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <FilePlus2 className="size-3.5" aria-hidden="true" />
+                        Insert
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="max-h-72 min-w-52 overflow-y-auto">
+                      {editorActions.map((action) => {
+                        const Icon = action.icon;
+                        return (
+                          <DropdownMenuItem
+                            key={action.id}
+                            onSelect={() => action.run({ insertAtCursor: (text) => insertAtCursor(text) })}
+                          >
+                            <Icon className="size-3.5" aria-hidden="true" />
+                            {action.label}
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Body: Markdown textarea or rich Preview */}
+          <div className="mt-4 flex flex-1 flex-col">
+            {editMode ? (
+              <textarea
+                ref={textareaRef}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                onBlur={flush}
+                placeholder="Start writing in Markdown… Use [[Note Title]] to link notes."
+                aria-label="Note content (Markdown)"
+                className="min-h-[26rem] w-full flex-1 resize-none bg-transparent font-mono text-sm leading-[1.8] text-foreground/90 outline-none [tab-size:2] placeholder:text-muted-foreground/50 phone:text-[15px] phone:leading-[1.7]"
+              />
+            ) : (
+              <div className="py-1">
+                <Markdown
+                  content={content}
+                  passage={passage}
+                  notes={allNotes}
+                  onSelectNote={onSelectNote}
+                  onCreateNote={onCreateNote}
+                  fences={[
+                    ...noteFences,
+                    {
+                      language: 'property-query',
+                      component: ({ source }: { source: string }) =>
+                        /^[0-9a-f-]{36}$/.test(source.trim()) ? (
+                          <PropertyQueryResults id={source.trim()} />
+                        ) : (
+                          <p>Invalid saved query ID.</p>
+                        ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
 }
 
-// ── Info panel ─────────────────────────────────────────────────────────────
+function FormatBtn({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+    >
+      {children}
+    </button>
+  );
+}
 
-interface InfoPanelProps {
+// ── Tabbed Collapsible Right Inspector ───────────────────────────────────────
+
+interface NoteInspectorProps {
   note: CoreNote;
   outgoing: CoreNote[];
   outgoingLinks: NoteRelation[];
@@ -603,11 +1057,11 @@ interface InfoPanelProps {
   onCreateLink: (targetId: number) => void;
   onRemoveLink: (linkId: string) => void;
   onLinksChanged: () => Promise<void>;
-  onDelete: () => void;
+  onRequestDelete: () => void;
   className?: string;
 }
 
-function InfoPanel({
+function NoteInspector({
   note,
   outgoing,
   outgoingLinks,
@@ -621,147 +1075,314 @@ function InfoPanel({
   onCreateLink,
   onRemoveLink,
   onLinksChanged,
-  onDelete,
+  onRequestDelete,
   className,
-}: InfoPanelProps) {
+}: NoteInspectorProps) {
+  const [tab, setTab] = useState<'details' | 'tools'>('details');
   const [tagDraft, setTagDraft] = useState('');
-  // Remount the link Select after each pick so it snaps back to the placeholder.
   const [selectKey, setSelectKey] = useState(0);
-  const linkableNotes = allNotes.filter((n) => n.id !== note.id && !outgoingLinks.some(({ note: linkedNote }) => linkedNote.id === n.id));
+
+  const linkableNotes = allNotes.filter(
+    (n) => n.id !== note.id && !outgoingLinks.some(({ note: linkedNote }) => linkedNote.id === n.id),
+  );
+
+  // Split plugin panels: keep Outline & standalone alerts visible in Details, tuck the rest into Tools accordion.
+  const standaloneAlerts = useMemo(() => notePanels.filter((p) => p.standalone), [notePanels]);
+  const outlinePanel = useMemo(() => notePanels.find((p) => p.id === 'outline'), [notePanels]);
+  const toolPanels = useMemo(
+    () => notePanels.filter((p) => !p.standalone && p.id !== 'outline'),
+    [notePanels],
+  );
+  const stats = useMemo(() => noteStats(note.markdownContent ?? note.content ?? ''), [note.content, note.markdownContent]);
 
   return (
-    <div className={cn('w-60 shrink-0 flex-col overflow-y-auto border-l border-border', className)}>
-      {notePanels.map((panel) => {
-        const Panel = panel.component;
-        const content = <Panel
-          note={note}
-          allNotes={allNotes}
-          outgoing={outgoing}
-          onCreateLink={onCreateLink}
-          onSelectNote={onSelect}
-          onLinksChanged={onLinksChanged}
-        />;
-        return panel.standalone ? <div key={panel.id}>{content}</div> : (
-          <InfoSection key={panel.id} title={panel.title}>{content}</InfoSection>
-        );
-      })}
-
-      <InfoSection title="Tags">
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          {(note.tags ?? []).map((tag) => (
-            <Badge key={tag.id} className="gap-1 pr-1">
-              {tag.name}
-              <button
-                type="button"
-                onClick={() => onRemoveTag(tag.id)}
-                aria-label={`Remove tag ${tag.name}`}
-                title="Remove tag"
-                className="rounded-full p-0.5 text-primary/60 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <X className="size-2.5" aria-hidden="true" />
-              </button>
-            </Badge>
-          ))}
-          {(note.tags ?? []).length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+    <aside
+      aria-label="Note inspector"
+      className={cn('w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-surface/35', className)}
+    >
+      {/* Inspector tab header */}
+      {toolPanels.length > 0 && (
+        <div className="flex h-11 shrink-0 items-center border-b border-border/70 px-3">
+          <div className="grid w-full grid-cols-2 rounded-lg bg-surface-2 p-0.5">
+            <button
+              type="button"
+              onClick={() => setTab('details')}
+              className={cn(
+                'rounded-md py-1 text-xs font-medium transition-colors',
+                tab === 'details' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              Details
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('tools')}
+              className={cn(
+                'flex items-center justify-center gap-1 rounded-md py-1 text-xs font-medium transition-colors',
+                tab === 'tools' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Sparkles className="size-3" aria-hidden="true" />
+              <span>Tools</span>
+              <span className="rounded-full bg-surface-3 px-1.5 text-xxs tabular-nums text-muted-foreground">
+                {toolPanels.length}
+              </span>
+            </button>
+          </div>
         </div>
-        <Input
-          value={tagDraft}
-          onChange={(e) => setTagDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && tagDraft.trim()) {
-              onAddTag(tagDraft.trim());
-              setTagDraft('');
-            }
-          }}
-          placeholder="Add tag…"
-          aria-label="Add tag"
-          className="h-7 text-xs"
-        />
-      </InfoSection>
+      )}
 
-      <InfoSection title="Links to">
-        {outgoingLinks.length === 0 ? (
-          <span className="px-0.5 py-1 text-xs text-muted-foreground">—</span>
-        ) : (
-          outgoingLinks.map(({ link, note: linkedNote }) => (
-            <LinkItem key={link.id} linkId={link.id} note={linkedNote} dir="out" onSelect={onSelect} onRemove={onRemoveLink} />
-          ))
-        )}
-        {linkableNotes.length > 0 && (
-          <NoteLinkPicker key={selectKey} notes={linkableNotes} onPick={(id) => { onCreateLink(id); setSelectKey((k) => k + 1); }} />
-        )}
-      </InfoSection>
-
-      <InfoSection title="Backlinks">
-        {backlinkLinks.length === 0 ? (
-          <span className="px-0.5 py-1 text-xs text-muted-foreground">—</span>
-        ) : (
-          backlinkLinks.map(({ link, note: linkedNote }) => (
-            <LinkItem key={link.id} linkId={link.id} note={linkedNote} dir="in" onSelect={onSelect} onRemove={onRemoveLink} />
-          ))
-        )}
-      </InfoSection>
-
-      <div className="px-4 pb-5 pt-4">
-        <SectionLabel className="mb-2.5">On-Chain</SectionLabel>
-        {isAnchored(note) ? (
-          <div className="rounded-lg border border-success/20 bg-success/5 px-3 py-2.5">
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
-              <Check className="size-3" aria-hidden="true" />
-              Anchored
+      <div className="flex-1 overflow-y-auto">
+        {/* Standalone contextual alerts (render nothing when inactive) */}
+        {standaloneAlerts.map((entry) => {
+          const Comp = entry.component;
+          return (
+            <div key={entry.id} className="px-3 pt-2 empty:hidden">
+              <Comp
+                note={note}
+                allNotes={allNotes}
+                outgoing={outgoing}
+                onCreateLink={onCreateLink}
+                onSelectNote={onSelect}
+                onLinksChanged={onLinksChanged}
+              />
             </div>
-            <div className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
-              {anchorRef(note) ?? 'recorded'}
+          );
+        })}
+
+        {tab === 'details' ? (
+          <div>
+            {/* Outline hoisted into Details */}
+            {outlinePanel && (
+              <CollapsibleInspectorSection title={outlinePanel.title} defaultOpen>
+                <outlinePanel.component
+                  note={note}
+                  allNotes={allNotes}
+                  outgoing={outgoing}
+                  onCreateLink={onCreateLink}
+                  onSelectNote={onSelect}
+                  onLinksChanged={onLinksChanged}
+                />
+              </CollapsibleInspectorSection>
+            )}
+
+            {/* Links & Backlinks */}
+            <CollapsibleInspectorSection
+              title="Links"
+              badge={outgoingLinks.length + backlinkLinks.length || undefined}
+              defaultOpen
+            >
+              <div className="space-y-3">
+                <div>
+                  <p className="mb-1 text-xxs font-medium text-muted-foreground">
+                    Outgoing {outgoingLinks.length > 0 ? `(${outgoingLinks.length})` : ''}
+                  </p>
+                  {outgoingLinks.length === 0 ? (
+                    <span className="text-xs text-muted-foreground/70">No outgoing links</span>
+                  ) : (
+                    outgoingLinks.map(({ link, note: linkedNote }) => (
+                      <LinkItem
+                        key={link.id}
+                        linkId={link.id}
+                        note={linkedNote}
+                        dir="out"
+                        onSelect={onSelect}
+                        onRemove={onRemoveLink}
+                      />
+                    ))
+                  )}
+                  {linkableNotes.length > 0 && (
+                    <NoteLinkPicker
+                      key={selectKey}
+                      notes={linkableNotes}
+                      onPick={(id) => {
+                        onCreateLink(id);
+                        setSelectKey((k) => k + 1);
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <p className="mb-1 text-xxs font-medium text-muted-foreground">
+                    Backlinks {backlinkLinks.length > 0 ? `(${backlinkLinks.length})` : ''}
+                  </p>
+                  {backlinkLinks.length === 0 ? (
+                    <span className="text-xs text-muted-foreground/70">No backlinks yet</span>
+                  ) : (
+                    backlinkLinks.map(({ link, note: linkedNote }) => (
+                      <LinkItem
+                        key={link.id}
+                        linkId={link.id}
+                        note={linkedNote}
+                        dir="in"
+                        onSelect={onSelect}
+                        onRemove={onRemoveLink}
+                      />
+                    ))
+                  )}
+                </div>
+              </div>
+            </CollapsibleInspectorSection>
+
+            {/* Tags */}
+            <CollapsibleInspectorSection title="Tags" badge={(note.tags ?? []).length || undefined} defaultOpen>
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {(note.tags ?? []).map((tag) => (
+                  <Badge key={tag.id} className="gap-1 pr-1">
+                    {tag.name}
+                    <button
+                      type="button"
+                      onClick={() => onRemoveTag(tag.id)}
+                      aria-label={`Remove tag ${tag.name}`}
+                      title="Remove tag"
+                      className="rounded-full p-0.5 text-primary/60 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <X className="size-2.5" aria-hidden="true" />
+                    </button>
+                  </Badge>
+                ))}
+                {(note.tags ?? []).length === 0 && (
+                  <span className="text-xs text-muted-foreground/70">No tags yet</span>
+                )}
+              </div>
+              <Input
+                value={tagDraft}
+                onChange={(e) => setTagDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && tagDraft.trim()) {
+                    onAddTag(tagDraft.trim());
+                    setTagDraft('');
+                  }
+                }}
+                placeholder="Add tag…"
+                aria-label="Add tag"
+                className="h-7 text-xs"
+              />
+            </CollapsibleInspectorSection>
+
+            {/* Document info + On-Chain */}
+            <div className="space-y-3 px-4 py-4">
+              <SectionLabel>Document</SectionLabel>
+              <dl className="grid grid-cols-2 gap-y-1.5 text-xs">
+                <dt className="text-muted-foreground">Words</dt>
+                <dd className="text-right tabular-nums text-foreground">{stats.words}</dd>
+                <dt className="text-muted-foreground">Characters</dt>
+                <dd className="text-right tabular-nums text-foreground">{stats.chars}</dd>
+                {note.updatedAt && (
+                  <>
+                    <dt className="text-muted-foreground">Updated</dt>
+                    <dd className="text-right text-foreground">{relativeTime(note.updatedAt)}</dd>
+                  </>
+                )}
+              </dl>
+
+              {isAnchored(note) ? (
+                <div className="rounded-lg border border-success/20 bg-success/5 px-3 py-2.5">
+                  <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
+                    <Check className="size-3" aria-hidden="true" />
+                    Anchored on-chain
+                  </div>
+                  <div className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
+                    {anchorRef(note) ?? 'recorded'}
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 w-full justify-start gap-2 text-xs text-muted-foreground hover:text-foreground"
+                  onClick={onAnchor}
+                >
+                  <Anchor className="size-3.5" aria-hidden="true" />
+                  Anchor to chain
+                </Button>
+              )}
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRequestDelete}
+                className="h-8 w-full justify-start gap-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Move to Trash
+              </Button>
             </div>
           </div>
         ) : (
-          <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground" onClick={onAnchor}>
-            <Anchor aria-hidden="true" />
-            Anchor to chain
-          </Button>
+          <div className="divide-y divide-border/70">
+            {toolPanels.map((entry, idx) => {
+              const Comp = entry.component;
+              return (
+                <CollapsibleInspectorSection key={entry.id} title={entry.title} defaultOpen={idx === 0}>
+                  <Comp
+                    note={note}
+                    allNotes={allNotes}
+                    outgoing={outgoing}
+                    onCreateLink={onCreateLink}
+                    onSelectNote={onSelect}
+                    onLinksChanged={onLinksChanged}
+                  />
+                </CollapsibleInspectorSection>
+              );
+            })}
+          </div>
         )}
-
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mt-4 w-full justify-start gap-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            >
-              <Trash2 aria-hidden="true" />
-              Move to Trash
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Move “{note.title}” to Trash?</AlertDialogTitle>
-              <AlertDialogDescription>
-                The note moves to Trash on this device. You can restore it with its links from Recovery.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={onDelete}>
-                Move to Trash
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
-    </div>
+    </aside>
   );
 }
 
-function InfoSection({ title, children }: { title: string; children: ReactNode }) {
+function CollapsibleInspectorSection({
+  title,
+  badge,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  badge?: number;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-b border-border px-4 pb-3.5 pt-4">
-      <SectionLabel className="mb-2.5">{title}</SectionLabel>
-      <div className="flex flex-col gap-1">{children}</div>
+    <div className="border-b border-border/70">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-1.5 px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60"
+      >
+        <ChevronRight
+          className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')}
+          aria-hidden="true"
+        />
+        <span className="flex-1 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">{title}</span>
+        {badge !== undefined && (
+          <span className="rounded-full bg-surface-2 px-1.5 py-0.2 text-xxs tabular-nums text-muted-foreground">
+            {badge}
+          </span>
+        )}
+      </button>
+      {open && <div className="px-4 pb-3.5 pt-0.5">{children}</div>}
     </div>
   );
 }
 
-function LinkItem({ linkId, note, dir, onSelect, onRemove }: { linkId: string; note: CoreNote; dir: 'out' | 'in'; onSelect: (id: number) => void; onRemove: (linkId: string) => void }) {
+function LinkItem({
+  linkId,
+  note,
+  dir,
+  onSelect,
+  onRemove,
+}: {
+  linkId: string;
+  note: CoreNote;
+  dir: 'out' | 'in';
+  onSelect: (id: number) => void;
+  onRemove: (linkId: string) => void;
+}) {
   const isOut = dir === 'out';
   return (
     <div className="group/link flex w-full items-center gap-1 rounded-md transition-colors hover:bg-surface-2">
@@ -785,7 +1406,7 @@ function LinkItem({ linkId, note, dir, onSelect, onRemove }: { linkId: string; n
         onClick={() => onRemove(linkId)}
         aria-label={`Remove link ${isOut ? 'to' : 'from'} ${note.title || 'Untitled Note'}`}
         title="Remove link"
-        className="mr-1 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring coarse:opacity-100"
+        className="mr-1 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-colors hover:bg-surface-3 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-hover/link:opacity-100 coarse:opacity-100"
       >
         <X className="size-3" aria-hidden="true" />
       </button>
@@ -793,11 +1414,6 @@ function LinkItem({ linkId, note, dir, onSelect, onRemove }: { linkId: string; n
   );
 }
 
-/**
- * Searchable "link to note" picker. A select listing every note rendered all of
- * them on each open note, which on a phone with thousands of notes took
- * seconds (#492); this renders at most 50 matches.
- */
 const LINK_PICKER_LIMIT = 50;
 function NoteLinkPicker({ notes, onPick }: { notes: CoreNote[]; onPick: (id: number) => void }) {
   const [open, setOpen] = useState(false);
@@ -812,26 +1428,55 @@ function NoteLinkPicker({ notes, onPick }: { notes: CoreNote[]; onPick: (id: num
     }
     return result;
   }, [notes, open, query]);
+
   return (
-    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(''); }}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery('');
+      }}
+    >
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Link to note" className="mt-1.5 flex h-7 w-full items-center rounded-md border border-border px-2 text-left text-xs text-muted-foreground hover:bg-surface-2 coarse:h-12">
+        <button
+          type="button"
+          aria-label="Link to note"
+          className="mt-1.5 flex h-7 w-full items-center rounded-md border border-dashed border-border px-2 text-left text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-foreground coarse:h-12"
+        >
           + Link to note…
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-2">
-        <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notes" aria-label="Search notes to link" className="h-8 text-xs" />
+        <Input
+          autoFocus
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search notes…"
+          aria-label="Search notes to link"
+          className="h-8 text-xs"
+        />
         <ul role="listbox" aria-label="Notes to link" className="mt-2 max-h-64 overflow-y-auto">
           {matches.map((candidate) => (
             <li key={candidate.id} role="option" aria-selected={false}>
-              <button type="button" onClick={() => { onPick(candidate.id); setOpen(false); }} className="w-full truncate rounded px-2 py-1.5 text-left text-xs hover:bg-surface-2 coarse:min-h-12">
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(candidate.id);
+                  setOpen(false);
+                }}
+                className="w-full truncate rounded px-2 py-1.5 text-left text-xs hover:bg-surface-2 coarse:min-h-12"
+              >
                 {candidate.title || 'Untitled Note'}
               </button>
             </li>
           ))}
           {matches.length === 0 && <li className="px-2 py-1.5 text-xs text-muted-foreground">No matching notes.</li>}
         </ul>
-        {matches.length === LINK_PICKER_LIMIT && <p className="mt-1 px-2 text-xxs text-muted-foreground">Showing the first {LINK_PICKER_LIMIT}; type to narrow.</p>}
+        {matches.length === LINK_PICKER_LIMIT && (
+          <p className="mt-1 px-2 text-xxs text-muted-foreground">
+            Showing the first {LINK_PICKER_LIMIT}; type to narrow.
+          </p>
+        )}
       </PopoverContent>
     </Popover>
   );
