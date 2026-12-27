@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, DatabaseBackup, History, Network, Plus, Server, Wrench } from 'lucide-react';
-import { Badge, Button, Checkbox, Input, Textarea, cn } from '@/ui';
+import { Activity, ArrowRight, Cpu, DatabaseBackup, ExternalLink, History, Network, Plus, Server, Wrench } from 'lucide-react';
+import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
+import { hostTone, useHostStatus } from '../../features/workspace/shell/hostStatus';
 import {
   CardGrid,
   Choice,
@@ -428,10 +429,25 @@ function RunFields({
 
 export function HomelabOperationsView() {
   const [data, setData] = useHomelabStore();
+  const host = useHostStatus();
+  const paperless = usePluginNamespace('paperless');
   const [draft, setDraft] = useState(blankRun);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<string>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+
+  const backups = parseBackupHealth(
+    paperless.records.find((record) => record.key === 'backup-health' && !record.deleted)?.value,
+  ).map((health) => ({ health, state: backupHealthState(health) }));
+  const healthyBackups = backups.filter((b) => b.state.healthy).length;
+  const onlineAssets = data.assets.filter((a) => a.status === 'Online').length;
+  const degradedAssets = data.assets.filter((a) => a.status === 'Degraded' || a.status === 'Offline').length;
+  const dashboardLinks = data.assets.filter((a) => Boolean(a.url));
+  const memUsedPct =
+    host && host.memoryTotalBytes > 0
+      ? Math.round(((host.memoryTotalBytes - host.memoryAvailableBytes) / host.memoryTotalBytes) * 100)
+      : null;
+  const tone = host ? hostTone(host) : null;
 
   const add = () => {
     if (!draft.title.trim()) return;
@@ -460,21 +476,21 @@ export function HomelabOperationsView() {
 
   return (
     <ViewShell
-      title="Operations & Experiments"
-      icon={Wrench}
-      subtitle="Deployments, changes, incidents, maintenance, backups, restore tests, and R&D sessions."
+      title="Homelab & Observability"
+      icon={Activity}
+      subtitle="Live host telemetry, dashboards, backup health, deployments, and incident records."
       actions={
-        <PopoverEditor title="Plan or log work">
+        <PopoverEditor title="Plan or log record">
           <RunFields draft={draft} setDraft={setDraft} assets={data.assets} />
           <Button onClick={add} disabled={!draft.title.trim()}>
             <Plus className="size-4" aria-hidden="true" />
-            Add operation
+            Add record
           </Button>
         </PopoverEditor>
       }
       toolbar={
         <Toolbar>
-          <SearchInput value={query} onChange={setQuery} placeholder="Search operations…" label="Search operations" />
+          <SearchInput value={query} onChange={setQuery} placeholder="Search records…" label="Search operations" />
           <FilterChips
             label="Filter operations by status"
             value={status}
@@ -491,6 +507,106 @@ export function HomelabOperationsView() {
         </Toolbar>
       }
     >
+      {/* Live Host & Observability Telemetry Strip */}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-1.5 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
+          <div className="flex items-center justify-between text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-medium">
+              <Cpu className="size-3.5 text-primary" />
+              Host Memory
+            </span>
+            {tone && (
+              <span
+                className={cn(
+                  'rounded-full px-2 py-px text-xxs font-medium',
+                  tone === 'calm'
+                    ? 'bg-success/15 text-success'
+                    : tone === 'busy'
+                      ? 'bg-warning/15 text-warning'
+                      : 'bg-destructive/15 text-destructive',
+                )}
+              >
+                {tone}
+              </span>
+            )}
+          </div>
+          {host && memUsedPct !== null ? (
+            <>
+              <div className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                {((host.memoryTotalBytes - host.memoryAvailableBytes) / 1024 ** 3).toFixed(1)} /{' '}
+                {(host.memoryTotalBytes / 1024 ** 3).toFixed(1)} GB
+              </div>
+              <Progress value={memUsedPct} className="h-1.5" />
+            </>
+          ) : (
+            <div className="text-muted-foreground">Waiting for /api/host…</div>
+          )}
+        </div>
+
+        <div className="space-y-1 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
+          <div className="flex items-center gap-1 font-medium text-muted-foreground">
+            <Activity className="size-3.5 text-primary" />
+            CPU Load
+          </div>
+          <div className="font-mono text-sm font-semibold tabular-nums text-foreground">
+            {host
+              ? host.load !== null
+                ? `${host.load.toFixed(2)} (${host.processors} cores)`
+                : `${host.processors} cores`
+              : '—'}
+          </div>
+          <div className="text-xxs text-muted-foreground">
+            Profile: {host?.profile ?? 'standard'}
+          </div>
+        </div>
+
+        <div className="space-y-1 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
+          <div className="flex items-center gap-1 font-medium text-muted-foreground">
+            <Server className="size-3.5 text-primary" />
+            Services &amp; Hosts
+          </div>
+          <div className="text-sm font-semibold tabular-nums text-foreground">
+            {onlineAssets} online{degradedAssets > 0 ? ` · ${degradedAssets} degraded` : ''}
+          </div>
+          <div className="text-xxs text-muted-foreground">
+            {data.assets.length} tracked assets
+          </div>
+        </div>
+
+        <div className="space-y-1 rounded-xl border border-border bg-surface/40 p-3.5 text-xs">
+          <div className="flex items-center gap-1 font-medium text-muted-foreground">
+            <DatabaseBackup className="size-3.5 text-primary" />
+            Backup Health
+          </div>
+          <div className="text-sm font-semibold tabular-nums text-foreground">
+            {backups.length > 0 ? `${healthyBackups} / ${backups.length} healthy` : 'No probes yet'}
+          </div>
+          <div className="text-xxs text-muted-foreground">
+            {backups.length > 0 ? backupAge(backups[0].health) : 'Connect backup health check'}
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Observability & Service Endpoints */}
+      {dashboardLinks.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/30 px-3.5 py-2.5 text-xs">
+          <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+            Dashboards &amp; Endpoints
+          </span>
+          {dashboardLinks.map((asset) => (
+            <a
+              key={asset.id}
+              href={asset.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-background px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              <span>{asset.name}</span>
+              <ExternalLink className="size-3 text-muted-foreground" />
+            </a>
+          ))}
+        </div>
+      )}
       <Panel title="Operations log" icon={Wrench} bodyClassName="p-0">
         {filtered.length === 0 ? (
           <EmptyPanel

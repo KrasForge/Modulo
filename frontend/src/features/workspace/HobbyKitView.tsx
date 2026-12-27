@@ -29,6 +29,7 @@ import { UrbexView } from './life/UrbexView';
 import { KitchenLabView } from './life/KitchenLabView';
 import { HardwareDesignView } from './hardware/HardwareDesignView';
 import { AudioDspView } from './hardware/AudioDspView';
+import { SoftwareSpecsView } from './engineering/SoftwareSpecsView';
 import type { WorkspaceViewProps } from './plugins/types';
 import {
   HOBBY_KIT_NAMESPACE,
@@ -346,6 +347,13 @@ export function HobbyKitView({ kitId, navigateView }: { kitId: string } & Partia
   }
   if (kit.id === 'hobby-hardware-design') return <HardwareDesignView {...bespokeProps} />;
   if (kit.id === 'hobby-audio-dsp') return <AudioDspView {...bespokeProps} />;
+  if (
+    kit.id === 'hobby-full-stack' ||
+    kit.id === 'hobby-low-level' ||
+    kit.id === 'hobby-security-research'
+  ) {
+    return <SoftwareSpecsView {...bespokeProps} />;
+  }
 
   // Distinct layout archetypes for all other hobby kits: shelf (gallery/collection-first),
   // scoreboard (win-loss / benchmark-first), or studio (practice log + side collections).
