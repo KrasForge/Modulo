@@ -1,9 +1,8 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, ChevronLeft, ChevronRight, Flame, NotebookPen, Plus, Timer } from 'lucide-react';
-import { Button, cn, useToast } from '@/ui';
-import { ChoiceInline } from './viewkit';
+import { ArrowRight, Bell, ChevronLeft, ChevronRight, Clock, Flame, NotebookPen, Plus, Timer } from 'lucide-react';
+import { Button, Checkbox, cn, useToast } from '@/ui';
 import type { WorkspaceViewProps } from './plugins/types';
 import {
   DAY_BLOCKS,
@@ -15,7 +14,7 @@ import { useBlocksForDates, useDayBlockEditor } from './dayBlockEditor';
 import { PlannerBlockCard, PlannerDateNav, PlannerDayOverview, type PlannerItem } from './PlannerDay';
 import { dateOf, formatDay, timeInRange, useNowTime } from './plannerDayUtils';
 import { PlannerCalendarSelect } from './PlannerCalendars';
-import { PlannerArcsStrip, PlannerCapture, PlannerFocusBar, PlannerFocusToday, PlannerNextUp, type FocusTarget } from './PlannerParaPanels';
+import { DayBlockPicker, PlannerArcsStrip, PlannerCapture, PlannerFocusBar, PlannerFocusToday, PlannerNextUp, type FocusTarget } from './PlannerParaPanels';
 import { FOCUS_PLUGIN_ID } from './focusSessions';
 import { PlannerJournal } from './PlannerJournal';
 import { JOURNAL_PLUGIN_ID } from './plannerJournalModel';
@@ -562,21 +561,37 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
             >
               {unassignedTasks.length > 0 && (
                 <section className="rounded-xl border border-border/75 bg-card/75 p-3.5">
-                  <div className="mb-2">
-                    <h3 className="text-xs font-semibold tracking-tight text-foreground">Tasks without a block</h3>
-                    <p className="text-xxs text-muted-foreground">Scheduled for this day — assign a timeblock.</p>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold tracking-tight text-foreground">Scheduled today</h3>
+                    <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-xxs tabular-nums text-muted-foreground">
+                      {unassignedTasks.length}
+                    </span>
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="-mx-1.5 flex flex-col gap-0.5">
                     {unassignedTasks.map((task) => (
-                      <div key={task.id} className="flex flex-col gap-1.5 rounded-lg border border-border/50 bg-surface/45 p-2">
-                        <span className="truncate text-xs font-medium">{task.title}</span>
-                        <ChoiceInline
-                          label={`Assign ${task.title} to a day block`}
-                          value=""
-                          placeholder="Choose block…"
-                          options={DAY_BLOCKS.map((block) => ({ value: block.id, label: block.label }))}
-                          onChange={(blockId) => patchTask(task.id, { blockId: blockId as DayBlockId })}
-                          className="w-full"
+                      <div key={task.id} className="group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-2/75">
+                        <Checkbox
+                          checked={task.status === 'Done'}
+                          aria-label={`Mark ${task.title} ${task.status === 'Done' ? 'open' : 'done'}`}
+                          onCheckedChange={(checked) => patchTask(task.id, { status: checked === true ? 'Done' : 'Next' })}
+                        />
+                        <span className={cn('min-w-0 flex-1 truncate text-xs font-medium', task.status === 'Done' && 'text-muted-foreground line-through')}>
+                          {task.title}
+                        </span>
+                        <DayBlockPicker
+                          taskTitle={task.title}
+                          onPickBlock={(blockId) => patchTask(task.id, { blockId })}
+                          trigger={
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 shrink-0 gap-1 rounded-md px-1.5 text-xxs text-muted-foreground opacity-70 transition-opacity hover:bg-background/80 hover:text-foreground group-hover:opacity-100 coarse:opacity-100"
+                              aria-label={`Assign ${task.title} to a day block`}
+                            >
+                              <Clock className="size-3" aria-hidden="true" />
+                              Block
+                            </Button>
+                          }
                         />
                       </div>
                     ))}

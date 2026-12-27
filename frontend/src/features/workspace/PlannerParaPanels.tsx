@@ -1,10 +1,11 @@
 // PARA inside Planner & Calendar (2026-11-23): quick capture, the next tasks to plan, focus sessions on
 // tasks, the day's journal and the arcs strip. Each panel reads the shared PARA record directly.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Box, CalendarPlus, FolderKanban, Inbox, ListTodo, Map as MapIcon, Pause, Play, Plus, Square, Timer, X } from 'lucide-react';
+import { ArrowRight, Box, CalendarPlus, Check, ChevronDown, Clock, FolderKanban, Inbox, ListTodo, Map as MapIcon, Pause, Play, Plus, Square, Timer, X } from 'lucide-react';
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, Progress, ToastAction, cn, useToast } from '@/ui';
 import { ChoiceInline } from './viewkit';
-import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
+import { DAY_BLOCKS, dayBlockName, type DayBlockId } from './dayBlocks';
+import { BLOCK_TONE, dateOf } from './plannerDayUtils';
 import { newParaId, type InboxKind, type ParaData, type ParaInboxItem, type ParaTask } from './para';
 import { routeCapture, type ParaDestination } from '../../packs/para/paraRouting';
 import { useParaStore } from './useParaStore';
@@ -169,58 +170,192 @@ export function PlanTaskControl({ task, defaultDate, onPlan }: { task: ParaTask;
 }
 
 
-/** Day sidebar card: the next open tasks, each one click from today or a day block. */
+/** Compact popover that assigns a task to any timeblock (or anytime today) in one click. */
+export function DayBlockPicker({
+  taskTitle,
+  trigger,
+  onPickBlock,
+  onPickToday,
+  onMarkDone,
+  align = 'end',
+}: {
+  taskTitle: string;
+  trigger: React.ReactNode;
+  onPickBlock: (blockId: DayBlockId) => void;
+  onPickToday?: () => void;
+  onMarkDone?: () => void;
+  align?: 'start' | 'center' | 'end';
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent align={align} className="w-60 rounded-xl border-border/80 p-1.5 shadow-lg">
+        <div className="px-2 py-1 text-xxs font-medium text-muted-foreground truncate" title={taskTitle}>
+          Schedule “{taskTitle}”
+        </div>
+        {onPickToday && (
+          <>
+            <button
+              type="button"
+              onClick={() => { onPickToday(); setOpen(false); }}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-2"
+            >
+              <CalendarPlus className="size-3.5 text-primary" aria-hidden="true" />
+              <span>Anytime today</span>
+            </button>
+            <div className="my-1 h-px bg-border/60" />
+          </>
+        )}
+        <div className="flex flex-col gap-0.5" role="group" aria-label={`Assign ${taskTitle} to a day block`}>
+          {DAY_BLOCKS.map((block) => (
+            <button
+              key={block.id}
+              type="button"
+              onClick={() => { onPickBlock(block.id); setOpen(false); }}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-2"
+            >
+              <span className={cn('size-2 shrink-0 rounded-full', BLOCK_TONE[block.color].dot)} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate text-foreground/90">{dayBlockName(block)}</span>
+              <span className="shrink-0 font-mono text-xxs tabular-nums text-muted-foreground">{block.start}</span>
+            </button>
+          ))}
+        </div>
+        {onMarkDone && (
+          <>
+            <div className="my-1 h-px bg-border/60" />
+            <button
+              type="button"
+              onClick={() => { onMarkDone(); setOpen(false); }}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              <Check className="size-3.5 text-success" aria-hidden="true" />
+              <span>Mark done</span>
+            </button>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Day sidebar card: compact scannable queue of open tasks with 1-click timeblock scheduling. */
 export function PlannerNextUp({ date, onOpenTasks }: { date: string; onOpenTasks: () => void }) {
   const [para, persist] = useParaStore();
+  const [expanded, setExpanded] = useState(false);
   const tasks = useMemo(() => nextUpTasks(para, date), [para, date]);
   const projectName = (id?: string) => para.projects.find((project) => project.id === id)?.name;
   const plan = (id: string, doDate: string | undefined, blockId: DayBlockId | undefined) =>
     persist((current) => ({ ...current, tasks: current.tasks.map((task) => task.id === id ? { ...task, doDate, blockId, status: doDate && task.status === 'Inbox' ? 'Scheduled' : task.status } : task) }));
+  const markDone = (id: string) =>
+    persist((current) => ({ ...current, tasks: current.tasks.map((task) => task.id === id ? { ...task, status: 'Done' } : task) }));
+
   if (tasks.length === 0) return null;
+  const visible = expanded ? tasks : tasks.slice(0, 5);
+  const hiddenCount = tasks.length - visible.length;
+
   return (
     <section className="rounded-xl border border-border/75 bg-card/75 p-3.5">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
           <h3 className="text-xs font-semibold tracking-tight text-foreground">Next up</h3>
-          <p className="text-xxs text-muted-foreground">Overdue and unscheduled tasks</p>
+          <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-xxs tabular-nums text-muted-foreground">
+            {tasks.length}
+          </span>
         </div>
         <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xxs text-muted-foreground hover:text-foreground" onClick={onOpenTasks}>
           All <ArrowRight className="size-3" aria-hidden="true" />
         </Button>
       </div>
-      <div className="flex flex-col gap-2">
-        {tasks.map((task) => {
+
+      <div className="-mx-1.5 flex flex-col gap-0.5">
+        {visible.map((task) => {
           const proj = projectName(task.projectId);
+          const overdue = Boolean(task.doDate && task.doDate < date);
+          const overdueLabel = overdue && task.doDate
+            ? dateOf(task.doDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+            : undefined;
           return (
-            <div key={task.id} className="flex flex-col gap-1.5 rounded-lg border border-border/50 bg-surface/45 p-2">
-              <div className="flex items-start gap-2">
-                <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', PRIORITY_DOT[task.priority])} title={`${task.priority} priority`} aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-foreground" title={task.title}>{task.title}</p>
-                  {(proj || task.doDate) && (
-                    <p className="truncate text-xxs text-muted-foreground">
-                      {[proj, task.doDate ? `was ${task.doDate}` : ''].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Button size="sm" variant="outline" className="h-7 rounded-md px-2 text-xxs" onClick={() => plan(task.id, date, undefined)}>
-                  Today
+            <div
+              key={task.id}
+              className="group flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-2/75"
+            >
+              <DayBlockPicker
+                taskTitle={task.title}
+                onPickToday={() => plan(task.id, date, undefined)}
+                onPickBlock={(blockId) => plan(task.id, date, blockId)}
+                onMarkDone={() => markDone(task.id)}
+                trigger={
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-start gap-2 text-left focus-visible:outline-none"
+                    aria-label={`Schedule ${task.title}`}
+                  >
+                    <span
+                      className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', PRIORITY_DOT[task.priority])}
+                      title={`${task.priority} priority`}
+                      aria-hidden="true"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-xs font-medium text-foreground/95 group-hover:text-foreground" title={task.title}>
+                        {task.title}
+                      </span>
+                      {(overdueLabel || proj) && (
+                        <span className="flex items-center gap-1 truncate text-xxs text-muted-foreground">
+                          {overdueLabel && <span className="text-warning">{overdueLabel}</span>}
+                          {overdueLabel && proj && <span aria-hidden="true">·</span>}
+                          {proj && <span className="truncate">{proj}</span>}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                }
+              />
+
+              <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 coarse:opacity-100">
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="h-6 w-6 text-muted-foreground hover:bg-background/80 hover:text-success"
+                  title="Mark done"
+                  aria-label={`Mark ${task.title} done`}
+                  onClick={() => markDone(task.id)}
+                >
+                  <Check className="size-3.5" />
                 </Button>
-                <ChoiceInline
-                  label={`Put ${task.title} in a day block`}
-                  value=""
-                  placeholder="Block…"
-                  options={BLOCK_OPTIONS}
-                  onChange={(blockId) => plan(task.id, date, blockId as DayBlockId)}
-                  className="min-w-0 flex-1"
+                <DayBlockPicker
+                  taskTitle={task.title}
+                  onPickToday={() => plan(task.id, date, undefined)}
+                  onPickBlock={(blockId) => plan(task.id, date, blockId)}
+                  onMarkDone={() => markDone(task.id)}
+                  trigger={
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className="h-6 w-6 text-muted-foreground hover:bg-background/80 hover:text-primary"
+                      title="Schedule into a timeblock"
+                      aria-label={`Put ${task.title} in a day block`}
+                    >
+                      <Clock className="size-3.5" />
+                    </Button>
+                  }
                 />
               </div>
             </div>
           );
         })}
       </div>
+
+      {(hiddenCount > 0 || expanded) && (
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          className="mt-1.5 inline-flex items-center gap-1 text-xxs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronDown className={cn('size-3 transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
+          {expanded ? 'Show fewer' : `${hiddenCount} more`}
+        </button>
+      )}
     </section>
   );
 }
