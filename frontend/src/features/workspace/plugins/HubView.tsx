@@ -7,6 +7,7 @@ import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { HubTopBarContext } from './hubChrome';
+import { BESPOKE_WORKBENCH_GROUP_IDS } from './tabGroups';
 import { SUB_TABS, subTabOf, viewSectionLabel, type Lens, type ModeInfo } from './modes';
 import { WorkMissionsPerspective } from '../workMissions/WorkMissionsPerspective';
 import type { HostStatus } from '../shell/hostStatus';
@@ -101,7 +102,12 @@ export function HubView({
   const stage = mode.id === 'knowledge' ? viewSectionLabel(activeTab) : undefined;
   const ModeIcon = mode.icon;
   const ActiveTabIcon = activeTab.icon;
-  const groupMembers = activeTab.groupMembers && activeTab.groupMembers.length >= 2 ? activeTab.groupMembers : undefined;
+  const groupMembers =
+    !BESPOKE_WORKBENCH_GROUP_IDS.has(activeTab.id) &&
+    activeTab.groupMembers &&
+    activeTab.groupMembers.length >= 2
+      ? activeTab.groupMembers
+      : undefined;
   const activeGroupMember = groupMembers ? (groupMembers.find((member) => member.id === viewProps.currentView) ?? groupMembers[0]) : undefined;
   const showIntakeControls = mode.id === 'knowledge' && activeSubTab?.id === 'intake';
   const showUnifiedTopBar = Boolean(groupMembers || showIntakeControls);

@@ -52,9 +52,7 @@ export function useHubNavigation(shell: Shell): { goToHub: (hub: string) => void
     const keydown = (event: KeyboardEvent) => {
       const hub = readHubKey(event);
       if (!hub || document.querySelector('[role="alertdialog"]')) return;
-      // Inside Work & Missions, Alt+1 / Alt+2 / Alt+3 switch Flight Deck / Mission Dossier / Deep-Work Focus;
-      // Alt+4..Alt+6 and the rail icons continue to jump across global hubs.
-      if (latest.current.hub === 'work' && (hub === 'time-tasks' || hub === 'inbox' || hub === 'work')) return;
+      // UI-INV-06 / SAB-UI-06: Alt+1..Alt+6 ALWAYS switch global Modulo Hubs from every screen.
       event.preventDefault();
       goToHub(hub);
     };

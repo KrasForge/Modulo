@@ -61,7 +61,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'workspaces', label: 'Your workspaces' },
     ] },
     { id: 'workbenches', label: 'Workbenches', sections: [
-      { id: 'audit', label: 'Smart Contract Auditing', kind: 'engineering' },
+      { id: 'audit', label: 'Security & Assurance', kind: 'engineering' },
       { id: 'cti', label: 'Threat Intelligence', kind: 'engineering' },
       { id: 'hobby-tech', label: 'Engineering & Lab', kind: 'engineering' },
       { id: 'business', label: 'Business Ops', kind: 'engineering' },

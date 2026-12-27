@@ -187,6 +187,6 @@ describe('installed-plugin navigation grouping', () => {
     expect(listed.filter(({ tab }) => tab.label === 'Dashboard')).toEqual([]);
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label)).toEqual(['CV', 'Portfolio', 'Profiles', 'Applications']);
-    expect(hubTabs(views, 'work').filter((view) => view.mode === 'audit').map(viewSectionLabel).every((section) => section === 'Smart Contract Auditing')).toBe(true);
+    expect(hubTabs(views, 'work').filter((view) => view.mode === 'audit').map(viewSectionLabel).every((section) => section === 'Security & Assurance')).toBe(true);
   }, 30_000);
 });

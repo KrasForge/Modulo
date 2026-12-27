@@ -268,7 +268,13 @@ describe('Work & Missions Workspace Perspective Specification v1.0 (SAB-UI-01..0
     expect(screen.getByTestId('active-mission-card-M-16')).toBeInTheDocument();
   });
 
-  it('switches across Alt+1 Flight Deck, Alt+2 Mission Dossier, and Alt+3 Deep-Work Focus with keyboard chords', () => {
+  it('SAB-UI-06 & v2.0 Chords: switches Overview/Dossier/Focus via 1/2/3 without intercepting Alt+1..6, supports Quick-Add, Undo, Workflow Launcher & Focus Split Extraction', () => {
+    const globalAltSpy = vi.fn();
+    const altListener = (e: KeyboardEvent) => {
+      if (e.altKey && e.code === 'Digit1') globalAltSpy(e.defaultPrevented);
+    };
+    window.addEventListener('keydown', altListener);
+
     render(
       <WorkMissionsPerspective
         tabs={[FLIGHT_DECK_TAB, PRAXIS_TAB]}
@@ -276,37 +282,84 @@ describe('Work & Missions Workspace Perspective Specification v1.0 (SAB-UI-01..0
         onSelectTab={vi.fn()}
         initialState={createDefaultWorkMissionsState()}
         disableLivePolling
+        ritualHourOverride={9}
       />,
     );
 
-    // Cycle Center Canvas lenses via Tab (Cycle -> DAG -> Board)
+    // Morning Kickoff banner renders before 11:00
+    expect(screen.getByTestId('morning-kickoff-banner')).toBeInTheDocument();
+
+    // SAB-UI-06: Alt+1 inside Work & Missions is NOT intercepted (bubbles to global Hub switcher)
+    fireEvent.keyDown(window, { key: '1', code: 'Digit1', altKey: true });
+    expect(globalAltSpy).toHaveBeenCalledWith(false);
+    window.removeEventListener('keydown', altListener);
+
+    // Token-parsed Quick-Add (`n`) + 10s Undo (`Ctrl/Cmd+Z`)
+    fireEvent.keyDown(window, { key: 'n' });
+    const quickInput = screen.getByTestId('quick-add-task-input');
+    fireEvent.change(quickInput, {
+      target: { value: 'Verify Souffle guard @M-14 ~45m 11:30-12:15 !high /implement sub: Step A; Step B' },
+    });
+    fireEvent.submit(screen.getByTestId('quick-add-task-bar'));
+    expect(screen.getByText('Verify Souffle guard')).toBeInTheDocument();
+    expect(screen.getByTestId('undo-stack-toast')).toBeInTheDocument();
+
+    // Undo cleanly reverts Quick-Add
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(screen.queryByText('Verify Souffle guard')).not.toBeInTheDocument();
+
+    // Inline Workflow Launcher (`r`) & Mission Tool Dock
+    expect(screen.getByTestId('mission-tool-dock')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(screen.getByTestId('workflow-dispatch-drawer')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('workflow-launch-btn'));
+    expect(screen.getByTestId('gate-sign-success-banner')).toHaveTextContent('Dispatched /implement');
+
+    // Cycle Center Canvas lenses via Tab (Today -> Interactive SVG DAG -> 5-Lane Board)
     expect(screen.getByTestId('dual-track-timeline')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Tab' });
-    expect(screen.getByTestId('dag-lens-surface')).toBeInTheDocument();
+    expect(screen.getByTestId('interactive-dag-canvas')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Tab' });
     expect(screen.getByTestId('board-lens-surface')).toBeInTheDocument();
 
-    // Alt+2 switches to Mission Dossier with Chora Burndown Fan (#061) & Daily Shutdown (#036)
-    fireEvent.keyDown(window, { key: '2', code: 'Digit2', altKey: true });
+    // Dragging an attested ◈ system gate onto Done (`verified`) is refused (SAB-UI-03)
+    fireEvent.drop(screen.getByTestId('board-lane-verified'), {
+      dataTransfer: { getData: () => 'sg-praxis-t1-t2' },
+    });
+    expect(screen.getByTestId('system-gate-tick-refused-banner')).toHaveTextContent(
+      'Attested System Gate',
+    );
+
+    // Plain key `2` switches to Mission Dossier
+    fireEvent.keyDown(window, { key: '2' });
     expect(screen.getByTestId('altitude-mission-dossier')).toBeInTheDocument();
     expect(screen.getByTestId('chora-burndown-fan')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('run-shutdown-ritual-btn'));
     expect(screen.getByTestId('shutdown-ritual-summary')).toHaveTextContent('Shutdown complete');
 
-    // Alt+3 switches to Deep-Work Focus with 4px hairline, Focus Pill (#034), and [d] distraction logger
-    fireEvent.keyDown(window, { key: '3', code: 'Digit3', altKey: true });
+    // Plain key `3` switches to Split-Pane Deep-Work Focus Studio
+    fireEvent.keyDown(window, { key: '3' });
     expect(screen.getByTestId('custody-focus-hairline')).toBeInTheDocument();
-    expect(screen.getByTestId('altitude-deep-work-focus')).toBeInTheDocument();
+    expect(screen.getByTestId('altitude-deep-work-focus')).toHaveAttribute('data-split-mode', 'split');
+    expect(screen.getByTestId('focus-reference-pane')).toBeInTheDocument();
+
+    // Highlight CPG span and press Ctrl+Shift+F -> citation-anchored Decision inheriting TLP & enclave
+    fireEvent.click(screen.getByTestId('ref-span-cpg-3'));
+    fireEvent.keyDown(window, { key: 'F', ctrlKey: true, shiftKey: true });
+    expect(screen.getByTestId('focus-status-strip')).toHaveTextContent('TLP:AMBER');
+    expect(screen.getByTestId('focus-status-strip')).toHaveTextContent('internal_eng');
+
+    // Log distraction (`d`)
     fireEvent.keyDown(window, { key: 'd' });
     const popover = screen.getByTestId('distraction-popover');
     fireEvent.change(within(popover).getByLabelText('5-word distraction cause'), {
       target: { value: 'Slack ping about CI runner' },
     });
     fireEvent.submit(popover);
-    expect(screen.getByText(/Slack ping about CI runner/)).toBeInTheDocument();
+    expect(screen.getByText(/Distractions: 1/)).toBeInTheDocument();
 
-    // Alt+1 returns to Flight Deck
-    fireEvent.keyDown(window, { key: '1', code: 'Digit1', altKey: true });
+    // Plain key `1` returns to Overview
+    fireEvent.keyDown(window, { key: '1' });
     expect(screen.getByTestId('altitude-flight-deck')).toBeInTheDocument();
   });
 });

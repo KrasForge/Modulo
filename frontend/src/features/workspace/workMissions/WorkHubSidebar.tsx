@@ -40,9 +40,9 @@ const ALTITUDE_NAV: ReadonlyArray<{
   shortcut: string;
   icon: typeof LayoutGrid;
 }> = [
-  { id: 'flight_deck', label: 'Overview', shortcut: 'Alt+1', icon: LayoutGrid },
-  { id: 'mission_dossier', label: 'Mission Dossier', shortcut: 'Alt+2', icon: FileText },
-  { id: 'deep_work_focus', label: 'Focus', shortcut: 'Alt+3', icon: Focus },
+  { id: 'flight_deck', label: 'Overview', shortcut: '1', icon: LayoutGrid },
+  { id: 'mission_dossier', label: 'Mission Dossier', shortcut: '2', icon: FileText },
+  { id: 'deep_work_focus', label: 'Focus', shortcut: '3', icon: Focus },
 ];
 
 /**

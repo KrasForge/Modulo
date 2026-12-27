@@ -6,13 +6,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { BriefcaseBusiness } from 'lucide-react';
+import { BriefcaseBusiness, RotateCcw, X } from 'lucide-react';
 import { Button, Input, Textarea } from '@/ui';
-import { authenticatedRequest } from '../../../services/authenticatedRequest';
 import { webSocketService } from '../../../services/websocket';
 import { praxisApi } from '../../praxis/praxisApi';
 import { inboxCards } from '../../approvals/inboxCards';
 import { usePhoneLayout } from '../mobile/usePhoneLayout';
+import type { PlannerEvent } from '../plannerCalendarEvents';
 import type { Lens, ModeInfo } from '../plugins/modes';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 import type { HostStatus } from '../shell/hostStatus';
@@ -34,12 +34,28 @@ import {
   validateWorkMissionsState,
   type ActivePaneId,
   type AltitudeId,
+  type BoardLaneId,
   type CanvasLensId,
   type CustodyEnclave,
+  type HumanTaskItem,
+  type LineSteeringComment,
+  type MissionBlueprintId,
   type MissionEntityV1,
+  type MissionResourceBindings,
   type ReviewerGateCard,
   type WorkMissionsStateV1,
+  type WorkflowRunState,
 } from './workMissionsModel';
+import {
+  autoSlotUnscheduledTasks,
+  buildMissionFromBlueprint,
+  findNextFreeSlot,
+  moveItemToBoardLane,
+  nudgeTaskTimeblock,
+  type ParsedQuickAddTask,
+} from './workMissionsV2Helpers';
+import { workMissionsApi } from './workMissionsStore';
+import { useUndoStack } from './useUndoStack';
 import { PhysicsCustodyRibbon } from './PhysicsCustodyRibbon';
 import { WorkHubSidebar } from './WorkHubSidebar';
 import {
@@ -50,6 +66,10 @@ import {
 import { MissionDossierAltitude } from './MissionDossierAltitude';
 import { DeepWorkFocusAltitude } from './DeepWorkFocusAltitude';
 import { MobileWorkCompanion } from './MobileWorkCompanion';
+import { MissionBlueprintModal } from './MissionBlueprintModal';
+import { MissionContextBar, resolvePluginViewRoute } from './MissionToolDock';
+import { WorkMissionsLiveBridge, type LiveWorkspaceActions } from './WorkMissionsLiveBridge';
+import type { ExtractedReferenceSpan } from './FocusReferencePane';
 
 const TYPING_SELECTOR =
   'input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"]';
@@ -73,12 +93,10 @@ export interface WorkMissionsPerspectiveProps {
   lens?: Lens;
   hostStatus?: HostStatus | null;
   onSelectTab: (viewId: string) => void;
-  /** Optional rendered cockpit content when `activeTab.id !== 'flight-deck'`. */
   drilledCockpitContent?: ReactNode;
-  /** Optional deterministic state override for verification & sabotage tests (`SAB-UI-01..05`). */
   initialState?: WorkMissionsStateV1;
-  /** Disable background network polling during unit tests. */
   disableLivePolling?: boolean;
+  ritualHourOverride?: number;
 }
 
 const DEFAULT_WORK_MODE: ModeInfo = {
@@ -99,27 +117,55 @@ export function WorkMissionsPerspective({
   drilledCockpitContent,
   initialState,
   disableLivePolling = false,
+  ritualHourOverride,
 }: WorkMissionsPerspectiveProps) {
   const isPhone = usePhoneLayout();
   const [state, setStateRaw] = useState<WorkMissionsStateV1>(() =>
     loadInitialPerspectiveState(initialState),
   );
 
+  const persistState = useCallback(
+    (next: WorkMissionsStateV1) => {
+      if (!initialState) {
+        try {
+          localStorage.setItem(WORK_MISSIONS_LOCAL_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    },
+    [initialState],
+  );
+
   const updateState = useCallback(
     (updater: (prev: WorkMissionsStateV1) => WorkMissionsStateV1) => {
       setStateRaw((prev) => {
         const next = updater(prev);
-        if (!initialState) {
-          try {
-            localStorage.setItem(WORK_MISSIONS_LOCAL_KEY, JSON.stringify(next));
-          } catch {
-            // ignore storage quota errors
-          }
+        persistState(next);
+        return next;
+      });
+    },
+    [persistState],
+  );
+
+  // Universal 10-second Ctrl/Cmd+Z Undo stack (`UI-INV-05`, PR #165)
+  const undoStack = useUndoStack<WorkMissionsStateV1>((snapshot) => {
+    setStateRaw(snapshot);
+    persistState(snapshot);
+  });
+
+  const commitReversible = useCallback(
+    (label: string, updater: (prev: WorkMissionsStateV1) => WorkMissionsStateV1) => {
+      setStateRaw((prev) => {
+        const next = updater(prev);
+        if (next !== prev) {
+          undoStack.pushUndo(label, prev);
+          persistState(next);
         }
         return next;
       });
     },
-    [initialState],
+    [undoStack, persistState],
   );
 
   const [altitude, setAltitude] = useState<AltitudeId>('flight_deck');
@@ -138,19 +184,26 @@ export function WorkMissionsPerspective({
   const [shutdownSummary, setShutdownSummary] = useState<string | null>(null);
   const [distractionOpen, setDistractionOpen] = useState(false);
   const [creatingTask, setCreatingTask] = useState(false);
-  const [creatingMission, setCreatingMission] = useState(false);
+  const [blueprintWizardOpen, setBlueprintWizardOpen] = useState(false);
+  const [workflowDrawerOpen, setWorkflowDrawerOpen] = useState(false);
+  const [workflowDrawerExpanded, setWorkflowDrawerExpanded] = useState(false);
+  const [selectedGateIds, setSelectedGateIds] = useState<string[]>([]);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [captureTitle, setCaptureTitle] = useState('');
   const [captureBody, setCaptureBody] = useState('');
 
+  // Live workspace integrations (PARA, FocusSessions, CalDAV)
+  const [calendarEvents, setCalendarEvents] = useState<PlannerEvent[]>([]);
+  const [loggedFocusMinutesToday, setLoggedFocusMinutesToday] = useState(45);
+  const liveActionsRef = useRef<LiveWorkspaceActions | null>(null);
+  const handleRegisterLiveActions = useCallback((actions: LiveWorkspaceActions) => {
+    liveActionsRef.current = actions;
+  }, []);
+
   const isDrilledIn = activeTab.id !== 'flight-deck';
 
   // Strictly redacted custody projection for the active enclave (`UI-INV-04`, `SAB-UI-02`)
-  const projected = useMemo(
-    () => projectForEnclave(state, state.active_enclave),
-    [state],
-  );
-
+  const projected = useMemo(() => projectForEnclave(state, state.active_enclave), [state]);
   const clingoVerdict = useMemo(
     () => evaluateClingoCycleSchedule(state, state.active_enclave),
     [state],
@@ -176,10 +229,22 @@ export function WorkMissionsPerspective({
     [projected.humanTasks, focusedTaskId, focusedItem],
   );
 
-  // Hydrate live Praxis approvals, Inbox cards, and Oikos/Praxis worktree counts when online
+  const suggestedFreeSlot = useMemo(
+    () => findNextFreeSlot(state, state.active_enclave, 45),
+    [state],
+  );
+
+  // Hydrate server RLS bootstrap + Praxis + Inbox + telemetry stream
   useEffect(() => {
     if (disableLivePolling || initialState) return;
     let cancelled = false;
+
+    void workMissionsApi.bootstrap(state.active_enclave).then((boot) => {
+      if (cancelled || !boot) return;
+      if (boot.workflow_runs?.length) {
+        updateState((prev) => ({ ...prev, workflow_runs: boot.workflow_runs }));
+      }
+    });
 
     void praxisApi
       .pendingApprovals()
@@ -279,7 +344,6 @@ export function WorkMissionsPerspective({
       })
       .catch(() => {});
 
-    // Bounded ring-buffer telemetry stream (`SAB-UI-05`)
     const stopPraxis = webSocketService.subscribePraxis((evt) => {
       if (cancelled) return;
       updateState((prev) => ({
@@ -301,7 +365,20 @@ export function WorkMissionsPerspective({
       cancelled = true;
       stopPraxis();
     };
-  }, [disableLivePolling, initialState, updateState]);
+  }, [disableLivePolling, initialState, state.active_enclave, updateState]);
+
+  // Debounced (800 ms) Server & Vault Markdown Sync when active mission charter changes (`PR #164`)
+  const charterSyncTimer = useRef<number | null>(null);
+  const scheduleMissionServerSync = useCallback(
+    (mission: MissionEntityV1) => {
+      if (disableLivePolling || initialState) return;
+      if (charterSyncTimer.current) window.clearTimeout(charterSyncTimer.current);
+      charterSyncTimer.current = window.setTimeout(() => {
+        void workMissionsApi.upsertMission(mission);
+      }, 800);
+    },
+    [disableLivePolling, initialState],
+  );
 
   // -------------------------------------------------------------------------
   // Core Actions & Ceremonies
@@ -310,10 +387,10 @@ export function WorkMissionsPerspective({
   const handleConfirmEnclaveSwitch = useCallback(
     (target: CustodyEnclave) => {
       setPendingEnclaveTarget(null);
-      // Clear cross-enclave transient selection, errors, and buffers (§4.3 / §6.1)
       setFocusedItem(null);
       setSelectedMissionId(null);
       setFocusedTaskId(null);
+      setSelectedGateIds([]);
       setManualTickNotice(null);
       setGateSignError(null);
       setGateSignSuccess(null);
@@ -326,12 +403,120 @@ export function WorkMissionsPerspective({
   const handleToggleHumanTask = useCallback(
     (taskId: string) => {
       setManualTickNotice(null);
-      updateState((prev) => {
+      let updatedTask: HumanTaskItem | undefined;
+      commitReversible('Toggle task completion', (prev) => {
         const res = attemptManualToggleItem(prev, taskId);
-        return res.allowed ? res.nextState : prev;
+        if (!res.allowed) return prev;
+        updatedTask = res.nextState.human_tasks.find((t) => t.id === taskId);
+        return res.nextState;
       });
+      if (updatedTask && !disableLivePolling) {
+        liveActionsRef.current?.syncTaskToPara(updatedTask);
+        void workMissionsApi.upsertTask(updatedTask);
+      }
     },
-    [updateState],
+    [commitReversible, disableLivePolling],
+  );
+
+  const handleToggleSubtask = useCallback(
+    (taskId: string, subtaskId: string) => {
+      commitReversible('Toggle subtask', (prev) => ({
+        ...prev,
+        human_tasks: prev.human_tasks.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                subtasks: (t.subtasks ?? []).map((s) =>
+                  s.id === subtaskId ? { ...s, done: !s.done } : s,
+                ),
+              }
+            : t,
+        ),
+      }));
+    },
+    [commitReversible],
+  );
+
+  const handleAddSubtask = useCallback(
+    (taskId: string, title: string, citationRef?: string) => {
+      commitReversible('Add subtask', (prev) => ({
+        ...prev,
+        human_tasks: prev.human_tasks.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                subtasks: [
+                  ...(t.subtasks ?? []),
+                  {
+                    id: `sub-${Date.now()}`,
+                    title: citationRef ? `${title} [${citationRef.slice(0, 28)}]` : title,
+                    done: false,
+                  },
+                ],
+              }
+            : t,
+        ),
+      }));
+    },
+    [commitReversible],
+  );
+
+  const handleNudgeTaskTime = useCallback(
+    (taskId: string, deltaStartMin: number, deltaDurationMin: number) => {
+      commitReversible('Adjust schedule block', (prev) =>
+        nudgeTaskTimeblock(prev, taskId, deltaStartMin, deltaDurationMin),
+      );
+      if (!disableLivePolling) {
+        const nextTask = state.human_tasks.find((t) => t.id === taskId);
+        if (nextTask) void workMissionsApi.upsertTask(nextTask);
+      }
+    },
+    [commitReversible, disableLivePolling, state.human_tasks],
+  );
+
+  const handleAutoSlotUnscheduled = useCallback(() => {
+    commitReversible('Auto-slot unscheduled tasks', (prev) =>
+      autoSlotUnscheduledTasks(prev, prev.active_enclave),
+    );
+    setGateSignSuccess('Auto-slotted unscheduled tasks into open gaps via Clingo schedule solver.');
+  }, [commitReversible]);
+
+  const handleMoveBoardItem = useCallback(
+    (itemId: string, targetLane: BoardLaneId) => {
+      setManualTickNotice(null);
+      const outcome = moveItemToBoardLane(state, itemId, targetLane);
+      if (!outcome.allowed) {
+        setManualTickNotice(outcome.reason);
+        return;
+      }
+      commitReversible(`Move card to ${targetLane}`, () => outcome.nextState);
+      const movedTask = outcome.nextState.human_tasks.find((t) => t.id === itemId);
+      if (movedTask && !disableLivePolling) {
+        liveActionsRef.current?.syncTaskToPara(movedTask);
+        void workMissionsApi.upsertTask(movedTask);
+      }
+    },
+    [state, commitReversible, disableLivePolling],
+  );
+
+  const handleConnectDependency = useCallback(
+    (fromId: string, toId: string) => {
+      commitReversible('Connect dependency', (prev) => ({
+        ...prev,
+        human_tasks: prev.human_tasks.map((t) =>
+          t.id === toId && !t.blocked_by.includes(fromId)
+            ? { ...t, blocked_by: [...t.blocked_by, fromId] }
+            : t,
+        ),
+        system_gates: prev.system_gates.map((g) =>
+          g.id === toId && !g.blocked_by.includes(fromId)
+            ? { ...g, blocked_by: [...g.blocked_by, fromId] }
+            : g,
+        ),
+      }));
+      setGateSignSuccess(`Linked dependency: ${fromId} → ${toId}`);
+    },
+    [commitReversible],
   );
 
   const handleAttemptTickSystemGate = useCallback(
@@ -360,13 +545,13 @@ export function WorkMissionsPerspective({
           message: precheck.message,
           observedSha256: precheck.observedSha256,
         });
-        // Refresh the reviewed hash & diff highlight so operator sees the mutated artifact
         updateState((prev) => ({
           ...prev,
           reviewer_gates: prev.reviewer_gates.map((g) =>
             g.id === gate.id
               ? {
                   ...g,
+                  previous_diff_preview: g.previous_diff_preview ?? g.diff_preview,
                   artifact_sha256: g.current_artifact_sha256,
                   diff_preview: `${g.diff_preview}\n# [REFRESHED AFTER 409 ARTIFACT DRIFT: ${g.current_artifact_sha256.slice(0, 16)}]`,
                 }
@@ -381,37 +566,27 @@ export function WorkMissionsPerspective({
         let receiptHash = `sha256:${gate.artifact_sha256.slice(0, 24)}`;
         const isHex64 = /^[0-9a-f]{64}$/i.test(gate.artifact_sha256);
         if (!disableLivePolling && isHex64) {
-          try {
-            const resp = await authenticatedRequest('/api/governance/ledger/sign', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify({
-                pack: gate.pack,
-                gate_plugin_id: gate.gate_plugin_id,
-                artifact_ref: gate.artifact_ref,
-                artifact_sha256: gate.artifact_sha256.toLowerCase(),
-                current_artifact_sha256: gate.current_artifact_sha256.toLowerCase(),
-                outcome: 'APPROVED',
-                actor: 'operator',
-                rationale,
-                tlp: gate.tlp,
-                enclave: gate.custody_tier,
-              }),
+          const steered = await workMissionsApi.steerGate(gate.id, {
+            action: 'sign',
+            pack: gate.pack,
+            gate_plugin_id: gate.gate_plugin_id,
+            artifact_ref: gate.artifact_ref,
+            artifact_sha256: gate.artifact_sha256.toLowerCase(),
+            current_artifact_sha256: gate.current_artifact_sha256.toLowerCase(),
+            rationale,
+            tlp: gate.tlp,
+            enclave: gate.custody_tier,
+          });
+          if (steered.status === 409) {
+            setGateSignError({
+              gateId: gate.id,
+              code: '409 ArtifactDrift',
+              message: `Backend rejected signature with 409 ArtifactDrift on ${gate.artifact_ref}; refreshing diff.`,
             });
-            if (resp.status === 409) {
-              setGateSignError({
-                gateId: gate.id,
-                code: '409 ArtifactDrift',
-                message: `Backend rejected signature with 409 ArtifactDrift on ${gate.artifact_ref}; refreshing diff.`,
-              });
-              return;
-            }
-            if (resp.ok) {
-              const entry = (await resp.json()) as { entry_hash?: string; merkle_root?: string };
-              if (entry.entry_hash) receiptHash = entry.entry_hash;
-            }
-          } catch {
-            // Offline / standalone fallback uses local verified digest receipt
+            return;
+          }
+          if (steered.ok && steered.data?.receipt_hash) {
+            receiptHash = steered.data.receipt_hash;
           }
         }
 
@@ -431,6 +606,7 @@ export function WorkMissionsPerspective({
         }
 
         updateState((prev) => applySignedGateUnblock(prev, gate.id, receiptHash));
+        setSelectedGateIds((ids) => ids.filter((x) => x !== gate.id));
         setGateSignSuccess(
           `Signed ${gate.artifact_ref} → ${receiptHash.slice(0, 22)}… (unblocked ${gate.unblocks_cells.join(', ') || 'Praxis cells'})`,
         );
@@ -443,18 +619,34 @@ export function WorkMissionsPerspective({
   );
 
   const handleRequestGateRevision = useCallback(
-    (gateId: string, feedback: string) => {
+    (gateId: string, feedback: string, lineComments?: LineSteeringComment[]) => {
+      const activeRunId = state.workflow_runs?.[0]?.run_id;
+      if (!disableLivePolling) {
+        void workMissionsApi.steerGate(gateId, {
+          action: 'request_changes',
+          rationale: feedback,
+          run_id: activeRunId,
+          line_comments: lineComments,
+        });
+      }
       updateState((prev) => ({
         ...prev,
         reviewer_gates: prev.reviewer_gates.map((g) =>
           g.id === gateId
-            ? { ...g, status: 'REVISION_REQUESTED' as const, revision_feedback: feedback }
+            ? {
+                ...g,
+                status: 'REVISION_REQUESTED' as const,
+                revision_feedback: feedback,
+                line_comments: lineComments ?? g.line_comments,
+              }
             : g,
         ),
       }));
-      setGateSignSuccess(`Revision requested on ${gateId}: "${feedback}"`);
+      setGateSignSuccess(
+        `Steering feedback sent on ${gateId} (${lineComments?.length ?? 1} note(s)): "${feedback}"`,
+      );
     },
-    [updateState],
+    [state.workflow_runs, disableLivePolling, updateState],
   );
 
   const handlePromoteStagedMission = useCallback(
@@ -465,10 +657,161 @@ export function WorkMissionsPerspective({
         return;
       }
       setSwapPromptMissionId(null);
-      updateState(() => res.nextState);
+      commitReversible('Activate mission WIP slot', () => res.nextState);
       setSelectedMissionId(missionId);
+      const promoted = res.nextState.missions.find((m) => m.mission_id === missionId);
+      if (promoted && !disableLivePolling) {
+        void workMissionsApi.upsertMission(promoted, {
+          swapOutSlot: swapSlot,
+          maxConcurrentEpics: state.max_concurrent_epics,
+        });
+      }
     },
-    [state, updateState],
+    [state, commitReversible, disableLivePolling],
+  );
+
+  const handleCreateMissionFromBlueprint = useCallback(
+    (opts: {
+      blueprintId: MissionBlueprintId;
+      title: string;
+      weeklyHoursTarget: number;
+      bindings: MissionResourceBindings;
+    }) => {
+      const built = buildMissionFromBlueprint(state, opts);
+      commitReversible(`Create mission ${built.mission.mission_id}`, (prev) => ({
+        ...prev,
+        missions: [...prev.missions, built.mission],
+        human_tasks: [...prev.human_tasks, ...built.tasks],
+        system_gates: [...prev.system_gates, ...built.gates],
+      }));
+      setBlueprintWizardOpen(false);
+      setSelectedMissionId(built.mission.mission_id);
+      setGateSignSuccess(
+        `Created ${built.mission.mission_id} (${opts.blueprintId}) with ${built.gates.length} automated ◈ gates and ${built.tasks.length} tasks.`,
+      );
+      if (!disableLivePolling) {
+        void workMissionsApi.upsertMission(built.mission);
+        built.tasks.forEach((t) => {
+          liveActionsRef.current?.syncTaskToPara(t);
+          void workMissionsApi.upsertTask(t);
+        });
+      }
+    },
+    [state, commitReversible, disableLivePolling],
+  );
+
+  const handleQuickAddTask = useCallback(
+    (parsed: ParsedQuickAddTask) => {
+      const newTask: HumanTaskItem = {
+        kind: 'human_task',
+        id: `ht-${Date.now()}`,
+        mission_id: parsed.missionId,
+        custody_tier: state.active_enclave,
+        title: parsed.title,
+        start_hhmm: parsed.startHhmm,
+        duration_min: parsed.durationMin,
+        priority: parsed.priority,
+        energy: parsed.energy,
+        completed: false,
+        unscheduled: parsed.unscheduled,
+        spec_markdown: `Notes for ${parsed.title}`,
+        wikilinks: [],
+        blocked_by: parsed.blockedBy,
+        logged_minutes: 0,
+        workflow_hint: parsed.workflowHint,
+        subtasks: parsed.subtasks,
+        board_lane: 'ready',
+      };
+      commitReversible(`Add task "${parsed.title}"`, (prev) => ({
+        ...prev,
+        human_tasks: [...prev.human_tasks, newTask],
+      }));
+      if (!disableLivePolling) {
+        liveActionsRef.current?.syncTaskToPara(newTask);
+        void workMissionsApi.upsertTask(newTask);
+      }
+    },
+    [state.active_enclave, commitReversible, disableLivePolling],
+  );
+
+  const handleDispatchWorkflow = useCallback(
+    async (payload: {
+      workflow: string;
+      tier: '1' | '2' | '3';
+      prompt: string;
+      taskId?: string;
+    }) => {
+      const mId = activeMission?.mission_id ?? 'M-14';
+      const bindings = activeMission?.resource_bindings ?? {};
+      let run: WorkflowRunState | null = null;
+      if (!disableLivePolling) {
+        run = await workMissionsApi.dispatchWorkflow({
+          mission_id: mId,
+          task_id: payload.taskId,
+          custody_tier: state.active_enclave,
+          workflow: payload.workflow,
+          tier: payload.tier,
+          prompt: payload.prompt,
+          resource_bindings: bindings,
+        });
+      }
+      if (!run) {
+        const runId = `run-${Math.random().toString(36).slice(2, 8)}`;
+        run = {
+          run_id: runId,
+          mission_id: mId,
+          task_id: payload.taskId,
+          custody_tier: state.active_enclave,
+          workflow: payload.workflow,
+          tier: payload.tier,
+          prompt: payload.prompt,
+          status: 'RUNNING',
+          worktree_branch: bindings.git_branch || `praxis/${mId.toLowerCase()}/${runId}`,
+          resource_bindings: bindings,
+          steps: [
+            { id: 'orient', label: 'Orient', status: 'completed', output_summary: 'Bound context indexed' },
+            { id: 'edit', label: 'Synthesize', status: 'running', output_summary: `Running ${payload.workflow}` },
+            { id: 'antislop_verify', label: 'Anti-Slop', status: 'queued', output_summary: 'Pending edit' },
+          ],
+          updated_at: new Date().toISOString(),
+        };
+      }
+      updateState((prev) => ({
+        ...prev,
+        workflow_runs: [run!, ...(prev.workflow_runs ?? [])].slice(0, 8),
+      }));
+      setGateSignSuccess(`Dispatched ${run.workflow} on ${run.worktree_branch} (${run.run_id})`);
+    },
+    [activeMission, state.active_enclave, disableLivePolling, updateState],
+  );
+
+  const handleControlWorkflowRun = useCallback(
+    async (
+      runId: string,
+      action: 'pause' | 'resume' | 'retry_failed_node' | 'abort_and_bundle',
+    ) => {
+      const serverUpdated = !disableLivePolling
+        ? await workMissionsApi.controlWorkflow(runId, action)
+        : null;
+      updateState((prev) => ({
+        ...prev,
+        workflow_runs: (prev.workflow_runs ?? []).map((r) => {
+          if (r.run_id !== runId) return r;
+          if (serverUpdated) return serverUpdated;
+          if (action === 'pause') return { ...r, status: 'PAUSED' as const };
+          if (action === 'resume') return { ...r, status: 'RUNNING' as const };
+          if (action === 'abort_and_bundle') {
+            return {
+              ...r,
+              status: 'ABORTED_BUNDLED' as const,
+              bundle_path: `.praxis/bundles/${runId}.bundle`,
+            };
+          }
+          return { ...r, status: 'RUNNING' as const };
+        }),
+      }));
+    },
+    [disableLivePolling, updateState],
   );
 
   const handleStartDeepWorkFocus = useCallback(
@@ -479,6 +822,52 @@ export function WorkMissionsPerspective({
     },
     [isDrilledIn, onSelectTab],
   );
+
+  const handleExtractDecisionFinding = useCallback(
+    (missionId: string, span: ExtractedReferenceSpan) => {
+      commitReversible('Extract citation-anchored decision', (prev) => ({
+        ...prev,
+        missions: prev.missions.map((m) =>
+          m.mission_id === missionId
+            ? {
+                ...m,
+                decisions: [
+                  ...m.decisions,
+                  {
+                    id: `dec-ref-${Date.now()}`,
+                    title: span.quote.slice(0, 96),
+                    expectedValue: `Anchored to ${span.sourceLabel} (${span.citationSha256})`,
+                    confidenceLowPct: 80,
+                    confidenceHighPct: 95,
+                    brierCalibrationDate: '2027-01-31',
+                    rationale: `Extracted in ${span.custodyTier} (${span.tlp}) · ${span.citationSha256}`,
+                    createdAt: new Date().toISOString().slice(0, 10),
+                  },
+                ],
+              }
+            : m,
+        ),
+      }));
+    },
+    [commitReversible],
+  );
+
+  const handleRunLiveClingoSolve = useCallback(async () => {
+    const solved = !disableLivePolling
+      ? await workMissionsApi.solveSchedule(state, calendarEvents)
+      : null;
+    if (solved) {
+      setGateSignSuccess(
+        `Clingo + Chora (${solved.solver_engine}): ${solved.status} (${solved.slack_hours >= 0 ? `+${solved.slack_hours.toFixed(1)}h slack` : `${solved.conflict_count} conflict(s)`} · p80 ${solved.chora_forecast.p80_date})`,
+      );
+      return;
+    }
+    setGateSignSuccess(
+      clingoVerdict.status === 'OPTIMAL_SAT'
+        ? `Schedule is balanced (+${clingoVerdict.slackHours.toFixed(1)}h open capacity).`
+        : `Schedule has ${clingoVerdict.conflictCount} overload conflict(s).`,
+    );
+  }, [disableLivePolling, state, calendarEvents, clingoVerdict]);
 
   const handleSyncMissionToVaultNote = useCallback(
     async (mission: MissionEntityV1) => {
@@ -492,11 +881,14 @@ export function WorkMissionsPerspective({
           });
         }
       }
+      if (!disableLivePolling) {
+        void workMissionsApi.upsertMission(mission);
+      }
       setShutdownSummary(
         `Synced ${mission.mission_id} (modulo.mission-entity-v1) to vault Markdown under ${mission.custody_tier}.`,
       );
     },
-    [viewProps],
+    [viewProps, disableLivePolling],
   );
 
   const handleQuickCaptureSubmit = useCallback(
@@ -518,7 +910,8 @@ export function WorkMissionsPerspective({
   );
 
   // -------------------------------------------------------------------------
-  // Keyboard-First Command Table (§6.1 — Zero Mouse Required)
+  // Reconciled Keyboard Architecture (`UI-INV-06` / `SAB-UI-06`, §3.1)
+  // NEVER intercepts Alt+1..Alt+6 so global hub navigation ALWAYS works!
   // -------------------------------------------------------------------------
 
   const navigableCenterItems = useMemo<FocusedSelection[]>(
@@ -537,17 +930,14 @@ export function WorkMissionsPerspective({
 
   const navigableRailItems = useMemo<FocusedSelection[]>(
     () => [
-      ...projected.visibleActiveMissions.map((m) => ({
-        kind: 'mission' as const,
-        id: m.mission_id,
-      })),
-      ...projected.stagedMissions.map((m) => ({
-        kind: 'mission' as const,
-        id: m.mission_id,
-      })),
+      ...projected.visibleActiveMissions.map((m) => ({ kind: 'mission' as const, id: m.mission_id })),
+      ...projected.stagedMissions.map((m) => ({ kind: 'mission' as const, id: m.mission_id })),
     ],
     [projected],
   );
+
+  const gChordRef = useRef(false);
+  const gChordTimer = useRef<number | null>(null);
 
   const latestRef = useRef({
     altitude,
@@ -587,27 +977,26 @@ export function WorkMissionsPerspective({
         return;
       }
 
-      if (inTyping) return;
-
-      // Alt+1 / Alt+2 / Alt+3: Switch Flight Deck / Mission Dossier / Deep-Work Focus (§6.1)
-      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-        const digit = /^(?:Digit|Numpad)([1-3])$/.exec(event.code)?.[1] ?? event.key;
-        if (digit === '1' || digit === '2' || digit === '3') {
+      // Universal 10-second Ctrl/Cmd+Z Undo (`UI-INV-05`)
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'z' &&
+        !inTyping
+      ) {
+        const restored = undoStack.undoLast();
+        if (restored) {
           event.preventDefault();
-          if (latestRef.current.isDrilledIn) onSelectTab('flight-deck');
-          setAltitude(
-            digit === '1'
-              ? 'flight_deck'
-              : digit === '2'
-                ? 'mission_dossier'
-                : 'deep_work_focus',
-          );
-          return;
+          setGateSignSuccess(`Undid: ${restored}`);
         }
+        return;
       }
 
+      if (inTyping) return;
+
+      // UI-INV-06 / SAB-UI-06: NEVER capture Alt+1..Alt+6 here; let useHubNavigation handle global hubs!
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (latestRef.current.isDrilledIn) return;
 
       const {
         altitude: curAlt,
@@ -615,18 +1004,147 @@ export function WorkMissionsPerspective({
         activePane: curPane,
         focusedItem: curFocus,
         clingoVerdict: curClingo,
-        activeMission: curMission,
+        isDrilledIn: drilled,
       } = latestRef.current;
 
-      // Clingo UNSAT quick resolution keys 1 / 2 / 3 (§4.1)
+      // Two-key chord `g o` / `g d` / `g f` for altitudes
+      if (gChordRef.current) {
+        gChordRef.current = false;
+        if (gChordTimer.current) window.clearTimeout(gChordTimer.current);
+        const k = event.key.toLowerCase();
+        if (k === 'o' || k === 'd' || k === 'f') {
+          event.preventDefault();
+          if (drilled) onSelectTab('flight-deck');
+          setAltitude(k === 'o' ? 'flight_deck' : k === 'd' ? 'mission_dossier' : 'deep_work_focus');
+          return;
+        }
+      }
+      if (event.key === 'g' && !event.shiftKey) {
+        gChordRef.current = true;
+        if (gChordTimer.current) window.clearTimeout(gChordTimer.current);
+        gChordTimer.current = window.setTimeout(() => {
+          gChordRef.current = false;
+        }, 700);
+        return;
+      }
+
+      // Shift+1 / Shift+2 / Shift+3: Clingo UNSAT conflict resolution (§3.1)
+      if (curAlt === 'flight_deck' && curClingo.status === 'UNSAT' && event.shiftKey) {
+        const digit =
+          /^(?:Digit|Numpad)([1-3])$/.exec(event.code)?.[1] ??
+          (event.key === '!' ? '1' : event.key === '@' ? '2' : event.key === '#' ? '3' : null);
+        if (digit === '1' || digit === '2' || digit === '3') {
+          event.preventDefault();
+          const choice = Number(digit) as 1 | 2 | 3;
+          commitReversible(`Apply schedule adjustment ${choice}`, (prev) =>
+            applyClingoConflictResolution(prev, choice),
+          );
+          return;
+        }
+      }
+
+      // Plain keys 1 / 2 / 3 switch local Work & Missions altitudes (`UI-INV-06`)
+      if (!event.shiftKey && (event.key === '1' || event.key === '2' || event.key === '3')) {
+        event.preventDefault();
+        if (drilled) onSelectTab('flight-deck');
+        setAltitude(
+          event.key === '1'
+            ? 'flight_deck'
+            : event.key === '2'
+              ? 'mission_dossier'
+              : 'deep_work_focus',
+        );
+        return;
+      }
+
+      if (drilled) return;
+
+      // n: Inline Token-Parsed Quick-Add (`PR #165`)
+      if (event.key === 'n' && !event.shiftKey) {
+        event.preventDefault();
+        setAltitude('flight_deck');
+        setCreatingTask(true);
+        return;
+      }
+
+      // Shift+N: New Mission Blueprint Wizard (`PR #166`)
+      if (event.key === 'N' && event.shiftKey) {
+        event.preventDefault();
+        setBlueprintWizardOpen(true);
+        return;
+      }
+
+      // r: Open Inline Workflow Launcher (`PR #166`)
+      if (event.key === 'r' && !event.shiftKey && curAlt === 'flight_deck') {
+        event.preventDefault();
+        setWorkflowDrawerOpen((v) => !v);
+        return;
+      }
+
+      // Shift+R: Open Line-Anchored Request Changes on focused Review Gate (`PR #166`)
+      if (event.key === 'R' && event.shiftKey && curAlt === 'flight_deck') {
+        const gateId =
+          curFocus?.kind === 'reviewer_gate'
+            ? curFocus.id
+            : latestRef.current.projected.rankedReviewerGates[0]?.id;
+        if (gateId) {
+          event.preventDefault();
+          setFocusedItem({ kind: 'reviewer_gate', id: gateId });
+        }
+        return;
+      }
+
+      // Space: Toggle multi-select on focused Review Gate (`PR #165`)
+      if (event.key === ' ' && curAlt === 'flight_deck' && curFocus?.kind === 'reviewer_gate') {
+        event.preventDefault();
+        setSelectedGateIds((prev) =>
+          prev.includes(curFocus.id)
+            ? prev.filter((id) => id !== curFocus.id)
+            : [...prev, curFocus.id],
+        );
+        return;
+      }
+
+      // [ / ] and Shift+[ / Shift+]: Nudge or resize focused human task timeblock by ±15m (`PR #165`)
       if (
         curAlt === 'flight_deck' &&
-        curClingo.status === 'UNSAT' &&
-        (event.key === '1' || event.key === '2' || event.key === '3')
+        curFocus?.kind === 'human_task' &&
+        (event.key === '[' || event.key === ']' || event.key === '{' || event.key === '}')
       ) {
         event.preventDefault();
-        const choice = Number(event.key) as 1 | 2 | 3;
-        updateState((prev) => applyClingoConflictResolution(prev, choice));
+        if (event.shiftKey || event.key === '{' || event.key === '}') {
+          handleNudgeTaskTime(curFocus.id, 0, event.key === '{' || event.key === '[' ? -15 : 15);
+        } else {
+          handleNudgeTaskTime(curFocus.id, event.key === '[' ? -15 : 15, 0);
+        }
+        return;
+      }
+
+      // Shift+H / Shift+L on Board: Move focused card across lanes (`PR #165`)
+      if (
+        curAlt === 'flight_deck' &&
+        curLens === 'board' &&
+        curFocus &&
+        event.shiftKey &&
+        (event.key === 'H' || event.key === 'L')
+      ) {
+        event.preventDefault();
+        const lanes: BoardLaneId[] = [
+          'ready',
+          'in_flight_human',
+          'in_flight_agent',
+          'awaiting_sign_off',
+          'verified',
+        ];
+        const task = latestRef.current.projected.humanTasks.find((t) => t.id === curFocus.id);
+        const curLane: BoardLaneId = task
+          ? task.completed
+            ? 'verified'
+            : task.board_lane ?? 'in_flight_human'
+          : 'awaiting_sign_off';
+        const idx = lanes.indexOf(curLane);
+        const nextIdx = Math.max(0, Math.min(lanes.length - 1, idx + (event.key === 'L' ? 1 : -1)));
+        handleMoveBoardItem(curFocus.id, lanes[nextIdx]);
         return;
       }
 
@@ -645,34 +1163,26 @@ export function WorkMissionsPerspective({
         const curIdx = curFocus
           ? list.findIndex((x) => x.kind === curFocus.kind && x.id === curFocus.id)
           : -1;
-        const nextIdx =
-          curIdx === -1
-            ? 0
-            : (curIdx + delta + list.length) % list.length;
+        const nextIdx = curIdx === -1 ? 0 : (curIdx + delta + list.length) % list.length;
         setFocusedItem(list[nextIdx]);
         return;
       }
 
-      // h / l or [ / ]: Move focus across Left Rail <-> Center Canvas <-> Right Inspector
-      if (
-        curAlt === 'flight_deck' &&
-        (event.key === 'h' || event.key === 'l' || event.key === '[' || event.key === ']')
-      ) {
+      // h / l: Move focus across Left Rail <-> Center Canvas <-> Right Inspector
+      if (curAlt === 'flight_deck' && !event.shiftKey && (event.key === 'h' || event.key === 'l')) {
         event.preventDefault();
         const panes: ActivePaneId[] = ['left_rail', 'center_canvas', 'right_inspector'];
         const idx = panes.indexOf(curPane);
-        const step = event.key === 'l' || event.key === ']' ? 1 : -1;
-        setActivePane(panes[(idx + step + panes.length) % panes.length]);
+        setActivePane(panes[(idx + (event.key === 'l' ? 1 : -1) + panes.length) % panes.length]);
         return;
       }
 
-      // Tab / Shift+Tab on Center Canvas: cycle Cycle -> DAG -> Board
+      // Tab / Shift+Tab on Center Canvas: cycle Today -> Dependencies -> Board
       if (curAlt === 'flight_deck' && curPane === 'center_canvas' && event.key === 'Tab') {
         event.preventDefault();
         const order: CanvasLensId[] = ['cycle', 'dag', 'board'];
         const idx = order.indexOf(curLens);
-        const step = event.shiftKey ? -1 : 1;
-        setLensTab(order[(idx + step + order.length) % order.length]);
+        setLensTab(order[(idx + (event.shiftKey ? -1 : 1) + order.length) % order.length]);
         return;
       }
 
@@ -697,7 +1207,7 @@ export function WorkMissionsPerspective({
         return;
       }
 
-      // f: Enter Deep-Work Focus (Alt+3) on focused task
+      // f: Enter Split-Pane Deep-Work Focus (`3`) on focused task
       if (curAlt === 'flight_deck' && event.key === 'f') {
         const taskId =
           curFocus?.kind === 'human_task'
@@ -740,12 +1250,10 @@ export function WorkMissionsPerspective({
         return;
       }
 
-      // p: Run /plan-cycle Clingo check
+      // p: Run live Clingo + Chora schedule solve
       if (curAlt === 'flight_deck' && event.key === 'p') {
         event.preventDefault();
-        setGateSignSuccess(
-          `Clingo /plan-cycle evaluated ${curMission?.mission_id ?? 'active enclave'}: ${curClingo.status} (${curClingo.slackHours >= 0 ? `+${curClingo.slackHours.toFixed(1)}h slack` : `${curClingo.conflictCount} conflicts`})`,
-        );
+        void handleRunLiveClingoSolve();
       }
     };
 
@@ -755,11 +1263,15 @@ export function WorkMissionsPerspective({
     navigableCenterItems,
     navigableRailItems,
     onSelectTab,
-    updateState,
+    commitReversible,
+    undoStack,
     handleToggleHumanTask,
     handleAttemptTickSystemGate,
     handleSignReviewerGate,
     handleStartDeepWorkFocus,
+    handleNudgeTaskTime,
+    handleMoveBoardItem,
+    handleRunLiveClingoSolve,
   ]);
 
   const handleOpenWikilink = useCallback(
@@ -785,9 +1297,18 @@ export function WorkMissionsPerspective({
       data-perspective-id="perspective.work_missions"
       data-altitude={isDrilledIn ? 'cockpit_drill_in' : altitude}
       data-enclave={state.active_enclave}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background sm:flex-row"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background sm:flex-row"
     >
-      {/* Standard w-52 Hub Sidebar (consistent with Time & Tasks, Knowledge, Media, Life) */}
+      {/* Live Workspace Store Bridge (PARA + FocusSessions + CalDAV) */}
+      {!disableLivePolling && !initialState && (
+        <WorkMissionsLiveBridge
+          onCalendarEvents={setCalendarEvents}
+          onFocusMinutesToday={setLoggedFocusMinutesToday}
+          onRegisterActions={handleRegisterLiveActions}
+        />
+      )}
+
+      {/* Standard w-52 Hub Sidebar */}
       {showSidebar && (
         <WorkHubSidebar
           mode={mode}
@@ -801,11 +1322,7 @@ export function WorkMissionsPerspective({
           onSelectMission={(id) => setSelectedMissionId(id)}
           onSelectTab={onSelectTab}
           onRequestEnclaveSwitch={(target) => setPendingEnclaveTarget(target)}
-          onNewMission={() => {
-            if (isDrilledIn) onSelectTab('flight-deck');
-            setAltitude('flight_deck');
-            setCreatingMission(true);
-          }}
+          onNewMission={() => setBlueprintWizardOpen(true)}
         />
       )}
 
@@ -828,24 +1345,29 @@ export function WorkMissionsPerspective({
             onConfirmEnclaveSwitch={handleConfirmEnclaveSwitch}
             onCancelEnclaveSwitch={() => setPendingEnclaveTarget(null)}
             onSelectAltitude={(nextAlt) => setAltitude(nextAlt)}
-            onRunPlanCycle={() =>
-              setGateSignSuccess(
-                clingoVerdict.status === 'OPTIMAL_SAT'
-                  ? `Schedule is balanced (+${clingoVerdict.slackHours.toFixed(1)}h open capacity).`
-                  : `Schedule has ${clingoVerdict.conflictCount} overload conflict(s).`,
-              )
-            }
+            onRunPlanCycle={() => void handleRunLiveClingoSolve()}
             onNewTask={() => setCreatingTask((v) => !v)}
           />
         )}
 
-        {/* Drilled-In Tool / Workbench vs. Overview / Dossier / Focus */}
+        {/* Drilled-In Tool / Workbench with Sticky MissionContextBar (`UI-INV-07`) */}
         {isDrilledIn ? (
           <div
             data-testid={`drilled-cockpit-${activeTab.id}`}
             className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
           >
-            {drilledCockpitContent}
+            {activeMission && (
+              <MissionContextBar
+                mission={activeMission}
+                onBackToOverview={() => {
+                  onSelectTab('flight-deck');
+                  setAltitude('flight_deck');
+                }}
+              />
+            )}
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              {drilledCockpitContent}
+            </div>
           </div>
         ) : isPhone && altitude === 'flight_deck' ? (
           <MobileWorkCompanion
@@ -865,25 +1387,79 @@ export function WorkMissionsPerspective({
             activePane={activePane}
             focusedItem={focusedItem}
             clingoVerdict={clingoVerdict}
+            oikosSlice={state.oikos_slice}
+            workflowRuns={(state.workflow_runs ?? []).filter(
+              (r) => r.custody_tier === state.active_enclave,
+            )}
+            workflowDrawerOpen={workflowDrawerOpen}
+            workflowDrawerExpanded={workflowDrawerExpanded}
+            calendarEvents={calendarEvents}
+            loggedFocusMinutesToday={loggedFocusMinutesToday}
+            selectedGateIds={selectedGateIds}
+            suggestedFreeSlot={suggestedFreeSlot}
             manualTickNotice={manualTickNotice}
             gateSignError={gateSignError}
             gateSignSuccess={gateSignSuccess}
             signingBusy={signingBusy}
             swapPromptMissionId={swapPromptMissionId}
             creatingTask={creatingTask}
-            creatingMission={creatingMission}
             onSetCreatingTask={setCreatingTask}
-            onSetCreatingMission={setCreatingMission}
+            onOpenNewMissionWizard={() => setBlueprintWizardOpen(true)}
             onSelectMission={(id) => setSelectedMissionId(id)}
             onFocusItem={(item, pane) => {
               setFocusedItem(item);
               if (pane) setActivePane(pane);
             }}
             onToggleHumanTask={handleToggleHumanTask}
+            onToggleSubtask={handleToggleSubtask}
+            onNudgeTaskTime={handleNudgeTaskTime}
+            onAutoSlotUnscheduled={handleAutoSlotUnscheduled}
+            onMoveBoardItem={handleMoveBoardItem}
+            onConnectDependency={handleConnectDependency}
             onAttemptTickSystemGate={handleAttemptTickSystemGate}
             onSignReviewerGate={(id, rationale) => void handleSignReviewerGate(id, rationale)}
+            onToggleSelectGate={(id) =>
+              setSelectedGateIds((prev) =>
+                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+              )
+            }
+            onBatchApproveSelectedGates={() => {
+              const ids = [...selectedGateIds];
+              ids.forEach((id) => void handleSignReviewerGate(id));
+            }}
             onRequestGateRevision={handleRequestGateRevision}
             onOpenCockpit={(viewId) => onSelectTab(viewId)}
+            onOpenToolWithContext={(pluginId, mission) => {
+              setSelectedMissionId(mission.mission_id);
+              onSelectTab(resolvePluginViewRoute(pluginId));
+            }}
+            onUpdateMissionBindings={(missionId, bindings) => {
+              commitReversible('Update mission bindings', (prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) =>
+                  m.mission_id === missionId ? { ...m, resource_bindings: bindings } : m,
+                ),
+              }));
+              const updated = state.missions.find((m) => m.mission_id === missionId);
+              if (updated) scheduleMissionServerSync({ ...updated, resource_bindings: bindings });
+            }}
+            onTogglePinTool={(missionId, pluginId) => {
+              updateState((prev) => ({
+                ...prev,
+                missions: prev.missions.map((m) => {
+                  if (m.mission_id !== missionId) return m;
+                  const cur = m.pinned_tool_ids ?? [];
+                  const next = cur.includes(pluginId)
+                    ? cur.filter((id) => id !== pluginId)
+                    : [...cur, pluginId].slice(0, 6);
+                  return { ...m, pinned_tool_ids: next };
+                }),
+              }));
+            }}
+            onOpenWorkflowDrawer={setWorkflowDrawerOpen}
+            onToggleWorkflowExpanded={() => setWorkflowDrawerExpanded((v) => !v)}
+            onDispatchWorkflow={(p) => void handleDispatchWorkflow(p)}
+            onControlWorkflowRun={(runId, action) => void handleControlWorkflowRun(runId, action)}
             onOpenMissionDossier={(missionId) => {
               setSelectedMissionId(missionId);
               setAltitude('mission_dossier');
@@ -893,69 +1469,30 @@ export function WorkMissionsPerspective({
             onPromoteStagedMission={handlePromoteStagedMission}
             onCancelSwapPrompt={() => setSwapPromptMissionId(null)}
             onResolveClingoConflict={(choice) =>
-              updateState((prev) => applyClingoConflictResolution(prev, choice))
+              commitReversible(`Apply schedule adjustment ${choice}`, (prev) =>
+                applyClingoConflictResolution(prev, choice),
+              )
             }
-            onCreateMission={(title, targetHours) => {
-              const nextNum = state.missions.length + 14;
-              const newId = `M-${nextNum}`;
-              updateState((prev) => ({
+            onQuickAddTask={handleQuickAddTask}
+            onRollUnfinishedToTomorrow={() => {
+              commitReversible('Roll unfinished tasks to tomorrow', (prev) => ({
                 ...prev,
-                missions: [
-                  ...prev.missions,
-                  {
-                    schema: 'modulo.mission-entity-v1',
-                    mission_id: newId,
-                    title,
-                    status: 'staged',
-                    custody_tier: prev.active_enclave,
-                    tlp: ENCLAVE_PROFILES[prev.active_enclave].defaultTlp,
-                    okr_parent: '[[OKR-2027-Q1]]',
-                    wip_slot: null,
-                    weekly_hours_target: targetHours,
-                    target_date: '2027-02-01',
-                    chora_forecast: {
-                      receipt_ref: 'sha256:pending',
-                      p50_date: 'Jan 25',
-                      p80_date: 'Jan 29',
-                      p95_date: 'Feb 03',
-                    },
-                    linked_praxis_graphs: [],
-                    linked_repos: [],
-                    charter_markdown: `# ${title}\n\nOutline the scope and acceptance criteria.`,
-                    wikilinks: [],
-                    decisions: [],
-                    premortems: [],
-                    waiting_for: [],
-                  },
-                ],
+                human_tasks: prev.human_tasks.map((t) =>
+                  t.custody_tier === prev.active_enclave && !t.completed
+                    ? { ...t, deferred_next_cycle: true }
+                    : t,
+                ),
               }));
+              setGateSignSuccess('Rolled unfinished tasks to tomorrow.');
             }}
-            onCreateHumanTask={(title, startHhmm, durationMin) => {
-              const mId = activeMission?.mission_id ?? 'M-14';
-              updateState((prev) => ({
-                ...prev,
-                human_tasks: [
-                  ...prev.human_tasks,
-                  {
-                    kind: 'human_task',
-                    id: `ht-${Date.now()}`,
-                    mission_id: mId,
-                    custody_tier: prev.active_enclave,
-                    title,
-                    start_hhmm: startHhmm,
-                    duration_min: durationMin,
-                    priority: 3,
-                    energy: durationMin >= 60 ? 'Deep' : 'Medium',
-                    completed: false,
-                    spec_markdown: `Notes for ${title}`,
-                    wikilinks: [],
-                    blocked_by: [],
-                    logged_minutes: 0,
-                  },
-                ],
-              }));
+            onDistillSession={() => {
+              if (activeMission) {
+                setSelectedMissionId(activeMission.mission_id);
+                setAltitude('mission_dossier');
+              }
             }}
             onOpenWikilink={handleOpenWikilink}
+            ritualHourOverride={ritualHourOverride}
           />
         ) : altitude === 'mission_dossier' ? (
           <MissionDossierAltitude
@@ -964,17 +1501,19 @@ export function WorkMissionsPerspective({
             oikosSlice={state.oikos_slice}
             shutdownSummary={shutdownSummary}
             onSelectMission={(id) => setSelectedMissionId(id)}
-            onUpdateCharter={(missionId, md) =>
+            onUpdateCharter={(missionId, md) => {
               updateState((prev) => ({
                 ...prev,
                 missions: prev.missions.map((m) =>
                   m.mission_id === missionId ? { ...m, charter_markdown: md } : m,
                 ),
-              }))
-            }
+              }));
+              const m = state.missions.find((x) => x.mission_id === missionId);
+              if (m) scheduleMissionServerSync({ ...m, charter_markdown: md });
+            }}
             onSyncMissionToVaultNote={(m) => void handleSyncMissionToVaultNote(m)}
             onAddDecision={(missionId, entry) =>
-              updateState((prev) => ({
+              commitReversible('Add decision', (prev) => ({
                 ...prev,
                 missions: prev.missions.map((m) =>
                   m.mission_id === missionId
@@ -994,7 +1533,7 @@ export function WorkMissionsPerspective({
               }))
             }
             onAddPremortem={(missionId, entry) =>
-              updateState((prev) => ({
+              commitReversible('Add risk premortem', (prev) => ({
                 ...prev,
                 missions: prev.missions.map((m) =>
                   m.mission_id === missionId
@@ -1010,7 +1549,7 @@ export function WorkMissionsPerspective({
               }))
             }
             onCyclePremortemStatus={(missionId, pmId) =>
-              updateState((prev) => ({
+              commitReversible('Cycle risk status', (prev) => ({
                 ...prev,
                 missions: prev.missions.map((m) =>
                   m.mission_id === missionId
@@ -1035,7 +1574,7 @@ export function WorkMissionsPerspective({
               }))
             }
             onAddWaitingFor={(missionId, entry) =>
-              updateState((prev) => ({
+              commitReversible('Add waiting-for item', (prev) => ({
                 ...prev,
                 missions: prev.missions.map((m) =>
                   m.mission_id === missionId
@@ -1114,6 +1653,9 @@ export function WorkMissionsPerspective({
                 ),
               }))
             }
+            onToggleSubtask={handleToggleSubtask}
+            onAddSubtask={handleAddSubtask}
+            onExtractDecisionFinding={handleExtractDecisionFinding}
             onLogDistraction={(fiveWordCause) =>
               updateState((prev) => ({
                 ...prev,
@@ -1129,17 +1671,44 @@ export function WorkMissionsPerspective({
                 ],
               }))
             }
-            onCompleteFocusBlock={(elapsedMinutes) => {
+            onCompleteFocusBlock={(elapsedMinutes, commitRef) => {
+              setLoggedFocusMinutesToday((m) => m + elapsedMinutes);
               if (deepWorkTask) {
-                updateState((prev) => ({
+                commitReversible('Complete focus session', (prev) => ({
                   ...prev,
                   human_tasks: prev.human_tasks.map((t) =>
                     t.id === deepWorkTask.id
-                      ? { ...t, logged_minutes: t.logged_minutes + elapsedMinutes, completed: true }
+                      ? {
+                          ...t,
+                          logged_minutes: t.logged_minutes + elapsedMinutes,
+                          completed: true,
+                          linked_commits: commitRef
+                            ? [...(t.linked_commits ?? []), commitRef]
+                            : t.linked_commits,
+                        }
                       : t,
                   ),
+                  missions: prev.missions.map((m) =>
+                    m.mission_id === deepWorkTask.mission_id
+                      ? {
+                          ...m,
+                          logged_focus_minutes: (m.logged_focus_minutes ?? 0) + elapsedMinutes,
+                        }
+                      : m,
+                  ),
                 }));
+                if (!disableLivePolling) {
+                  liveActionsRef.current?.recordFocusMinutes({
+                    taskId: deepWorkTask.para_task_id ?? deepWorkTask.id,
+                    taskTitle: deepWorkTask.title,
+                    projectId: deepWorkTask.mission_id,
+                    minutes: elapsedMinutes,
+                  });
+                }
               }
+              setGateSignSuccess(
+                `Logged ${elapsedMinutes}m focus session${commitRef ? ` · linked ${commitRef}` : ''}.`,
+              );
               setAltitude('flight_deck');
             }}
             onOpenQuickCapture={() => setQuickCaptureOpen(true)}
@@ -1147,6 +1716,47 @@ export function WorkMissionsPerspective({
           />
         )}
       </div>
+
+      {/* New Mission Blueprint Wizard (`Shift+N`, PR #166) */}
+      {blueprintWizardOpen && (
+        <MissionBlueprintModal
+          onCreate={handleCreateMissionFromBlueprint}
+          onCancel={() => setBlueprintWizardOpen(false)}
+        />
+      )}
+
+      {/* Universal 10-Second Undo Toast (`Ctrl/Cmd+Z`, UI-INV-05, PR #165) */}
+      {undoStack.topEntry && (
+        <div
+          role="status"
+          data-testid="undo-stack-toast"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border border-border bg-background/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur"
+        >
+          <span className="text-foreground">{undoStack.topEntry.label}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="undo-stack-btn"
+            onClick={() => {
+              const label = undoStack.undoLast();
+              if (label) setGateSignSuccess(`Undid: ${label}`);
+            }}
+            className="h-6 gap-1 px-2 text-xxs"
+          >
+            <RotateCcw className="size-3" />
+            <span>Undo (⌘Z)</span>
+          </Button>
+          <button
+            type="button"
+            aria-label="Dismiss undo"
+            onClick={undoStack.dismissTop}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Enclave-Scoped Quick Capture Modal (`c` / `#007`) */}
       {quickCaptureOpen && (

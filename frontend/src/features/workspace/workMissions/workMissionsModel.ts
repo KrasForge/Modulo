@@ -99,7 +99,7 @@ export const WORK_MISSIONS_PERSPECTIVE_DESCRIPTOR = {
   },
   altitudes: {
     flight_deck: {
-      hotkey: 'Alt+1',
+      hotkey: '1',
       panes: {
         left_rail: {
           width_px: 260,
@@ -138,7 +138,7 @@ export const WORK_MISSIONS_PERSPECTIVE_DESCRIPTOR = {
       },
     },
     mission_dossier: {
-      hotkey: 'Alt+2',
+      hotkey: '2',
       panes: {
         left_narrative: [
           'notes.markdown_editor',
@@ -154,7 +154,7 @@ export const WORK_MISSIONS_PERSPECTIVE_DESCRIPTOR = {
       },
     },
     deep_work_focus: {
-      hotkey: 'Alt+3',
+      hotkey: '3',
       suppress_notifications: true,
       floating_pill: ['execution.deep_work_timer', 'vitality.ergonomics_break_guardian'],
       quick_capture: 'notes.capture_clipper',
@@ -266,6 +266,65 @@ export interface WaitingForSla {
   status: 'waiting' | 'at_risk' | 'received';
 }
 
+export interface MissionResourceBindings {
+  repo_path?: string;
+  git_branch?: string;
+  basanos_engagement_id?: string;
+  substrate?: string;
+  morphe_design_id?: string;
+  pcb_board_id?: string;
+  client_id?: string;
+  contract_id?: string;
+  noesis_kb_id?: string;
+  vault_folder?: string;
+  spec_path?: string;
+}
+
+export type MissionBlueprintId =
+  | 'custom'
+  | 'security_audit'
+  | 'stacked_pr_wave'
+  | 'formal_spec_proof'
+  | 'hardware_bringup'
+  | 'client_consulting'
+  | 'epistemic_research';
+
+export interface SubtaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface LineSteeringComment {
+  id: string;
+  file: string;
+  line: number;
+  comment: string;
+}
+
+export interface ProcessNodeStep {
+  id: string;
+  label: string;
+  status: 'completed' | 'running' | 'queued' | 'failed';
+  output_summary: string;
+}
+
+export interface WorkflowRunState {
+  run_id: string;
+  mission_id: string;
+  task_id?: string;
+  custody_tier: CustodyEnclave;
+  workflow: string;
+  tier: '1' | '2' | '3';
+  prompt: string;
+  status: 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'ABORTED_BUNDLED';
+  worktree_branch: string;
+  resource_bindings: MissionResourceBindings;
+  steps: ProcessNodeStep[];
+  bundle_path?: string | null;
+  updated_at: string;
+}
+
 export interface MissionEntityV1 {
   schema: 'modulo.mission-entity-v1';
   mission_id: string;
@@ -276,8 +335,11 @@ export interface MissionEntityV1 {
   okr_parent: string;
   /** `1..max_concurrent_epics` when active, `null` when staged/archived. */
   wip_slot: number | null;
+  blueprint_id?: MissionBlueprintId;
   weekly_hours_target: number;
   target_date: string;
+  resource_bindings?: MissionResourceBindings;
+  pinned_tool_ids?: string[];
   chora_forecast: ChoraForecast;
   linked_praxis_graphs: string[];
   linked_repos: string[];
@@ -287,6 +349,8 @@ export interface MissionEntityV1 {
   premortems: PremortemTripwire[];
   waiting_for: WaitingForSla[];
   vault_note_id?: number;
+  revision?: number;
+  logged_focus_minutes?: number;
 }
 
 export type SystemGateState =
@@ -322,6 +386,12 @@ export interface HumanTaskItem {
   para_task_id?: string;
   cycle_p50_hours?: number;
   cycle_p90_hours?: number;
+  subtasks?: SubtaskItem[];
+  workflow_hint?: string;
+  board_lane?: Exclude<BoardLaneId, 'verified'>;
+  unscheduled?: boolean;
+  aged_days?: number;
+  linked_commits?: string[];
 }
 
 export interface SystemGateNode {
@@ -376,6 +446,8 @@ export interface ReviewerGateCard {
   status: 'PENDING' | 'SIGNED' | 'REVISION_REQUESTED';
   signed_receipt_hash?: string;
   revision_feedback?: string;
+  line_comments?: LineSteeringComment[];
+  previous_diff_preview?: string;
   /** Optional binding to a live Praxis or Inbox backend item. */
   live_source?: {
     type: 'praxis' | 'inbox_card';
@@ -441,6 +513,7 @@ export interface WorkMissionsStateV1 {
   distractions: DistractionEntry[];
   telemetry_ring: TelemetryEvent[];
   oikos_slice: OikosSliceState;
+  workflow_runs?: WorkflowRunState[];
 }
 
 // ---------------------------------------------------------------------------
@@ -1058,8 +1131,22 @@ export function createDefaultWorkMissionsState(): WorkMissionsStateV1 {
         tlp: 'TLP:AMBER',
         okr_parent: '[[OKR-2027-Q1-Sovereign-Assurance]]',
         wip_slot: 1,
+        blueprint_id: 'security_audit',
         weekly_hours_target: 14.0,
         target_date: '2027-01-12',
+        resource_bindings: {
+          repo_path: 'KrasForge/Basanos',
+          git_branch: 'feat/cpg-v2',
+          basanos_engagement_id: 'ENG-2026-19',
+          substrate: 'systems_native',
+          vault_folder: 'missions/m-14',
+        },
+        pinned_tool_ids: [
+          'engineering.basanos_cpg_explorer',
+          'engineering.basanos_audit_cockpit',
+          'engineering.logos_proof_workbench',
+          'engineering.praxis_graph_monitor',
+        ],
         chora_forecast: {
           receipt_ref: 'sha256:9b2d4e18c3a4f701',
           p50_date: 'Jan 09',
@@ -1289,6 +1376,14 @@ export function createDefaultWorkMissionsState(): WorkMissionsStateV1 {
         logged_minutes: 45,
         cycle_p50_hours: 2.1,
         cycle_p90_hours: 3.4,
+        workflow_hint: '/implement',
+        board_lane: 'in_flight_human',
+        aged_days: 1,
+        subtasks: [
+          { id: 'sub-cpg-1', title: 'Inspect call_edges.parquet schema', done: true },
+          { id: 'sub-cpg-2', title: 'Add Soufflé missing_sibling_guard rule', done: false },
+          { id: 'sub-cpg-3', title: 'Verify RSS < 1.4 GiB across 4-crate shard', done: false },
+        ],
       },
       {
         kind: 'human_task',
