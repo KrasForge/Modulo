@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
-import { ArchivedPanel } from './ParaCoreViews';
-import { Archive, Check, ChevronsUpDown, Plus, Target } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Archive, Check, ChevronsUpDown, Minus, Plus, Target } from 'lucide-react';
 import {
-  Badge,
   Button,
+  Combobox,
   Command,
   CommandEmpty,
   CommandGroup,
@@ -18,20 +17,17 @@ import {
   Textarea,
   cn,
 } from '@/ui';
+import { ArchivedPanel } from './ParaCoreViews';
 import {
-  CardGrid,
   Choice,
   EmptyPanel,
   Fact,
   FactGrid,
   Field,
   FieldGroup,
-  FilterChips,
-  RecordCard,
   RecordSheet,
   SearchInput,
   StatusBadge,
-  Toolbar,
   ViewShell,
   type StatusVariant,
 } from '../../features/workspace/viewkit';
@@ -45,7 +41,6 @@ import {
 } from '../../features/workspace/para';
 import { useParaStore } from '../../features/workspace/useParaStore';
 
-/** "Emerging" and "Closing" are lifecycle stages here, not warnings or successes. */
 const GOAL_TONE: Record<string, StatusVariant> = {
   emerging: 'outline',
   active: 'info',
@@ -62,7 +57,7 @@ const emptyGoal = (): ParaGoal => ({
   areaIds: [],
 });
 
-const arcLevelLabel = (level: ParaGoal['level']): string => level === 'Goal' ? 'Arc' : level;
+const arcLevelLabel = (level: ParaGoal['level']): string => (level === 'Goal' ? 'Arc' : level);
 
 function SubareaPicker({
   id,
@@ -79,14 +74,14 @@ function SubareaPicker({
 }) {
   const [open, setOpen] = useState(false);
   const selected = areas.filter((area) => value.includes(area.id));
-  const summary = selected.length === 0
-    ? 'Select subareas…'
-    : selected.length === 1
-      ? selected[0].name
-      : `${selected.length} subareas selected`;
-  const toggle = (areaId: string) => onChange(
-    value.includes(areaId) ? value.filter((id) => id !== areaId) : [...value, areaId],
-  );
+  const summary =
+    selected.length === 0
+      ? 'Select subareas…'
+      : selected.length === 1
+        ? selected[0].name
+        : `${selected.length} subareas selected`;
+  const toggle = (areaId: string) =>
+    onChange(value.includes(areaId) ? value.filter((existing) => existing !== areaId) : [...value, areaId]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -133,7 +128,6 @@ function SubareaPicker({
   );
 }
 
-/** Goal fields shared by the create popover and the edit sheet. */
 function GoalFields({
   draft,
   setDraft,
@@ -146,9 +140,9 @@ function GoalFields({
   areaNames: ReadonlyMap<string, string>;
 }) {
   return (
-    <>
-      <FieldGroup legend="Direction" columns={2}>
-        <Field label="Title" hint="An outcome or direction, not a task." className="sm:col-span-2">
+    <div className="grid min-w-0 gap-4">
+      <FieldGroup legend="Direction" columns={2} contentClassName="gap-y-4">
+        <Field label="Title" hint="An outcome or direction, not a task." className="sm:col-span-2" layout="stacked">
           <Textarea
             rows={2}
             value={draft.title}
@@ -160,20 +154,22 @@ function GoalFields({
           value={draft.level}
           options={GOAL_LEVELS.map((level) => ({ value: level, label: arcLevelLabel(level) }))}
           onChange={(level) => setDraft({ ...draft, level: level as ParaGoal['level'] })}
+          layout="stacked"
         />
         <Choice
           label="Status"
           value={draft.status}
           options={GOAL_STATUSES}
           onChange={(status) => setDraft({ ...draft, status: status as ParaGoal['status'] })}
+          layout="stacked"
         />
-        <Field label="Horizon" hint="The quarter this arc lives in, e.g. “2026 Q4”.">
+        <Field label="Horizon" hint="The quarter this arc lives in, e.g. “2026 Q4”." layout="stacked">
           <Input
             value={draft.horizon ?? ''}
             onChange={(event) => setDraft({ ...draft, horizon: event.target.value || undefined })}
           />
         </Field>
-        <Field label="Progress" hint="Percent complete, 0–100.">
+        <Field label="Progress" hint="Percent complete, 0–100." layout="stacked">
           <Input
             type="number"
             min={0}
@@ -185,8 +181,8 @@ function GoalFields({
           />
         </Field>
       </FieldGroup>
-      <FieldGroup legend="Scope" columns={1}>
-        <Field label="Subareas" hint="Choose every responsibility this Arc should guide.">
+      <FieldGroup legend="Scope" columns={1} contentClassName="gap-y-4">
+        <Field label="Subareas" hint="Choose every responsibility this Arc should guide." layout="stacked">
           <SubareaPicker
             value={draft.areaIds}
             onChange={(areaIds) => setDraft({ ...draft, areaIds })}
@@ -195,21 +191,22 @@ function GoalFields({
           />
         </Field>
       </FieldGroup>
-    </>
+    </div>
   );
 }
 
 export function ParaGoalsView() {
   const [data, persist] = useParaStore();
   const [draft, setDraft] = useState(emptyGoal);
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickHorizon, setQuickHorizon] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<string>('all');
+  const [horizonFilter, setHorizonFilter] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
 
   const areas = useMemo(
-    () => data.areas
-      .filter((area) => !area.archivedAt && area.parentId)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    () => data.areas.filter((area) => !area.archivedAt && area.parentId).sort((a, b) => a.name.localeCompare(b.name)),
     [data.areas],
   );
   const areaNamesById = useMemo(
@@ -218,10 +215,37 @@ export function ParaGoalsView() {
   );
   const goals = useMemo(() => data.goals.filter((goal) => !goal.archivedAt), [data.goals]);
 
+  const horizons = useMemo(
+    () => [...new Set(goals.map((g) => g.horizon).filter((h): h is string => Boolean(h)))].sort(),
+    [goals],
+  );
+
   const add = () => {
     if (!draft.title.trim()) return;
     persist((current) => ({ ...current, goals: [{ ...draft, title: draft.title.trim() }, ...current.goals] }));
     setDraft(emptyGoal());
+  };
+
+  const quickAdd = (event: FormEvent) => {
+    event.preventDefault();
+    const title = quickTitle.trim();
+    if (!title) return;
+    persist((current) => ({
+      ...current,
+      goals: [
+        {
+          id: newParaId('goal'),
+          title,
+          level: 'Goal',
+          status: status !== 'all' && status !== 'Archived' ? (status as ParaGoal['status']) : 'Active',
+          horizon: quickHorizon.trim() || horizonFilter || undefined,
+          progress: 0,
+          areaIds: [],
+        },
+        ...current.goals,
+      ],
+    }));
+    setQuickTitle('');
   };
 
   const save = (next: ParaGoal) =>
@@ -229,6 +253,11 @@ export function ParaGoalsView() {
       ...current,
       goals: current.goals.map((goal) => (goal.id === next.id ? next : goal)),
     }));
+
+  const nudgeProgress = (goal: ParaGoal, delta: number) => {
+    const next = Math.max(0, Math.min(100, goal.progress + delta));
+    save({ ...goal, progress: next });
+  };
 
   const archive = (id: string) => {
     persist((current) => ({
@@ -240,27 +269,31 @@ export function ParaGoalsView() {
     setOpenId(null);
   };
 
+  const scoped = useMemo(
+    () => (horizonFilter ? goals.filter((g) => g.horizon === horizonFilter) : goals),
+    [goals, horizonFilter],
+  );
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return goals
+    return scoped
       .filter((goal) => {
         if (status !== 'all' && goal.status !== status) return false;
         if (!needle) return true;
-        return `${goal.title} ${goal.level} ${goal.horizon ?? ''}`.toLowerCase().includes(needle);
+        const subText = goal.areaIds.map((id) => areaNamesById.get(id) ?? '').join(' ');
+        return `${goal.title} ${goal.level} ${goal.horizon ?? ''} ${subText}`.toLowerCase().includes(needle);
       })
       .sort((a, b) => b.progress - a.progress);
-  }, [goals, query, status]);
+  }, [scoped, query, status, areaNamesById]);
 
   const open = goals.find((goal) => goal.id === openId) ?? null;
-  const selectedAreaNames = (ids: string[]) => ids
-    .map((id) => areaNamesById.get(id))
-    .filter((name): name is string => Boolean(name));
+  const selectedAreaNames = (ids: string[]) =>
+    ids.map((id) => areaNamesById.get(id)).filter((name): name is string => Boolean(name));
 
   return (
     <ViewShell
       title="Arcs"
       icon={Target}
-      subtitle="Quarterly direction across several subareas — not another task list."
       actions={
         <PopoverEditor title="Add arc">
           <GoalFields draft={draft} setDraft={setDraft} areas={areas} areaNames={areaNamesById} />
@@ -270,72 +303,152 @@ export function ParaGoalsView() {
           </Button>
         </PopoverEditor>
       }
-      toolbar={
-        <Toolbar>
-          <SearchInput value={query} onChange={setQuery} placeholder="Search arcs…" label="Search arcs" />
-          <FilterChips
-            label="Filter arcs by status"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: 'all', label: 'All', count: goals.length },
-              ...GOAL_STATUSES.map((value) => ({
-                value,
-                label: value,
-                count: goals.filter((goal) => goal.status === value).length,
-              })),
-            ]}
-          />
-        </Toolbar>
-      }
     >
-      {filtered.length === 0 ? (
-        <EmptyPanel
-          icon={Target}
-          size="page"
-          title={goals.length === 0 ? 'No arcs' : 'No arcs match'}
-          description={
-            goals.length === 0
-              ? 'Add an arc, then choose the subareas it should guide.'
-              : 'Try another search or status filter.'
-          }
-        />
-      ) : (
-        <CardGrid>
-          {filtered.map((goal) => (
-            <RecordCard
-              key={goal.id}
-              title={goal.title}
-              onOpen={() => setOpenId(goal.id)}
-              badges={
-                <>
-                  <StatusBadge status={goal.status} overrides={GOAL_TONE} />
-                  <Badge variant="secondary">{arcLevelLabel(goal.level)}</Badge>
-                </>
-              }
-              detail={
-                <p>
-                  {goal.horizon || 'No horizon set'}
-                  {goal.areaIds.length > 0 ? ` · ${goal.areaIds.length} subarea${goal.areaIds.length === 1 ? '' : 's'}` : ''}
-                </p>
-              }
-              footer={
-                <div className="flex items-center gap-2">
-                  <Progress value={goal.progress} className="h-1.5 flex-1" />
-                  <span className="tabular-nums">{goal.progress}%</span>
-                </div>
+      <div className="mx-auto max-w-5xl space-y-4">
+        {/* Inline Quick-Add */}
+        <form onSubmit={quickAdd} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2">
+          <Plus className="ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Input
+            aria-label="Quick add arc"
+            value={quickTitle}
+            onChange={(e) => setQuickTitle(e.target.value)}
+            placeholder="Define a quarterly arc or direction and press Enter…"
+            className="h-8 min-w-48 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
+          />
+          <Input
+            aria-label="Quick add arc horizon"
+            value={quickHorizon}
+            onChange={(e) => setQuickHorizon(e.target.value)}
+            placeholder="2026 Q4"
+            className="h-7 w-24 text-xs"
+          />
+          <Button type="submit" size="sm" className="h-7 px-3 text-xs" disabled={!quickTitle.trim()}>
+            Add
+          </Button>
+        </form>
+
+        {/* Compact Filter Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Filter arcs by status" className="inline-flex flex-wrap items-center rounded-md border border-border bg-surface/60 p-0.5">
+            {[{ value: 'all', label: 'All' }, ...GOAL_STATUSES.map((s) => ({ value: s, label: s }))].map((item) => {
+              const count = item.value === 'all' ? scoped.length : scoped.filter((g) => g.status === item.value).length;
+              const active = status === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatus(item.value)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors',
+                    active ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <span className={cn('tabular-nums text-xxs', active ? 'text-primary' : 'text-muted-foreground/80')}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchInput value={query} onChange={setQuery} placeholder="Search…" label="Search arcs" className="w-40 sm:w-48" />
+            {horizons.length > 0 && (
+              <Combobox
+                aria-label="Filter arcs by horizon"
+                value={horizonFilter}
+                onValueChange={setHorizonFilter}
+                options={[{ value: '', label: 'All horizons' }, ...horizons.map((h) => ({ value: h, label: h }))]}
+                searchable={false}
+                className="h-8 min-w-32 px-2.5 text-xs"
+              />
+            )}
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="rounded-lg border border-border bg-card">
+            <EmptyPanel
+              icon={Target}
+              title={goals.length === 0 ? 'No arcs' : 'No arcs match'}
+              description={
+                goals.length === 0
+                  ? 'Add an arc above, then connect the subareas it guides.'
+                  : 'Try another search, horizon, or status filter.'
               }
             />
-          ))}
-        </CardGrid>
-      )}
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {filtered.map((goal) => {
+              const names = selectedAreaNames(goal.areaIds);
+              const shownNames = names.slice(0, 3);
+              const extra = names.length - shownNames.length;
+              return (
+                <article
+                  key={goal.id}
+                  className="group flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/45"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(goal.id)}
+                      className="min-w-0 flex-1 text-left text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {goal.title}
+                    </button>
+                    <StatusBadge status={goal.status} overrides={GOAL_TONE} />
+                  </div>
 
-      <ArchivedPanel type="Goal" />
+                  <div className="flex flex-wrap items-center gap-1.5 text-xxs text-muted-foreground">
+                    <span className="rounded bg-muted/70 px-1.5 py-0.5">{arcLevelLabel(goal.level)}</span>
+                    {goal.horizon && <span>{goal.horizon}</span>}
+                    {shownNames.map((name) => (
+                      <span key={name} className="rounded bg-muted/50 px-1.5 py-0.5 text-muted-foreground">
+                        {name}
+                      </span>
+                    ))}
+                    {extra > 0 && <span className="tabular-nums text-muted-foreground/80">+{extra}</span>}
+                  </div>
+
+                  <div className="mt-auto flex items-center gap-2 pt-1">
+                    <Progress value={goal.progress} className="h-1.5 flex-1" />
+                    <span className="w-9 text-right text-xs font-medium tabular-nums text-foreground">{goal.progress}%</span>
+                    <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${goal.title} progress`}
+                        disabled={goal.progress <= 0}
+                        onClick={() => nudgeProgress(goal, -10)}
+                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                      >
+                        <Minus className="size-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${goal.title} progress`}
+                        disabled={goal.progress >= 100}
+                        onClick={() => nudgeProgress(goal, 10)}
+                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                      >
+                        <Plus className="size-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        <ArchivedPanel type="Goal" />
+      </div>
+
       <RecordSheet
         record={open}
         onClose={() => setOpenId(null)}
         title={open?.title ?? ''}
-        subtitle={open ? `${open.level} · ${open.status}` : undefined}
+        subtitle={open ? `${arcLevelLabel(open.level)} · ${open.status}` : undefined}
         badges={open && <StatusBadge status={open.status} overrides={GOAL_TONE} />}
         renderEdit={(current, setCurrent) => (
           <GoalFields draft={current} setDraft={setCurrent} areas={areas} areaNames={areaNamesById} />

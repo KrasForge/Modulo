@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
 import userEvent from '@testing-library/user-event';
@@ -11,7 +11,13 @@ const settle = () => act(async () => { await memory.current.flush(); await new P
 const writePara = (data: ParaData) => memory.current.seed('para', 'data', data, 'modulo.workspace.para');
 const readPara = (): ParaData => parsePara(memory.current.value('para', 'data') ?? EMPTY_PARA);
 
-beforeEach(() => { localStorage.clear(); memory.current = createMemoryWorkspace(); });
+beforeEach(() => {
+  localStorage.clear();
+  memory.current = createMemoryWorkspace();
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => undefined);
+});
+afterEach(() => { vi.unstubAllGlobals(); });
 
 it('shows every active project assigned to an area or its subareas', async () => {
   writePara(parsePara({
