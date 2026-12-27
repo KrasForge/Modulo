@@ -24,7 +24,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { Badge, Button, Input } from '@/ui';
-import { authService } from '../../../auth/authService';
+import { authenticatedRequest } from '../../../../services/authenticatedRequest';
 import { KnowledgePanel } from '../../../knowledge/KnowledgePanel';
 import { KnowledgeProvider, type Preferences } from '../../../knowledge/KnowledgeProvider';
 import { NoteSummary } from '../../../knowledge/NoteSummary';
@@ -45,14 +45,11 @@ import { PluginStateNotice } from '../PluginStateNotice';
 import { MermaidFence } from '../../MermaidFence';
 
 async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const token = await authService.getAccessToken();
-  const response = await fetch(url, {
-    credentials: 'include',
+  const response = await authenticatedRequest(url, {
     ...options,
     headers: {
       Accept: 'application/json',
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
   });
@@ -141,9 +138,35 @@ function GitHubSyncView({ data }: WorkspaceViewProps) {
 // ── PDF / export ───────────────────────────────────────────────────────────
 
 function PdfExportPanel({ note, allNotes = [] }: NotePanelProps) {
+  const [busy, setBusy] = useState<'md' | 'pdf' | 'zip' | null>(null);
   const [failure, setFailure] = useState('');
-  const run = (work: Promise<void>) => { setFailure(''); work.catch((reason: unknown) => setFailure(reason instanceof Error ? reason.message : 'The export failed.')); };
-  return <div className="space-y-1.5"><Button size="sm" variant="outline" className="w-full justify-start" onClick={() => run(exportApi.openHtmlForPrint(note.id, true))}><FileDown className="size-3.5" />Print / PDF note</Button><Button size="sm" variant="outline" className="w-full justify-start" onClick={() => run(exportApi.downloadZip(allNotes.map((item) => item.id), true))}><Download className="size-3.5" />Download vault ZIP</Button>{failure && <p role="alert" className="text-xs text-destructive">{failure}</p>}</div>;
+  const run = (kind: 'md' | 'pdf' | 'zip', work: Promise<void>) => {
+    setBusy(kind);
+    setFailure('');
+    work
+      .catch((reason: unknown) => setFailure(reason instanceof Error ? reason.message : 'The export failed.'))
+      .finally(() => setBusy(null));
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">Export this note or download your entire vault as a ZIP archive.</p>
+      <div className="space-y-1.5">
+        <Button size="sm" variant="outline" className="w-full justify-start gap-2" disabled={busy !== null} onClick={() => run('md', exportApi.downloadMarkdown(note.id, true))}>
+          <Download className="size-3.5" aria-hidden="true" />
+          {busy === 'md' ? 'Exporting Markdown…' : 'Download Markdown (.md)'}
+        </Button>
+        <Button size="sm" variant="outline" className="w-full justify-start gap-2" disabled={busy !== null} onClick={() => run('pdf', exportApi.openHtmlForPrint(note.id, true))}>
+          <FileDown className="size-3.5" aria-hidden="true" />
+          {busy === 'pdf' ? 'Preparing PDF…' : 'Print / Save as PDF'}
+        </Button>
+        <Button size="sm" variant="outline" className="w-full justify-start gap-2" disabled={busy !== null} onClick={() => run('zip', exportApi.downloadZip(allNotes.map((item) => item.id), true))}>
+          <Download className="size-3.5" aria-hidden="true" />
+          {busy === 'zip' ? 'Building vault ZIP…' : `Download vault ZIP${allNotes.length ? ` (${allNotes.length})` : ''}`}
+        </Button>
+      </div>
+      {failure && <p role="alert" className="text-xs text-destructive">{failure}</p>}
+    </div>
+  );
 }
 
 // ── Graph analytics ────────────────────────────────────────────────────────
@@ -255,17 +278,66 @@ function SemanticSearchView({ setSelectedId, navigateView }: WorkspaceViewProps)
 }
 
 interface SuggestedLink { id: string; sourceNoteId: number; targetNoteId: number; score: number; explanation: string; status: string }
-function AutoLinkPanel({ note, allNotes = [] }: NotePanelProps) {
-  const [suggestions, setSuggestions] = useState<SuggestedLink[]>([]); const [error, setError] = useState<string | null>(null);
-  useEffect(() => { let active = true; requestJson<SuggestedLink[]>(`/api/knowledge/notes/${note.id}/suggestions?limit=6`).then((value) => { if (active) setSuggestions(value); }).catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); }); return () => { active = false; }; }, [note.id]);
-  const decide = async (id: string, decision: 'ACCEPTED'|'REJECTED'|'DISMISSED') => { try { await requestJson(`/api/knowledge/suggestions/${id}/decision`, { method:'POST', body: JSON.stringify({ decision }) }); setSuggestions((current) => current.filter((item) => item.id !== id)); window.dispatchEvent(new Event('modulo:links-changed')); } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); } };
+function AutoLinkPanel({ note, allNotes = [], onSelectNote, onLinksChanged }: NotePanelProps) {
+  const [suggestions, setSuggestions] = useState<SuggestedLink[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    requestJson<SuggestedLink[]>(`/api/knowledge/notes/${note.id}/suggestions?limit=6`)
+      .then((value) => { if (active) setSuggestions(value); })
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [note.id]);
+  const decide = async (id: string, decision: 'ACCEPTED' | 'REJECTED' | 'DISMISSED') => {
+    try {
+      await requestJson(`/api/knowledge/suggestions/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision }) });
+      setSuggestions((current) => current.filter((item) => item.id !== id));
+      window.dispatchEvent(new Event('modulo:links-changed'));
+      if (decision === 'ACCEPTED') await onLinksChanged?.();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+  if (loading) return <p className="text-xs text-muted-foreground">Finding related notes…</p>;
   if (suggestions.length === 0) return <><p className="text-xs text-muted-foreground">No pending semantic link suggestions.</p><ErrorText value={error} /></>;
-  return <div className="space-y-1.5">{suggestions.map((suggestion) => { const target = allNotes.find((item) => item.id === suggestion.targetNoteId); return <div key={suggestion.id} className="rounded-md border border-border p-2"><div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-xs font-medium">{target?.title ?? `Note ${suggestion.targetNoteId}`}</span><span className="font-mono text-xxs text-muted-foreground">{Math.round(suggestion.score*100)}%</span></div><p className="mt-1 text-xxs text-muted-foreground">{suggestion.explanation}</p><div className="mt-2 flex gap-1"><Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void decide(suggestion.id,'ACCEPTED')}><Link2 className="size-3" />Link</Button><Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void decide(suggestion.id,'REJECTED')}>Reject</Button><Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void decide(suggestion.id,'DISMISSED')}>Dismiss</Button></div></div>; })}<ErrorText value={error} /></div>;
+  return (
+    <div className="space-y-1.5">
+      {suggestions.map((suggestion) => {
+        const target = allNotes.find((item) => item.id === suggestion.targetNoteId);
+        return (
+          <div key={suggestion.id} className="rounded-md border border-border p-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onSelectNote?.(suggestion.targetNoteId)}
+                className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground hover:text-primary hover:underline"
+              >
+                {target?.title ?? `Note #${suggestion.targetNoteId}`}
+              </button>
+              <span className="font-mono text-xxs text-muted-foreground">{Math.round(suggestion.score * 100)}%</span>
+            </div>
+            <p className="mt-1 text-xxs text-muted-foreground">{suggestion.explanation}</p>
+            <div className="mt-2 flex gap-1">
+              <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void decide(suggestion.id, 'ACCEPTED')}><Link2 className="size-3" />Link</Button>
+              <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void decide(suggestion.id, 'REJECTED')}>Reject</Button>
+              <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void decide(suggestion.id, 'DISMISSED')}>Dismiss</Button>
+            </div>
+          </div>
+        );
+      })}
+      <ErrorText value={error} />
+    </div>
+  );
 }
 
 function KnowledgeNotePanel({ note, onSelectNote, onLinksChanged }: NotePanelProps) {
   return (
     <KnowledgePanel
+      embedded
       noteId={note.id}
       onSelect={onSelectNote ?? (() => undefined)}
       onLinksChanged={onLinksChanged ?? (async () => undefined)}

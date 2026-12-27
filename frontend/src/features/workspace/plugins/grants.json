@@ -59,7 +59,8 @@
  "auto-linker": {
   "db_scope": [
    "api:/api/knowledge/notes",
-   "api:/api/knowledge/suggestions"
+   "api:/api/knowledge/suggestions",
+   "notes.read"
   ]
  },
  "bookmark-read-later": {
@@ -2827,7 +2828,8 @@
  "pdf-export": {
   "db_scope": [
    "api:/api/notes",
-   "api:/api/notes/export/zip"
+   "api:/api/notes/export/zip",
+   "notes.read"
   ]
  },
  "pdf-toolkit": {

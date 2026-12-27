@@ -31,6 +31,7 @@ export function KnowledgePanel({
   onApproveWikiSync,
   onRejectWikiSync,
   bitemporalKg,
+  embedded = false,
 }: {
   noteId?: number;
   onSelect: (id: number) => void;
@@ -41,8 +42,9 @@ export function KnowledgePanel({
   onApproveWikiSync?: (card: WikiSyncInboxProposalCard, rationale: string) => void | Promise<void>;
   onRejectWikiSync?: (card: WikiSyncInboxProposalCard, rationale: string) => void | Promise<void>;
   bitemporalKg?: BitemporalKgData | null;
+  embedded?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(embedded);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<Hit[]>([]);
   const [answer, setAnswer] = useState<Answer>();
@@ -76,12 +78,9 @@ export function KnowledgePanel({
   }
   function cancel() { active.current?.abort(); setBusy(false); setNotice('Request cancelled.'); }
 
-  return <div className="shrink-0 space-y-2 border-b border-border px-4 py-2">
-    <IntakeSessionPill compact onParkToContext={onParkToContext ? () => onParkToContext() : undefined} />
-    <details open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary className="cursor-pointer text-sm">Search knowledge and Ask Modulo</summary>
-    <div className="max-h-[50vh] space-y-3 overflow-y-auto py-3 text-sm">
-      <p>{preferences?.provider_mode === 'REMOTE' ? 'Noesis receives the text of your notes and searches.' : 'Note text stays on this server.'} Answers quote your notes and link to their sources.</p>
+  const body = (
+    <div className={embedded ? 'space-y-3 text-xs' : 'max-h-[50vh] space-y-3 overflow-y-auto py-3 text-sm'}>
+      <p className="text-muted-foreground">{preferences?.provider_mode === 'REMOTE' ? 'Noesis receives the text of your notes and searches.' : 'Note text stays on this server.'} Answers quote your notes and link to their sources.</p>
       <KnowledgeProvider value={preferences} disabled={busy} onChange={next => void run(async signal => {
         const value = await request<Preferences>('preferences', signal, next, 'PUT');
         if (!signal.aborted) { setPreferences(value); setAnswer(undefined); setHits([]); setSuggestions([]); }
@@ -98,7 +97,7 @@ export function KnowledgePanel({
         const result = await request<Hit[]>(`search?q=${encodeURIComponent(query)}&limit=20`, signal);
         if (!signal.aborted) { setHits(result); setAnswer(undefined); setNotice(!result.length ? 'No matching notes.' : preferences?.provider_mode === 'REMOTE' && result[0].provider !== 'noesis' ? 'Found without Noesis, which gave no answer.' : ''); }
       }); }}>
-        <Input aria-label="Knowledge question or search" className="min-w-40 flex-1" value={query} maxLength={2000} onChange={e => setQuery(e.target.value)} />
+        <Input aria-label="Knowledge question or search" placeholder="Search notes or ask a question…" className="min-w-40 flex-1" value={query} maxLength={2000} onChange={e => setQuery(e.target.value)} />
         <Button size="sm" disabled={busy || !query.trim()}>Search</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || !query.trim() || !preferences || preferences.provider_mode === 'OFF'} onClick={() => void run(async signal => {
           const result = await request<Answer>('ask', signal, { question: query, maxCitations: 5 });
@@ -106,7 +105,7 @@ export function KnowledgePanel({
         })}>Ask Modulo</Button>
         {busy && <Button type="button" size="sm" variant="outline" onClick={cancel}>Cancel</Button>}
       </form>
-      {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}{notice && <p role="status" className="text-muted-foreground">{notice}</p>}
       {answer && <section aria-label="Cited answer" className="space-y-2">
         <p className="whitespace-pre-wrap">{answer.answer}</p><p className="text-muted-foreground">{answer.notice}</p>
         <ol className="list-inside list-decimal space-y-2">{answer.citations.map((citation, index) => <li key={`${citation.noteId}:${index}`}>
@@ -153,6 +152,22 @@ export function KnowledgePanel({
         />
       )}
     </div>
+  );
+
+  if (embedded) {
+    return (
+      <div className="space-y-2.5">
+        <IntakeSessionPill compact onParkToContext={onParkToContext ? () => onParkToContext() : undefined} />
+        {body}
+      </div>
+    );
+  }
+
+  return <div className="shrink-0 space-y-2 border-b border-border px-4 py-2">
+    <IntakeSessionPill compact onParkToContext={onParkToContext ? () => onParkToContext() : undefined} />
+    <details open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary className="cursor-pointer text-sm">Search knowledge and Ask Modulo</summary>
+    {body}
   </details>
   </div>;
 }

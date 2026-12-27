@@ -3465,7 +3465,8 @@
   "capabilities": {
    "db_scope": [
     "api:/api/notes",
-    "api:/api/notes/export/zip"
+    "api:/api/notes/export/zip",
+    "notes.read"
    ],
    "metron_read_views": [],
    "net_egress": "none",
@@ -4059,7 +4060,8 @@
   "capabilities": {
    "db_scope": [
     "api:/api/knowledge/notes",
-    "api:/api/knowledge/suggestions"
+    "api:/api/knowledge/suggestions",
+    "notes.read"
    ],
    "metron_read_views": [],
    "net_egress": "none",

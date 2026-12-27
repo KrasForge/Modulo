@@ -19,5 +19,16 @@ export function ExploreButton({ title, url, label = 'Explore', variant = 'ghost'
 
 /** Note panel: start an Exploration from the open note's topic. */
 export function ExploreNotePanel({ note }: NotePanelProps) {
-  return <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>Curious where this leads?</span><ExploreButton title={note.title} label="Explore this topic" variant="outline" /></div>;
+  const plugins = useOptionalPlugins();
+  if (plugins && !plugins.isEnabled('information-intake')) {
+    return <p className="text-xs text-muted-foreground">Enable Information Intake to launch explorations from notes.</p>;
+  }
+  return (
+    <div className="space-y-2.5 text-xs">
+      <p className="text-muted-foreground">
+        Launch a guided Noesis exploration session seeded with <span className="font-medium text-foreground">{note.title || 'this note'}</span>.
+      </p>
+      <ExploreButton title={note.title || 'Untitled Note'} label="Explore this topic" variant="outline" className="w-full justify-center gap-1.5" />
+    </div>
+  );
 }
