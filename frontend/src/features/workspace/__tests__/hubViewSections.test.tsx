@@ -159,29 +159,84 @@ describe('HubView section headings', () => {
     expect(onSelectTab).toHaveBeenCalledWith('exploration-history');
   });
 
-  it('hides the secondary sidebar on Work Overview and isolates one workbench at a time inside Work', () => {
+  it('renders Work & Missions with a persistent Workspace tree, Pinned tools, and collapsed More tools catalog', () => {
+    localStorage.clear();
     const WORK = { id: 'work', label: 'Work & Missions', icon: BookOpen, order: 3 } as ModeInfo;
-    const overview = { id: 'workspaces', label: 'Workspaces', icon: BookOpen, order: 1, mode: 'builtin', component: () => <p>Work Launcher</p> } as unknown as ViewContribution;
+    const overview = { id: 'workspaces', label: 'Workspaces', icon: BookOpen, order: 1, mode: 'builtin', component: () => <p>Workspaces</p> } as unknown as ViewContribution;
+    const projects = { id: 'project-workspaces', label: 'Project Workspaces', icon: BookOpen, order: 2, mode: 'builtin', component: () => <p>Projects</p> } as unknown as ViewContribution;
     const audit = { id: 'findings', label: 'Finding Tracker', icon: BookOpen, order: 20, mode: 'audit', component: () => <p>Audit Body</p> } as unknown as ViewContribution;
     const studio = { id: 'music-track-lab', label: 'Track Lab', icon: BookOpen, order: 30, mode: 'creative', component: () => <p>Studio Body</p> } as unknown as ViewContribution;
+    const runs = { id: 'missions', label: 'Missions', icon: BookOpen, order: 10, mode: 'builtin', component: () => <p>Missions</p> } as unknown as ViewContribution;
     const onSelectTab = vi.fn();
+    const resume = vi.fn();
+    const contexts = {
+      state: {
+        active: 1,
+        limit: null,
+        contexts: [
+          {
+            slot: 1,
+            name: 'Uniswap v4 Audit',
+            nextStep: '',
+            leftAt: '',
+            place: { path: '/app/findings', label: 'Finding Tracker', noteId: null, editMode: false, search: '', scroll: [], focus: null, drafts: [] },
+            workspace: {
+              id: 'ws-1',
+              kit: {
+                name: 'security_engagement',
+                title: 'Security engagement',
+                description: 'Audit',
+                workspace_kind: 'engineering' as const,
+                default_view: 'findings',
+                plugins: ['findings'],
+                areas: ['security'],
+                missions: ['security-auditor'],
+                inbox_queue: 'gates' as const,
+                folders: ['Scope', 'Findings'],
+              },
+            },
+          },
+        ],
+      },
+      resume,
+    } as never;
 
-    const { rerender } = render(
-      <HubView mode={WORK} tabs={[overview, audit, studio]} activeTab={overview} viewProps={{} as WorkspaceViewProps} onSelectTab={onSelectTab} />,
+    render(
+      <HubView
+        mode={WORK}
+        tabs={[overview, projects, audit, studio, runs]}
+        activeTab={overview}
+        viewProps={{} as WorkspaceViewProps}
+        contexts={contexts}
+        onSelectTab={onSelectTab}
+      />,
     );
-    expect(screen.getByText('Work Launcher')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist', { name: 'Work & Missions views' })).not.toBeInTheDocument();
+
+    // No top Parts sub-tab block; persistent sidebar stays visible
     expect(screen.queryByRole('navigation', { name: 'Parts of Work & Missions' })).not.toBeInTheDocument();
-
-    rerender(
-      <HubView mode={WORK} tabs={[overview, audit, studio]} activeTab={audit} viewProps={{} as WorkspaceViewProps} onSelectTab={onSelectTab} />,
-    );
     const nav = screen.getByRole('tablist', { name: 'Work & Missions views' });
-    expect(within(nav).getByRole('tab', { name: 'Finding Tracker' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('tab', { name: 'Track Lab' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Switch workbench' })).toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'Workspaces' })).toBeInTheDocument();
+    expect(within(nav).getByRole('tab', { name: 'Project Workspaces' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Back to Work & Missions overview'));
-    expect(onSelectTab).toHaveBeenCalledWith('workspaces');
+    // Workspace-first tree shows the active kit workspace with its resolved tool & mission
+    expect(within(nav).getByText('Uniswap v4 Audit')).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'security-auditor' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Folders (2)' })).toBeInTheDocument();
+
+    // Unpinned catalog tools start collapsed inside "More tools (2)"
+    const moreBtn = within(nav).getByRole('button', { name: 'More tools (2)' });
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(moreBtn);
+    expect(within(nav).getByRole('tab', { name: 'Track Lab' })).toBeInTheDocument();
+
+    // Pinning promotes a tool to Pinned and shrinks More tools
+    fireEvent.click(within(nav).getByRole('button', { name: 'Pin Track Lab' }));
+    expect(within(nav).getByText('Pinned')).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'More tools (1)' })).toBeInTheDocument();
+
+    // Unpinning returns it to More tools
+    fireEvent.click(within(nav).getByRole('button', { name: 'Unpin Track Lab' }));
+    expect(within(nav).queryByText('Pinned')).not.toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'More tools (2)' })).toBeInTheDocument();
   });
 });

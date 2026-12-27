@@ -154,13 +154,12 @@ describe('installed-plugin navigation grouping', () => {
       'media-family-written', 'media-family-watched', 'media-family-listened', 'media-family-played',
       'media-family-seen', 'media-family-spoken', 'media-family-live',
     ]);
-    expect(Object.keys(placed('work'))).toEqual(['workspaces', 'audit', 'cti', 'engineering', 'business', 'career', 'studio', 'runs']);
+    expect(Object.keys(placed('work'))).toEqual(['workspaces', 'workbenches', 'runs']);
     expect(placed('work').workspaces).toEqual(['project-workspaces']);
-    expect(placed('work').studio).toContain('music-library');
-    expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Creative');
-    expect(placed('life').hobbies).toContain('hobby-pokemon');
-    expect(placed('life').hobbies).toContain('ttrpg-campaigns');
-    expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'wishlist-purchases']);
+    expect(placed('work').workbenches).toContain('music-library');
+    expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Music Studio');
+    expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom']));
+    expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'books', 'invoices', 'vault', 'wishlist-purchases']);
     expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([
       'workout-planner', 'hobby-weightlifting', 'hobby-running', 'hobby-urbex', 'meal-planner', 'hobby-cooking',
     ]);

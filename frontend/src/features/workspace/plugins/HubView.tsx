@@ -2,12 +2,14 @@
 // content area, one item per view contributed to the mode. The active item id
 // is the route's view id, so `/app/:view` URLs keep working unchanged.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, Home } from 'lucide-react';
+import { ChevronDown, ChevronRight, Home } from 'lucide-react';
 import { usePlugins } from './pluginsContext';
-import { Combobox, cn } from '@/ui';
+import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { HubTopBarContext } from './hubChrome';
-import { SUB_TABS, subTabOf, viewSectionLabel, type ModeInfo } from './modes';
+import { SUB_TABS, subTabOf, viewSectionLabel, type Lens, type ModeInfo } from './modes';
+import { WorkSidebar } from './WorkSidebar';
+import type { ContextActions } from '../contexts/useFocusContexts';
 import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
 import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
@@ -32,6 +34,9 @@ export function HubView({
   activeTab,
   viewProps,
   onSelectTab,
+  contexts,
+  lens,
+  allViews,
   children,
 }: {
   mode: ModeInfo;
@@ -39,6 +44,9 @@ export function HubView({
   activeTab: ViewContribution;
   viewProps: WorkspaceViewProps;
   onSelectTab: (viewId: string) => void;
+  contexts?: ContextActions;
+  lens?: Lens;
+  allViews?: ViewContribution[];
   /** Content of a view that the shell renders itself. */
   children?: ReactNode;
 }) {
@@ -46,8 +54,6 @@ export function HubView({
   const [syncError, setSyncError] = useState<string>();
   const knowledgeHomeAvailable = mode.id === 'knowledge' && (typeof isEnabled === 'function' ? isEnabled('knowledge-flow') : true);
   const onKnowledgeHome = knowledgeHomeAvailable && activeTab.id === 'knowledge-flow';
-  const isWorkHub = mode.id === 'work';
-  const onWorkHome = isWorkHub && activeTab.id === 'workspaces';
   // A view showing a full-screen detail owns the phone screen: the strip of
   // sibling views is about somewhere else, and it was costing a bar's height
   // above the note you had opened.
@@ -65,9 +71,7 @@ export function HubView({
   const ActiveComponent = activeTab.component;
   const activeSubTab = subTabOf(activeTab);
   const subTabs = (SUB_TABS[mode.id] ?? []).map((one) => ({ ...one, views: allTabs.filter((tab) => subTabOf(tab)?.id === one.id) })).filter((one) => one.views.length > 0);
-  const rawTabs = activeSubTab ? allTabs.filter((tab) => subTabOf(tab)?.id === activeSubTab.id) : allTabs;
-  const tabs = isWorkHub ? rawTabs.filter((tab) => tab.id !== 'workspaces') : rawTabs;
-  const workSwitcherTabs = isWorkHub ? subTabs.filter((one) => one.id !== 'workspaces' || one.views.some((v) => v.id !== 'workspaces')) : [];
+  const tabs = activeSubTab ? allTabs.filter((tab) => subTabOf(tab)?.id === activeSubTab.id) : allTabs;
   const folds = tabs.length > FOLD_ABOVE;
   const openSection = viewSectionLabel(activeTab);
   const scopeKey = `${mode.id}/${activeSubTab?.id ?? ''}`;
@@ -119,39 +123,19 @@ export function HubView({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-row">
       {syncError && <span role="alert">{syncError}</span>}
       {!immersive && <HubViewPicker mode={mode} tabs={allTabs} activeTab={activeTab} onSelectTab={onSelectTab} />}
-      {!onWorkHome && <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-surface/40 sm:flex">
-        {isWorkHub ? (
-          <>
-            <button
-              type="button"
-              onClick={() => onSelectTab('workspaces')}
-              title="Back to Work & Missions overview"
-              className="flex h-12 w-full shrink-0 items-center gap-2 border-b border-border px-3.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{mode.label}</span>
-            </button>
-            {workSwitcherTabs.length > 1 ? (
-              <div className="shrink-0 border-b border-border p-2">
-                <Combobox
-                  aria-label="Switch workbench"
-                  className="h-9 w-full text-xs font-medium"
-                  searchable={false}
-                  value={activeSubTab?.id ?? ''}
-                  onValueChange={(nextId) => {
-                    const chosen = workSwitcherTabs.find((one) => one.id === nextId);
-                    if (chosen) openSubTab(chosen.id, chosen.views.filter((v) => v.id !== 'workspaces'));
-                  }}
-                  options={workSwitcherTabs.map((one) => ({ value: one.id, label: one.label }))}
-                />
-              </div>
-            ) : activeSubTab ? (
-              <div className="flex h-10 shrink-0 items-center border-b border-border px-4 text-xs font-semibold text-foreground">
-                <span className="truncate">{activeSubTab.label}</span>
-              </div>
-            ) : null}
-          </>
-        ) : knowledgeHomeAvailable ? (
+      {mode.id === 'work' ? (
+        <WorkSidebar
+          mode={mode}
+          tabs={allTabs}
+          activeTab={activeTab}
+          contexts={contexts}
+          lens={lens}
+          allViews={allViews}
+          onSelectTab={onSelectTab}
+        />
+      ) : (
+      <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-surface/40 sm:flex">
+        {knowledgeHomeAvailable ? (
           <button
             type="button"
             onClick={() => onSelectTab('knowledge-flow')}
@@ -174,7 +158,7 @@ export function HubView({
             {mode.label}
           </div>
         )}
-        {!isWorkHub && subTabs.length > 1 && <nav aria-label={`Parts of ${mode.label}`} className={cn('flex shrink-0 flex-col gap-2 p-2', tabs.length > 1 && 'border-b border-border')}>
+        {subTabs.length > 1 && <nav aria-label={`Parts of ${mode.label}`} className={cn('flex shrink-0 flex-col gap-2 p-2', tabs.length > 1 && 'border-b border-border')}>
           {subTabs.map((one) => {
             const isCurrentSubTab = !onKnowledgeHome && one.id === activeSubTab?.id;
             return (
@@ -193,7 +177,7 @@ export function HubView({
             );
           })}
         </nav>}
-        {(isWorkHub ? tabs.length > 0 : (subTabs.length <= 1 || tabs.length > 1)) && <nav
+        {(subTabs.length <= 1 || tabs.length > 1) && <nav
           role="tablist"
           aria-label={`${mode.label} views`}
           aria-orientation="vertical"
@@ -289,7 +273,8 @@ export function HubView({
             );
           })}
         </nav>}
-      </aside>}
+      </aside>
+      )}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {mode.id === 'knowledge' && (
           <>
