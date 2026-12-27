@@ -18,9 +18,17 @@ const save = (name: string, body: string, type: string) => {
 };
 
 export function CitationsNotePanel(props: NotePanelProps) {
-  const keys = useMemo(() => citedKeys(props.note.content ?? ''), [props.note.content]);
+  const keys = useMemo(() => citedKeys(props.note.markdownContent ?? props.note.content ?? ''), [props.note.content, props.note.markdownContent]);
   const plugins = useOptionalPlugins();
-  if (!keys.length || !plugins) return null;
+  if (!plugins) return null;
+  if (!keys.length) {
+    return (
+      <div className="space-y-1.5 text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">No citations in this note yet</p>
+        <p>Cite sources from Literature using <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">[@key]</code> to resolve references, export BibTeX/CSL JSON, and run integrity checks.</p>
+      </div>
+    );
+  }
   return <Citations {...props} keys={keys} />;
 }
 
@@ -63,26 +71,26 @@ function Citations({ note, keys }: NotePanelProps & { keys: string[] }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); } finally { setBusy(false); }
   };
 
-  return <details className="rounded-md border border-border p-2 text-xs">
-    <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><BookMarked className="size-3.5" aria-hidden="true" />{cited.length} cited {cited.length === 1 ? 'source' : 'sources'}{unknown.length ? <span className="text-warning"> · {unknown.length} unknown {unknown.length === 1 ? 'key' : 'keys'}</span> : null}</summary>
-    {unknown.length > 0 && <p className="mt-1 text-warning">Not in Sources: {unknown.map((key) => `@${key}`).join(', ')}. Add them in Deep Research → Literature.</p>}
-    <ul className="mt-1.5 space-y-1">{cited.map((source) => {
+  return <div className="space-y-2 text-xs">
+    <div className="flex items-center gap-1.5 font-medium"><BookMarked className="size-3.5" aria-hidden="true" />{cited.length} cited {cited.length === 1 ? 'source' : 'sources'}{unknown.length ? <span className="text-warning"> · {unknown.length} unknown {unknown.length === 1 ? 'key' : 'keys'}</span> : null}</div>
+    {unknown.length > 0 && <p className="text-warning">Not in Sources: {unknown.map((key) => `@${key}`).join(', ')}. Add them in Deep Research → Literature.</p>}
+    <ul className="space-y-1.5">{cited.map((source) => {
       const resting = restingOn(source);
       return <li key={source.id}>
         <p><span className="font-mono text-xxs text-muted-foreground">@{source.values.citationKey || source.id}</span> {source.title}{source.values.integrity && source.values.integrity !== 'None' && <span className="ml-1 text-destructive">· {source.values.integrity}</span>}</p>
         {resting.length > 0 && <p className="text-xxs text-muted-foreground">Supports: {resting.map((claim) => <span key={claim.id} className={cn(['Refuted', 'Contested'].includes(claim.status) && 'text-warning')}>{claim.title.slice(0, 60)} ({claim.status.toLowerCase()}); </span>)}</p>}
       </li>;
     })}</ul>
-    <div className="mt-2 flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1.5 pt-1">
       <Button size="sm" variant="outline" className="h-7" disabled={!cited.length} onClick={() => save(`${slug}.bib`, toBibtex(cited), 'application/x-bibtex')}><Download />BibTeX</Button>
       <Button size="sm" variant="outline" className="h-7" disabled={!cited.length} onClick={() => save(`${slug}.json`, JSON.stringify(toCslJson(cited), null, 2), 'application/json')}><Download />CSL JSON</Button>
       <Button size="sm" className="h-7" disabled={busy || !cited.length} onClick={() => void check()}>{busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}Pre-submission check</Button>
     </div>
-    {error && <p role="alert" className="mt-1 text-destructive">{error}</p>}
-    {problems && <div role="status" className="mt-2 space-y-1">
+    {error && <p role="alert" className="text-destructive">{error}</p>}
+    {problems && <div role="status" className="space-y-1">
       {!problems.length ? <p className="text-success">No retractions, corrections, unpublished preprints or dead links among the cited sources.</p>
         : problems.map((problem, index) => <p key={index} className={problem.kind === 'retracted' ? 'text-destructive' : problem.kind === 'no-doi' ? 'text-muted-foreground' : 'text-warning'}><span className="font-medium">{problem.source.title.slice(0, 70)}</span> · {problem.detail}</p>)}
       <p className="text-xxs text-muted-foreground">Results are stored on each source (integrity notice), so evidence alerts on claims pick them up.</p>
     </div>}
-  </details>;
+  </div>;
 }

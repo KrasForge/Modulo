@@ -1377,7 +1377,7 @@ function NoteInspector({
         );
       })}
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {/* 1. Outline Tab */}
         {tab === 'outline' && (
           <div className="p-3">
@@ -1512,8 +1512,8 @@ function NoteInspector({
         {/* 3. Tools Tab (Clean Categorized Drill-Down Launcher) */}
         {tab === 'tools' && (
           activeTool ? (
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 border-b border-border/60 bg-surface/50 px-3 py-2">
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex shrink-0 items-center gap-1.5 border-b border-border/60 bg-surface/50 px-3 py-2">
                 <button
                   type="button"
                   onClick={() => setActiveToolId(null)}
@@ -1527,8 +1527,9 @@ function NoteInspector({
                   {TOOL_META[activeTool.id]?.label ?? activeTool.title}
                 </span>
               </div>
-              <div className="p-3.5">
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5">
                 <activeTool.component
+                  fill
                   note={note}
                   allNotes={allNotes}
                   outgoing={outgoing}

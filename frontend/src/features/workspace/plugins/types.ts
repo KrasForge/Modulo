@@ -49,6 +49,8 @@ export interface NotePanelProps {
   onCreateLink?: (targetId: number) => void;
   onSelectNote?: (id: number) => void;
   onLinksChanged?: () => Promise<void>;
+  /** When true, the panel owns the full height of its host container instead of auto-shrinking to `fit`. */
+  fill?: boolean;
 }
 
 /** Renders a fenced ```lang block in a note (e.g. ```database). */

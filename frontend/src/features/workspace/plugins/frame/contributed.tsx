@@ -54,10 +54,23 @@ const NONE: never[] = [];
 
 function framedPanel(surface: Surface, title: string): ComponentType<NotePanelProps> {
   return function FramedPanel(props) {
-    const { allNotes, ...own } = props;
+    const { allNotes, fill, ...own } = props;
     const { pathname, search } = useLocation();
     const entities = useContext(WorkspaceEntityContext);
-    return <PluginSurface fit surface={surface} title={title} props={{ ...own, allNotes: grantsOf(surface.plugin).readsNotes ? allNotes : undefined, entities: grantsOf(surface.plugin).readsEntities ? entities : null, address: pathname + search }} />;
+    return (
+      <PluginSurface
+        fit={!fill}
+        surface={surface}
+        title={title}
+        props={{
+          ...own,
+          fill: fill ? true : undefined,
+          allNotes: grantsOf(surface.plugin).readsNotes ? allNotes : undefined,
+          entities: grantsOf(surface.plugin).readsEntities ? entities : null,
+          address: pathname + search,
+        }}
+      />
+    );
   };
 }
 function framedFence(surface: Surface): ComponentType<NoteFenceProps> {

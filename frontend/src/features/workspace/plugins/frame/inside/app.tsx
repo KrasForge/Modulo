@@ -226,7 +226,8 @@ export async function run(): Promise<void> {
       document.body.classList.add('h-full', 'overflow-hidden', '!p-0');
       root.className = 'flex h-full min-h-0 min-w-0 flex-col overflow-hidden';
     } else {
-      document.body.classList.add('!p-0');
+      document.documentElement.classList.add('min-h-full');
+      document.body.classList.add('min-h-full', '!p-0');
     }
     document.body.classList.add('bg-background', 'text-[13.5px]', 'text-foreground', 'font-sans');
     createRoot(root).render(<StrictMode><Workspace><Shown component={part.component!} /></Workspace></StrictMode>);

@@ -5,8 +5,8 @@ import { OperationalStateNotice } from '../OperationalStateNotice';
 // links; Productivity hub tab plus a note panel showing (and adding) the
 // current note's tasks. Records use the shared server-authoritative workspace state.
 import { useState } from 'react';
-import { ListTodo } from 'lucide-react';
-import { Checkbox, Input } from '@/ui';
+import { ListTodo, Plus, Trash2 } from 'lucide-react';
+import { Button, Checkbox, Input } from '@/ui';
 import { TodoView } from '../../TodoView';
 import {
   DEFAULT_LIST,
@@ -39,26 +39,54 @@ function NoteTasksPanel({ note }: NotePanelProps) {
     synced.set(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   };
 
+  const remove = (id: string) => {
+    synced.set(todos.filter((t) => t.id !== id));
+  };
+
   return (
-    <div className="flex flex-col gap-1.5 py-1">
+    <div className="flex flex-col gap-2">
       <OperationalStateNotice label="Tasks" {...synced} />
-      {linked.length === 0 && <p className="px-0.5 text-xs text-muted-foreground">No tasks for this note.</p>}
-      {linked.map((t) => (
-        <label key={t.id} className="flex items-center gap-1.5 text-xs">
-          <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} aria-label={t.title} />
-          <span className={t.done ? 'text-muted-foreground line-through' : ''}>{t.title}</span>
-          {t.dueDate && <span className="ml-auto font-mono text-xxs text-muted-foreground">{t.dueDate}</span>}
-        </label>
-      ))}
-      <div className="flex items-center gap-1">
+      <form
+        className="flex items-center gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && add()}
-          placeholder="Add task…"
-          className="h-7 text-xs"
+          placeholder="Add task for this note…"
+          disabled={!synced.ready}
+          className="h-8 flex-1 text-xs"
         />
-      </div>
+        <Button type="submit" size="icon-sm" variant="outline" disabled={!synced.ready || !title.trim()} aria-label="Add task">
+          <Plus className="size-3.5" aria-hidden="true" />
+        </Button>
+      </form>
+      {linked.length === 0 ? (
+        <p className="px-0.5 text-xs text-muted-foreground">No tasks linked to this note yet.</p>
+      ) : (
+        <div className="space-y-1">
+          {linked.map((t) => (
+            <div key={t.id} className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-2/60">
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs">
+                <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} aria-label={t.title} />
+                <span className={t.done ? 'truncate text-muted-foreground line-through' : 'truncate text-foreground'}>{t.title}</span>
+              </label>
+              {t.dueDate && <span className="shrink-0 font-mono text-xxs text-muted-foreground">{t.dueDate}</span>}
+              <button
+                type="button"
+                aria-label={`Delete task ${t.title}`}
+                onClick={() => remove(t.id)}
+                className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+              >
+                <Trash2 className="size-3" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
