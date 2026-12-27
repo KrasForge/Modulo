@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.security.AuthenticatedUserService;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 class NoesisIntakeControllerTest {
   private final ObjectMapper json = new ObjectMapper();
@@ -56,5 +57,40 @@ class NoesisIntakeControllerTest {
     var body = (Map<String, Object>) result.getBody();
     assertEquals(false, body.get("available"));
     assertEquals("unauthorized", body.get("reason"));
+  }
+
+  @Test
+  void preflightAdaptsNoesisV2PerModeReadiness() throws Exception {
+    when(bridge.configured()).thenReturn(true);
+    when(users.requireUserId()).thenReturn(1L);
+    when(bridge.call(eq(1L), eq("preflight_intake_mode"), any(JsonNode.class)))
+        .thenAnswer(invocation -> {
+          JsonNode args = invocation.getArgument(2);
+          if (args.has("namespace")) {
+            throw new NoesisIntakeBridge.BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_TOOL_ERROR");
+          }
+          String slug = args.path("mode").asText();
+          boolean blocked = "maintenance".equals(slug);
+          return json.readTree("{\"contract\":\"noesis-intake-preflight-v2\","
+              + "\"mode\":\"" + slug + "\","
+              + "\"ready\":" + (!blocked) + ","
+              + "\"blockers\":" + (blocked ? "[{\"code\":\"missing_scope\",\"detail\":\"needs reviews:write\"}]" : "[]") + ","
+              + "\"mode_spec\":{\"mode\":\"" + slug + "\",\"label\":\"" + (blocked ? "Maintenance" : slug) + "\"}}");
+        });
+
+    var result = controller.preflight("research");
+    @SuppressWarnings("unchecked")
+    var body = (Map<String, Object>) result.getBody();
+    assertTrue((Boolean) body.get("available"));
+    JsonNode readiness = (JsonNode) body.get("readiness");
+    assertEquals("noesis_v2_engine", readiness.path("source_mode").asText());
+    assertEquals(10, readiness.path("modes").size());
+    JsonNode maintenance = readiness.path("modes").get(9);
+    assertEquals("Maintenance", maintenance.path("mode").asText());
+    assertEquals(false, maintenance.path("native_start_possible").asBoolean());
+    assertEquals("needs reviews:write", maintenance.path("blockers").get(0).asText());
+    JsonNode discovery = (JsonNode) body.get("discovery");
+    assertEquals("noesis-intake-modes-v2", discovery.path("contract").asText());
+    assertEquals(10, discovery.path("modes").size());
   }
 }
