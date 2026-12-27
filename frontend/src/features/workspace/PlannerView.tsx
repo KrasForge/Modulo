@@ -15,7 +15,7 @@ import { PlannerBlockCard, PlannerDateNav, PlannerDayOverview, type PlannerItem 
 import { dateOf, formatDay, timeInRange, useNowTime } from './plannerDayUtils';
 import { PlannerCalendarSelect } from './PlannerCalendars';
 import { DayBlockPicker, PlannerArcsStrip, PlannerCapture, PlannerFocusBar, PlannerFocusToday, PlannerNextUp, type FocusTarget } from './PlannerParaPanels';
-import { FOCUS_PLUGIN_ID } from './focusSessions';
+import { FOCUS_PLUGIN_ID, formatMinutes } from './focusSessions';
 import { PlannerJournal } from './PlannerJournal';
 import { JOURNAL_PLUGIN_ID } from './plannerJournalModel';
 import { PlannerWeekGrid, type PlannerWeekDay } from './PlannerWeek';
@@ -264,6 +264,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
     const tasks: PlannerItem[] = scheduledTasks.filter((task) => task.blockId === blockId).map((task) => ({
       key: `para-${task.id}`, label: task.title, done: task.status === 'Done',
       onToggle: (done) => patchTask(task.id, { status: done ? 'Done' : 'Next' }),
+      meta: task.estimatedMinutes ? `~${formatMinutes(task.estimatedMinutes)}` : undefined,
       source: { label: 'PARA', dot: 'bg-primary', onClick: () => navigateView('para-tasks') },
       action: focusEnabled && task.status !== 'Done'
         ? <Button size="icon-sm" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-primary" aria-label={`Focus on ${task.title}`} onClick={() => setFocusTarget({ taskId: task.id, title: task.title, projectId: task.projectId })}><Timer className="size-3.5" /></Button>

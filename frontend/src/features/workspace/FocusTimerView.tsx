@@ -211,6 +211,9 @@ export function FocusTimerView({ data, selectedId, navigateView }: WorkspaceView
                       {activeTaskMinutes > 0 && (
                         <span className="font-mono tabular-nums">{formatMinutes(activeTaskMinutes)} logged</span>
                       )}
+                      {activeTask.estimatedMinutes && (
+                        <span className="font-mono tabular-nums">est. {formatMinutes(activeTask.estimatedMinutes)}</span>
+                      )}
                     </p>
                   </div>
                   <Button
@@ -245,7 +248,7 @@ export function FocusTimerView({ data, selectedId, navigateView }: WorkspaceView
               </div>
 
               {/* Duration presets */}
-              <div className="inline-flex rounded-xl bg-surface-2/80 p-1">
+              <div className="inline-flex flex-wrap items-center justify-center rounded-xl bg-surface-2/80 p-1">
                 {PRESETS.map((value) => (
                   <button
                     key={value}
@@ -260,6 +263,20 @@ export function FocusTimerView({ data, selectedId, navigateView }: WorkspaceView
                     {value}m
                   </button>
                 ))}
+                {activeTask?.estimatedMinutes && !PRESETS.includes(activeTask.estimatedMinutes as (typeof PRESETS)[number]) && activeTask.estimatedMinutes <= 180 && (
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={() => { setMinutes(activeTask.estimatedMinutes!); reset(activeTask.estimatedMinutes!); }}
+                    className={cn(
+                      'rounded-lg px-3 py-1 text-xs font-medium tabular-nums transition-all disabled:opacity-50',
+                      minutes === activeTask.estimatedMinutes ? 'bg-background text-foreground shadow-xs' : 'text-primary/90 hover:text-primary',
+                    )}
+                    title="Match task's estimated time"
+                  >
+                    Est. {formatMinutes(activeTask.estimatedMinutes)}
+                  </button>
+                )}
               </div>
 
               {/* Primary controls */}
@@ -423,9 +440,13 @@ export function FocusTimerView({ data, selectedId, navigateView }: WorkspaceView
                             </span>
                           )}
                         </button>
-                        {logged > 0 && (
+                        {(logged > 0 || task.estimatedMinutes) && (
                           <span className="shrink-0 font-mono text-xxs tabular-nums text-muted-foreground">
-                            {formatMinutes(logged)}
+                            {logged > 0 && task.estimatedMinutes
+                              ? `${formatMinutes(logged)} / ${formatMinutes(task.estimatedMinutes)}`
+                              : logged > 0
+                                ? formatMinutes(logged)
+                                : `~${formatMinutes(task.estimatedMinutes!)}`}
                           </span>
                         )}
                         <span className={cn('size-1.5 shrink-0 rounded-full', PRIORITY_DOT[task.priority])} title={task.priority} aria-hidden="true" />

@@ -300,11 +300,13 @@ export function PlannerNextUp({ date, onOpenTasks }: { date: string; onOpenTasks
                       <span className="truncate text-xs font-medium text-foreground/95 group-hover:text-foreground" title={task.title}>
                         {task.title}
                       </span>
-                      {(overdueLabel || proj) && (
+                      {(overdueLabel || proj || task.estimatedMinutes) && (
                         <span className="flex items-center gap-1 truncate text-xxs text-muted-foreground">
                           {overdueLabel && <span className="text-warning">{overdueLabel}</span>}
                           {overdueLabel && proj && <span aria-hidden="true">·</span>}
                           {proj && <span className="truncate">{proj}</span>}
+                          {(overdueLabel || proj) && task.estimatedMinutes && <span aria-hidden="true">·</span>}
+                          {task.estimatedMinutes && <span className="shrink-0 font-mono tabular-nums">~{formatMinutes(task.estimatedMinutes)}</span>}
                         </span>
                       )}
                     </span>
