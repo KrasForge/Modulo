@@ -5,14 +5,12 @@ import {
   ArrowLeft,
   CalendarClock,
   Check,
-  CheckCircle2,
   CheckSquare,
   ChevronRight,
   CircleDollarSign,
   Edit3,
   FolderKanban,
   History,
-  LayoutGrid,
   Plus,
   Repeat2,
   Star,
@@ -73,6 +71,8 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [secretRejected, setSecretRejected] = useState(false);
 
   useEffect(() => {
@@ -91,6 +91,8 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
     return data.records.filter(
       (record) =>
         (statusFilter === 'All' || record.status === statusFilter) &&
+        (categoryFilter === 'All' || record.category === categoryFilter) &&
+        (!favoritesOnly || record.favorite) &&
         (!needle ||
           record.title.toLocaleLowerCase().includes(needle) ||
           record.category.toLocaleLowerCase().includes(needle) ||
@@ -99,7 +101,7 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
             value.toLocaleLowerCase().includes(needle),
           )),
     );
-  }, [data.records, query, statusFilter]);
+  }, [data.records, query, statusFilter, categoryFilter, favoritesOnly]);
 
   const selected =
     data.records.find((record) => record.id === selectedId) ?? newRecord;
@@ -196,6 +198,26 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
     close();
   };
 
+  const quickCreate = (title: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    const record: LifeRecord = {
+      id: newLifeId('record'),
+      title: clean,
+      status: statusFilter !== 'All' ? statusFilter : config.statuses[0],
+      category: categoryFilter !== 'All' ? categoryFilter : config.categories[0],
+      date: config.schedule ? isoDate(new Date()) : undefined,
+      recurrence: 'Once',
+      blockId: config.schedule ? 'ops-people' : undefined,
+      favorite: false,
+      tags: [],
+      values: {},
+      checklist: [],
+      log: [],
+    };
+    persist((current) => ({ ...current, records: [record, ...current.records] }));
+  };
+
   return (
     <>
       {config.presentation ? (
@@ -220,8 +242,13 @@ export function LifeCollectionView({ config, band, rowAction }: { config: LifePl
         setQuery={setQuery}
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
+        categoryFilter={categoryFilter}
+        setCategoryFilter={setCategoryFilter}
+        favoritesOnly={favoritesOnly}
+        setFavoritesOnly={setFavoritesOnly}
         open={open}
         create={create}
+        quickCreate={quickCreate}
         band={band}
       />
       )}
@@ -261,8 +288,13 @@ function LifeCollectionOverview({
   setQuery,
   statusFilter,
   setStatusFilter,
+  categoryFilter,
+  setCategoryFilter,
+  favoritesOnly,
+  setFavoritesOnly,
   open,
   create,
+  quickCreate,
   band,
 }: {
   config: LifePluginConfig;
@@ -272,16 +304,19 @@ function LifeCollectionOverview({
   setQuery: (value: string) => void;
   statusFilter: string;
   setStatusFilter: (value: string) => void;
+  categoryFilter: string;
+  setCategoryFilter: (value: string) => void;
+  favoritesOnly: boolean;
+  setFavoritesOnly: (value: boolean) => void;
   open: (id: string) => void;
   create: () => void;
+  quickCreate: (title: string) => void;
   band?: React.ReactNode;
 }) {
   const inHubTopBar = useInHubTopBar();
+  const [quickDraft, setQuickDraft] = useState('');
   const Icon = config.icon;
   const today = isoDate(new Date());
-  const completed = allRecords.filter((record) =>
-    config.completedStatuses.includes(record.status),
-  ).length;
   const attention = allRecords.filter((record) =>
     needsAttention(record, today, config),
   ).length;
@@ -295,42 +330,58 @@ function LifeCollectionOverview({
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
     .slice(0, 3);
   const favorites = allRecords.filter((record) => record.favorite).length;
+  const hasFilters = Boolean(query || statusFilter !== 'All' || categoryFilter !== 'All' || favoritesOnly);
+
+  const submitQuick = () => {
+    const clean = quickDraft.trim();
+    if (!clean) return;
+    quickCreate(clean);
+    setQuickDraft('');
+  };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      {/* Single clean top bar when not hosted in a HubTopBar */}
       {!inHubTopBar && (
-        <header className="shrink-0 border-b border-border px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <Icon className="size-4 shrink-0 text-muted-foreground" />
-            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
-              {config.title}
-            </h2>
-            <span className="sr-only">{config.description}</span>
-            <Button size="sm" onClick={create}>
-              <Plus />
-              Add {config.singular}
-            </Button>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
+        <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border/75 bg-background/95 px-4 py-2 backdrop-blur">
+          <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <h2 className="mr-1 truncate text-sm font-semibold tracking-tight">
+            {config.title}
+          </h2>
+          <span className="sr-only">{config.description}</span>
+          {attention > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xxs font-medium tabular-nums text-warning">
+              <AlertTriangle className="size-3" aria-hidden="true" />
+              {attention} needs attention
+            </span>
+          )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchInput
               value={query}
               onChange={setQuery}
               label={`Search ${config.title.toLocaleLowerCase()}`}
             />
-            <ChoiceInline
-              label="Filter by status"
-              value={statusFilter === 'All' ? '' : statusFilter}
-              onChange={(value) => setStatusFilter(value || 'All')}
-              options={config.statuses}
-              clearable
-              clearLabel="All statuses"
-              className="min-w-48"
-            />
+            {config.categories.length > 1 && (
+              <ChoiceInline
+                label="Filter by category"
+                value={categoryFilter === 'All' ? '' : categoryFilter}
+                onChange={(value) => setCategoryFilter(value || 'All')}
+                options={config.categories}
+                clearable
+                clearLabel="All categories"
+                className="w-36"
+              />
+            )}
+            <Button size="sm" variant="primary" className="h-8 rounded-lg px-3 text-xs" onClick={create}>
+              <Plus className="size-3.5" aria-hidden="true" />
+              Add {config.singular}
+            </Button>
           </div>
         </header>
       )}
+
       <ScrollArea className="min-h-0 flex-1">
-        <div className="mx-auto max-w-7xl space-y-5 p-5">
+        <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 lg:p-6">
           {inHubTopBar && (
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="sr-only">{config.title}</h2>
@@ -340,43 +391,79 @@ function LifeCollectionOverview({
                 onChange={setQuery}
                 label={`Search ${config.title.toLocaleLowerCase()}`}
               />
-              <ChoiceInline
-                label="Filter by status"
-                value={statusFilter === 'All' ? '' : statusFilter}
-                onChange={(value) => setStatusFilter(value || 'All')}
-                options={config.statuses}
-                clearable
-                clearLabel="All statuses"
-                className="min-w-48"
-              />
-              <Button size="sm" className="ml-auto" onClick={create}>
-                <Plus />
+              {config.categories.length > 1 && (
+                <ChoiceInline
+                  label="Filter by category"
+                  value={categoryFilter === 'All' ? '' : categoryFilter}
+                  onChange={(value) => setCategoryFilter(value || 'All')}
+                  options={config.categories}
+                  clearable
+                  clearLabel="All categories"
+                  className="w-36"
+                />
+              )}
+              <Button size="sm" variant="primary" className="ml-auto h-8 rounded-lg px-3 text-xs" onClick={create}>
+                <Plus className="size-3.5" aria-hidden="true" />
                 Add {config.singular}
               </Button>
             </div>
           )}
+
           {band}
-          <section className="flex flex-wrap border-y border-border py-2">
-            <SummaryTile
-              label="Total"
-              value={allRecords.length}
-              icon={<LayoutGrid />}
-            />
-            <SummaryTile
-              label="Needs attention"
-              value={attention}
-              icon={<AlertTriangle />}
-              warning={attention > 0}
-            />
-            <SummaryTile
-              label="Completed"
-              value={completed}
-              icon={<CheckCircle2 />}
-            />
-            <SummaryTile label="Favorites" value={favorites} icon={<Star />} />
-          </section>
+
+          {/* Segmented status bar + quick favorites filter (replaces generic 4-box KPI wall) */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex flex-wrap items-center rounded-lg bg-surface-2/80 p-0.5" role="tablist" aria-label="Filter by status">
+              {(['All', ...config.statuses] as const).map((status) => {
+                const count = status === 'All'
+                  ? allRecords.length
+                  : allRecords.filter((record) => record.status === status).length;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === status}
+                    onClick={() => setStatusFilter(status)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all',
+                      statusFilter === status
+                        ? 'bg-background text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <span>{status}</span>
+                    {count > 0 && (
+                      <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-xxs tabular-nums text-muted-foreground">
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {favorites > 0 && (
+              <button
+                type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly(!favoritesOnly)}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
+                  favoritesOnly
+                    ? 'border-warning/50 bg-warning/15 text-warning'
+                    : 'border-border/75 bg-surface/50 text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Star className={cn('size-3.5', favoritesOnly && 'fill-current')} aria-hidden="true" />
+                <span>Starred</span>
+                <span className="font-mono text-xxs tabular-nums">{favorites}</span>
+              </button>
+            )}
+          </div>
+
           {config.securityMetadataOnly && (
-            <div className="flex gap-2 rounded-lg border border-warning/35 bg-warning/5 p-3 text-xs">
+            <div className="flex gap-2 rounded-xl border border-warning/35 bg-warning/5 p-3 text-xs">
               <AlertTriangle className="size-4 shrink-0 text-warning" />
               <span>
                 <strong>Metadata only.</strong> Keep credentials and recovery
@@ -385,24 +472,42 @@ function LifeCollectionOverview({
               </span>
             </div>
           )}
-          {upcoming.length > 0 && statusFilter === 'All' && !query && (
-            <section>
+
+          {/* Inline quick-add bar */}
+          <div className="flex items-center gap-2 rounded-xl border border-border/75 bg-surface/55 px-3 py-1.5 focus-within:border-primary/60 focus-within:bg-background">
+            <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <input
+              type="text"
+              value={quickDraft}
+              onChange={(event) => setQuickDraft(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') submitQuick(); if (event.key === 'Escape') setQuickDraft(''); }}
+              placeholder={`Quick add ${config.singular}… (Enter to save)`}
+              aria-label={`Quick add ${config.singular}`}
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
+            />
+            {quickDraft.trim() && (
+              <Button size="sm" variant="primary" className="h-7 rounded-lg px-2.5 text-xs" onClick={submitQuick}>
+                Add
+              </Button>
+            )}
+          </div>
+
+          {upcoming.length > 0 && !hasFilters && (
+            <section className="flex flex-col gap-2">
               <SectionHeading title="Coming up" />
-              <div className="divide-y divide-border border-y border-border">
+              <div className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-xl border border-border/75 bg-card/70">
                 {upcoming.map((record) => (
                   <button
                     key={record.id}
                     type="button"
                     onClick={() => open(record.id)}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/20"
+                    className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface/75"
                   >
-                    <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                       {month(record.date)} {day(record.date)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {record.title}
-                      </p>
+                      <p className="truncate text-sm font-medium">{record.title}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {record.category} · {record.status}
                       </p>
@@ -413,17 +518,14 @@ function LifeCollectionOverview({
               </div>
             </section>
           )}
-          <section>
+
+          <section className="flex flex-col gap-2">
             <SectionHeading
-              title={
-                query || statusFilter !== 'All'
-                  ? 'Filtered records'
-                  : 'Everything'
-              }
-              subtitle={`${records.length} ${records.length === 1 ? 'record' : 'records'}`}
+              title={hasFilters ? 'Filtered' : config.title}
+              subtitle={`${records.length} ${records.length === 1 ? config.singular : `${config.singular}s`}`}
             />
             {records.length === 0 ? (
-              <div className="border-y border-dashed border-border">
+              <div className="rounded-xl border border-dashed border-border/75 bg-card/40">
                 <EmptyPanel
                   icon={Icon}
                   title={
@@ -433,7 +535,7 @@ function LifeCollectionOverview({
                   }
                   description={
                     allRecords.length
-                      ? 'Try another search or status.'
+                      ? 'Try another search or filter.'
                       : `Add your first ${config.singular} to begin.`
                   }
                   onReset={
@@ -441,12 +543,14 @@ function LifeCollectionOverview({
                       ? () => {
                           setQuery('');
                           setStatusFilter('All');
+                          setCategoryFilter('All');
+                          setFavoritesOnly(false);
                         }
                       : undefined
                   }
                   action={
                     !allRecords.length ? (
-                      <Button size="sm" onClick={create}>
+                      <Button size="sm" variant="primary" className="rounded-lg" onClick={create}>
                         <Plus />
                         Add {config.singular}
                       </Button>
@@ -455,7 +559,7 @@ function LifeCollectionOverview({
                 />
               </div>
             ) : (
-              <div className="border-y border-border">
+              <div className="flex flex-col divide-y divide-border/55 overflow-hidden rounded-xl border border-border/75 bg-card/70">
                 {records.map((record) => (
                   <RecordCard
                     key={record.id}
@@ -496,53 +600,50 @@ function RecordCard({
     <button
       type="button"
       onClick={() => open(record.id)}
-      className="group flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="group flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2/80 text-muted-foreground transition-colors group-hover:text-foreground">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <h3 className="truncate text-sm font-medium">{record.title}</h3>
+          <h3 className="truncate text-sm font-medium text-foreground">{record.title}</h3>
           {record.favorite && (
-            <Star className="size-3 fill-warning text-warning" />
+            <Star className="size-3 shrink-0 fill-warning text-warning" />
           )}
         </div>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {record.category}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span>{record.category}</span>
+          {facts.map((fact) => (
+            <span key={fact.label} className="truncate">· {fact.value}</span>
+          ))}
+        </div>
       </div>
-      <div className="hidden min-w-0 items-center gap-4 lg:flex">
+      <div className="hidden min-w-0 items-center gap-3 lg:flex">
         {record.date && (
-          <TinyFact
-            icon={<CalendarClock />}
-            label={config.dateLabel ?? 'Date'}
-            value={friendlyDate(record.date)}
-          />
-        )}{' '}
+          <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-muted-foreground">
+            <CalendarClock className="size-3" aria-hidden="true" />
+            {friendlyDate(record.date)}
+          </span>
+        )}
         {record.amount != null && (
-          <TinyFact
-            icon={<CircleDollarSign />}
-            label={config.amountLabel ?? 'Amount'}
-            value={record.amount.toLocaleString()}
-          />
-        )}{' '}
-        {facts.map((fact) => (
-          <TinyFact key={fact.label} label={fact.label} value={fact.value} />
-        ))}
-      </div>
-      <StatusPill value={record.status} config={config} />
-      <div className="w-20 shrink-0">
-        {progress != null ? (
-          <Progress value={progress} className="h-1" />
-        ) : (
-          <span className="block truncate text-right text-xxs text-muted-foreground">
-            {record.tags
-              .slice(0, 2)
-              .map((tag) => `#${tag}`)
-              .join(' ')}
+          <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-foreground">
+            <CircleDollarSign className="size-3 text-muted-foreground" aria-hidden="true" />
+            {record.amount.toLocaleString()}
           </span>
         )}
       </div>
-      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+      <StatusPill value={record.status} config={config} />
+      {progress != null ? (
+        <div className="hidden w-16 shrink-0 sm:block">
+          <Progress value={progress} className="h-1" />
+        </div>
+      ) : record.tags.length > 0 ? (
+        <span className="hidden max-w-24 shrink-0 truncate text-right text-xxs text-muted-foreground sm:block">
+          {record.tags.slice(0, 2).map((tag) => `#${tag}`).join(' ')}
+        </span>
+      ) : null}
+      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
     </button>
   );
 }
@@ -1386,34 +1487,6 @@ function ReadField({ field, value }: { field: LifeField; value: string }) {
     </div>
   );
 }
-function SummaryTile({
-  label,
-  value,
-  icon,
-  warning,
-}: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  warning?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        'min-w-40 flex-1 border-l-2 px-3 py-2',
-        warning ? 'border-warning' : 'border-border-strong',
-      )}
-    >
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span className={cn('[&>svg]:size-3.5', warning && 'text-warning')}>
-          {icon}
-        </span>
-        {label}
-      </div>
-      <p className="mt-0.5 text-base font-semibold tabular-nums">{value}</p>
-    </div>
-  );
-}
 function FactCard({
   icon,
   label,
@@ -1430,25 +1503,6 @@ function FactCard({
         {label}
       </div>
       <p className="mt-1 break-words text-sm font-medium">{value}</p>
-    </div>
-  );
-}
-function TinyFact({
-  icon,
-  label,
-  value,
-}: {
-  icon?: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="flex items-center gap-1 text-xxs text-muted-foreground">
-        <span className="[&>svg]:size-3">{icon}</span>
-        {label}
-      </p>
-      <p className="mt-0.5 max-w-32 truncate text-xs">{value}</p>
     </div>
   );
 }
