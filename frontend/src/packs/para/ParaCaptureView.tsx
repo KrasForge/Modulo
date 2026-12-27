@@ -1,32 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
-import { Box, FolderKanban, Inbox, ListTodo, Map, Plus } from 'lucide-react';
-import { Badge, Button, Input, Textarea, ToastAction, useToast } from '@/ui';
-import {
-  Choice,
-  EmptyPanel,
-  Field,
-  FilterChips,
-  LinkOut,
-  ListRow,
-  ListRows,
-  Panel,
-  SearchInput,
-  Toolbar,
-  ViewShell,
-} from '../../features/workspace/viewkit';
-import { PopoverEditor } from '../../features/workspace/EntryPopover';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { Box, FolderKanban, Inbox, ListTodo, Map as MapIcon, Plus } from 'lucide-react';
+import { Button, Combobox, Input, ToastAction, cn, useToast } from '@/ui';
+import { EmptyPanel, LinkOut, SearchInput, ViewShell } from '../../features/workspace/viewkit';
 import { newParaId, type InboxKind, type ParaData, type ParaInboxItem } from '../../features/workspace/para';
 import { routeCapture, type ParaDestination } from './paraRouting';
 import { useParaStore } from '../../features/workspace/useParaStore';
 
-const KINDS: InboxKind[] = ['Thought', 'Task', 'Idea', 'Link'];
+const KINDS: readonly InboxKind[] = ['Thought', 'Task', 'Idea', 'Link'];
 
-/**
- * Routing is a one-way move out of the inbox, so the destinations are ranked
- * rather than rendered as four identical outline buttons: Task is the default
- * landing place, the rest are secondary.
- */
-const DESTINATIONS: {
+const DESTINATIONS: readonly {
   value: ParaDestination;
   label: string;
   icon: typeof ListTodo;
@@ -34,42 +16,41 @@ const DESTINATIONS: {
 }[] = [
   { value: 'task', label: 'Task', icon: ListTodo, variant: 'primary' },
   { value: 'project', label: 'Project', icon: FolderKanban, variant: 'outline' },
-  { value: 'area', label: 'Area', icon: Map, variant: 'outline' },
+  { value: 'area', label: 'Area', icon: MapIcon, variant: 'outline' },
   { value: 'resource', label: 'Resource', icon: Box, variant: 'outline' },
 ];
 
-const emptyCapture = (): ParaInboxItem => ({
-  id: newParaId('capture'),
-  title: '',
-  kind: 'Thought',
-  detail: undefined,
-  capturedAt: new Date().toISOString(),
-});
-
 export function ParaCaptureView() {
   const [data, persist] = useParaStore();
-  const [draft, setDraft] = useState(emptyCapture);
+  const [title, setTitle] = useState('');
+  const [detail, setDetail] = useState('');
+  const [captureKind, setCaptureKind] = useState<InboxKind>('Thought');
   const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<string>('all');
+  const [kindFilter, setKindFilter] = useState<string>('all');
   const { toast } = useToast();
-  /** Snapshot taken immediately before a route, so the toast can undo it exactly. */
   const undoSnapshot = useRef<ParaData | null>(null);
 
-  const capture = () => {
-    if (!draft.title.trim()) return;
+  const capture = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    const rawDetail = detail.trim();
+    const inferredKind: InboxKind = /^https?:\/\//i.test(rawDetail) && captureKind === 'Thought' ? 'Link' : captureKind;
     persist((current) => ({
       ...current,
       inbox: [
         {
-          ...draft,
-          title: draft.title.trim(),
-          detail: draft.detail?.trim() || undefined,
+          id: newParaId('capture'),
+          title: trimmed,
+          kind: inferredKind,
+          detail: rawDetail || undefined,
           capturedAt: new Date().toISOString(),
         },
         ...current.inbox,
       ],
     }));
-    setDraft(emptyCapture());
+    setTitle('');
+    setDetail('');
   };
 
   const route = (item: ParaInboxItem, destination: ParaDestination) => {
@@ -80,7 +61,7 @@ export function ParaCaptureView() {
     });
     toast({
       title: `Filed as ${label.toLowerCase()}`,
-      description: `“${item.title}” left the inbox and is now a ${label.toLowerCase()}.`,
+      description: `“${item.title}” moved to ${label.toLowerCase()}s.`,
       action: (
         <ToastAction
           altText={`Undo filing ${item.title} as ${label.toLowerCase()}`}
@@ -99,120 +80,131 @@ export function ParaCaptureView() {
   const inbox = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return data.inbox.filter((item) => {
-      if (kind !== 'all' && item.kind !== kind) return false;
+      if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
       return !needle || `${item.title} ${item.detail ?? ''}`.toLowerCase().includes(needle);
     });
-  }, [data.inbox, query, kind]);
+  }, [data.inbox, query, kindFilter]);
 
   return (
-    <ViewShell
-      title="Capture & Inbox Router"
-      icon={Inbox}
-      subtitle="Capture first; decide what it means during processing."
-      actions={
-        <PopoverEditor title="Capture" description="Everything lands in the inbox until you route it.">
-          <Field label="What has your attention?">
+    <ViewShell title="Capture & Triage" icon={Inbox}>
+      <div className="mx-auto max-w-5xl space-y-4">
+        {/* Always-Ready Inline Capture Bar */}
+        <form onSubmit={capture} className="space-y-2 rounded-lg border border-border bg-card p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Plus className="ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Input
-              value={draft.title}
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') capture();
-              }}
+              aria-label="What has your attention?"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Capture a thought, task, idea, or link and press Enter…"
+              className="h-8 min-w-52 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
             />
-          </Field>
-          <Choice
-            label="Kind"
-            value={draft.kind}
-            options={KINDS}
-            onChange={(next) => setDraft({ ...draft, kind: next as InboxKind })}
-          />
-          <Field label="Detail or URL" hint="Optional. A Link capture files its detail as the resource URL.">
-            <Textarea
-              rows={3}
-              value={draft.detail ?? ''}
-              onChange={(event) => setDraft({ ...draft, detail: event.target.value || undefined })}
+            <Combobox
+              aria-label="Capture kind"
+              value={captureKind}
+              onValueChange={(next) => setCaptureKind(next as InboxKind)}
+              options={KINDS.map((k) => ({ value: k, label: k }))}
+              searchable={false}
+              className="h-7 min-w-24 px-2 text-xs"
             />
-          </Field>
-          <Button onClick={capture} disabled={!draft.title.trim()}>
-            <Plus className="size-4" aria-hidden="true" />
-            Capture
-          </Button>
-        </PopoverEditor>
-      }
-      toolbar={
-        <Toolbar>
-          <SearchInput value={query} onChange={setQuery} placeholder="Search the inbox…" label="Search the inbox" />
-          <FilterChips
-            label="Filter captures by kind"
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: 'all', label: 'All', count: data.inbox.length },
-              ...KINDS.map((value) => ({
-                value,
-                label: value,
-                count: data.inbox.filter((item) => item.kind === value).length,
-              })),
-            ]}
-          />
-        </Toolbar>
-      }
-    >
-      <Panel
-        title="Inbox"
-        icon={Inbox}
-        description="Routing moves a capture out of the inbox. The toast that follows can undo it."
-        bodyClassName="p-0"
-      >
+            <Button type="submit" size="sm" className="h-7 px-3 text-xs" disabled={!title.trim()}>
+              Capture
+            </Button>
+          </div>
+          {title.trim().length > 0 && (
+            <Input
+              aria-label="Detail or URL"
+              value={detail}
+              onChange={(e) => setDetail(e.target.value)}
+              placeholder="Optional note or https:// URL…"
+              className="h-8 bg-surface/50 text-xs"
+            />
+          )}
+        </form>
+
+        {/* Compact Filter Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Filter captures by kind" className="inline-flex flex-wrap items-center rounded-md border border-border bg-surface/60 p-0.5">
+            {[{ value: 'all', label: 'All' }, ...KINDS.map((k) => ({ value: k, label: k }))].map((item) => {
+              const count = item.value === 'all' ? data.inbox.length : data.inbox.filter((c) => c.kind === item.value).length;
+              const active = kindFilter === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setKindFilter(item.value)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors',
+                    active ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <span className={cn('tabular-nums text-xxs', active ? 'text-primary' : 'text-muted-foreground/80')}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="ml-auto">
+            <SearchInput value={query} onChange={setQuery} placeholder="Search inbox…" label="Search the inbox" className="w-48" />
+          </div>
+        </div>
+
+        {/* Triage Queue */}
         {inbox.length === 0 ? (
-          <EmptyPanel
-            icon={Inbox}
-            title={data.inbox.length === 0 ? 'Inbox zero' : 'Nothing matches'}
-            description={
-              data.inbox.length === 0
-                ? 'The inbox is a temporary decision queue, not a permanent home.'
-                : 'Try another search or kind filter.'
-            }
-          />
+          <div className="rounded-lg border border-border bg-card">
+            <EmptyPanel
+              icon={Inbox}
+              title={data.inbox.length === 0 ? 'Inbox zero' : 'Nothing matches'}
+              description={
+                data.inbox.length === 0
+                  ? 'Capture above; route each item to a Task, Project, Area, or Resource.'
+                  : 'Try another search or kind filter.'
+              }
+            />
+          </div>
         ) : (
-          <ListRows>
+          <ul className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border bg-card">
             {inbox.map((item) => (
-              <ListRow
-                key={item.id}
-                className="flex-wrap"
-                title={item.title}
-                detail={
-                  item.kind === 'Link' && item.detail ? (
-                    <LinkOut url={item.detail} />
-                  ) : (
-                    item.detail || `Captured ${item.capturedAt.slice(0, 10)}`
-                  )
-                }
-                meta={<Badge variant="secondary">{item.kind}</Badge>}
-                actions={
-                  <span className="flex flex-wrap items-center gap-1">
-                    {DESTINATIONS.map((destination) => {
-                      const Icon = destination.icon;
-                      return (
-                        <Button
-                          key={destination.value}
-                          size="sm"
-                          variant={destination.variant}
-                          onClick={() => route(item, destination.value)}
-                          aria-label={`File “${item.title}” as a ${destination.label.toLowerCase()}`}
-                        >
-                          <Icon className="size-3.5" aria-hidden="true" />
-                          {destination.label}
-                        </Button>
-                      );
-                    })}
-                  </span>
-                }
-              />
+              <li key={item.id} className="flex flex-wrap items-center gap-3 px-3.5 py-3 transition-colors hover:bg-muted/25">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+                    <span className="shrink-0 rounded bg-muted/70 px-1.5 py-0.5 text-xxs text-muted-foreground">
+                      {item.kind}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {item.kind === 'Link' && item.detail ? (
+                      <LinkOut url={item.detail} />
+                    ) : (
+                      item.detail || `Captured ${item.capturedAt.slice(0, 10)}`
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {DESTINATIONS.map((destination) => {
+                    const Icon = destination.icon;
+                    return (
+                      <Button
+                        key={destination.value}
+                        size="sm"
+                        variant={destination.variant}
+                        className="h-7 px-2.5 text-xs"
+                        onClick={() => route(item, destination.value)}
+                        aria-label={`File “${item.title}” as a ${destination.label.toLowerCase()}`}
+                      >
+                        <Icon className="size-3.5" aria-hidden="true" />
+                        {destination.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </li>
             ))}
-          </ListRows>
+          </ul>
         )}
-      </Panel>
+      </div>
     </ViewShell>
   );
 }
