@@ -141,21 +141,21 @@ export function PlannerWeekGrid({ days, nowTime, onOpenDay, onOpenEvent }: {
                     onClick={() => onOpenDay(day.date, block.id)}
                     title={`${dayBlockName(block)} ${day.times[block.id].start}–${day.times[block.id].end}`}
                     className={cn(
-                      'absolute inset-x-0.5 flex flex-col overflow-hidden rounded-lg border border-background/90 py-1 pl-2.5 text-left transition-all hover:brightness-110 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'absolute inset-x-1 flex flex-col overflow-hidden rounded-lg border border-border/35 py-1 pl-2 text-left transition-all hover:border-border/75 hover:brightness-110 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       tone.soft,
-                      crowded ? 'pr-[52%]' : 'pr-1.5',
+                      crowded ? 'pr-[52%]' : 'pr-2',
                     )}
                     style={style}
                   >
-                    <span className={cn('absolute inset-y-0 left-0 w-1', tone.dot)} aria-hidden="true" />
-                    <span className="flex min-w-0 items-baseline gap-1">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={cn('size-1.5 shrink-0 rounded-full', tone.dot)} aria-hidden="true" />
                       <span className="truncate text-xxs font-semibold text-foreground/90">{dayBlockName(block)}</span>
-                      {items.length > 0 && <span className="shrink-0 font-mono text-xxs tabular-nums text-muted-foreground">{done}/{items.length}</span>}
+                      {items.length > 0 && <span className="ml-auto shrink-0 font-mono text-xxs tabular-nums text-muted-foreground">{done}/{items.length}</span>}
                     </span>
                     {items.map((item, itemIndex) => (
                       <span
                         key={`${item.text}-${itemIndex}`}
-                        className={cn('truncate text-xxs leading-snug', item.done ? 'text-muted-foreground/75 line-through' : 'text-foreground/80')}
+                        className={cn('truncate pl-3 text-xxs leading-snug', item.done ? 'text-muted-foreground/75 line-through' : 'text-foreground/80')}
                       >
                         {item.text}
                       </span>
@@ -174,16 +174,22 @@ export function PlannerWeekGrid({ days, nowTime, onOpenDay, onOpenEvent }: {
                     type="button"
                     onClick={onOpenEvent}
                     title={`${event.start}${event.end ? `–${event.end}` : ''} ${event.title} (${event.calendarName})${event.location ? ` · ${event.location}` : ''}`}
-                    className="absolute z-10 flex min-h-5 flex-col overflow-hidden rounded-lg border border-border/80 bg-surface-2/95 px-1.5 py-0.5 text-left shadow-xs backdrop-blur-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute z-10 flex min-h-5 flex-col overflow-hidden rounded-lg border border-border/80 bg-surface-2/95 px-2 py-1 text-left shadow-xs backdrop-blur-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     style={{
                       ...style,
                       left: `calc(${50 + lane * width}% + 1px)`,
                       width: `calc(${width}% - 3px)`,
-                      borderLeft: `3px solid ${event.color || 'var(--muted-foreground)'}`,
                     }}
                   >
-                    <span className="line-clamp-2 text-xxs font-semibold leading-tight text-foreground">{event.title}</span>
-                    <span className="truncate font-mono text-xxs tabular-nums text-muted-foreground">{event.start}{event.end ? `–${event.end}` : ''}</span>
+                    <span className="flex min-w-0 items-start gap-1.5">
+                      <span
+                        className="mt-1 size-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: event.color || 'var(--muted-foreground)' }}
+                        aria-hidden="true"
+                      />
+                      <span className="line-clamp-2 text-xxs font-semibold leading-tight text-foreground">{event.title}</span>
+                    </span>
+                    <span className="truncate pl-3 font-mono text-xxs tabular-nums text-muted-foreground">{event.start}{event.end ? `–${event.end}` : ''}</span>
                   </button>
                 );
               })}
