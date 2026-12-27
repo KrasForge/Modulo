@@ -3,7 +3,7 @@ import { installWorkspaceFixture } from '../fixtures/workspaceApi';
 import { pluginView } from '../fixtures/pluginView';
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
-const PLUGINS = ['notes-editor', 'flashcards-spaced-repetition', 'personal-sops', 'wealth-cashflow', 'electronics-lab', 'hobby-drawing', 'para-tasks'];
+const PLUGINS = ['notes-editor', 'flashcards-spaced-repetition', 'personal-sops', 'wealth-cashflow', 'electronics-lab', 'hobby-production', 'para-tasks'];
 
 /** Every target is at least `size` px each way, and neighbours are 8 to 12 px apart. */
 async function measure(targets: Locator, size: number) {
@@ -48,13 +48,12 @@ test('six hubs with large targets, keys, old addresses and the lens', async ({ p
   await page.goto('/app/blueprints');
   await expect(rail.getByRole('button', { name: 'Work & Missions' })).toHaveAttribute('aria-current', 'page');
 
-  await page.goto('/app/hobby-drawing');
+  await page.goto('/app/hobby-production');
   const views = page.getByRole('tablist', { name: 'Work & Missions views' });
-  await expect(views.getByText('Drawing')).toBeVisible();
-  await expect(views.getByText('Build & Test')).toHaveCount(0);
-  await expect(page.getByRole('combobox', { name: 'Switch workbench' })).toBeVisible();
+  await expect(views.getByText('Build & Test')).toBeVisible();
   await page.getByRole('switch', { name: 'Off-Hours' }).click();
-  await expect(page.getByRole('combobox', { name: 'Switch workbench' })).toHaveCount(0);
+  await expect(views.getByText('Build & Test')).toHaveCount(0);
+  await expect(views.getByRole('button', { name: 'Missions & Runs' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Off-Hours' })).toHaveAttribute('aria-checked', 'true');
 });

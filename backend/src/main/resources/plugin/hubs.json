@@ -9,12 +9,7 @@
  ],
  "work": [
   "workspaces",
-  "audit",
-  "cti",
-  "engineering",
-  "business",
-  "career",
-  "studio",
+  "workbenches",
   "runs"
  ],
  "knowledge": [

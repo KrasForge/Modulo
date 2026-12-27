@@ -57,29 +57,18 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
     { id: 'gates', label: 'System Gates', sections: [{ id: 'gates', label: 'Decisions', queue: true }] },
   ],
   work: [
-    { id: 'workspaces', label: 'Work Overview', sections: [
+    { id: 'workspaces', label: 'Workspaces', sections: [
       { id: 'workspaces', label: 'Your workspaces' },
     ] },
-    { id: 'audit', label: 'Smart Contract Auditing', sections: [
+    { id: 'workbenches', label: 'Workbenches', sections: [
       { id: 'audit', label: 'Smart Contract Auditing', kind: 'engineering' },
-    ] },
-    { id: 'cti', label: 'Threat Intelligence', sections: [
       { id: 'cti', label: 'Threat Intelligence', kind: 'engineering' },
-    ] },
-    { id: 'engineering', label: 'Engineering & Lab', sections: [
-      { id: 'hobby-tech', label: 'Tech & Making', kind: 'engineering' },
-    ] },
-    { id: 'business', label: 'Business & Accounting', sections: [
-      { id: 'business', label: 'Operations & Contracts', kind: 'engineering' },
-      { id: 'accounting', label: 'Accounting & Billing', kind: 'engineering' },
-    ] },
-    { id: 'career', label: 'Career & Portfolio', sections: [
+      { id: 'hobby-tech', label: 'Engineering & Lab', kind: 'engineering' },
+      { id: 'business', label: 'Business Ops', kind: 'engineering' },
       { id: 'career', label: 'Career', kind: 'engineering' },
+      { id: 'creative', label: 'Music Studio', kind: 'creative' },
     ] },
-    { id: 'studio', label: 'Creative Studio', sections: [
-      { id: 'creative', label: 'Creative', kind: 'creative' },
-    ] },
-    { id: 'runs', label: 'Missions & Automation', sections: [
+    { id: 'runs', label: 'Missions & Runs', sections: [
       { id: 'missions', label: 'Missions', queue: true },
       { id: 'automation', label: 'Runs', queue: true },
     ] },
@@ -126,8 +115,8 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'stock', label: 'Parts & Equipment' },
       { id: 'style', label: 'Wardrobe & Style' },
     ] },
-    { id: 'hobbies', label: 'Hobbies & Play', sections: [
-      { id: 'hobbies', label: 'Hobby Studio' },
+    { id: 'hobbies', label: 'Hobbies & Studio', sections: [
+      { id: 'hobbies', label: 'Hobby Studio', kind: 'creative' },
     ] },
     { id: 'journal', label: 'Journal', sections: [{ id: 'journal', label: 'Journal' }] },
   ],
@@ -168,10 +157,12 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions
   workspaces: 'workspaces', 'project-workspaces': 'workspaces', contexts: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation',
-  books: 'accounting', invoices: 'accounting', time: 'accounting', vault: 'accounting',
+  time: 'business',
   'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
   // Audio DSP benchmarking lives with the hardware it runs on.
   'hobby-audio-dsp': 'hobby-tech',
+  // Accounting & Bookkeeping live under Life -> Finance alongside Tax & business.
+  books: 'wealth', invoices: 'wealth', vault: 'wealth',
   // Knowledge (Home opens by clicking the Knowledge sidebar header, not listed under Notes)
   'knowledge-flow': null,
   dossiers: 'evidence', 'living-documents': 'knowledge-tools',
@@ -237,9 +228,9 @@ const VIEW_ORDER: Record<string, number> = {
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,
   'audit-reports': 30, 'audit-core-report': 31, 'audit-core-remediation': 32, 'vuln-kb': 40, 'audit-pack': 41,
-  // Work → Business & Accounting + Career
-  'business-directory': 10, 'business-contracts': 11, 'business-obligations': 12, 'business-operations': 13, 'business-reconciliation': 14,
-  books: 20, invoices: 21, time: 22, vault: 23,
+  // Work → Business Ops + Career; Bookkeeping/Invoices/Vault in Life → Finance after Tax & business.
+  'business-directory': 10, 'business-contracts': 11, 'business-obligations': 12, 'business-operations': 13, 'business-reconciliation': 14, time: 20,
+  books: 95, invoices: 96, vault: 97, 'wishlist-purchases': 99,
   'career-portfolio': 10, 'career-projects': 20, 'career-profiles': 30, 'career-opportunities': 40,
   // Work → Missions & Runs: Missions, Praxis Tasks, Workflow runs, Triggers, Scheduled runs.
   missions: 10, 'praxis-tasks': 20, executions: 30, triggers: 40, 'scheduled-runs': 50,
@@ -256,7 +247,8 @@ const viewOrder = (view: ViewContribution): number => VIEW_ORDER[placedId(view)]
  */
 const MERGED_SECTIONS: Record<string, string> = {
   electronics: 'hobby-tech', 'hobby-stack-deep-tech': 'hobby-tech', homelab: 'hobby-tech',
-  music: 'creative', 'hobby-stack-visual': 'creative', 'hobby-stack-analog': 'creative',
+  music: 'creative',
+  'hobby-stack-visual': 'hobbies', 'hobby-stack-analog': 'hobbies',
   'hobby-stack-audio': 'study-practice', 'hobby-stack-language': 'study-practice', 'hobby-stack-humanities': 'study-practice',
   theory: 'study-practice', practice: 'study-practice',
   'hobby-stack-physical': 'hobby-body', 'hobby-stack-ritual': 'kitchen',
@@ -266,7 +258,7 @@ const MERGED_SECTIONS: Record<string, string> = {
   mobility: 'life-personal', 'agent-runs': 'automation',
   // Former headings and hubs, still used as addresses.
   parked: 'workspaces',
-  'hobby-arts': 'creative', 'hobby-mind': 'study-practice', 'hobby-games': 'hobbies',
+  'hobby-arts': 'hobbies', 'hobby-mind': 'study-practice', 'hobby-games': 'hobbies',
   money: 'wealth', tools: 'integrations',
   Listened: 'media-library', Watched: 'media-library', Written: 'media-library', Played: 'media-library',
   Seen: 'media-library', Spoken: 'media-library', Live: 'media-library',
