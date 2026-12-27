@@ -41,6 +41,33 @@ const FLIGHT_DECK_TAB = {
   component: () => null,
 } as unknown as ViewContribution;
 
+const WORKSPACES_TAB = {
+  id: 'workspaces',
+  label: 'Workspaces',
+  icon: FolderKanban,
+  order: 10,
+  mode: 'work',
+  component: () => <div>Workspaces View</div>,
+} as unknown as ViewContribution;
+
+const PROJECT_WORKSPACES_TAB = {
+  id: 'project-workspaces',
+  label: 'Project Workspaces',
+  icon: FolderKanban,
+  order: 20,
+  mode: 'work',
+  component: () => <div>Legacy Project Workspaces</div>,
+} as unknown as ViewContribution;
+
+const CONTEXTS_TAB = {
+  id: 'contexts',
+  label: 'Contexts',
+  icon: FolderKanban,
+  order: 30,
+  mode: 'work',
+  component: () => <div>Contexts</div>,
+} as unknown as ViewContribution;
+
 const SOFTWARE_TAB = {
   id: 'group-engineering-software',
   label: 'Software & Homelab',
@@ -80,7 +107,7 @@ describe('WorkProjectHub', () => {
     const { container } = render(
       <WorkProjectHub
         mode={WORK_MODE}
-        tabs={[FLIGHT_DECK_TAB, SOFTWARE_TAB]}
+        tabs={[FLIGHT_DECK_TAB, WORKSPACES_TAB, PROJECT_WORKSPACES_TAB, CONTEXTS_TAB, SOFTWARE_TAB]}
         activeTab={FLIGHT_DECK_TAB}
         viewProps={makeViewProps()}
         onSelectTab={vi.fn()}
@@ -88,6 +115,9 @@ describe('WorkProjectHub', () => {
     );
 
     expect(screen.getByTestId('work-empty-state')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar-top-workspaces-btn')).toHaveTextContent('Workspaces');
+    expect(screen.queryByText('Project Workspaces')).not.toBeInTheDocument();
+    expect(screen.queryByText('Contexts')).not.toBeInTheDocument();
     expect(container.textContent).not.toContain('Basanos');
     expect(container.textContent).not.toContain('CHG-0412');
     expect(container.textContent).not.toContain('Clingo');
