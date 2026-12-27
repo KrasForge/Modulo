@@ -6,7 +6,7 @@
 // Alt+Arrow keyboard shortcuts.
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { ChevronRight, MoreVertical, Plus } from 'lucide-react';
+import { ChevronRight, FileText, MoreVertical, Plus } from 'lucide-react';
 import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui';
 import { isAnchored } from './workspaceUtils';
 import { treeMoveOptions, type DropPos, type TreeMoveOption, type NoteTreeApi, type TreeNode } from './noteTree';
@@ -199,7 +199,14 @@ function NoteTreeRow({ node, siblings, index, parent }: { node: TreeNode; siblin
               />
             </button>
           ) : (
-            <span className="size-4 shrink-0 coarse:h-12 coarse:w-7" aria-hidden="true" />
+            <span className="flex size-4 shrink-0 items-center justify-center coarse:h-12 coarse:w-7" aria-hidden="true">
+              <FileText
+                className={cn(
+                  'size-3.5',
+                  selected ? 'text-primary' : 'text-muted-foreground/60 group-hover/row:text-muted-foreground',
+                )}
+              />
+            </span>
           )}
 
           <span
