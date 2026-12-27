@@ -9,9 +9,11 @@
  ],
  "work": [
   "workspaces",
+  "audit",
+  "cti",
   "engineering",
-  "security-auditing",
   "business",
+  "career",
   "studio",
   "runs"
  ],

@@ -3,9 +3,9 @@
 // Members keep their plugin, route and data; they fold into the group through `parentViewId`,
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
-  BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot, Cpu,
-  Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Network, Palette,
-  Radar, Rss, Scale, ScrollText, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
+  BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot, Cpu,
+  Dices, Eye, Feather, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Network, Palette,
+  Radar, Rss, Scale, ScrollText, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
 import { useInHubTopBar } from './hubChrome';
@@ -40,10 +40,6 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-cti-entities', label: 'Threat Landscape', icon: ShieldAlert, members: ['cti-actors', 'cti-campaigns', 'cti-malware', 'cti-identities', 'cti-victims'] },
   { id: 'group-cti-observables', label: 'IOCs & Ops', icon: Radar, members: ['cti-indicators', 'cti-infrastructure', 'cti-transactions', 'cti-leads', 'cti-watches', 'cti-enrichment', 'cti-tasks'] },
   { id: 'group-cti-reporting', label: 'Findings & Exchange', icon: Briefcase, members: ['cti-findings', 'cti-disclosures', 'cti-exchange', 'cti-taxii'] },
-  // Work → Business & Career
-  { id: 'group-business-ops', label: 'Operations & Contracts', icon: Building2, members: ['business-directory', 'business-contracts', 'business-obligations', 'business-operations', 'business-reconciliation'] },
-  { id: 'group-accounting', label: 'Accounting & Billing', icon: FileSpreadsheet, members: ['books', 'invoices', 'time', 'vault'] },
-  { id: 'group-career', label: 'Career & Portfolio', icon: UserRound, members: ['career-portfolio', 'career-projects', 'career-profiles', 'career-opportunities'] },
   // Music & Creative Studio
   { id: 'group-music-practice', label: 'Practice', icon: Guitar, members: ['music-practice', 'hobby-jazz-piano', 'hobby-guitar', 'hobby-music-theory'] },
   { id: 'group-music-production', label: 'Music Production', icon: SlidersHorizontal, members: ['music-track-lab', 'music-library', 'hobby-production'] },

@@ -158,4 +158,30 @@ describe('HubView section headings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
     expect(onSelectTab).toHaveBeenCalledWith('exploration-history');
   });
+
+  it('hides the secondary sidebar on Work Overview and isolates one workbench at a time inside Work', () => {
+    const WORK = { id: 'work', label: 'Work & Missions', icon: BookOpen, order: 3 } as ModeInfo;
+    const overview = { id: 'workspaces', label: 'Workspaces', icon: BookOpen, order: 1, mode: 'builtin', component: () => <p>Work Launcher</p> } as unknown as ViewContribution;
+    const audit = { id: 'findings', label: 'Finding Tracker', icon: BookOpen, order: 20, mode: 'audit', component: () => <p>Audit Body</p> } as unknown as ViewContribution;
+    const studio = { id: 'music-track-lab', label: 'Track Lab', icon: BookOpen, order: 30, mode: 'creative', component: () => <p>Studio Body</p> } as unknown as ViewContribution;
+    const onSelectTab = vi.fn();
+
+    const { rerender } = render(
+      <HubView mode={WORK} tabs={[overview, audit, studio]} activeTab={overview} viewProps={{} as WorkspaceViewProps} onSelectTab={onSelectTab} />,
+    );
+    expect(screen.getByText('Work Launcher')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: 'Work & Missions views' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Parts of Work & Missions' })).not.toBeInTheDocument();
+
+    rerender(
+      <HubView mode={WORK} tabs={[overview, audit, studio]} activeTab={audit} viewProps={{} as WorkspaceViewProps} onSelectTab={onSelectTab} />,
+    );
+    const nav = screen.getByRole('tablist', { name: 'Work & Missions views' });
+    expect(within(nav).getByRole('tab', { name: 'Finding Tracker' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('tab', { name: 'Track Lab' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Switch workbench' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Back to Work & Missions overview'));
+    expect(onSelectTab).toHaveBeenCalledWith('workspaces');
+  });
 });
