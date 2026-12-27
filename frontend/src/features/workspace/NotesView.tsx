@@ -26,7 +26,6 @@ import {
   Link2,
   ListChecks,
   ListTree,
-  MoreHorizontal,
   PanelRight,
   Paperclip,
   Pencil,
@@ -51,14 +50,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  Badge,
   Button,
   buttonVariants,
   cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
   Input,
@@ -348,7 +345,6 @@ export function NotesView({
             onAddTag={(name) => addTag(note.id, name)}
             onRemoveTag={(tagId) => removeTag(note.id, tagId)}
             onAnchor={() => anchorNote(note.id)}
-            onRequestDelete={() => setTrashTarget(note)}
             onCreateNote={createFromLink}
             noteFences={noteFences}
             editorActions={editorActions}
@@ -791,7 +787,6 @@ interface NoteDocumentEditorProps {
   onAddTag: (name: string) => void;
   onRemoveTag: (tagId: string) => void;
   onAnchor: () => void;
-  onRequestDelete: () => void;
   onCreateNote: (title: string) => void;
   noteFences: NoteFenceContribution[];
   editorActions: EditorActionContribution[];
@@ -812,7 +807,6 @@ function NoteDocumentEditor({
   onAddTag,
   onRemoveTag,
   onAnchor,
-  onRequestDelete,
   onCreateNote,
   noteFences,
   editorActions,
@@ -915,40 +909,6 @@ function NoteDocumentEditor({
             </Button>
           )}
 
-          {isAnchored(note) ? (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button type="button" className="shrink-0">
-                  <Badge variant="success" className="h-6 cursor-pointer gap-1 px-2 text-xxs tracking-wider">
-                    <Check className="size-3" aria-hidden="true" />
-                    ON-CHAIN
-                  </Badge>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 p-3">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
-                  <Check className="size-3.5" aria-hidden="true" />
-                  Anchored on-chain
-                </div>
-                <p className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
-                  {anchorRef(note) ?? 'recorded'}
-                </p>
-              </PopoverContent>
-            </Popover>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 px-2.5 text-xs phone:hidden"
-              onClick={onAnchor}
-              title="Anchor note to chain"
-            >
-              <Anchor className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Anchor</span>
-            </Button>
-          )}
-
           <Tabs
             className="phone:hidden"
             value={editMode ? 'edit' : 'preview'}
@@ -980,6 +940,44 @@ function NoteDocumentEditor({
             {editMode ? <Eye aria-hidden="true" /> : <Pencil aria-hidden="true" />}
           </Button>
 
+          {isAnchored(note) ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="h-7 w-7 text-success hover:bg-success/10 hover:text-success phone:size-12"
+                  aria-label="Anchored on-chain"
+                  title="Anchored on-chain"
+                >
+                  <Anchor className="size-3.5" aria-hidden="true" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 p-3">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
+                  <Check className="size-3.5" aria-hidden="true" />
+                  Anchored on-chain
+                </div>
+                <p className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
+                  {anchorRef(note) ?? 'recorded'}
+                </p>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground phone:size-12"
+              onClick={onAnchor}
+              aria-label="Anchor to chain"
+              title="Anchor to chain"
+            >
+              <Anchor className="size-3.5" aria-hidden="true" />
+            </Button>
+          )}
+
           <Button
             variant={inspectorOpen ? 'secondary' : 'ghost'}
             size="icon-sm"
@@ -991,30 +989,6 @@ function NoteDocumentEditor({
             <PanelRight className="hidden size-3.5 lg:block" aria-hidden="true" />
             <Info className="size-4 lg:hidden" aria-hidden="true" />
           </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" className="h-7 w-7" aria-label="Note actions">
-                <MoreHorizontal className="size-4" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-44">
-              {!isAnchored(note) && (
-                <DropdownMenuItem onSelect={onAnchor}>
-                  <Anchor className="size-3.5" aria-hidden="true" />
-                  Anchor to chain
-                </DropdownMenuItem>
-              )}
-              {!isAnchored(note) && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                onSelect={onRequestDelete}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-                Move to Trash
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
