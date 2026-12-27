@@ -2,7 +2,6 @@ import { lazy, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, CircuitBoard, FlaskConical, Minus, PackagePlus, Plus, Wrench } from 'lucide-react';
 import { Badge, Button, Input, Progress, Textarea, cn } from '@/ui';
 import {
-  CardGrid,
   Choice,
   ConfirmDelete,
   EmptyPanel,
@@ -20,11 +19,9 @@ import {
   Metric,
   MetricRow,
   Panel,
-  RecordCard,
   RecordSheet,
   SearchInput,
   StatusBadge,
-  Toolbar,
   ViewShell,
 } from '../../features/workspace/viewkit';
 import { ViewSwitch } from '../../features/chora/ViewSwitch';
@@ -185,12 +182,16 @@ export function ElectronicsProjectsView() {
   const [data, setData] = useElectronicsStore();
   const [draft, setDraft] = useState(blankProject);
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<string>('all');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [scope, setScope] = useState<'active' | 'done' | 'all'>('active');
+  const [stageFilter, setStageFilter] = useState<string>('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
 
   const add = () => {
     if (!draft.title.trim()) return;
-    setData((current) => ({ ...current, projects: [...current.projects, { ...draft, title: draft.title.trim() }] }));
+    const created = { ...draft, title: draft.title.trim() };
+    setData((current) => ({ ...current, projects: [...current.projects, created] }));
+    setSelectedId(created.id);
     setDraft(blankProject());
   };
 
@@ -205,10 +206,22 @@ export function ElectronicsProjectsView() {
   const blockedFor = (id: string) =>
     data.bom.filter((line) => line.projectId === id && ['Need', 'Ordered'].includes(line.status)).length;
 
+  const advanceStage = (project: ElectronicsProject) => {
+    const idx = ELECTRONICS_PROJECT_STATUSES.indexOf(project.status);
+    if (idx < 0 || idx >= ELECTRONICS_PROJECT_STATUSES.length - 2) return;
+    const next = ELECTRONICS_PROJECT_STATUSES[idx + 1];
+    setData((current) => ({
+      ...current,
+      projects: current.projects.map((p) => (p.id === project.id ? { ...p, status: next } : p)),
+    }));
+  };
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return data.projects.filter((item) => {
-      if (status !== 'all' && item.status !== status) return false;
+      if (scope === 'active' && (item.status === 'Done' || item.status === 'Archived')) return false;
+      if (scope === 'done' && item.status !== 'Done' && item.status !== 'Archived') return false;
+      if (stageFilter && item.status !== stageFilter) return false;
       if (!needle) return true;
       return [item.title, item.type, item.revision, item.nextAction, item.definitionOfDone, item.repository]
         .filter(Boolean)
@@ -216,100 +229,223 @@ export function ElectronicsProjectsView() {
         .toLowerCase()
         .includes(needle);
     });
-  }, [data.projects, query, status]);
+  }, [data.projects, query, scope, stageFilter]);
 
-  const open = data.projects.find((item) => item.id === openId) ?? null;
+  const selected = filtered.find((p) => p.id === selectedId) ?? filtered[0] ?? null;
+  const open = data.projects.find((item) => item.id === editId) ?? null;
 
   return (
-    <ViewShell
-      title="Electronics Projects"
-      icon={CircuitBoard}
-      subtitle="Idea → specification → prototype → PCB → assembly → bring-up → test → enclosure → finished artifact."
-      actions={
-        <PopoverEditor title="Add project">
-          <ProjectFields draft={draft} setDraft={setDraft} />
-          <Button onClick={add} disabled={!draft.title.trim()}>
-            <Plus className="size-4" aria-hidden="true" />
-            Add project
-          </Button>
-        </PopoverEditor>
-      }
-      toolbar={
-        <Toolbar>
-          <SearchInput value={query} onChange={setQuery} placeholder="Search projects…" label="Search projects" />
-          <FilterChips
-            label="Filter projects by stage"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: 'all', label: 'All', count: data.projects.length },
-              ...ELECTRONICS_PROJECT_STATUSES.map((value) => ({
-                value,
-                label: value,
-                count: data.projects.filter((item) => item.status === value).length,
-              })),
-            ]}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <header className="flex h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/40 px-4">
+        <div
+          role="tablist"
+          aria-label="Project scope"
+          className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5"
+        >
+          {(['active', 'done', 'all'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={scope === s}
+              onClick={() => setScope(s)}
+              className={cn(
+                'h-7 rounded-md px-2.5 text-xs font-medium capitalize transition-colors',
+                scope === s ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        <SearchInput value={query} onChange={setQuery} placeholder="Search projects…" label="Search projects" className="w-44 sm:w-56" />
+
+        <div className="w-36">
+          <Choice
+            label="Stage"
+            layout="inspector"
+            value={stageFilter}
+            clearable
+            clearLabel="All stages"
+            placeholder="All stages"
+            options={ELECTRONICS_PROJECT_STATUSES}
+            onChange={setStageFilter}
           />
-        </Toolbar>
-      }
-    >
-      {filtered.length === 0 ? (
-        <EmptyPanel
-          icon={CircuitBoard}
-          size="page"
-          title={data.projects.length === 0 ? 'No electronics projects yet' : 'No project matches'}
-          description={
-            data.projects.length === 0
-              ? 'Start a circuit, module or repair and give it a revision and a next bench action.'
-              : 'Try another search or stage filter.'
-          }
-        />
-      ) : (
-        <CardGrid>
-          {filtered.map((item) => {
-            const blocked = blockedFor(item.id);
-            return (
-              <RecordCard
-                key={item.id}
-                title={item.title}
-                onOpen={() => setOpenId(item.id)}
-                badges={
-                  <>
-                    <Badge variant="secondary">{item.type}</Badge>
-                    <StatusBadge status={item.status} overrides={PROJECT_TONE} />
-                    <Badge variant="outline">rev {item.revision}</Badge>
-                    {blocked > 0 && (
-                      <Badge variant="warning">
-                        <AlertTriangle className="size-3" aria-hidden="true" />
-                        {blocked} BOM line{blocked === 1 ? '' : 's'} blocking
-                      </Badge>
+        </div>
+
+        <div className="ml-auto">
+          <PopoverEditor title="Add project">
+            <ProjectFields draft={draft} setDraft={setDraft} />
+            <Button onClick={add} disabled={!draft.title.trim()}>
+              <Plus className="size-4" aria-hidden="true" />
+              Add project
+            </Button>
+          </PopoverEditor>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <main className="min-w-0 space-y-4">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Hardware Pipeline
+                </span>
+                <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">
+                  Electronics Projects
+                </h2>
+              </div>
+              <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                {filtered.length} project{filtered.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="rounded-xl border border-border bg-surface/40 p-10 text-center">
+                <CircuitBoard className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
+                <p className="mt-2 text-sm font-medium text-foreground">
+                  {data.projects.length === 0 ? 'No electronics projects yet' : 'No matching projects'}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {data.projects.length === 0
+                    ? 'Start a circuit, module, or instrument build and track it from concept to enclosure.'
+                    : 'Adjust your search or stage filter.'}
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-surface/50">
+                {filtered.map((item) => {
+                  const blocked = blockedFor(item.id);
+                  const stageIdx = Math.max(0, ELECTRONICS_PROJECT_STATUSES.indexOf(item.status));
+                  const pct = Math.min(100, Math.round((stageIdx / (ELECTRONICS_PROJECT_STATUSES.length - 2)) * 100));
+                  const active = selected?.id === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedId(item.id)}
+                      className={cn(
+                        'flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-colors',
+                        active ? 'bg-primary/10' : 'hover:bg-surface',
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm font-medium text-foreground">{item.title}</span>
+                          <span className="rounded-full bg-surface-2 px-2 py-px text-xxs text-muted-foreground">
+                            {item.type} · rev {item.revision}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {blocked > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xxs font-medium text-warning">
+                              <AlertTriangle className="size-3" aria-hidden="true" />
+                              {blocked} BOM
+                            </span>
+                          )}
+                          <StatusBadge status={item.status} overrides={PROJECT_TONE} />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Progress value={pct} className="h-1 w-28 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                          {item.nextAction || 'No next bench action set'}
+                        </span>
+                        {item.targetDate && (
+                          <span className="shrink-0 font-mono text-xxs text-muted-foreground">
+                            {item.targetDate}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+
+          <aside className="space-y-4">
+            <div className="rounded-xl border border-border bg-surface/50 p-4 text-xs">
+              {!selected ? (
+                <p className="text-muted-foreground">Select a project to view details and advance stages.</p>
+              ) : (
+                <div className="space-y-3.5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        {selected.type} · rev {selected.revision}
+                      </span>
+                      <StatusBadge status={selected.status} overrides={PROJECT_TONE} />
+                    </div>
+                    <h3 className="mt-1 text-base font-semibold text-foreground">{selected.title}</h3>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-xxs font-medium text-muted-foreground">Next bench action</div>
+                    <p className="text-foreground">{selected.nextAction || 'Not defined yet.'}</p>
+                  </div>
+
+                  {selected.definitionOfDone && (
+                    <div className="space-y-1">
+                      <div className="text-xxs font-medium text-muted-foreground">Definition of done</div>
+                      <p className="whitespace-pre-wrap text-muted-foreground">{selected.definitionOfDone}</p>
+                    </div>
+                  )}
+
+                  <dl className="divide-y divide-border/60 border-y border-border/60">
+                    <div className="flex justify-between py-1.5">
+                      <dt className="text-muted-foreground">Target date</dt>
+                      <dd className="tabular-nums text-foreground">{selected.targetDate || '—'}</dd>
+                    </div>
+                    <div className="flex justify-between py-1.5">
+                      <dt className="text-muted-foreground">Open BOM blockers</dt>
+                      <dd className="tabular-nums text-foreground">{blockedFor(selected.id)}</dd>
+                    </div>
+                    <div className="flex justify-between py-1.5">
+                      <dt className="text-muted-foreground">Bench runs logged</dt>
+                      <dd className="tabular-nums text-foreground">
+                        {data.lab.filter((entry) => entry.projectId === selected.id).length}
+                      </dd>
+                    </div>
+                    {selected.repository && (
+                      <div className="flex justify-between py-1.5">
+                        <dt className="text-muted-foreground">Repository</dt>
+                        <dd><LinkOut url={selected.repository} /></dd>
+                      </div>
                     )}
-                  </>
-                }
-                detail={
-                  <>
-                    <p>Next: {item.nextAction || 'Define the next bench action.'}</p>
-                    {item.targetDate && <p>Target {item.targetDate}</p>}
-                    {item.repository ? <LinkOut url={item.repository} /> : null}
-                  </>
-                }
-                actions={
-                  <ConfirmDelete
-                    itemName={item.title}
-                    itemLabel="project"
-                    onDelete={() => removeProject(item.id)}
-                    consequence="Its BOM lines and every bench entry logged against it are deleted too."
-                  />
-                }
-              />
-            );
-          })}
-        </CardGrid>
-      )}
+                  </dl>
+
+                  <div className="flex flex-col gap-1.5">
+                    {ELECTRONICS_PROJECT_STATUSES.indexOf(selected.status) < ELECTRONICS_PROJECT_STATUSES.length - 2 && (
+                      <Button size="sm" className="w-full gap-1 text-xs" onClick={() => advanceStage(selected)}>
+                        <span>Advance to {ELECTRONICS_PROJECT_STATUSES[ELECTRONICS_PROJECT_STATUSES.indexOf(selected.status) + 1]}</span>
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                    <div className="flex items-center justify-between gap-2">
+                      <Button size="sm" variant="outline" className="flex-1 text-xs" onClick={() => setEditId(selected.id)}>
+                        Edit project
+                      </Button>
+                      <ConfirmDelete
+                        itemName={selected.title}
+                        itemLabel="project"
+                        onDelete={() => removeProject(selected.id)}
+                        consequence="Its BOM lines and every bench entry logged against it are deleted too."
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
 
       <RecordSheet
         record={open}
-        onClose={() => setOpenId(null)}
+        onClose={() => setEditId(null)}
         title={open?.title ?? ''}
         subtitle={open ? `${open.type} · rev ${open.revision}` : undefined}
         badges={open && <StatusBadge status={open.status} overrides={PROJECT_TONE} />}
@@ -327,26 +463,16 @@ export function ElectronicsProjectsView() {
               itemLabel="project"
               onDelete={() => {
                 removeProject(open.id);
-                setOpenId(null);
+                setEditId(null);
               }}
               consequence="Its BOM lines and every bench entry logged against it are deleted too."
             />
           )
         }
       >
-        {open && (
-          <FactGrid>
-            <Fact label="Next action" value={open.nextAction} wide emphasis placeholder="No next bench action" />
-            <Fact label="Target date" value={open.targetDate} placeholder="No target date" />
-            <Fact label="Revision" value={open.revision} />
-            <Fact label="Repository" value={open.repository ? <LinkOut url={open.repository} /> : ''} placeholder="Not linked" wide />
-            <Fact label="Definition of done" value={open.definitionOfDone} wide />
-            <Fact label="Open BOM lines" value={blockedFor(open.id)} />
-            <Fact label="Bench entries" value={data.lab.filter((entry) => entry.projectId === open.id).length} />
-          </FactGrid>
-        )}
+        <p className="text-sm text-muted-foreground">Choose Edit to update project fields.</p>
       </RecordSheet>
-    </ViewShell>
+    </div>
   );
 }
 
@@ -1017,6 +1143,7 @@ export function ElectronicsLabView() {
   const [draft, setDraft] = useState(blankLab);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<string>('all');
+  const [projectFilter, setProjectFilter] = useState<string>('');
   const [openId, setOpenId] = useState<string | null>(null);
 
   const add = () => {
@@ -1032,6 +1159,7 @@ export function ElectronicsLabView() {
     return [...data.lab]
       .filter((item) => {
         if (status !== 'all' && item.status !== status) return false;
+        if (projectFilter && item.projectId !== projectFilter) return false;
         if (!needle) return true;
         return [item.title, item.type, item.expected, item.observed, item.notes, projectTitle(item.projectId)]
           .join(' ')
@@ -1040,93 +1168,182 @@ export function ElectronicsLabView() {
       })
       .sort((a, b) => b.date.localeCompare(a.date));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.lab, data.projects, query, status]);
+  }, [data.lab, data.projects, query, status, projectFilter]);
+
+  const totalMinutes = useMemo(() => data.lab.reduce((sum, e) => sum + e.minutes, 0), [data.lab]);
+  const passedCount = data.lab.filter((e) => e.status === 'Passed' || e.status === 'Done').length;
+  const failedEntries = data.lab.filter((e) => e.status === 'Failed');
+  const passPct = data.lab.length > 0 ? Math.round((passedCount / data.lab.length) * 100) : 0;
 
   const open = data.lab.find((item) => item.id === openId) ?? null;
 
   return (
-    <ViewShell
-      title="Prototype, Build & Test Lab"
-      icon={FlaskConical}
-      subtitle="Circuit notes, prototypes, PCB revisions, assembly, measurements, firmware, enclosures, repairs, and reusable knowledge."
-      actions={
-        <PopoverEditor title="Add bench entry">
-          <LabFields draft={draft} setDraft={setDraft} projects={data.projects} />
-          <Button onClick={add} disabled={!draft.projectId || !draft.title.trim()}>
-            <Plus className="size-4" aria-hidden="true" />
-            Add entry
-          </Button>
-        </PopoverEditor>
-      }
-      toolbar={
-        <Toolbar>
-          <SearchInput value={query} onChange={setQuery} placeholder="Search bench entries…" label="Search bench entries" />
-          <FilterChips
-            label="Filter bench entries by result"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: 'all', label: 'All', count: data.lab.length },
-              ...LAB_STATUSES.map((value) => ({
-                value,
-                label: value,
-                count: data.lab.filter((item) => item.status === value).length,
-              })),
-            ]}
-          />
-        </Toolbar>
-      }
-    >
-      {data.projects.length === 0 ? (
-        <EmptyPanel
-          icon={CircuitBoard}
-          size="page"
-          title="Add a project first"
-          description="Bench entries belong to a build, so create one before logging measurements."
-        />
-      ) : filtered.length === 0 ? (
-        <EmptyPanel
-          icon={FlaskConical}
-          size="page"
-          title={data.lab.length === 0 ? 'No bench entries' : 'Nothing matches'}
-          description={
-            data.lab.length === 0
-              ? 'Log what you expected and what you observed so a failed test is diagnosable later.'
-              : 'Try another search or result filter.'
-          }
-        />
-      ) : (
-        <CardGrid className="xl:grid-cols-2">
-          {filtered.map((item) => (
-            <RecordCard
-              key={item.id}
-              title={item.title}
-              onOpen={() => setOpenId(item.id)}
-              badges={
-                <>
-                  <Badge variant="secondary">{item.type}</Badge>
-                  <StatusBadge status={item.status} />
-                </>
-              }
-              detail={
-                <p>
-                  {projectTitle(item.projectId)} · {item.date} · {item.minutes}m
-                </p>
-              }
-              footer={<Comparison expected={item.expected} observed={item.observed} status={item.status} />}
-              actions={
-                <ConfirmDelete
-                  itemName={item.title}
-                  itemLabel="bench entry"
-                  onDelete={() =>
-                    setData((current) => ({ ...current, lab: current.lab.filter((row) => row.id !== item.id) }))
-                  }
-                />
-              }
-            />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <header className="flex h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/40 px-4">
+        <div
+          role="tablist"
+          aria-label="Filter bench entries by result"
+          className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5"
+        >
+          {(['all', ...LAB_STATUSES] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={status === s}
+              onClick={() => setStatus(s)}
+              className={cn(
+                'h-7 rounded-md px-2.5 text-xs font-medium capitalize transition-colors',
+                status === s ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {s === 'all' ? 'All' : s}
+            </button>
           ))}
-        </CardGrid>
-      )}
+        </div>
+
+        <SearchInput value={query} onChange={setQuery} placeholder="Search lab notes…" label="Search bench entries" className="w-40 sm:w-52" />
+
+        {data.projects.length > 0 && (
+          <div className="w-40">
+            <Choice
+              label="Project"
+              layout="inspector"
+              value={projectFilter}
+              clearable
+              clearLabel="All projects"
+              placeholder="All projects"
+              options={data.projects.map((p) => ({ value: p.id, label: p.title }))}
+              onChange={setProjectFilter}
+            />
+          </div>
+        )}
+
+        <div className="ml-auto">
+          <PopoverEditor title="Add bench entry">
+            <LabFields draft={draft} setDraft={setDraft} projects={data.projects} />
+            <Button onClick={add} disabled={!draft.projectId || !draft.title.trim()}>
+              <Plus className="size-4" aria-hidden="true" />
+              Add entry
+            </Button>
+          </PopoverEditor>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <main className="min-w-0 space-y-4">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Lab Notebook
+                </span>
+                <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">
+                  Build &amp; Test
+                </h2>
+              </div>
+              <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                {filtered.length} run{filtered.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            {data.projects.length === 0 ? (
+              <div className="rounded-xl border border-border bg-surface/40 p-10 text-center">
+                <CircuitBoard className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
+                <p className="mt-2 text-sm font-medium text-foreground">Add a project first</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Bench runs belong to an electronics project so measurements stay linked to the right revision.
+                </p>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="rounded-xl border border-border bg-surface/40 p-10 text-center">
+                <FlaskConical className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
+                <p className="mt-2 text-sm font-medium text-foreground">
+                  {data.lab.length === 0 ? 'No bench entries yet' : 'No matching bench entries'}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Record expected vs. observed measurements so bring-up issues are easy to diagnose later.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filtered.map((item) => (
+                  <article
+                    key={item.id}
+                    onClick={() => setOpenId(item.id)}
+                    className="cursor-pointer overflow-hidden rounded-xl border border-border bg-surface/50 transition-colors hover:bg-surface"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h3 className="truncate text-sm font-medium text-foreground">{item.title}</h3>
+                          <span className="rounded-full bg-surface-2 px-2 py-px text-xxs text-muted-foreground">
+                            {item.type}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {projectTitle(item.projectId)} · {item.date} · {item.minutes}m
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <StatusBadge status={item.status} />
+                        <ConfirmDelete
+                          itemName={item.title}
+                          itemLabel="bench entry"
+                          onDelete={() =>
+                            setData((current) => ({
+                              ...current,
+                              lab: current.lab.filter((row) => row.id !== item.id),
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                    <Comparison expected={item.expected} observed={item.observed} status={item.status} />
+                  </article>
+                ))}
+              </div>
+            )}
+          </main>
+
+          <aside className="space-y-4">
+            <section className="space-y-3 rounded-xl border border-border bg-surface/50 p-4 text-xs">
+              <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Bench summary
+              </h3>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-lg border border-border bg-background p-2.5">
+                  <div className="text-xxs text-muted-foreground">Pass rate</div>
+                  <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{passPct}%</div>
+                </div>
+                <div className="rounded-lg border border-border bg-background p-2.5">
+                  <div className="text-xxs text-muted-foreground">Bench time</div>
+                  <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
+                    {(totalMinutes / 60).toFixed(1)}h
+                  </div>
+                </div>
+              </div>
+              {failedEntries.length > 0 && (
+                <div className="space-y-1.5 border-t border-border/60 pt-3">
+                  <div className="text-xxs font-semibold uppercase tracking-wider text-destructive">
+                    Needs follow-up ({failedEntries.length})
+                  </div>
+                  {failedEntries.slice(0, 4).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setOpenId(f.id)}
+                      className="block w-full truncate rounded px-2 py-1 text-left text-xs text-foreground hover:bg-surface-2"
+                    >
+                      {f.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          </aside>
+        </div>
+      </div>
 
       <RecordSheet
         record={open}
@@ -1171,7 +1388,7 @@ export function ElectronicsLabView() {
           </div>
         )}
       </RecordSheet>
-    </ViewShell>
+    </div>
   );
 }
 
