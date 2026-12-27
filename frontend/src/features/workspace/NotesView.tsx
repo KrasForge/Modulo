@@ -1280,8 +1280,9 @@ function NoteInspector({
   );
 
   // Route plugin panels into their exact home so nothing duplicates or piles up.
+  // Outline is rendered natively in NotesView so it spans the full inspector height
+  // and scrolls both Preview headings and the Edit textarea directly.
   const alertPanels = useMemo(() => notePanels.filter((p) => p.id === 'evidence-changed'), [notePanels]);
-  const outlinePanel = useMemo(() => notePanels.find((p) => p.id === 'outline'), [notePanels]);
   const recordBacklinksPanel = useMemo(() => notePanels.find((p) => p.id === 'record-backlinks'), [notePanels]);
   const autoLinkerPanel = useMemo(() => notePanels.find((p) => p.id === 'auto-linker'), [notePanels]);
   const toolPanels = useMemo(
@@ -1297,6 +1298,24 @@ function NoteInspector({
   );
 
   const headings = useMemo(() => parseHeadings(note.markdownContent ?? note.content ?? ''), [note.content, note.markdownContent]);
+  const jumpToHeading = (slug: string, text: string) => {
+    const target = document.getElementById(slug);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const ta = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Note content (Markdown)"]');
+    if (!ta) return;
+    const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(`^#{1,6}\\s+${escaped}\\s*$`, 'm').exec(ta.value);
+    if (match && typeof match.index === 'number') {
+      ta.focus();
+      ta.setSelectionRange(match.index, match.index + match[0].length);
+      const beforeLines = ta.value.slice(0, match.index).split('\n').length - 1;
+      const lineHeight = parseFloat(getComputedStyle(ta).lineHeight || '24') || 24;
+      ta.scrollTop = Math.max(0, beforeLines * lineHeight - 40);
+    }
+  };
   const activeTool = useMemo(() => toolPanels.find((p) => p.id === activeToolId) ?? null, [activeToolId, toolPanels]);
   const groupedTools = useMemo(() => {
     const groups = new Map<ToolDescriptor['group'], Array<{ panel: NotePanelContribution; meta: ToolDescriptor }>>();
@@ -1387,22 +1406,13 @@ function NoteInspector({
       <div className="flex-1 overflow-y-auto">
         {/* 1. Outline Tab */}
         {tab === 'outline' && (
-          <div className="p-3.5">
-            {outlinePanel ? (
-              <outlinePanel.component
-                note={note}
-                allNotes={allNotes}
-                outgoing={outgoing}
-                onCreateLink={onCreateLink}
-                onSelectNote={onSelect}
-                onLinksChanged={onLinksChanged}
-              />
-            ) : headings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border/80 px-3.5 py-6 text-center">
-                <ListTree className="mx-auto mb-2 size-4 text-muted-foreground/60" aria-hidden="true" />
+          <div className="p-3">
+            {headings.length === 0 ? (
+              <div className="px-2 py-6 text-center">
+                <ListTree className="mx-auto mb-2 size-4 text-muted-foreground/50" aria-hidden="true" />
                 <p className="text-xs font-medium text-foreground">No headings yet</p>
                 <p className="mt-1 text-xxs text-muted-foreground">
-                  Add <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">## Heading</code> in your note to build an interactive outline.
+                  Add <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">## Heading</code> in your note to build an outline.
                 </p>
               </div>
             ) : (
@@ -1411,12 +1421,15 @@ function NoteInspector({
                   <button
                     key={`${h.slug}-${i}`}
                     type="button"
-                    onClick={() => document.getElementById(h.slug)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    onClick={() => jumpToHeading(h.slug, h.text)}
                     style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
-                    className="truncate rounded-md py-1.5 pr-2 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs transition-colors hover:bg-surface-2 hover:text-foreground',
+                      h.level === 1 ? 'font-medium text-foreground' : 'text-muted-foreground',
+                    )}
                     title={h.text}
                   >
-                    {h.text}
+                    <span className="truncate">{h.text}</span>
                   </button>
                 ))}
               </nav>

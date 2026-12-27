@@ -225,10 +225,19 @@ export async function run(): Promise<void> {
       document.documentElement.classList.add('h-full', 'overflow-hidden');
       document.body.classList.add('h-full', 'overflow-hidden', '!p-0');
       root.className = 'flex h-full min-h-0 min-w-0 flex-col overflow-hidden';
+    } else {
+      document.body.classList.add('!p-0');
     }
     document.body.classList.add('bg-background', 'text-[13.5px]', 'text-foreground', 'font-sans');
     createRoot(root).render(<StrictMode><Workspace><Shown component={part.component!} /></Workspace></StrictMode>);
-    if (kind !== 'view') new ResizeObserver(() => { void embedder.call('height', Math.ceil(root.getBoundingClientRect().height)).catch(() => undefined); }).observe(root);
+    if (kind !== 'view') {
+      const reportHeight = () => {
+        const measured = Math.max(Math.ceil(root.getBoundingClientRect().height), root.scrollHeight);
+        if (measured > 0) void embedder.call('height', measured).catch(() => undefined);
+      };
+      new ResizeObserver(reportHeight).observe(root);
+      requestAnimationFrame(reportHeight);
+    }
     passKeys(watchPlace(root));
     await embedder.call('ready');
   } catch (error) {
