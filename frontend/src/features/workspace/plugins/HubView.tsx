@@ -7,9 +7,8 @@ import { usePlugins } from './pluginsContext';
 import { cn } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { HubTopBarContext } from './hubChrome';
-import { BESPOKE_WORKBENCH_GROUP_IDS } from './tabGroups';
 import { SUB_TABS, subTabOf, viewSectionLabel, type Lens, type ModeInfo } from './modes';
-import { WorkMissionsPerspective } from '../workMissions/WorkMissionsPerspective';
+import { WorkProjectHub } from '../workHub/WorkProjectHub';
 import type { HostStatus } from '../shell/hostStatus';
 import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
@@ -36,7 +35,7 @@ export function HubView({
   viewProps,
   onSelectTab,
   lens,
-  hostStatus,
+  hostStatus: _hostStatus,
   children,
 }: {
   mode: ModeInfo;
@@ -103,9 +102,7 @@ export function HubView({
   const ModeIcon = mode.icon;
   const ActiveTabIcon = activeTab.icon;
   const groupMembers =
-    !BESPOKE_WORKBENCH_GROUP_IDS.has(activeTab.id) &&
-    activeTab.groupMembers &&
-    activeTab.groupMembers.length >= 2
+    activeTab.groupMembers && activeTab.groupMembers.length >= 2
       ? activeTab.groupMembers
       : undefined;
   const activeGroupMember = groupMembers ? (groupMembers.find((member) => member.id === viewProps.currentView) ?? groupMembers[0]) : undefined;
@@ -172,15 +169,14 @@ export function HubView({
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {syncError && <span role="alert">{syncError}</span>}
-        <WorkMissionsPerspective
+        <WorkProjectHub
           mode={mode}
           tabs={allTabs}
           activeTab={activeTab}
           viewProps={viewProps}
           lens={lens}
-          hostStatus={hostStatus}
           onSelectTab={onSelectTab}
-          drilledCockpitContent={drilledContent}
+          drilledContent={drilledContent}
         />
       </div>
     );
