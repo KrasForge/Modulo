@@ -2,8 +2,8 @@
 // tasks, the day's journal and the arcs strip. Each panel reads the shared PARA record directly.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box, CalendarPlus, FolderKanban, Inbox, ListTodo, Map as MapIcon, Pause, Play, Plus, Square, Timer, X } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Popover, PopoverContent, PopoverTrigger, Progress, ToastAction, useToast } from '@/ui';
-import { ChoiceInline, FilterChips } from './viewkit';
+import { Button, Input, Popover, PopoverContent, PopoverTrigger, Progress, ToastAction, cn, useToast } from '@/ui';
+import { ChoiceInline } from './viewkit';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
 import { newParaId, type InboxKind, type ParaData, type ParaInboxItem, type ParaTask } from './para';
 import { routeCapture, type ParaDestination } from '../../packs/para/paraRouting';
@@ -18,6 +18,13 @@ const DESTINATIONS: { value: ParaDestination; label: string; icon: typeof ListTo
   { value: 'area', label: 'Area', icon: MapIcon, key: 'areas' },
   { value: 'resource', label: 'Resource', icon: Box, key: 'resources' },
 ];
+
+const PRIORITY_DOT: Record<ParaTask['priority'], string> = {
+  P1: 'bg-destructive',
+  P2: 'bg-warning',
+  P3: 'bg-primary',
+  P4: 'bg-muted-foreground/50',
+};
 
 /** Toolbar capture box: drops thoughts, tasks, ideas and links into the PARA inbox and files them inline. */
 export function PlannerCapture() {
@@ -56,14 +63,18 @@ export function PlannerCapture() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="outline" className="h-8 text-xs">
-          <Inbox aria-hidden="true" />
-          Capture
-          {para.inbox.length > 0 && <span className="tabular-nums text-muted-foreground">{para.inbox.length}</span>}
+        <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 px-2.5 text-xs shadow-none hover:bg-surface">
+          <Inbox className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <span>Capture</span>
+          {para.inbox.length > 0 && (
+            <span className="rounded-full bg-primary/15 px-1.5 py-px text-xxs font-medium tabular-nums text-primary">
+              {para.inbox.length}
+            </span>
+          )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-96 flex-col gap-3 p-3">
-        <div className="flex gap-2">
+      <PopoverContent align="end" className="flex w-96 flex-col gap-3 rounded-xl border-border/80 p-3 shadow-lg">
+        <div className="flex gap-1.5">
           <Input
             autoFocus
             value={title}
@@ -72,28 +83,58 @@ export function PlannerCapture() {
             onKeyDown={(event) => { if (event.key === 'Enter') capture(); }}
             placeholder="Capture a thought, task, idea or link…"
             aria-label="Capture"
-            className="h-8 text-sm"
+            className="h-8 rounded-lg text-sm"
           />
-          <Button size="sm" className="h-8" disabled={!ready || !title.trim()} onClick={capture} aria-label="Add to inbox"><Plus /></Button>
+          <Button size="sm" variant="primary" className="h-8 px-2.5" disabled={!ready || !title.trim()} onClick={capture} aria-label="Add to inbox">
+            <Plus className="size-4" />
+          </Button>
         </div>
-        <FilterChips label="Capture kind" value={kind} onChange={setKind} options={KINDS.map((value) => ({ value, label: value }))} />
-        <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-          {para.inbox.length === 0 && <p className="text-xs text-muted-foreground">Inbox is empty.</p>}
-          {para.inbox.map((item) => (
-            <div key={item.id} className="flex flex-col gap-1 rounded-md border border-border p-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="shrink-0">{item.kind}</Badge>
-                <span className="truncate text-sm">{item.title}</span>
-              </div>
-              <div className="flex flex-wrap gap-1" role="group" aria-label={`File ${item.title}`}>
-                {DESTINATIONS.map((destination) => (
-                  <Button key={destination.value} size="sm" variant={destination.value === 'task' ? 'primary' : 'outline'} className="h-7 px-2 text-xs" onClick={() => route(item, destination)}>
-                    <destination.icon aria-hidden="true" />{destination.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
+
+        <div className="flex rounded-lg bg-surface-2/80 p-0.5" role="radiogroup" aria-label="Capture kind">
+          {KINDS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={kind === value}
+              onClick={() => setKind(value)}
+              className={cn(
+                'flex-1 rounded-md py-1 text-xxs font-medium transition-colors',
+                kind === value ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {value}
+            </button>
           ))}
+        </div>
+
+        <div className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
+          {para.inbox.length === 0 ? (
+            <p className="py-4 text-center text-xs text-muted-foreground">Inbox is clear.</p>
+          ) : (
+            para.inbox.map((item) => (
+              <div key={item.id} className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-surface/50 p-2">
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-xxs font-medium text-muted-foreground">{item.kind}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium">{item.title}</span>
+                </div>
+                <div className="flex flex-wrap gap-1" role="group" aria-label={`File ${item.title}`}>
+                  {DESTINATIONS.map((destination) => (
+                    <Button
+                      key={destination.value}
+                      size="sm"
+                      variant={destination.value === 'task' ? 'primary' : 'outline'}
+                      className="h-6 rounded-md px-2 text-xxs"
+                      onClick={() => route(item, destination)}
+                    >
+                      <destination.icon className="size-3" aria-hidden="true" />
+                      {destination.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </PopoverContent>
     </Popover>
@@ -113,20 +154,19 @@ export function PlanTaskControl({ task, defaultDate, onPlan }: { task: ParaTask;
       <PopoverTrigger asChild>
         <Button size="sm" variant="outline" className="h-7 px-2 text-xs" aria-label={`Plan ${task.title}`}><CalendarPlus aria-hidden="true" />Plan</Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-72 flex-col gap-2 p-3">
-        <label className="flex flex-col gap-1 text-xs">Do date
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-8 text-sm" />
+      <PopoverContent align="end" className="flex w-72 flex-col gap-2 rounded-xl border-border/80 p-3 shadow-lg">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">Do date
+          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-8 text-sm text-foreground" />
         </label>
         <ChoiceInline label="Day block" value={block} onChange={setBlock} options={BLOCK_OPTIONS} clearable clearLabel="No block" placeholder="No block" className="w-full" />
-        <div className="flex justify-between gap-2">
+        <div className="flex justify-between gap-2 pt-1">
           {task.doDate && <Button size="sm" variant="ghost" onClick={() => { onPlan(undefined, undefined); setOpen(false); }}>Unplan</Button>}
-          <Button size="sm" className="ml-auto" disabled={!date} onClick={() => { onPlan(date, (block || undefined) as DayBlockId | undefined); setOpen(false); }}>Plan</Button>
+          <Button size="sm" variant="primary" className="ml-auto" disabled={!date} onClick={() => { onPlan(date, (block || undefined) as DayBlockId | undefined); setOpen(false); }}>Plan</Button>
         </div>
       </PopoverContent>
     </Popover>
   );
 }
-
 
 
 /** Day sidebar card: the next open tasks, each one click from today or a day block. */
@@ -138,34 +178,50 @@ export function PlannerNextUp({ date, onOpenTasks }: { date: string; onOpenTasks
     persist((current) => ({ ...current, tasks: current.tasks.map((task) => task.id === id ? { ...task, doDate, blockId, status: doDate && task.status === 'Inbox' ? 'Scheduled' : task.status } : task) }));
   if (tasks.length === 0) return null;
   return (
-    <Card>
-      <CardHeader className="p-4 pb-2">
-        <CardTitle className="text-sm">Next up</CardTitle>
-        <CardDescription className="text-xs">Open tasks without a date, overdue first.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2 p-4 pt-0">
-        {tasks.map((task) => (
-          <div key={task.id} className="flex flex-col gap-1">
-            <span className="truncate text-sm" title={task.title}>{task.title}</span>
-            <span className="truncate text-xxs text-muted-foreground">
-              {task.priority}{projectName(task.projectId) ? ` · ${projectName(task.projectId)}` : ''}{task.doDate ? ` · was ${task.doDate}` : ''}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => plan(task.id, date, undefined)}>Today</Button>
-              <ChoiceInline
-                label={`Put ${task.title} in a day block`}
-                value=""
-                placeholder="Block…"
-                options={BLOCK_OPTIONS}
-                onChange={(blockId) => plan(task.id, date, blockId as DayBlockId)}
-                className="min-w-0 flex-1"
-              />
+    <section className="rounded-xl border border-border/75 bg-card/75 p-3.5">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-xs font-semibold tracking-tight text-foreground">Next up</h3>
+          <p className="text-xxs text-muted-foreground">Overdue and unscheduled tasks</p>
+        </div>
+        <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xxs text-muted-foreground hover:text-foreground" onClick={onOpenTasks}>
+          All <ArrowRight className="size-3" aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="flex flex-col gap-2">
+        {tasks.map((task) => {
+          const proj = projectName(task.projectId);
+          return (
+            <div key={task.id} className="flex flex-col gap-1.5 rounded-lg border border-border/50 bg-surface/45 p-2">
+              <div className="flex items-start gap-2">
+                <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', PRIORITY_DOT[task.priority])} title={`${task.priority} priority`} aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-foreground" title={task.title}>{task.title}</p>
+                  {(proj || task.doDate) && (
+                    <p className="truncate text-xxs text-muted-foreground">
+                      {[proj, task.doDate ? `was ${task.doDate}` : ''].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button size="sm" variant="outline" className="h-7 rounded-md px-2 text-xxs" onClick={() => plan(task.id, date, undefined)}>
+                  Today
+                </Button>
+                <ChoiceInline
+                  label={`Put ${task.title} in a day block`}
+                  value=""
+                  placeholder="Block…"
+                  options={BLOCK_OPTIONS}
+                  onChange={(blockId) => plan(task.id, date, blockId as DayBlockId)}
+                  className="min-w-0 flex-1"
+                />
+              </div>
             </div>
-          </div>
-        ))}
-        <Button size="sm" variant="ghost" className="self-start px-0 text-xs" onClick={onOpenTasks}>All tasks <ArrowRight aria-hidden="true" /></Button>
-      </CardContent>
-    </Card>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -186,7 +242,9 @@ export function PlannerFocusBar({ target, onClose }: { target: FocusTarget; onCl
     return () => window.clearInterval(timer);
   }, [startedAt]);
   const elapsed = banked + (startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000)));
-  const remaining = Math.max(0, length * 60 - elapsed);
+  const totalSeconds = length * 60;
+  const remaining = Math.max(0, totalSeconds - elapsed);
+  const pct = totalSeconds > 0 ? Math.min(100, Math.round((elapsed / totalSeconds) * 100)) : 100;
   const log = (minutes: number) => {
     if (logged.current || minutes < 1) return;
     logged.current = true;
@@ -204,20 +262,43 @@ export function PlannerFocusBar({ target, onClose }: { target: FocusTarget; onCl
   const stop = () => { log(Math.floor(elapsed / 60)); onClose(); };
   const done = remaining === 0;
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-2/60 px-4 py-2" role="region" aria-label="Focus session">
-      <Timer className="size-4 text-primary" aria-hidden="true" />
-      <span className="min-w-0 truncate text-sm font-medium">{target.title ?? 'Focus'}</span>
-      <span className="font-mono text-lg font-semibold tabular-nums" aria-live="polite">{display}</span>
-      {elapsed === 0 && [25, 50, 90].map((value) => (
-        <Button key={value} size="sm" variant={length === value ? 'primary' : 'outline'} className="h-7 px-2 text-xs" onClick={() => setLength(value)}>{value}m</Button>
-      ))}
-      <div className="ml-auto flex gap-1">
-        {!done && (startedAt === null
-          ? <Button size="sm" variant="outline" className="h-7" onClick={resume}><Play aria-hidden="true" />Resume</Button>
-          : <Button size="sm" variant="outline" className="h-7" onClick={pause}><Pause aria-hidden="true" />Pause</Button>)}
-        {done
-          ? <Button size="sm" variant="ghost" className="h-7" onClick={onClose} aria-label="Close focus bar"><X /></Button>
-          : <Button size="sm" variant="outline" className="h-7" onClick={stop}><Square aria-hidden="true" />Stop &amp; log</Button>}
+    <div className="relative border-b border-border/70 bg-primary/[0.06]" role="region" aria-label="Focus session">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2">
+        <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary/15 text-primary">
+          <Timer className="size-3.5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 truncate text-sm font-medium">{target.title ?? 'Focus session'}</span>
+        <span className="rounded-md bg-background/80 px-2 py-0.5 font-mono text-base font-semibold tabular-nums" aria-live="polite">
+          {display}
+        </span>
+        {elapsed === 0 && (
+          <div className="inline-flex rounded-lg bg-surface-2/80 p-0.5">
+            {[25, 50, 90].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setLength(value)}
+                className={cn(
+                  'rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                  length === value ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {value}m
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-1.5">
+          {!done && (startedAt === null
+            ? <Button size="sm" variant="primary" className="h-7 rounded-lg text-xs" onClick={resume}><Play className="size-3" aria-hidden="true" />Resume</Button>
+            : <Button size="sm" variant="outline" className="h-7 rounded-lg text-xs" onClick={pause}><Pause className="size-3" aria-hidden="true" />Pause</Button>)}
+          {done
+            ? <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={onClose} aria-label="Close focus bar"><X className="size-4" /></Button>
+            : <Button size="sm" variant="outline" className="h-7 rounded-lg text-xs" onClick={stop}><Square className="size-3" aria-hidden="true" />Stop &amp; log</Button>}
+        </div>
+      </div>
+      <div className="h-0.5 w-full bg-border/40" aria-hidden="true">
+        <div className="h-full bg-primary transition-[width] duration-700" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -240,33 +321,46 @@ export function PlannerFocusToday({ date }: { date: string }) {
   }, [sessions, date]);
   if (total === 0) return null;
   return (
-    <Card>
-      <CardHeader className="p-4 pb-2">
-        <CardTitle className="text-sm">Focus · {formatMinutes(total)}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1 p-4 pt-0">
+    <section className="rounded-xl border border-border/75 bg-card/75 p-3.5">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 className="text-xs font-semibold tracking-tight text-foreground">Focus logged</h3>
+        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xxs font-medium tabular-nums text-primary">
+          {formatMinutes(total)}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5">
         {byTask.map(([label, minutes]) => (
-          <div key={label} className="flex justify-between gap-2 text-xs"><span className="truncate">{label}</span><span className="tabular-nums text-muted-foreground">{formatMinutes(minutes)}</span></div>
+          <div key={label} className="flex items-center justify-between gap-2 text-xs">
+            <span className="truncate text-foreground/90">{label}</span>
+            <span className="shrink-0 font-mono text-xxs tabular-nums text-muted-foreground">{formatMinutes(minutes)}</span>
+          </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
 
-/** Strip above Week, Month and Year: where the active arcs stand. */
+/** Compact strip above Week, Month and Year: where the active arcs stand. */
 export function PlannerArcsStrip({ onOpenArcs }: { onOpenArcs: () => void }) {
   const [para] = useParaStore();
   const arcs = activeArcs(para);
   if (arcs.length === 0) return null;
   return (
-    <div className="flex gap-2 overflow-x-auto border-b border-border px-4 py-2" role="list" aria-label="Active arcs">
+    <div className="flex items-center gap-2 overflow-x-auto border-b border-border/60 bg-surface/35 px-4 py-1.5" role="list" aria-label="Active arcs">
+      <span className="shrink-0 text-xxs font-medium uppercase tracking-wider text-muted-foreground/80">Arcs</span>
       {arcs.map((arc) => (
-        <button key={arc.id} type="button" role="listitem" onClick={onOpenArcs} title={arc.horizon ? `${arc.title} · ${arc.horizon}` : arc.title}
-          className="flex w-48 shrink-0 flex-col gap-1 rounded-md border border-border px-2.5 py-1.5 text-left hover:bg-surface-2">
-          <span className="flex items-center gap-1.5 text-xs"><span className="truncate font-medium">{arc.title}</span><span className="ml-auto tabular-nums text-muted-foreground">{Math.round(arc.progress)}%</span></span>
-          <Progress value={arc.progress} className="h-1.5" aria-label={`${arc.title} progress`} />
-          <span className="truncate text-xxs text-muted-foreground">{arc.level}{arc.status === 'Closing' ? ' · closing' : ''}</span>
+        <button
+          key={arc.id}
+          type="button"
+          role="listitem"
+          onClick={onOpenArcs}
+          title={arc.horizon ? `${arc.title} · ${arc.horizon}` : arc.title}
+          className="flex max-w-[14rem] shrink-0 items-center gap-2 rounded-lg border border-border/60 bg-background/70 px-2.5 py-1 text-left transition-colors hover:border-border hover:bg-surface"
+        >
+          <span className="truncate text-xs font-medium text-foreground/90">{arc.title}</span>
+          <Progress value={arc.progress} className="h-1 w-10 shrink-0" aria-label={`${arc.title} progress`} />
+          <span className="shrink-0 font-mono text-xxs tabular-nums text-muted-foreground">{Math.round(arc.progress)}%</span>
         </button>
       ))}
     </div>
