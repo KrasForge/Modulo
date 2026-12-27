@@ -5,6 +5,7 @@ import {
   ArchiveRestore,
   BookOpen,
   Box,
+  BriefcaseBusiness,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -298,6 +299,9 @@ export function ParaProjectsView() {
       projects: current.projects.map((project) => (project.id === next.id ? next : project)),
     }));
 
+  const toggleWorkHub = (project: ParaProject) =>
+    save({ ...project, inWorkHub: project.inWorkHub ? undefined : true });
+
   const archive = (id: string) => {
     persist((current) => ({
       ...current,
@@ -459,19 +463,47 @@ export function ParaProjectsView() {
               const focusMin = focusMinutesFor(focusSessions, { projectId: project.id });
               const areaLabel = project.areaIds[0] ? areaById.get(project.areaIds[0]) : undefined;
               return (
-                <button
+                <div
                   key={project.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setOpenId(project.id)}
-                  className="group flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/45 hover:bg-card/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setOpenId(project.id);
+                    }
+                  }}
+                  className="group flex min-w-0 cursor-pointer flex-col gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/45 hover:bg-card/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground group-hover:text-primary">
                       {project.name}
                     </h3>
-                    <span className={cn('shrink-0 text-xxs tabular-nums', PRIORITY_TEXT[project.priority])}>
-                      {project.priority}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-testid={`project-work-toggle-${project.id}`}
+                        aria-pressed={Boolean(project.inWorkHub)}
+                        title={project.inWorkHub ? 'Remove from Work & Missions sidebar' : 'Add to Work & Missions sidebar'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWorkHub(project);
+                        }}
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xxs font-medium transition-colors',
+                          project.inWorkHub
+                            ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+                            : 'border-border/80 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                        )}
+                      >
+                        <BriefcaseBusiness className="size-3" aria-hidden="true" />
+                        <span>{project.inWorkHub ? 'In Work' : 'Add to Work'}</span>
+                      </button>
+                      <span className={cn('text-xxs tabular-nums', PRIORITY_TEXT[project.priority])}>
+                        {project.priority}
+                      </span>
+                    </div>
                   </div>
 
                   {project.outcome ? (
@@ -514,7 +546,7 @@ export function ParaProjectsView() {
                       )}
                     </span>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -526,11 +558,11 @@ export function ParaProjectsView() {
               const overdue = Boolean(project.deadline && project.deadline < today && project.status !== 'Done');
               const areaLabel = project.areaIds[0] ? areaById.get(project.areaIds[0]) : undefined;
               return (
-                <li key={project.id}>
+                <li key={project.id} className="flex items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-muted/35">
                   <button
                     type="button"
                     onClick={() => setOpenId(project.id)}
-                    className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/35"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">{project.name}</p>
@@ -554,6 +586,22 @@ export function ParaProjectsView() {
                       <span className={cn('w-6 text-right tabular-nums', PRIORITY_TEXT[project.priority])}>{project.priority}</span>
                     </div>
                   </button>
+                  <button
+                    type="button"
+                    data-testid={`project-work-toggle-list-${project.id}`}
+                    aria-pressed={Boolean(project.inWorkHub)}
+                    title={project.inWorkHub ? 'Remove from Work & Missions sidebar' : 'Add to Work & Missions sidebar'}
+                    onClick={() => toggleWorkHub(project)}
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
+                      project.inWorkHub
+                        ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+                        : 'border-border/80 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                    )}
+                  >
+                    <BriefcaseBusiness className="size-3" aria-hidden="true" />
+                    <span>{project.inWorkHub ? 'In Work' : 'Add to Work'}</span>
+                  </button>
                 </li>
               );
             })}
@@ -576,10 +624,20 @@ export function ParaProjectsView() {
         onSave={save}
         actions={
           open && (
-            <Button size="sm" variant="outline" onClick={() => archive(open.id)}>
-              <Archive className="size-4" aria-hidden="true" />
-              Archive
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant={open.inWorkHub ? 'secondary' : 'outline'}
+                onClick={() => toggleWorkHub(open)}
+              >
+                <BriefcaseBusiness className="size-4" aria-hidden="true" />
+                {open.inWorkHub ? 'In Work' : 'Add to Work'}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => archive(open.id)}>
+                <Archive className="size-4" aria-hidden="true" />
+                Archive
+              </Button>
+            </div>
           )
         }
       >
