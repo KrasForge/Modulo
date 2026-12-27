@@ -158,6 +158,18 @@ describe('installed-plugin navigation grouping', () => {
     expect(placed('work').workspaces).toEqual(['project-workspaces']);
     expect(placed('work').workbenches).toContain('music-library');
     expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Music Studio');
+    // Engineering & Lab stays compact (Simulations, Hardware & Electronics, Software & Homelab) even with all 200 closed-world plugins installed.
+    expect(
+      hubTabs(all, 'work')
+        .filter((tab) => viewSectionLabel(tab) === 'Engineering & Lab')
+        .map((tab) => tab.id),
+    ).toEqual(['simulations', 'group-hardware-lab', 'group-engineering-software']);
+    // Removing optional chora-simulations still never spills the 22 engineering/lab_bench closed-world plugins into Engineering & Lab.
+    expect(
+      hubTabs(all.filter((tab) => tab.id !== 'simulations'), 'work')
+        .filter((tab) => viewSectionLabel(tab) === 'Engineering & Lab')
+        .map((tab) => tab.id),
+    ).toEqual(['group-hardware-lab', 'group-engineering-software']);
     expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom']));
     expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'books', 'invoices', 'vault', 'wishlist-purchases']);
     expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([
