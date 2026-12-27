@@ -168,12 +168,20 @@ public class NoesisIntakeBridge {
         throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_MCP_ERROR");
       }
       JsonNode result = response.path("result");
+      boolean toolError = result.path("isError").asBoolean(false);
       JsonNode structured = result.path("structuredContent");
-      if (!structured.isMissingNode()) return structured;
+      if (!toolError && !structured.isMissingNode()) return structured;
       JsonNode content = result.path("content");
       if (content.isArray() && content.size() > 0 && content.get(0).path("type").asText().equals("text")) {
-        return json.readTree(content.get(0).path("text").asText());
+        String text = content.get(0).path("text").asText();
+        try {
+          JsonNode parsed = json.readTree(text);
+          if (!toolError || parsed.isObject()) return parsed;
+        } catch (IOException ignored) {
+          if (toolError) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_TOOL_ERROR");
+        }
       }
+      if (toolError) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_TOOL_ERROR");
       throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_RESULT_INVALID");
     } catch (BridgeException e) {
       throw e;
