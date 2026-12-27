@@ -3,9 +3,9 @@
 // Members keep their plugin, route and data; they fold into the group through `parentViewId`,
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
-  BookOpenCheck, BookOpenText, Brain, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot, Cpu,
-  Dices, Eye, Feather, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Palette,
-  Rss, Scale, Shirt, ShoppingCart, SlidersHorizontal, type LucideIcon,
+  BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot, Cpu,
+  Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Network, Palette,
+  Radar, Rss, Scale, ScrollText, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
 import { useInHubTopBar } from './hubChrome';
@@ -20,27 +20,41 @@ export interface TabGroup {
 }
 
 export const TAB_GROUPS: readonly TabGroup[] = [
-  // Hobby Studio
-  { id: 'group-hobby-studio', label: 'Stack', icon: Layers3, members: ['hobby-stack', 'hobby-practice', 'hobby-fun'] },
-  // Tech & Making
-  { id: 'group-electronics-projects', label: 'Electronics projects', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards'] },
+  // Life → Hobbies & Play
+  { id: 'group-hobby-studio', label: 'Hobby Stack', icon: Layers3, members: ['hobby-stack', 'hobby-practice', 'hobby-fun'] },
+  { id: 'group-video-games', label: 'Games', icon: Gamepad2, members: ['hobby-league', 'hobby-among-us', 'hobby-minecraft', 'hobby-pokemon', 'hobby-yugioh', 'hobby-go', 'hobby-rpg-maker', 'hobby-lets-plays'] },
+  { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
+  { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
+  // Work → Engineering & Lab
+  { id: 'group-engineering-software', label: 'Software & Homelab', icon: Terminal, members: ['hobby-full-stack', 'homelab-operations', 'hobby-low-level', 'hobby-security-research'] },
+  { id: 'group-electronics-projects', label: 'Electronics Lab', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards', 'electronics-lab'] },
+  { id: 'group-hardware-design', label: 'Hardware & DSP', icon: Cpu, members: ['hobby-hardware-design', 'electronics-fpga', 'hobby-audio-dsp'] },
+  // Life → Inventory
   { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
-  { id: 'group-hardware-design', label: 'Hardware design', icon: Cpu, members: ['hobby-hardware-design', 'electronics-fpga'] },
-  // Music
+  // Work → Security & Auditing (Smart Contract Auditing flow)
+  { id: 'group-audit-engagement', label: 'Engagement & Scope', icon: ShieldCheck, members: ['audit-core-browser', 'audit-core-overview', 'audit-core-scope', 'audit-core-threats', 'pipeline'] },
+  { id: 'group-audit-findings', label: 'Findings & Tests', icon: Bug, members: ['findings', 'audit-core-findings', 'audit-core-tests'] },
+  { id: 'group-audit-delivery', label: 'Reports & Remediation', icon: ScrollText, members: ['audit-reports', 'audit-core-report', 'audit-core-remediation'] },
+  // Work → Security & Auditing (Threat Intelligence pillars)
+  { id: 'group-cti-analysis', label: 'Graph & ATT&CK', icon: Network, members: ['cti-graph', 'cti-attack'] },
+  { id: 'group-cti-entities', label: 'Threat Landscape', icon: ShieldAlert, members: ['cti-actors', 'cti-campaigns', 'cti-malware', 'cti-identities', 'cti-victims'] },
+  { id: 'group-cti-observables', label: 'IOCs & Ops', icon: Radar, members: ['cti-indicators', 'cti-infrastructure', 'cti-transactions', 'cti-leads', 'cti-watches', 'cti-enrichment', 'cti-tasks'] },
+  { id: 'group-cti-reporting', label: 'Findings & Exchange', icon: Briefcase, members: ['cti-findings', 'cti-disclosures', 'cti-exchange', 'cti-taxii'] },
+  // Work → Business & Career
+  { id: 'group-business-ops', label: 'Operations & Contracts', icon: Building2, members: ['business-directory', 'business-contracts', 'business-obligations', 'business-operations', 'business-reconciliation'] },
+  { id: 'group-accounting', label: 'Accounting & Billing', icon: FileSpreadsheet, members: ['books', 'invoices', 'time', 'vault'] },
+  { id: 'group-career', label: 'Career & Portfolio', icon: UserRound, members: ['career-portfolio', 'career-projects', 'career-profiles', 'career-opportunities'] },
+  // Music & Creative Studio
   { id: 'group-music-practice', label: 'Practice', icon: Guitar, members: ['music-practice', 'hobby-jazz-piano', 'hobby-guitar', 'hobby-music-theory'] },
-  { id: 'group-music-production', label: 'Production', icon: SlidersHorizontal, members: ['music-track-lab', 'music-library', 'hobby-production'] },
-  // Arts & Crafts
-  { id: 'group-visual-art', label: 'Visual art', icon: Palette, members: ['hobby-drawing', 'hobby-design', 'hobby-art-appreciation'] },
+  { id: 'group-music-production', label: 'Music Production', icon: SlidersHorizontal, members: ['music-track-lab', 'music-library', 'hobby-production'] },
+  { id: 'group-visual-art', label: 'Visual Art', icon: Palette, members: ['hobby-drawing', 'hobby-design', 'hobby-art-appreciation'] },
+  { id: 'group-analog', label: 'Analog & Print', icon: Camera, members: ['hobby-film-photography', 'hobby-darkroom', 'hobby-zines'] },
+  // Life → Style & Kitchen
   { id: 'group-style', label: 'Style', icon: Shirt, members: ['hobby-alt-fashion', 'hobby-charta'] },
-  { id: 'group-analog', label: 'Analog', icon: Camera, members: ['hobby-film-photography', 'hobby-darkroom', 'hobby-zines'] },
   { id: 'group-kitchen', label: 'Kitchen', icon: CookingPot, members: ['hobby-cooking', 'hobby-gongfu-tea', 'hobby-fermentation'] },
-  // Mind & Culture
+  // Mind & Culture (Knowledge → Study & Practice)
   { id: 'group-theory-reading', label: 'Theory reading', icon: BookOpenText, members: ['hobby-psychoanalysis', 'hobby-critical-theory', 'hobby-social-science'] },
   { id: 'group-languages', label: 'Languages', icon: Languages, members: ['hobby-native-languages', 'hobby-french', 'hobby-mandarin'] },
-  { id: 'group-cinema', label: 'Cinema & essays', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays'] },
-  // Games
-  { id: 'group-video-games', label: 'Video games', icon: Gamepad2, members: ['hobby-league', 'hobby-among-us', 'hobby-minecraft', 'hobby-pokemon', 'hobby-yugioh', 'hobby-rpg-maker', 'hobby-lets-plays'] },
-  { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
   // Knowledge — Intake Modes (merge overlapping sibling views while preserving all tools & routes)
   { id: 'group-awareness-feeds', label: 'Feeds & Newsletters', icon: Rss, members: ['feeds-reading-inbox', 'newsletter-inbox'] },
   { id: 'group-awareness-watch', label: 'Watchlists & Pages', icon: Eye, members: ['topic-watchlists', 'watched-pages'] },

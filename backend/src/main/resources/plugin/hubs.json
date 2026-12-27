@@ -9,9 +9,11 @@
  ],
  "work": [
   "workspaces",
-  "missions",
-  "runs",
-  "parked"
+  "engineering",
+  "security-auditing",
+  "business",
+  "studio",
+  "runs"
  ],
  "knowledge": [
   "notes-wiki",
@@ -26,6 +28,7 @@
   "people-places",
   "finance",
   "inventory",
+  "hobbies",
   "journal"
  ]
 }
