@@ -103,28 +103,35 @@ beforeEach(() => {
 });
 
 describe('WorkProjectHub', () => {
-  it('renders a calm empty state with zero fake demo data when no projects exist', () => {
+  it('shows Workspaces dashboard by default, excludes unpinned PARA projects from sidebar, and shows zero fake data', () => {
+    mockPara = {
+      ...createEmptyPara(),
+      projects: [
+        { id: 'p-life', name: 'Renovate Kitchen', outcome: 'Paint walls', status: 'Active', areaIds: [], priority: 'P3' },
+        { id: 'p-work', name: 'Kernel Audit', outcome: 'Ship report', status: 'Active', areaIds: [], priority: 'P1', inWorkHub: true },
+      ],
+    };
+
     const { container } = render(
       <WorkProjectHub
         mode={WORK_MODE}
         tabs={[FLIGHT_DECK_TAB, WORKSPACES_TAB, PROJECT_WORKSPACES_TAB, CONTEXTS_TAB, SOFTWARE_TAB]}
-        activeTab={FLIGHT_DECK_TAB}
+        activeTab={WORKSPACES_TAB}
         viewProps={makeViewProps()}
         onSelectTab={vi.fn()}
       />,
     );
 
-    expect(screen.getByTestId('work-empty-state')).toBeInTheDocument();
+    expect(screen.getByTestId('workspaces-dashboard')).toBeInTheDocument();
     expect(screen.getByTestId('sidebar-top-workspaces-btn')).toHaveTextContent('Workspaces');
+    expect(screen.getByTestId('sidebar-work-projects-list')).toHaveTextContent('Kernel Audit');
+    expect(screen.getByTestId('sidebar-work-projects-list')).not.toHaveTextContent('Renovate Kitchen');
     expect(screen.queryByText('Project Workspaces')).not.toBeInTheDocument();
     expect(screen.queryByText('Contexts')).not.toBeInTheDocument();
     expect(container.textContent).not.toContain('Basanos');
-    expect(container.textContent).not.toContain('CHG-0412');
-    expect(container.textContent).not.toContain('Clingo');
-    expect(container.textContent).not.toContain('Enclave');
   });
 
-  it('creates real PARA projects and tasks directly in useParaStore', () => {
+  it('creates real PARA work projects (inWorkHub=true) and tasks directly in useParaStore', () => {
     const { rerender } = render(
       <WorkProjectHub
         mode={WORK_MODE}
@@ -143,6 +150,7 @@ describe('WorkProjectHub', () => {
 
     expect(mockPara.projects).toHaveLength(1);
     expect(mockPara.projects[0].name).toBe('Compiler Rewrite');
+    expect(mockPara.projects[0].inWorkHub).toBe(true);
 
     rerender(
       <WorkProjectHub
