@@ -14,6 +14,7 @@ import {
   PinOff,
   Plus,
   Trash2,
+  Workflow,
   Wrench,
 } from 'lucide-react';
 import { Button, Checkbox, Input, Popover, PopoverContent, PopoverTrigger, Textarea, cn } from '@/ui';
@@ -99,7 +100,21 @@ const STATUS_DOT: Record<ProjectStatus, string> = {
  * - Links directly to real Modulo notes (`viewProps.data.notes`) and real installed workbenches.
  * - Zero fake demo data, zero stacked banners, zero internal jargon.
  */
-const HIDDEN_REDUNDANT_WORK_TABS = new Set(['flight-deck', 'workspaces', 'project-workspaces', 'contexts']);
+const AGENT_RUN_TABS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'missions', label: 'Missions' },
+  { id: 'praxis-tasks', label: 'Live Runs' },
+  { id: 'triggers', label: 'Triggers' },
+  { id: 'scheduled-runs', label: 'Schedule' },
+];
+const AGENT_RUN_VIEW_IDS = new Set(AGENT_RUN_TABS.map((t) => t.id));
+const HIDDEN_REDUNDANT_WORK_TABS = new Set([
+  'flight-deck',
+  'workspaces',
+  'project-workspaces',
+  'contexts',
+  'executions',
+  ...AGENT_RUN_VIEW_IDS,
+]);
 
 export function WorkProjectHub({
   mode,
@@ -164,16 +179,21 @@ export function WorkProjectHub({
     [tabs],
   );
 
-  // Cleanly grouped real workbenches (excluding hub root, top-level Workspaces, and redundant Project Workspaces / Contexts)
+  // Merged Agent Runs tabs (Missions | Live Runs | Triggers | Schedule) — hides legacy Workflow runs
+  const availableAgentRunTabs = useMemo(
+    () => AGENT_RUN_TABS.filter((item) => tabs.some((t) => t.id === item.id)),
+    [tabs],
+  );
+  const isOnAgentRuns = AGENT_RUN_VIEW_IDS.has(activeTab.id);
+
+  // Cleanly grouped real workbenches (excluding hub root, top-level Workspaces, Agent Runs, and redundant views)
   const workbenchSections = useMemo(() => {
     const groups = new Map<string, ViewContribution[]>();
     for (const tab of tabs) {
       if (HIDDEN_REDUNDANT_WORK_TABS.has(tab.id)) continue;
       const sub = subTabOf(tab);
       if (lens === 'off-hours' && sub?.id === 'runs') continue;
-      const sec =
-        viewSectionLabel(tab) ??
-        (sub?.id === 'runs' ? 'Automation & Runs' : 'Workbenches');
+      const sec = viewSectionLabel(tab) ?? 'Workbenches';
       const list = groups.get(sec) ?? [];
       list.push(tab);
       groups.set(sec, list);
@@ -529,8 +549,8 @@ export function WorkProjectHub({
             )}
           </div>
 
-          {/* Section 2: Clean Workbenches */}
-          {workbenchSections.length > 0 && (
+          {/* Section 2: Clean Workbenches + Merged Agent Runs */}
+          {(workbenchSections.length > 0 || (lens !== 'off-hours' && availableAgentRunTabs.length > 0)) && (
             <div className="border-t border-border pt-2.5">
               <div className="mb-1 px-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
                 Workbenches
@@ -590,6 +610,26 @@ export function WorkProjectHub({
                     </div>
                   );
                 })}
+
+                {lens !== 'off-hours' && availableAgentRunTabs.length > 0 && (
+                  <div className="mt-1 border-t border-border/70 pt-1.5">
+                    <button
+                      type="button"
+                      data-testid="sidebar-agent-runs-btn"
+                      aria-current={isOnAgentRuns ? 'page' : undefined}
+                      onClick={() => onSelectTab(availableAgentRunTabs[0].id)}
+                      className={cn(
+                        'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs transition-colors',
+                        isOnAgentRuns
+                          ? 'bg-primary/10 font-medium text-foreground [&>svg]:text-primary'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                      )}
+                    >
+                      <Workflow className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Agent Runs</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -600,23 +640,65 @@ export function WorkProjectHub({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {!isOnHub ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            {selectedProject && (
-              <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-surface/40 px-4 text-xs">
-                <button
-                  type="button"
-                  onClick={() => onSelectTab('flight-deck')}
-                  className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground"
+            {isOnAgentRuns ? (
+              <header
+                data-testid="agent-runs-tabbar"
+                className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/40 px-4"
+              >
+                <div
+                  role="tablist"
+                  aria-label="Agent Runs views"
+                  className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5"
                 >
-                  <ArrowLeft className="size-3.5" />
-                  <span>Back to {selectedProject.name}</span>
-                </button>
-                {currentMeta.repo && (
-                  <span className="hidden font-mono text-xxs text-muted-foreground sm:inline">
-                    {currentMeta.repo}
-                    {currentMeta.branch ? ` @ ${currentMeta.branch}` : ''}
-                  </span>
+                  {availableAgentRunTabs.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab.id === item.id}
+                      data-testid={`agent-runs-tab-${item.id}`}
+                      onClick={() => onSelectTab(item.id)}
+                      className={cn(
+                        'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
+                        activeTab.id === item.id
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {selectedProject && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('flight-deck')}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <ArrowLeft className="size-3.5" />
+                    <span>Back to {selectedProject.name}</span>
+                  </button>
                 )}
-              </div>
+              </header>
+            ) : (
+              selectedProject && (
+                <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-surface/40 px-4 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('flight-deck')}
+                    className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <ArrowLeft className="size-3.5" />
+                    <span>Back to {selectedProject.name}</span>
+                  </button>
+                  {currentMeta.repo && (
+                    <span className="hidden font-mono text-xxs text-muted-foreground sm:inline">
+                      {currentMeta.repo}
+                      {currentMeta.branch ? ` @ ${currentMeta.branch}` : ''}
+                    </span>
+                  )}
+                </div>
+              )
             )}
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{drilledContent}</div>
           </div>
