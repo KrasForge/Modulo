@@ -99,6 +99,8 @@ const STATUS_DOT: Record<ProjectStatus, string> = {
  * - Links directly to real Modulo notes (`viewProps.data.notes`) and real installed workbenches.
  * - Zero fake demo data, zero stacked banners, zero internal jargon.
  */
+const HIDDEN_REDUNDANT_WORK_TABS = new Set(['flight-deck', 'workspaces', 'project-workspaces', 'contexts']);
+
 export function WorkProjectHub({
   mode,
   tabs,
@@ -156,20 +158,22 @@ export function WorkProjectHub({
     [allProjects, activeProjects, selectedProjectId],
   );
 
-  // Cleanly grouped real workbenches (excluding internal 'flight-deck' root view)
+  // Top-level Workspaces entry (placed at the very top of the sidebar)
+  const workspacesTab = useMemo(
+    () => tabs.find((t) => t.id === 'workspaces') ?? null,
+    [tabs],
+  );
+
+  // Cleanly grouped real workbenches (excluding hub root, top-level Workspaces, and redundant Project Workspaces / Contexts)
   const workbenchSections = useMemo(() => {
     const groups = new Map<string, ViewContribution[]>();
     for (const tab of tabs) {
-      if (tab.id === 'flight-deck') continue;
+      if (HIDDEN_REDUNDANT_WORK_TABS.has(tab.id)) continue;
       const sub = subTabOf(tab);
       if (lens === 'off-hours' && sub?.id === 'runs') continue;
       const sec =
         viewSectionLabel(tab) ??
-        (sub?.id === 'runs'
-          ? 'Automation & Runs'
-          : sub?.id === 'workspaces'
-            ? 'Workspaces'
-            : 'Workbenches');
+        (sub?.id === 'runs' ? 'Automation & Runs' : 'Workbenches');
       const list = groups.get(sec) ?? [];
       list.push(tab);
       groups.set(sec, list);
@@ -384,6 +388,33 @@ export function WorkProjectHub({
         </button>
 
         <nav className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
+          {/* Top-level Workspaces link at the very top of the sidebar */}
+          {workspacesTab && (
+            <div className="border-b border-border pb-2">
+              {(() => {
+                const WsIcon = workspacesTab.icon;
+                const active = !isOnHub && activeTab.id === workspacesTab.id;
+                return (
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    data-testid="sidebar-top-workspaces-btn"
+                    onClick={() => onSelectTab(workspacesTab.id)}
+                    className={cn(
+                      'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
+                      active
+                        ? 'bg-primary/10 font-medium text-foreground [&>svg]:text-primary'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
+                  >
+                    <WsIcon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{workspacesTab.label}</span>
+                  </button>
+                );
+              })()}
+            </div>
+          )}
+
           {/* Section 1: Real Projects */}
           <div>
             <div className="mb-1 flex items-center justify-between px-2">
