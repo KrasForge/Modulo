@@ -11,6 +11,7 @@ import {
   Brain,
   Check,
   Clock3,
+  Copy,
   Download,
   ExternalLink,
   FileDown,
@@ -148,23 +149,23 @@ function PdfExportPanel({ note, allNotes = [] }: NotePanelProps) {
       .finally(() => setBusy(null));
   };
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">Export this note or download your entire vault as a ZIP archive.</p>
-      <div className="space-y-1.5">
-        <Button size="sm" variant="outline" className="w-full justify-start gap-2" disabled={busy !== null} onClick={() => run('md', exportApi.downloadMarkdown(note.id, true))}>
-          <Download className="size-3.5" aria-hidden="true" />
+    <div className="space-y-2.5 text-xs">
+      <div className="space-y-1.5 rounded-xl border border-border/70 bg-surface/40 p-3">
+        <p className="mb-2 text-xxs text-muted-foreground">Export this note or download a full vault archive.</p>
+        <Button size="sm" variant="outline" className="h-8 w-full justify-start gap-2 text-xs" disabled={busy !== null} onClick={() => run('md', exportApi.downloadMarkdown(note.id, true))}>
+          <Download className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {busy === 'md' ? 'Exporting Markdown…' : 'Download Markdown (.md)'}
         </Button>
-        <Button size="sm" variant="outline" className="w-full justify-start gap-2" disabled={busy !== null} onClick={() => run('pdf', exportApi.openHtmlForPrint(note.id, true))}>
-          <FileDown className="size-3.5" aria-hidden="true" />
+        <Button size="sm" variant="outline" className="h-8 w-full justify-start gap-2 text-xs" disabled={busy !== null} onClick={() => run('pdf', exportApi.openHtmlForPrint(note.id, true))}>
+          <FileDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {busy === 'pdf' ? 'Preparing PDF…' : 'Print / Save as PDF'}
         </Button>
-        <Button size="sm" variant="outline" className="w-full justify-start gap-2" disabled={busy !== null} onClick={() => run('zip', exportApi.downloadZip(allNotes.map((item) => item.id), true))}>
-          <Download className="size-3.5" aria-hidden="true" />
+        <Button size="sm" variant="outline" className="h-8 w-full justify-start gap-2 text-xs" disabled={busy !== null} onClick={() => run('zip', exportApi.downloadZip(allNotes.map((item) => item.id), true))}>
+          <Download className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {busy === 'zip' ? 'Building vault ZIP…' : `Download vault ZIP${allNotes.length ? ` (${allNotes.length})` : ''}`}
         </Button>
       </div>
-      {failure && <p role="alert" className="text-xs text-destructive">{failure}</p>}
+      {failure && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-destructive">{failure}</p>}
     </div>
   );
 }
@@ -220,18 +221,84 @@ interface IpfsResult { success?: boolean; ipfsCid?: string; gatewayUrl?: string;
 function IpfsPanel({ note }: NotePanelProps) {
   const [result, setResult] = useState<IpfsResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pin = async () => { setBusy(true); setError(null); try { setResult(await requestJson<IpfsResult>(`/api/ipfs/notes/${note.id}/upload`, { method: 'POST' })); } catch (reason) { setError(reason instanceof Error ? reason.message : 'IPFS pin failed'); } finally { setBusy(false); } };
   const cid = result?.ipfsCid ?? note.ipfsCid;
-  return <div className="space-y-2"><Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={() => void pin()}><Paperclip className="size-3.5" />{busy ? 'Pinning…' : cid ? 'Pin new version' : 'Pin note to IPFS'}</Button>{cid && <div><p className="break-all font-mono text-xxs text-muted-foreground">{cid}</p>{result?.gatewayUrl && <a className="mt-1 flex items-center gap-1 text-xs text-primary" href={result.gatewayUrl} target="_blank" rel="noreferrer">Open gateway <ExternalLink className="size-3" /></a>}</div>}<ErrorText value={error} /></div>;
+  return (
+    <div className="space-y-2.5 text-xs">
+      <div className="space-y-2.5 rounded-xl border border-border/70 bg-surface/40 p-3">
+        <p className="text-xxs leading-relaxed text-muted-foreground">Publish an immutable content-addressed snapshot of this note to IPFS.</p>
+        <Button size="sm" variant={cid ? 'outline' : 'primary'} className="h-8 w-full justify-center gap-1.5 text-xs" disabled={busy} onClick={() => void pin()}>
+          <Paperclip className="size-3.5" aria-hidden="true" />
+          {busy ? 'Pinning…' : cid ? 'Pin new version' : 'Pin note to IPFS'}
+        </Button>
+        {cid && (
+          <div className="space-y-2 border-t border-border/60 pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xxs font-medium text-muted-foreground">CID</span>
+              <button
+                type="button"
+                onClick={() => { void navigator.clipboard.writeText(cid); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
+                className="inline-flex items-center gap-1 text-xxs text-muted-foreground hover:text-foreground"
+              >
+                {copied ? <Check className="size-3 text-success" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <p className="break-all rounded-md bg-background/70 px-2 py-1.5 font-mono text-xxs text-muted-foreground">{cid}</p>
+            {result?.gatewayUrl && (
+              <a className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" href={result.gatewayUrl} target="_blank" rel="noreferrer">
+                Open IPFS gateway <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+      <ErrorText value={error} />
+    </div>
+  );
 }
 
 interface TimestampManifest { format: 'modulo-timestamp-proof'; version: 1; algorithm: 'SHA-256'; digest: string; noteId: number; title: string; createdAt: string; blockchainTxHash?: string; ipfsCid?: string }
 function TimestampPanel({ note }: NotePanelProps) {
   const [proof, setProof] = useState<TimestampManifest | null>(null);
-  useEffect(() => { setProof(null); }, [note.id]);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { setProof(null); setCopied(false); }, [note.id]);
   const create = async () => setProof({ format: 'modulo-timestamp-proof', version: 1, algorithm: 'SHA-256', digest: await sha256(noteText(note)), noteId: note.id, title: note.title, createdAt: new Date().toISOString(), blockchainTxHash: note.blockchainTxHash, ipfsCid: note.ipfsCid });
-  return <div className="space-y-2"><Button size="sm" variant="outline" className="w-full" onClick={() => void create()}><Stamp className="size-3.5" />Create timestamp manifest</Button>{proof && <><p className="break-all font-mono text-xxs text-muted-foreground">sha256:{proof.digest}</p><div className="flex flex-wrap gap-1">{proof.blockchainTxHash && <Badge>Chain anchored</Badge>}{proof.ipfsCid && <Badge>IPFS pinned</Badge>}{!proof.blockchainTxHash && !proof.ipfsCid && <Badge variant="outline">Local timestamp</Badge>}</div><Button size="sm" variant="ghost" className="w-full" onClick={() => downloadFile(`${safeFilename(note.title)}.timestamp.json`, JSON.stringify(proof, null, 2), 'application/json')}><Download className="size-3.5" />Download proof</Button></>}</div>;
+  return (
+    <div className="space-y-2.5 text-xs">
+      <div className="space-y-2.5 rounded-xl border border-border/70 bg-surface/40 p-3">
+        <p className="text-xxs leading-relaxed text-muted-foreground">Generate a verifiable SHA-256 timestamp manifest for the current note content.</p>
+        <Button size="sm" variant={proof ? 'outline' : 'primary'} className="h-8 w-full justify-center gap-1.5 text-xs" onClick={() => void create()}>
+          <Stamp className="size-3.5" aria-hidden="true" />
+          {proof ? 'Regenerate manifest' : 'Create timestamp proof'}
+        </Button>
+        {proof && (
+          <div className="space-y-2 border-t border-border/60 pt-2.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {proof.blockchainTxHash && <Badge variant="success">Chain anchored</Badge>}
+              {proof.ipfsCid && <Badge variant="secondary">IPFS pinned</Badge>}
+              {!proof.blockchainTxHash && !proof.ipfsCid && <Badge variant="outline">Local SHA-256</Badge>}
+              <button
+                type="button"
+                onClick={() => { void navigator.clipboard.writeText(proof.digest); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
+                className="ml-auto inline-flex items-center gap-1 text-xxs text-muted-foreground hover:text-foreground"
+              >
+                {copied ? <Check className="size-3 text-success" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <p className="break-all rounded-md bg-background/70 px-2 py-1.5 font-mono text-xxs text-muted-foreground">sha256:{proof.digest}</p>
+            <Button size="sm" variant="outline" className="h-7 w-full justify-center gap-1.5 text-xs" onClick={() => downloadFile(`${safeFilename(note.title)}.timestamp.json`, JSON.stringify(proof, null, 2), 'application/json')}>
+              <Download className="size-3.5" aria-hidden="true" />
+              Download proof (.json)
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 // ── Semantic search + auto-linker ──────────────────────────────────────────

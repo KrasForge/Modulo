@@ -23,9 +23,11 @@ export function CitationsNotePanel(props: NotePanelProps) {
   if (!plugins) return null;
   if (!keys.length) {
     return (
-      <div className="space-y-1.5 text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">No citations in this note yet</p>
-        <p>Cite sources from Literature using <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">[@key]</code> to resolve references, export BibTeX/CSL JSON, and run integrity checks.</p>
+      <div className="rounded-xl border border-border/70 bg-surface/40 p-3 text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">No citations yet</p>
+        <p className="mt-1 leading-relaxed">
+          Reference sources using <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">[@key]</code> to resolve bibliography entries, export BibTeX/CSL JSON, and run integrity checks.
+        </p>
       </div>
     );
   }

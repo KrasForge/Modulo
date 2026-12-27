@@ -38,24 +38,27 @@ function RelatedFindingsPanel({ note }: NotePanelProps) {
 
   if (related.length === 0) {
     return (
-      <p className="px-0.5 py-1 text-xs text-muted-foreground">
-        No related findings — classify findings with <span className="font-mono">class: vuln/&lt;name&gt;</span>.
-      </p>
+      <div className="rounded-xl border border-border/70 bg-surface/40 p-3 text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">No related findings</p>
+        <p className="mt-1 leading-relaxed">
+          Classify findings in this note with <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">class: vuln/&lt;name&gt;</code> to match prior writeups.
+        </p>
+      </div>
     );
   }
   return (
-    <ul className="flex flex-col gap-1.5 py-1">
+    <ul className="space-y-1.5 rounded-xl border border-border/70 bg-surface/40 p-2.5">
       {related.slice(0, 8).map((f, i) => (
-        <li key={`${f.noteId}-${f.finding.id || i}`} className="flex items-center gap-1.5 text-xs">
+        <li key={`${f.noteId}-${f.finding.id || i}`} className="flex items-center gap-1.5 rounded-md px-1 py-1 text-xs hover:bg-surface-2/60">
           <SeverityBadge severity={f.finding.severity} className="text-[10px]" />
-          <span className="min-w-0 flex-1 truncate" title={`${f.finding.title} — ${f.noteTitle}`}>
+          <span className="min-w-0 flex-1 truncate text-foreground" title={`${f.finding.title} — ${f.noteTitle}`}>
             {f.finding.title}
           </span>
           <StatusChip status={f.finding.status} className="text-[10px]" />
         </li>
       ))}
       {related.length > 8 && (
-        <li className="text-xxs text-muted-foreground">…and {related.length - 8} more in the Knowledge Base tab.</li>
+        <li className="px-1 pt-1 text-xxs text-muted-foreground">…and {related.length - 8} more in Knowledge Base.</li>
       )}
     </ul>
   );

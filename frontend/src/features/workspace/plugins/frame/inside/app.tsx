@@ -223,13 +223,13 @@ export async function run(): Promise<void> {
     }
     if (kind === 'view') {
       document.documentElement.classList.add('h-full', 'overflow-hidden');
-      document.body.classList.add('h-full', 'overflow-hidden', '!p-0');
+      document.body.classList.add('h-full', 'overflow-hidden', '!p-0', 'bg-background');
       root.className = 'flex h-full min-h-0 min-w-0 flex-col overflow-hidden';
     } else {
-      document.documentElement.classList.add('min-h-full');
-      document.body.classList.add('min-h-full', '!p-0');
+      document.documentElement.classList.add('min-h-full', 'bg-transparent');
+      document.body.classList.add('min-h-full', '!p-0', 'bg-transparent');
     }
-    document.body.classList.add('bg-background', 'text-[13.5px]', 'text-foreground', 'font-sans');
+    document.body.classList.add('text-[13.5px]', 'text-foreground', 'font-sans');
     createRoot(root).render(<StrictMode><Workspace><Shown component={part.component!} /></Workspace></StrictMode>);
     if (kind !== 'view') {
       const reportHeight = () => {
