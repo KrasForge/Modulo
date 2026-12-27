@@ -85,6 +85,7 @@ import {
   addTextCard,
   duplicateBoard,
   groupNodeKey,
+  newId,
   noteNodeKey,
   patchAnyEdge,
   patchCard,
@@ -551,17 +552,11 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
   const createTextCardAt = (wx: number, wy: number) => {
     const x = snapCoord(Math.round(wx - DEFAULT_TEXT_W / 2), snapEnabled);
     const y = snapCoord(Math.round(wy - DEFAULT_TEXT_H / 2), snapEnabled);
-    let createdId = '';
-    mutateActive((b) => {
-      const res = addTextCard(b, x, y, { color: 'warning' });
-      createdId = res.id;
-      return res.board;
-    });
-    if (createdId) {
-      setSelectedNodes(new Set([textNodeKey(createdId)]));
-      setSelectedEdgeId(null);
-      setFocusedTextId(createdId);
-    }
+    const id = newId('tx');
+    mutateActive((b) => addTextCard(b, x, y, { id, color: 'warning' }).board);
+    setSelectedNodes(new Set([textNodeKey(id)]));
+    setSelectedEdgeId(null);
+    setFocusedTextId(id);
   };
 
   const addTextCardCenter = () => {
@@ -596,23 +591,21 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
       gx = snapCoord(Math.round(cx - gw / 2), snapEnabled);
       gy = snapCoord(Math.round(cy - gh / 2), snapEnabled);
     }
-    let createdId = '';
-    mutateActive((b) => {
-      const res = addGroup(b, gx, gy, 'Group', { w: gw, h: gh, color: 'primary' });
-      createdId = res.id;
-      return res.board;
-    });
-    if (createdId) {
-      setSelectedNodes(new Set([groupNodeKey(createdId)]));
-      setSelectedEdgeId(null);
-      setEditingGroupId(createdId);
-    }
+    const id = newId('gp');
+    mutateActive((b) => addGroup(b, gx, gy, 'Group', { id, w: gw, h: gh, color: 'primary' }).board);
+    setSelectedNodes(new Set([groupNodeKey(id)]));
+    setSelectedEdgeId(null);
+    setEditingGroupId(id);
   };
 
   const isPanMode = tool === 'pan' || spaceDown;
 
   // ── Background pointer (pan or marquee select) ─────────────────────────────
   const onBgPointerDown = (e: React.PointerEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target !== e.currentTarget && target.closest('button, input, textarea, [data-canvas-ui]')) {
+      return;
+    }
     if (e.button === 1 || (e.button === 0 && isPanMode)) {
       e.preventDefault();
       containerRef.current?.setPointerCapture(e.pointerId);
@@ -1651,23 +1644,55 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
 
         {/* Empty state */}
         {isEmpty && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
-            <div className="pointer-events-auto flex flex-col items-center">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-8">
+            <div
+              data-canvas-ui="true"
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className="pointer-events-auto flex flex-col items-center"
+            >
               <EmptyState
                 icon={<Frame className="size-5" />}
                 title="Spatial canvas"
                 description="Drop notes, double-click anywhere for a sticky card, organize with groups, and drag from any edge port to connect ideas."
               />
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                <Button size="sm" variant="primary" className="gap-1.5" onClick={() => setPickerOpen(true)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  className="gap-1.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPickerOpen(true);
+                  }}
+                >
                   <Plus className="size-3.5" aria-hidden="true" />
                   Add note
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={addTextCardCenter}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addTextCardCenter();
+                  }}
+                >
                   <StickyNote className="size-3.5" aria-hidden="true" />
                   New sticky card
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={addGroupCenter}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addGroupCenter();
+                  }}
+                >
                   <SquareDashed className="size-3.5" aria-hidden="true" />
                   Add group
                 </Button>
@@ -1677,7 +1702,11 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
         )}
 
         {/* Bottom-left Collapsible Interactive Minimap */}
-        <div className="absolute bottom-4 left-4 z-10 flex flex-col items-start gap-1.5">
+        <div
+          data-canvas-ui="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute bottom-4 left-4 z-10 flex flex-col items-start gap-1.5"
+        >
           {minimapOpen && !isEmpty ? (
             <div className="overflow-hidden rounded-xl border border-border bg-surface/90 p-1.5 shadow-lg backdrop-blur-md">
               <div className="mb-1 flex items-center justify-between px-1">
