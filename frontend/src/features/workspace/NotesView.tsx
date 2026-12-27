@@ -6,13 +6,19 @@ import {
   ArrowLeft,
   ArrowRight,
   Bold,
+  BookMarked,
+  Brain,
   Check,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
   Clock,
   Code,
+  Compass,
   Eye,
+  FileDown,
   FilePlus2,
+  FileText,
   Hash,
   Heading2,
   Info,
@@ -22,12 +28,17 @@ import {
   ListTree,
   MoreHorizontal,
   PanelRight,
+  Paperclip,
   Pencil,
   Plus,
+  Quote,
   Search,
+  ShieldAlert,
   Sparkles,
+  Stamp,
   Tag,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
 import type { CoreLink, CoreNote } from '@modulo/core';
@@ -65,12 +76,12 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/ui';
-import { SectionLabel } from './atoms';
 import type { Range } from './drills/passage';
 import { Markdown } from './Markdown';
 import { ViewSwitch, type Shown } from '../chora/ViewSwitch';
 import { notesGraph } from './notesGraph';
 import { NoteTree } from './NoteTree';
+import { parseHeadings } from './outline';
 import { noteExcerpt, searchNotes, type NoteSearchResult } from './noteSearch';
 import { getNoteDraft, noteText } from './noteDrafts';
 import { useNoteTree, type NoteTreeApi } from './noteTree';
@@ -159,7 +170,24 @@ export function NotesView({
     if (selectedId !== null) setMobileDetailOpen(true);
   }, [selectedId]);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [desktopInspectorOpen, setDesktopInspectorOpen] = useState(true);
+  const [desktopInspectorOpen, setDesktopInspectorOpen] = useState(() => {
+    try {
+      return localStorage.getItem('modulo-notes-inspector-open') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const toggleDesktopInspector = () => {
+    setDesktopInspectorOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('modulo-notes-inspector-open', String(next));
+      } catch {
+        /* ignore storage errors */
+      }
+      return next;
+    });
+  };
   const [trashConfirmOpen, setTrashConfirmOpen] = useState(false);
 
   const wholeTree = useNoteTree(notes);
@@ -235,9 +263,6 @@ export function NotesView({
         allNotes: notes,
         notePanels,
         onSelect: openNote,
-        onAnchor: () => anchorNote(note.id),
-        onAddTag: (name: string) => addTag(note.id, name),
-        onRemoveTag: (tagId: string) => removeTag(note.id, tagId),
         onCreateLink: (targetId: number) => createLink(note.id, targetId),
         onRemoveLink: (linkId: string) => {
           void removeLink(linkId);
@@ -245,7 +270,6 @@ export function NotesView({
         onLinksChanged: data.refresh,
         outgoingLinks,
         backlinkLinks,
-        onRequestDelete: () => setTrashConfirmOpen(true),
       }
     : null;
 
@@ -286,7 +310,7 @@ export function NotesView({
             onBack={() => setMobileDetailOpen(false)}
             inspectorOpen={wide ? desktopInspectorOpen : infoOpen}
             onToggleInspector={() => {
-              if (wide) setDesktopInspectorOpen((v) => !v);
+              if (wide) toggleDesktopInspector();
               else setInfoOpen(true);
             }}
             onAddTag={(name) => addTag(note.id, name)}
@@ -751,9 +775,24 @@ function NoteDocumentEditor({
           </div>
 
           {isAnchored(note) && (
-            <Badge variant="success" className="h-5 shrink-0 px-1.5 text-xxs tracking-wider">
-              ON-CHAIN
-            </Badge>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" className="shrink-0">
+                  <Badge variant="success" className="h-5 cursor-pointer px-1.5 text-xxs tracking-wider">
+                    ON-CHAIN
+                  </Badge>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-72 p-3">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
+                  <Check className="size-3.5" aria-hidden="true" />
+                  Anchored on-chain
+                </div>
+                <p className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
+                  {anchorRef(note) ?? 'recorded'}
+                </p>
+              </PopoverContent>
+            </Popover>
           )}
         </div>
 
@@ -1041,7 +1080,31 @@ function FormatBtn({ label, onClick, children }: { label: string; onClick: () =>
   );
 }
 
-// ── Tabbed Collapsible Right Inspector ───────────────────────────────────────
+// ── Zero-Redundancy 3-Tab Right Inspector ────────────────────────────────────
+
+interface ToolDescriptor {
+  label?: string;
+  description: string;
+  group: 'AI & Research' | 'Workflow' | 'Export & Verification' | 'Other';
+  icon: typeof Brain;
+}
+
+const TOOL_META: Record<string, ToolDescriptor> = {
+  'ai-summary': { label: 'AI Summary', description: 'Generate a concise summary', group: 'AI & Research', icon: Brain },
+  'knowledge-search': { label: 'Ask Modulo', description: 'Semantic search & Q&A', group: 'AI & Research', icon: Search },
+  'explore-note': { label: 'Explore', description: 'Start a research session', group: 'AI & Research', icon: Compass },
+  'note-tasks': { label: 'Note Tasks', description: 'Tasks linked to this note', group: 'Workflow', icon: CheckSquare },
+  'audit-checklist': { label: 'Checklist Progress', description: 'Track markdown checklists', group: 'Workflow', icon: ListChecks },
+  'attachment-text': { label: 'Document Text', description: 'Extract text from files', group: 'Workflow', icon: FileText },
+  citations: { label: 'Citations', description: 'Bibliography & integrity', group: 'Workflow', icon: BookMarked },
+  'source-check': { label: 'Source Check', description: 'Flag unsupported claims', group: 'Workflow', icon: Quote },
+  'related-findings': { label: 'Related Findings', description: 'Matching vuln classes', group: 'Workflow', icon: ShieldAlert },
+  'pdf-export': { label: 'Export PDF / ZIP', description: 'Print or download vault', group: 'Export & Verification', icon: FileDown },
+  'ipfs-attach': { label: 'IPFS Pin', description: 'Pin snapshot to IPFS', group: 'Export & Verification', icon: Paperclip },
+  'timestamp-proofs': { label: 'Timestamp Proof', description: 'SHA-256 verification', group: 'Export & Verification', icon: Stamp },
+};
+
+const TOOL_GROUPS: Array<ToolDescriptor['group']> = ['AI & Research', 'Workflow', 'Export & Verification', 'Other'];
 
 interface NoteInspectorProps {
   note: CoreNote;
@@ -1051,13 +1114,9 @@ interface NoteInspectorProps {
   allNotes: CoreNote[];
   notePanels?: NotePanelContribution[];
   onSelect: (id: number) => void;
-  onAnchor: () => void;
-  onAddTag: (name: string) => void;
-  onRemoveTag: (tagId: string) => void;
   onCreateLink: (targetId: number) => void;
   onRemoveLink: (linkId: string) => void;
   onLinksChanged: () => Promise<void>;
-  onRequestDelete: () => void;
   className?: string;
 }
 
@@ -1069,51 +1128,92 @@ function NoteInspector({
   allNotes,
   notePanels = [],
   onSelect,
-  onAnchor,
-  onAddTag,
-  onRemoveTag,
   onCreateLink,
   onRemoveLink,
   onLinksChanged,
-  onRequestDelete,
   className,
 }: NoteInspectorProps) {
-  const [tab, setTab] = useState<'details' | 'tools'>('details');
-  const [tagDraft, setTagDraft] = useState('');
+  const [tab, setTab] = useState<'outline' | 'links' | 'tools'>('outline');
+  const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [selectKey, setSelectKey] = useState(0);
 
   const linkableNotes = allNotes.filter(
     (n) => n.id !== note.id && !outgoingLinks.some(({ note: linkedNote }) => linkedNote.id === n.id),
   );
 
-  // Split plugin panels: keep Outline & standalone alerts visible in Details, tuck the rest into Tools accordion.
-  const standaloneAlerts = useMemo(() => notePanels.filter((p) => p.standalone), [notePanels]);
+  // Route plugin panels into their exact home so nothing duplicates or piles up.
+  const alertPanels = useMemo(() => notePanels.filter((p) => p.id === 'evidence-changed'), [notePanels]);
   const outlinePanel = useMemo(() => notePanels.find((p) => p.id === 'outline'), [notePanels]);
+  const recordBacklinksPanel = useMemo(() => notePanels.find((p) => p.id === 'record-backlinks'), [notePanels]);
+  const autoLinkerPanel = useMemo(() => notePanels.find((p) => p.id === 'auto-linker'), [notePanels]);
   const toolPanels = useMemo(
-    () => notePanels.filter((p) => !p.standalone && p.id !== 'outline'),
+    () =>
+      notePanels.filter(
+        (p) =>
+          p.id !== 'evidence-changed' &&
+          p.id !== 'outline' &&
+          p.id !== 'record-backlinks' &&
+          p.id !== 'auto-linker',
+      ),
     [notePanels],
   );
-  const stats = useMemo(() => noteStats(note.markdownContent ?? note.content ?? ''), [note.content, note.markdownContent]);
+
+  const headings = useMemo(() => parseHeadings(note.markdownContent ?? note.content ?? ''), [note.content, note.markdownContent]);
+  const activeTool = useMemo(() => toolPanels.find((p) => p.id === activeToolId) ?? null, [activeToolId, toolPanels]);
+  const groupedTools = useMemo(() => {
+    const groups = new Map<ToolDescriptor['group'], Array<{ panel: NotePanelContribution; meta: ToolDescriptor }>>();
+    for (const panel of toolPanels) {
+      const meta: ToolDescriptor = TOOL_META[panel.id] ?? {
+        label: panel.title,
+        description: 'Extension tool',
+        group: 'Other',
+        icon: Wrench,
+      };
+      const list = groups.get(meta.group) ?? [];
+      list.push({ panel, meta });
+      groups.set(meta.group, list);
+    }
+    return TOOL_GROUPS.map((name) => ({ name, items: groups.get(name) ?? [] })).filter((g) => g.items.length > 0);
+  }, [toolPanels]);
+
+  const linkCount = outgoingLinks.length + backlinkLinks.length;
 
   return (
     <aside
       aria-label="Note inspector"
-      className={cn('w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-surface/35', className)}
+      className={cn('w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-surface/30', className)}
     >
-      {/* Inspector tab header */}
-      {toolPanels.length > 0 && (
-        <div className="flex h-11 shrink-0 items-center border-b border-border/70 px-3">
-          <div className="grid w-full grid-cols-2 rounded-lg bg-surface-2 p-0.5">
-            <button
-              type="button"
-              onClick={() => setTab('details')}
-              className={cn(
-                'rounded-md py-1 text-xs font-medium transition-colors',
-                tab === 'details' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              Details
-            </button>
+      {/* Clean 3-tab icon header */}
+      <div className="flex h-11 shrink-0 items-center border-b border-border/70 px-2.5">
+        <div className={cn('grid w-full gap-0.5 rounded-lg bg-surface-2/80 p-0.5', toolPanels.length > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
+          <button
+            type="button"
+            onClick={() => setTab('outline')}
+            className={cn(
+              'flex items-center justify-center gap-1 rounded-md py-1 text-xs font-medium transition-colors',
+              tab === 'outline' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <ListTree className="size-3.5" aria-hidden="true" />
+            <span>Outline</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('links')}
+            className={cn(
+              'flex items-center justify-center gap-1 rounded-md py-1 text-xs font-medium transition-colors',
+              tab === 'links' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Link2 className="size-3.5" aria-hidden="true" />
+            <span>Links</span>
+            {linkCount > 0 && (
+              <span className="rounded-full bg-surface-3 px-1 text-xxs tabular-nums text-muted-foreground">
+                {linkCount}
+              </span>
+            )}
+          </button>
+          {toolPanels.length > 0 && (
             <button
               type="button"
               onClick={() => setTab('tools')}
@@ -1122,23 +1222,36 @@ function NoteInspector({
                 tab === 'tools' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <Sparkles className="size-3" aria-hidden="true" />
+              <Sparkles className="size-3.5" aria-hidden="true" />
               <span>Tools</span>
-              <span className="rounded-full bg-surface-3 px-1.5 text-xxs tabular-nums text-muted-foreground">
-                {toolPanels.length}
-              </span>
             </button>
-          </div>
+          )}
         </div>
-      )}
+      </div>
+
+      {/* Contextual alerts (only occupy space if non-empty) */}
+      {alertPanels.map((entry) => {
+        const Comp = entry.component;
+        return (
+          <div key={entry.id} className="shrink-0 px-3 pt-2 empty:hidden">
+            <Comp
+              note={note}
+              allNotes={allNotes}
+              outgoing={outgoing}
+              onCreateLink={onCreateLink}
+              onSelectNote={onSelect}
+              onLinksChanged={onLinksChanged}
+            />
+          </div>
+        );
+      })}
 
       <div className="flex-1 overflow-y-auto">
-        {/* Standalone contextual alerts (render nothing when inactive) */}
-        {standaloneAlerts.map((entry) => {
-          const Comp = entry.component;
-          return (
-            <div key={entry.id} className="px-3 pt-2 empty:hidden">
-              <Comp
+        {/* 1. Outline Tab */}
+        {tab === 'outline' && (
+          <div className="p-3.5">
+            {outlinePanel ? (
+              <outlinePanel.component
                 note={note}
                 allNotes={allNotes}
                 outgoing={outgoing}
@@ -1146,16 +1259,119 @@ function NoteInspector({
                 onSelectNote={onSelect}
                 onLinksChanged={onLinksChanged}
               />
-            </div>
-          );
-        })}
+            ) : headings.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border/80 px-3.5 py-6 text-center">
+                <ListTree className="mx-auto mb-2 size-4 text-muted-foreground/60" aria-hidden="true" />
+                <p className="text-xs font-medium text-foreground">No headings yet</p>
+                <p className="mt-1 text-xxs text-muted-foreground">
+                  Add <code className="rounded bg-surface-2 px-1 py-0.5 font-mono">## Heading</code> in your note to build an interactive outline.
+                </p>
+              </div>
+            ) : (
+              <nav aria-label="Document outline" className="flex flex-col gap-0.5">
+                {headings.map((h, i) => (
+                  <button
+                    key={`${h.slug}-${i}`}
+                    type="button"
+                    onClick={() => document.getElementById(h.slug)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
+                    className="truncate rounded-md py-1.5 pr-2 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                    title={h.text}
+                  >
+                    {h.text}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </div>
+        )}
 
-        {tab === 'details' ? (
-          <div>
-            {/* Outline hoisted into Details */}
-            {outlinePanel && (
-              <CollapsibleInspectorSection title={outlinePanel.title} defaultOpen>
-                <outlinePanel.component
+        {/* 2. Links Tab (Outgoing + Backlinks + Workspace References + Suggestions) */}
+        {tab === 'links' && (
+          <div className="divide-y divide-border/60">
+            <div className="p-3.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Outgoing
+                </span>
+                {outgoingLinks.length > 0 && (
+                  <span className="text-xxs tabular-nums text-muted-foreground">{outgoingLinks.length}</span>
+                )}
+              </div>
+              {outgoingLinks.length === 0 ? (
+                <p className="text-xs text-muted-foreground/75">No outgoing links yet.</p>
+              ) : (
+                <div className="space-y-0.5">
+                  {outgoingLinks.map(({ link, note: linkedNote }) => (
+                    <LinkItem
+                      key={link.id}
+                      linkId={link.id}
+                      note={linkedNote}
+                      dir="out"
+                      onSelect={onSelect}
+                      onRemove={onRemoveLink}
+                    />
+                  ))}
+                </div>
+              )}
+              {linkableNotes.length > 0 && (
+                <NoteLinkPicker
+                  key={selectKey}
+                  notes={linkableNotes}
+                  onPick={(id) => {
+                    onCreateLink(id);
+                    setSelectKey((k) => k + 1);
+                  }}
+                />
+              )}
+            </div>
+
+            <div className="p-3.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Backlinks
+                </span>
+                {backlinkLinks.length > 0 && (
+                  <span className="text-xxs tabular-nums text-muted-foreground">{backlinkLinks.length}</span>
+                )}
+              </div>
+              {backlinkLinks.length === 0 ? (
+                <p className="text-xs text-muted-foreground/75">No notes link here yet.</p>
+              ) : (
+                <div className="space-y-0.5">
+                  {backlinkLinks.map(({ link, note: linkedNote }) => (
+                    <LinkItem
+                      key={link.id}
+                      linkId={link.id}
+                      note={linkedNote}
+                      dir="in"
+                      onSelect={onSelect}
+                      onRemove={onRemoveLink}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {recordBacklinksPanel && (
+              <div className="p-3.5">
+                <p className="mb-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Workspace references
+                </p>
+                <recordBacklinksPanel.component
+                  note={note}
+                  allNotes={allNotes}
+                  outgoing={outgoing}
+                  onCreateLink={onCreateLink}
+                  onSelectNote={onSelect}
+                  onLinksChanged={onLinksChanged}
+                />
+              </div>
+            )}
+
+            {autoLinkerPanel && (
+              <CollapsibleInspectorSection title="Suggested links">
+                <autoLinkerPanel.component
                   note={note}
                   allNotes={allNotes}
                   outgoing={outgoing}
@@ -1165,169 +1381,78 @@ function NoteInspector({
                 />
               </CollapsibleInspectorSection>
             )}
+          </div>
+        )}
 
-            {/* Links & Backlinks */}
-            <CollapsibleInspectorSection
-              title="Links"
-              badge={outgoingLinks.length + backlinkLinks.length || undefined}
-              defaultOpen
-            >
-              <div className="space-y-3">
-                <div>
-                  <p className="mb-1 text-xxs font-medium text-muted-foreground">
-                    Outgoing {outgoingLinks.length > 0 ? `(${outgoingLinks.length})` : ''}
-                  </p>
-                  {outgoingLinks.length === 0 ? (
-                    <span className="text-xs text-muted-foreground/70">No outgoing links</span>
-                  ) : (
-                    outgoingLinks.map(({ link, note: linkedNote }) => (
-                      <LinkItem
-                        key={link.id}
-                        linkId={link.id}
-                        note={linkedNote}
-                        dir="out"
-                        onSelect={onSelect}
-                        onRemove={onRemoveLink}
-                      />
-                    ))
-                  )}
-                  {linkableNotes.length > 0 && (
-                    <NoteLinkPicker
-                      key={selectKey}
-                      notes={linkableNotes}
-                      onPick={(id) => {
-                        onCreateLink(id);
-                        setSelectKey((k) => k + 1);
-                      }}
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <p className="mb-1 text-xxs font-medium text-muted-foreground">
-                    Backlinks {backlinkLinks.length > 0 ? `(${backlinkLinks.length})` : ''}
-                  </p>
-                  {backlinkLinks.length === 0 ? (
-                    <span className="text-xs text-muted-foreground/70">No backlinks yet</span>
-                  ) : (
-                    backlinkLinks.map(({ link, note: linkedNote }) => (
-                      <LinkItem
-                        key={link.id}
-                        linkId={link.id}
-                        note={linkedNote}
-                        dir="in"
-                        onSelect={onSelect}
-                        onRemove={onRemoveLink}
-                      />
-                    ))
-                  )}
-                </div>
-              </div>
-            </CollapsibleInspectorSection>
-
-            {/* Tags */}
-            <CollapsibleInspectorSection title="Tags" badge={(note.tags ?? []).length || undefined} defaultOpen>
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {(note.tags ?? []).map((tag) => (
-                  <Badge key={tag.id} className="gap-1 pr-1">
-                    {tag.name}
-                    <button
-                      type="button"
-                      onClick={() => onRemoveTag(tag.id)}
-                      aria-label={`Remove tag ${tag.name}`}
-                      title="Remove tag"
-                      className="rounded-full p-0.5 text-primary/60 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    >
-                      <X className="size-2.5" aria-hidden="true" />
-                    </button>
-                  </Badge>
-                ))}
-                {(note.tags ?? []).length === 0 && (
-                  <span className="text-xs text-muted-foreground/70">No tags yet</span>
-                )}
-              </div>
-              <Input
-                value={tagDraft}
-                onChange={(e) => setTagDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && tagDraft.trim()) {
-                    onAddTag(tagDraft.trim());
-                    setTagDraft('');
-                  }
-                }}
-                placeholder="Add tag…"
-                aria-label="Add tag"
-                className="h-7 text-xs"
-              />
-            </CollapsibleInspectorSection>
-
-            {/* Document info + On-Chain */}
-            <div className="space-y-3 px-4 py-4">
-              <SectionLabel>Document</SectionLabel>
-              <dl className="grid grid-cols-2 gap-y-1.5 text-xs">
-                <dt className="text-muted-foreground">Words</dt>
-                <dd className="text-right tabular-nums text-foreground">{stats.words}</dd>
-                <dt className="text-muted-foreground">Characters</dt>
-                <dd className="text-right tabular-nums text-foreground">{stats.chars}</dd>
-                {note.updatedAt && (
-                  <>
-                    <dt className="text-muted-foreground">Updated</dt>
-                    <dd className="text-right text-foreground">{relativeTime(note.updatedAt)}</dd>
-                  </>
-                )}
-              </dl>
-
-              {isAnchored(note) ? (
-                <div className="rounded-lg border border-success/20 bg-success/5 px-3 py-2.5">
-                  <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
-                    <Check className="size-3" aria-hidden="true" />
-                    Anchored on-chain
-                  </div>
-                  <div className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
-                    {anchorRef(note) ?? 'recorded'}
-                  </div>
-                </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-full justify-start gap-2 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={onAnchor}
+        {/* 3. Tools Tab (Clean Categorized Drill-Down Launcher) */}
+        {tab === 'tools' && (
+          activeTool ? (
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1.5 border-b border-border/60 bg-surface/50 px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveToolId(null)}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                 >
-                  <Anchor className="size-3.5" aria-hidden="true" />
-                  Anchor to chain
-                </Button>
-              )}
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onRequestDelete}
-                className="h-8 w-full justify-start gap-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-                Move to Trash
-              </Button>
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  Tools
+                </button>
+                <span className="text-muted-foreground/40">/</span>
+                <span className="truncate text-xs font-semibold text-foreground">
+                  {TOOL_META[activeTool.id]?.label ?? activeTool.title}
+                </span>
+              </div>
+              <div className="p-3.5">
+                <activeTool.component
+                  note={note}
+                  allNotes={allNotes}
+                  outgoing={outgoing}
+                  onCreateLink={onCreateLink}
+                  onSelectNote={onSelect}
+                  onLinksChanged={onLinksChanged}
+                />
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="divide-y divide-border/70">
-            {toolPanels.map((entry, idx) => {
-              const Comp = entry.component;
-              return (
-                <CollapsibleInspectorSection key={entry.id} title={entry.title} defaultOpen={idx === 0}>
-                  <Comp
-                    note={note}
-                    allNotes={allNotes}
-                    outgoing={outgoing}
-                    onCreateLink={onCreateLink}
-                    onSelectNote={onSelect}
-                    onLinksChanged={onLinksChanged}
-                  />
-                </CollapsibleInspectorSection>
-              );
-            })}
-          </div>
+          ) : (
+            <div className="space-y-4 p-3">
+              {groupedTools.map((group) => (
+                <div key={group.name}>
+                  <p className="mb-1.5 px-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {group.name}
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.items.map(({ panel, meta }) => {
+                      const Icon = meta.icon;
+                      return (
+                        <button
+                          key={panel.id}
+                          type="button"
+                          onClick={() => setActiveToolId(panel.id)}
+                          className="group/tool flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-2"
+                        >
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-surface text-muted-foreground transition-colors group-hover/tool:border-border-strong group-hover/tool:text-foreground">
+                            <Icon className="size-3.5" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-medium text-foreground">
+                              {meta.label ?? panel.title}
+                            </span>
+                            <span className="block truncate text-xxs text-muted-foreground">
+                              {meta.description}
+                            </span>
+                          </span>
+                          <ChevronRight
+                            className="size-3.5 shrink-0 text-muted-foreground/50 transition-transform group-hover/tool:translate-x-0.5 group-hover/tool:text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         )}
       </div>
     </aside>
