@@ -568,7 +568,13 @@ export function NotePropertyPanel({
 
       {/* Notion / Obsidian-style 2-column property table */}
       {expanded && (
-        <fieldset disabled={disabled} className={cn('border-t border-border/60', embedded ? 'px-3 py-2' : 'pt-2')}>
+        <fieldset
+          disabled={disabled}
+          className={cn(
+            'max-h-52 overflow-y-auto border-t border-border/60',
+            embedded ? 'px-3 py-2' : 'pt-2',
+          )}
+        >
           <legend className="sr-only">Typed note properties</legend>
           {activeDefs.length === 0 ? (
             <p className="py-1.5 text-xs text-muted-foreground">

@@ -188,7 +188,34 @@ export function NotesView({
       return next;
     });
   };
-  const [trashConfirmOpen, setTrashConfirmOpen] = useState(false);
+  const [trashTarget, setTrashTarget] = useState<CoreNote | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ note: CoreNote; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const close = () => setContextMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [contextMenu]);
+
+  const openNoteContextMenu = (e: React.MouseEvent, target: CoreNote) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const menuW = 192;
+    const menuH = 172;
+    const x = Math.min(e.clientX, Math.max(8, window.innerWidth - menuW - 8));
+    const y = Math.min(e.clientY, Math.max(8, window.innerHeight - menuH - 8));
+    setContextMenu({ note: target, x, y });
+  };
 
   const wholeTree = useNoteTree(notes);
   const tree = useMemo(() => (partial ? { ...wholeTree, move: () => {} } : wholeTree), [partial, wholeTree]);
@@ -242,13 +269,16 @@ export function NotesView({
     }
   };
 
-  const handleDeleteCurrent = () => {
-    if (!note) return;
-    setTrashConfirmOpen(false);
-    setInfoOpen(false);
-    setMobileDetailOpen(false);
-    onClearSelection?.();
-    void deleteNote(note.id);
+  const handleConfirmDelete = () => {
+    const target = trashTarget;
+    if (!target) return;
+    setTrashTarget(null);
+    if (note && target.id === note.id) {
+      setInfoOpen(false);
+      setMobileDetailOpen(false);
+      onClearSelection?.();
+    }
+    void deleteNote(target.id);
   };
 
   const showDetailOnMobile = mobileDetailOpen && note != null;
@@ -279,7 +309,7 @@ export function NotesView({
   );
 
   const content = (form: Shown) => (
-    <div className="flex h-full w-full animate-fade-in overflow-hidden bg-background">
+    <div className="flex h-full min-h-0 w-full flex-1 animate-fade-in overflow-hidden bg-background">
       <NoteListColumn
         className={cn('w-full md:w-64', showDetailOnMobile ? 'hidden md:flex' : 'flex')}
         notes={notes}
@@ -293,9 +323,11 @@ export function NotesView({
         onNewNote={onNewNote}
         onSelect={openNote}
         onAddChild={addChild}
+        onNoteContextMenu={openNoteContextMenu}
+        onDeleteNote={(target) => setTrashTarget(target)}
       />
 
-      <div className={cn('min-w-0 flex-1 flex-col overflow-hidden', showDetailOnMobile ? 'flex' : 'hidden md:flex')}>
+      <div className={cn('min-h-0 min-w-0 flex-1 flex-col overflow-hidden', showDetailOnMobile ? 'flex' : 'hidden md:flex')}>
         {note ? (
           <NoteDocumentEditor
             key={note.id}
@@ -316,7 +348,7 @@ export function NotesView({
             onAddTag={(name) => addTag(note.id, name)}
             onRemoveTag={(tagId) => removeTag(note.id, tagId)}
             onAnchor={() => anchorNote(note.id)}
-            onRequestDelete={() => setTrashConfirmOpen(true)}
+            onRequestDelete={() => setTrashTarget(note)}
             onCreateNote={createFromLink}
             noteFences={noteFences}
             editorActions={editorActions}
@@ -365,25 +397,89 @@ export function NotesView({
         </Sheet>
       )}
 
-      {/* Shared Move to Trash confirmation dialog */}
-      {note && (
-        <AlertDialog open={trashConfirmOpen} onOpenChange={setTrashConfirmOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Move “{note.title || 'Untitled Note'}” to Trash?</AlertDialogTitle>
-              <AlertDialogDescription>
-                The note moves to Trash on this device. You can restore it with its links from Recovery.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={handleDeleteCurrent}>
-                Move to Trash
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      {/* Right-click context menu for notes */}
+      {contextMenu && (
+        <div
+          role="menu"
+          aria-label={`Actions for ${contextMenu.note.title || 'Untitled Note'}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          className="fixed z-50 min-w-44 rounded-lg border border-border bg-surface p-1 text-xs shadow-lg"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              openNote(contextMenu.note.id);
+              setContextMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-surface-2"
+          >
+            <FileText className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            Open note
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              const id = contextMenu.note.id;
+              setContextMenu(null);
+              void addChild(id);
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-surface-2"
+          >
+            <Plus className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            Add subnote
+          </button>
+          {!isAnchored(contextMenu.note) && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const id = contextMenu.note.id;
+                setContextMenu(null);
+                void anchorNote(id);
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-foreground transition-colors hover:bg-surface-2"
+            >
+              <Anchor className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              Anchor to chain
+            </button>
+          )}
+          <div className="my-1 h-px bg-border" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              const target = contextMenu.note;
+              setContextMenu(null);
+              setTrashTarget(target);
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-destructive transition-colors hover:bg-destructive/10"
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Move to Trash
+          </button>
+        </div>
       )}
+
+      {/* Shared Move to Trash confirmation dialog */}
+      <AlertDialog open={trashTarget !== null} onOpenChange={(open) => { if (!open) setTrashTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Move “{trashTarget?.title || 'Untitled Note'}” to Trash?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The note moves to Trash on this device. You can restore it with its links from Recovery.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={handleConfirmDelete}>
+              Move to Trash
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 
@@ -472,6 +568,8 @@ interface NoteListColumnProps {
   onNewNote: () => void;
   onSelect: (id: number) => void;
   onAddChild: (parentId: number) => void;
+  onNoteContextMenu: (e: React.MouseEvent, note: CoreNote) => void;
+  onDeleteNote: (note: CoreNote) => void;
   className?: string;
 }
 
@@ -487,6 +585,8 @@ function NoteListColumn({
   onNewNote,
   onSelect,
   onAddChild,
+  onNoteContextMenu,
+  onDeleteNote,
   className,
 }: NoteListColumnProps) {
   const [listMode, setListMode] = useState<'tree' | 'recent'>('tree');
@@ -593,17 +693,37 @@ function NoteListColumn({
         ) : searching ? (
           <div className="space-y-0.5">
             {searchResults.map(({ note, excerpt }) => (
-              <NoteRow key={note.id} note={note} excerpt={excerpt} selected={note.id === selectedId} onSelect={onSelect} />
+              <NoteRow
+                key={note.id}
+                note={note}
+                excerpt={excerpt}
+                selected={note.id === selectedId}
+                onSelect={onSelect}
+                onContextMenu={onNoteContextMenu}
+              />
             ))}
           </div>
         ) : listMode === 'recent' ? (
           <div className="space-y-0.5">
             {recentNotes.map((n) => (
-              <NoteRow key={n.id} note={n} selected={n.id === selectedId} onSelect={onSelect} />
+              <NoteRow
+                key={n.id}
+                note={n}
+                selected={n.id === selectedId}
+                onSelect={onSelect}
+                onContextMenu={onNoteContextMenu}
+              />
             ))}
           </div>
         ) : (
-          <NoteTree tree={tree} selectedId={selectedId} onSelect={onSelect} onAddChild={onAddChild} />
+          <NoteTree
+            tree={tree}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            onAddChild={onAddChild}
+            onNoteContextMenu={onNoteContextMenu}
+            onDeleteNote={onDeleteNote}
+          />
         )}
       </div>
     </div>
@@ -615,16 +735,19 @@ function NoteRow({
   excerpt = noteExcerpt(note),
   selected,
   onSelect,
+  onContextMenu,
 }: {
   note: CoreNote;
   excerpt?: string;
   selected: boolean;
   onSelect: (id: number) => void;
+  onContextMenu?: (e: React.MouseEvent, note: CoreNote) => void;
 }) {
   return (
     <button
       type="button"
       onClick={() => onSelect(note.id)}
+      onContextMenu={(e) => onContextMenu?.(e, note)}
       aria-current={selected ? 'true' : undefined}
       className={cn(
         'flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left transition-colors',
@@ -773,27 +896,6 @@ function NoteDocumentEditor({
               </>
             )}
           </div>
-
-          {isAnchored(note) && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button type="button" className="shrink-0">
-                  <Badge variant="success" className="h-5 cursor-pointer px-1.5 text-xxs tracking-wider">
-                    ON-CHAIN
-                  </Badge>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-72 p-3">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
-                  <Check className="size-3.5" aria-hidden="true" />
-                  Anchored on-chain
-                </div>
-                <p className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
-                  {anchorRef(note) ?? 'recorded'}
-                </p>
-              </PopoverContent>
-            </Popover>
-          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -810,6 +912,40 @@ function NoteDocumentEditor({
           {(status === 'Save failed' || status === 'Unsaved') && (
             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={flush}>
               Retry save
+            </Button>
+          )}
+
+          {isAnchored(note) ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" className="shrink-0">
+                  <Badge variant="success" className="h-6 cursor-pointer gap-1 px-2 text-xxs tracking-wider">
+                    <Check className="size-3" aria-hidden="true" />
+                    ON-CHAIN
+                  </Badge>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 p-3">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-success">
+                  <Check className="size-3.5" aria-hidden="true" />
+                  Anchored on-chain
+                </div>
+                <p className="break-all font-mono text-xxs leading-relaxed text-muted-foreground">
+                  {anchorRef(note) ?? 'recorded'}
+                </p>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 px-2.5 text-xs phone:hidden"
+              onClick={onAnchor}
+              title="Anchor note to chain"
+            >
+              <Anchor className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Anchor</span>
             </Button>
           )}
 
@@ -888,9 +1024,9 @@ function NoteDocumentEditor({
         </p>
       )}
 
-      {/* Main scrollable document surface */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-12 pt-6 phone:px-4 phone:pt-4 md:px-10 md:pt-8">
+      {/* Pinned document header + single scrollable body region */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-5 pt-5 phone:px-4 phone:pt-3.5 md:px-10 md:pt-6">
           {/* Document title */}
           <input
             value={title}
@@ -902,7 +1038,7 @@ function NoteDocumentEditor({
           />
 
           {/* Compact inline tags bar */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {(note.tags ?? []).map((tag) => (
               <span
                 key={tag.id}
@@ -953,7 +1089,7 @@ function NoteDocumentEditor({
           </div>
 
           {/* Embedded Obsidian/Notion-style Properties panel */}
-          <div className="mt-3">
+          <div className="mt-2.5">
             <NotePropertyPanel
               key={note.id}
               embedded
@@ -970,7 +1106,7 @@ function NoteDocumentEditor({
 
           {/* Edit mode formatting micro-bar + consolidated plugin Insert menu */}
           {editMode && (
-            <div className="mt-4 flex flex-wrap items-center gap-0.5 border-y border-border/50 py-1">
+            <div className="mt-3 flex flex-wrap items-center gap-0.5 border-y border-border/50 py-1">
               <FormatBtn label="Heading" onClick={() => insertAtCursor('\n## ', 0)}>
                 <Heading2 className="size-3.5" aria-hidden="true" />
               </FormatBtn>
@@ -1023,21 +1159,23 @@ function NoteDocumentEditor({
               )}
             </div>
           )}
+        </div>
 
-          {/* Body: Markdown textarea or rich Preview */}
-          <div className="mt-4 flex flex-1 flex-col">
-            {editMode ? (
-              <textarea
-                ref={textareaRef}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                onBlur={flush}
-                placeholder="Start writing in Markdown… Use [[Note Title]] to link notes."
-                aria-label="Note content (Markdown)"
-                className="min-h-[26rem] w-full flex-1 resize-none bg-transparent font-mono text-sm leading-[1.8] text-foreground/90 outline-none [tab-size:2] placeholder:text-muted-foreground/50 phone:text-[15px] phone:leading-[1.7]"
-              />
-            ) : (
-              <div className="py-1">
+        {/* Single independent scrollable writing/reading body */}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          {editMode ? (
+            <textarea
+              ref={textareaRef}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              onBlur={flush}
+              placeholder="Start writing in Markdown… Use [[Note Title]] to link notes."
+              aria-label="Note content (Markdown)"
+              className="mx-auto block h-full w-full max-w-3xl resize-none overflow-y-auto overscroll-contain bg-transparent px-5 pb-12 pt-4 font-mono text-sm leading-[1.8] text-foreground/90 outline-none [tab-size:2] placeholder:text-muted-foreground/50 phone:px-4 phone:text-[15px] phone:leading-[1.7] md:px-10"
+            />
+          ) : (
+            <div className="h-full overflow-y-auto overscroll-contain">
+              <div className="mx-auto w-full max-w-3xl px-5 pb-12 pt-4 phone:px-4 md:px-10">
                 <Markdown
                   content={content}
                   passage={passage}
@@ -1058,8 +1196,8 @@ function NoteDocumentEditor({
                   ]}
                 />
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
