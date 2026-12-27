@@ -10,6 +10,10 @@ import {
 import { cn } from '@/ui';
 import { useInHubTopBar } from './hubChrome';
 import type { ViewContribution, WorkspaceViewProps } from './types';
+import { SecurityAssuranceWorkbench } from '../workMissions/SecurityAssuranceViews';
+import { SoftwareHomelabWorkbench } from '../workMissions/SoftwareHomelabViews';
+import { ClientBusinessOpsWorkbench } from '../workMissions/ClientBusinessOpsViews';
+import { CareerPortfolioWorkbench } from '../workMissions/CareerPortfolioViews';
 
 export interface TabGroup {
   id: string;
@@ -108,6 +112,24 @@ function TabGroupSurface({ members, label, ...props }: WorkspaceViewProps & { me
 
 const surfaces = new Map<string, { key: string; component: ViewContribution['component'] }>();
 
+export const BESPOKE_WORKBENCH_GROUP_IDS = new Set([
+  'group-engineering-software',
+  'group-audit-engagement',
+  'group-audit-findings',
+  'group-audit-delivery',
+  'group-business-ops',
+  'group-career',
+]);
+
+const BESPOKE_WORKBENCH_SURFACES: Record<string, ViewContribution['component']> = {
+  'group-engineering-software': SoftwareHomelabWorkbench,
+  'group-audit-engagement': SecurityAssuranceWorkbench,
+  'group-audit-findings': SecurityAssuranceWorkbench,
+  'group-audit-delivery': SecurityAssuranceWorkbench,
+  'group-business-ops': ClientBusinessOpsWorkbench,
+  'group-career': CareerPortfolioWorkbench,
+};
+
 /**
  * Adds one view per group with at least two installed members and folds those members into it.
  * A group with a single installed member is skipped, so that member stays a plain tab.
@@ -120,10 +142,11 @@ export function withTabGroups(views: ViewContribution[]): ViewContribution[] {
     const members = group.members.map((id) => byId.get(id)).filter((view): view is ViewContribution => Boolean(view));
     if (members.length < 2) continue;
     // Rebuild the surface only when the installed members change, so the open tab keeps its state.
-    const key = members.map((member) => member.id).join(',');
+    const bespoke = BESPOKE_WORKBENCH_SURFACES[group.id];
+    const key = bespoke ? `bespoke:${group.id}` : members.map((member) => member.id).join(',');
     let surface = surfaces.get(group.id);
     if (!surface || surface.key !== key) {
-      const component = (props: WorkspaceViewProps) => <TabGroupSurface members={members} label={group.label} {...props} />;
+      const component = bespoke ?? ((props: WorkspaceViewProps) => <TabGroupSurface members={members} label={group.label} {...props} />);
       surface = { key, component };
       surfaces.set(group.id, surface);
     }

@@ -2,15 +2,30 @@ import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
+  Calendar,
   ChevronDown,
   ChevronRight,
   Clock,
+  GripVertical,
   KeyRound,
+  Layers,
   Lock,
+  Play,
   Plus,
+  Sparkles,
+  Terminal,
   Timer,
 } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Checkbox,
+  Progress,
+  cn,
+} from '@/ui';
+import type { PlannerEvent } from '../plannerCalendarEvents';
 import {
   ENCLAVE_PROFILES,
   hhmmToMinutes,
@@ -22,13 +37,24 @@ import {
   type EnclaveProjectedView,
   type ErgonomicBreakBlock,
   type HumanTaskItem,
+  type LineSteeringComment,
   type MissionEntityV1,
+  type MissionResourceBindings,
+  type OikosSliceState,
   type OpaqueCapacityEnvelope,
   type ProjectedWipSlot,
   type ReviewerGateCard,
   type SystemGateNode,
+  type WorkflowRunState,
 } from './workMissionsModel';
 import { friendlyEnclaveName } from './WorkHubSidebar';
+import { QuickAddTaskBar } from './QuickAddTaskBar';
+import { InteractiveDagView } from './InteractiveDagView';
+import { MissionToolDock } from './MissionToolDock';
+import { WorkflowDispatchDrawer } from './WorkflowDispatchDrawer';
+import { SteerableGateDiff } from './SteerableGateDiff';
+import { DailyRitualBanner } from './DailyRitualBanner';
+import type { ParsedQuickAddTask } from './workMissionsV2Helpers';
 
 export type FocusedSelection =
   | { kind: 'mission'; id: string }
@@ -51,31 +77,66 @@ export interface FlightDeckAltitudeProps {
   activePane: ActivePaneId;
   focusedItem: FocusedSelection | null;
   clingoVerdict: ClingoCycleVerdict;
+  oikosSlice: OikosSliceState;
+  workflowRuns: WorkflowRunState[];
+  workflowDrawerOpen: boolean;
+  workflowDrawerExpanded: boolean;
+  calendarEvents: PlannerEvent[];
+  loggedFocusMinutesToday: number;
+  selectedGateIds: string[];
+  suggestedFreeSlot: string;
   manualTickNotice: string | null;
   gateSignError: GateSignErrorBanner | null;
   gateSignSuccess: string | null;
   signingBusy: boolean;
   swapPromptMissionId: string | null;
   creatingTask: boolean;
-  creatingMission: boolean;
   onSetCreatingTask: (open: boolean) => void;
-  onSetCreatingMission: (open: boolean) => void;
+  onOpenNewMissionWizard: () => void;
   onSelectMission: (missionId: string) => void;
   onFocusItem: (item: FocusedSelection, pane?: ActivePaneId) => void;
   onToggleHumanTask: (taskId: string) => void;
+  onToggleSubtask: (taskId: string, subtaskId: string) => void;
+  onNudgeTaskTime: (taskId: string, deltaStartMin: number, deltaDurationMin: number) => void;
+  onAutoSlotUnscheduled: () => void;
+  onMoveBoardItem: (itemId: string, targetLane: BoardLaneId) => void;
+  onConnectDependency: (fromId: string, toId: string) => void;
   onAttemptTickSystemGate: (gateId: string) => void;
   onSignReviewerGate: (gateId: string, rationale?: string) => void;
-  onRequestGateRevision: (gateId: string, feedback: string) => void;
+  onToggleSelectGate: (gateId: string) => void;
+  onBatchApproveSelectedGates: () => void;
+  onRequestGateRevision: (
+    gateId: string,
+    feedback: string,
+    lineComments?: LineSteeringComment[],
+  ) => void;
   onOpenCockpit: (viewId: string) => void;
+  onOpenToolWithContext: (pluginId: string, mission: MissionEntityV1) => void;
+  onUpdateMissionBindings: (missionId: string, bindings: MissionResourceBindings) => void;
+  onTogglePinTool: (missionId: string, pluginId: string) => void;
+  onOpenWorkflowDrawer: (open: boolean) => void;
+  onToggleWorkflowExpanded: () => void;
+  onDispatchWorkflow: (payload: {
+    workflow: string;
+    tier: '1' | '2' | '3';
+    prompt: string;
+    taskId?: string;
+  }) => void;
+  onControlWorkflowRun: (
+    runId: string,
+    action: 'pause' | 'resume' | 'retry_failed_node' | 'abort_and_bundle',
+  ) => void;
   onOpenMissionDossier: (missionId: string) => void;
   onStartDeepWorkFocus: (taskId: string) => void;
   onRequestSwitchEnclave: (target: CustodyEnclave) => void;
   onPromoteStagedMission: (missionId: string, swapSlot?: number) => void;
   onCancelSwapPrompt: () => void;
   onResolveClingoConflict: (choice: 1 | 2 | 3) => void;
-  onCreateMission: (title: string, targetHours: number) => void;
-  onCreateHumanTask: (title: string, startHhmm: string, durationMin: number) => void;
+  onQuickAddTask: (parsed: ParsedQuickAddTask) => void;
+  onRollUnfinishedToTomorrow: () => void;
+  onDistillSession: () => void;
   onOpenWikilink: (wikilink: string) => void;
+  ritualHourOverride?: number;
 }
 
 export function FlightDeckAltitude({
@@ -84,44 +145,62 @@ export function FlightDeckAltitude({
   lensTab,
   focusedItem,
   clingoVerdict,
+  oikosSlice,
+  workflowRuns,
+  workflowDrawerOpen,
+  workflowDrawerExpanded,
+  calendarEvents,
+  loggedFocusMinutesToday,
+  selectedGateIds,
+  suggestedFreeSlot,
   manualTickNotice,
   gateSignError,
   gateSignSuccess,
   signingBusy,
   swapPromptMissionId,
   creatingTask,
-  creatingMission,
   onSetCreatingTask,
-  onSetCreatingMission,
+  onOpenNewMissionWizard,
   onSelectMission,
   onFocusItem,
   onToggleHumanTask,
+  onToggleSubtask,
+  onNudgeTaskTime,
+  onAutoSlotUnscheduled,
+  onMoveBoardItem,
+  onConnectDependency,
   onAttemptTickSystemGate,
   onSignReviewerGate,
+  onToggleSelectGate,
+  onBatchApproveSelectedGates,
   onRequestGateRevision,
   onOpenCockpit,
+  onOpenToolWithContext,
+  onUpdateMissionBindings,
+  onTogglePinTool,
+  onOpenWorkflowDrawer,
+  onToggleWorkflowExpanded,
+  onDispatchWorkflow,
+  onControlWorkflowRun,
   onOpenMissionDossier,
   onStartDeepWorkFocus,
   onRequestSwitchEnclave,
   onPromoteStagedMission,
   onCancelSwapPrompt,
   onResolveClingoConflict,
-  onCreateMission,
-  onCreateHumanTask,
+  onQuickAddTask,
+  onRollUnfinishedToTomorrow,
+  onDistillSession,
   onOpenWikilink,
+  ritualHourOverride,
 }: FlightDeckAltitudeProps) {
   const [stagedOpen, setStagedOpen] = useState(false);
-  const [newMissionTitle, setNewMissionTitle] = useState('');
-  const [newMissionHours, setNewMissionHours] = useState('10');
-
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskStart, setNewTaskStart] = useState('15:00');
-  const [newTaskDuration, setNewTaskDuration] = useState('60');
-
+  const [unscheduledOpen, setUnscheduledOpen] = useState(true);
+  const [groupBoardByMission, setGroupBoardByMission] = useState(false);
   const [revisionOpenFor, setRevisionOpenFor] = useState<string | null>(null);
-  const [revisionText, setRevisionText] = useState('');
 
   const unsatSet = useMemo(() => new Set(clingoVerdict.unsatCoreIds), [clingoVerdict.unsatCoreIds]);
+  const selectedGateSet = useMemo(() => new Set(selectedGateIds), [selectedGateIds]);
 
   const activeMission = useMemo(
     () =>
@@ -137,6 +216,15 @@ export function FlightDeckAltitude({
         ? projected.humanTasks.filter((t) => t.mission_id === activeMission.mission_id)
         : projected.humanTasks,
     [projected.humanTasks, activeMission],
+  );
+
+  const scheduledHumanTasks = useMemo(
+    () => missionHumanTasks.filter((t) => !t.unscheduled),
+    [missionHumanTasks],
+  );
+  const unscheduledHumanTasks = useMemo(
+    () => missionHumanTasks.filter((t) => t.unscheduled && !t.completed),
+    [missionHumanTasks],
   );
 
   const missionSystemGates = useMemo(
@@ -189,14 +277,32 @@ export function FlightDeckAltitude({
       data-testid="altitude-flight-deck"
       className="min-h-0 flex-1 overflow-y-auto bg-background"
     >
-      <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        {/* MAIN COLUMN (1fr) — mirrors PlannerView's spacious day canvas */}
+      <div
+        className={cn(
+          'mx-auto grid w-full max-w-6xl gap-6 p-4 lg:p-6',
+          workflowDrawerOpen && workflowDrawerExpanded
+            ? 'xl:grid-cols-[minmax(0,1fr)_36rem]'
+            : 'xl:grid-cols-[minmax(0,1fr)_22rem]',
+        )}
+      >
+        {/* MAIN COLUMN (1fr) */}
         <main
           aria-label="Work overview"
           data-testid="flight-deck-center-canvas"
-          className="flex min-w-0 flex-col gap-5"
+          className="flex min-w-0 flex-col gap-4"
         >
-          {/* Calm Hero Header (matches PlannerView Day hero) */}
+          {/* Time-Aware Morning Kickoff / 60s Evening Shutdown Banner (`PR #167`) */}
+          <DailyRitualBanner
+            projected={projected}
+            loggedFocusMinutesToday={loggedFocusMinutesToday}
+            unscheduledCount={unscheduledHumanTasks.length}
+            onAutoSlotTopTasks={onAutoSlotUnscheduled}
+            onRollUnfinishedToTomorrow={onRollUnfinishedToTomorrow}
+            onDistillSession={onDistillSession}
+            currentHourOverride={ritualHourOverride}
+          />
+
+          {/* Calm Hero Header */}
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -225,6 +331,17 @@ export function FlightDeckAltitude({
                   {doneHumanCount}/{missionHumanTasks.length} tasks done
                 </span>
               )}
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="open-workflow-launcher-btn"
+                title="Launch Praxis slash workflow (r)"
+                onClick={() => onOpenWorkflowDrawer(!workflowDrawerOpen)}
+                className="h-7 gap-1 rounded-full px-2.5 text-xs shadow-none"
+              >
+                <Terminal className="size-3 text-primary" aria-hidden="true" />
+                <span>Run workflow</span>
+              </Button>
               {activeMission && (
                 <button
                   type="button"
@@ -238,16 +355,29 @@ export function FlightDeckAltitude({
             </div>
           </div>
 
-          {/* Schedule Overload Resolution Banner (`SAB-LIFE-05`) — calm Modulo warning surface */}
+          {/* Contextual 36px Pinned Tool Dock + 72-Plugin Catalog Drawer (`PR #166`, §3.2) */}
+          {activeMission && (
+            <MissionToolDock
+              mission={activeMission}
+              onUpdateBindings={onUpdateMissionBindings}
+              onTogglePinTool={onTogglePinTool}
+              onOpenToolWithContext={onOpenToolWithContext}
+            />
+          )}
+
+          {/* Schedule Overload Resolution Banner (`SAB-LIFE-05` — Shift+1 / Shift+2 / Shift+3) */}
           {clingoVerdict.status === 'UNSAT' && (
             <div
               role="alert"
               data-testid="clingo-conflict-banner"
               className="space-y-2.5 rounded-xl border border-warning/40 bg-warning/5 p-4 text-xs"
             >
-              <div className="flex items-center gap-2 font-medium text-warning">
-                <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-                <span>Your schedule exceeds today&apos;s capacity. Pick a quick adjustment:</span>
+              <div className="flex items-center justify-between gap-2 font-medium text-warning">
+                <span className="flex items-center gap-2">
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Your schedule exceeds today&apos;s capacity. Pick a quick adjustment:</span>
+                </span>
+                <span className="font-mono text-xxs text-muted-foreground">Shift+1..3</span>
               </div>
               <div className="space-y-1.5">
                 {clingoVerdict.options.map((opt) => (
@@ -258,8 +388,8 @@ export function FlightDeckAltitude({
                     onClick={() => onResolveClingoConflict(opt.choice)}
                     className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2 text-left text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-surface"
                   >
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded bg-surface-2 font-mono text-xxs text-muted-foreground">
-                      {opt.choice}
+                    <span className="flex h-5 shrink-0 items-center justify-center rounded bg-surface-2 px-1.5 font-mono text-xxs text-muted-foreground">
+                      ⇧{opt.choice}
                     </span>
                     <span>{opt.label}</span>
                   </button>
@@ -268,7 +398,7 @@ export function FlightDeckAltitude({
             </div>
           )}
 
-          {/* Automated milestone manual-tick refusal notice (`SAB-UI-03`) */}
+          {/* Automated milestone manual-tick / drag refusal notice (`SAB-UI-03`) */}
           {manualTickNotice && (
             <Alert variant="destructive" data-testid="system-gate-tick-refused-banner">
               <AlertTitle className="text-xs">Automated milestone</AlertTitle>
@@ -287,62 +417,21 @@ export function FlightDeckAltitude({
             </div>
           )}
 
-          {/* Inline New Task Form */}
+          {/* Token-Parsed Inline Quick-Add Bar (`n`, PR #165 §4.1) */}
           {creatingTask && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newTaskTitle.trim()) return;
-                onCreateHumanTask(
-                  newTaskTitle.trim(),
-                  newTaskStart,
-                  Math.max(15, Number(newTaskDuration) || 60),
-                );
-                setNewTaskTitle('');
-                onSetCreatingTask(false);
-              }}
-              className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/50 p-3 text-xs"
-            >
-              <Input
-                autoFocus
-                value={newTaskTitle}
-                onChange={(e) => setNewTaskTitle(e.target.value)}
-                placeholder="Task title…"
-                aria-label="New human task title"
-                className="h-8 min-w-48 flex-1 text-xs"
-              />
-              <Input
-                value={newTaskStart}
-                onChange={(e) => setNewTaskStart(e.target.value)}
-                aria-label="Start time"
-                className="h-8 w-20 tabular-nums text-xs"
-              />
-              <Input
-                value={newTaskDuration}
-                onChange={(e) => setNewTaskDuration(e.target.value)}
-                aria-label="Duration minutes"
-                className="h-8 w-20 tabular-nums text-xs"
-              />
-              <span className="text-muted-foreground">min</span>
-              <Button type="submit" size="sm" className="h-8 text-xs">
-                Add
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-8 text-xs"
-                onClick={() => onSetCreatingTask(false)}
-              >
-                Cancel
-              </Button>
-            </form>
+            <QuickAddTaskBar
+              missions={projected.visibleActiveMissions}
+              defaultMissionId={activeMission?.mission_id ?? 'M-14'}
+              suggestedFreeSlot={suggestedFreeSlot}
+              onSubmit={onQuickAddTask}
+              onClose={() => onSetCreatingTask(false)}
+            />
           )}
 
-          {/* LENS 1: TODAY (`cycle`) — Pending Reviews + Unified Clean Schedule */}
+          {/* LENS 1: TODAY (`cycle`) */}
           {lensTab === 'cycle' && (
-            <div className="space-y-6">
-              {/* Needs Review (`#043` Unblock-First — calm Modulo list card) */}
+            <div className="space-y-5">
+              {/* Needs Review (`#043` Unblock-First + Space multi-select batch triage) */}
               {projected.rankedReviewerGates.length > 0 && (
                 <section
                   aria-label="Pending reviews"
@@ -354,25 +443,49 @@ export function FlightDeckAltitude({
                     <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                       Needs review ({projected.rankedReviewerGates.length})
                     </h3>
-                    <span className="text-xxs text-muted-foreground">Sorted by priority</span>
+                    <div className="flex items-center gap-2">
+                      {selectedGateIds.length > 0 ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          data-testid="batch-approve-gates-btn"
+                          onClick={onBatchApproveSelectedGates}
+                          className="h-6 gap-1 px-2 text-xxs"
+                        >
+                          <KeyRound className="size-3" />
+                          <span>Approve selected ({selectedGateIds.length})</span>
+                        </Button>
+                      ) : (
+                        <span className="text-xxs text-muted-foreground">
+                          Space to multi-select · Sorted by Clingo priority
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-surface/50">
                     {projected.rankedReviewerGates.map((gate) => {
                       const selected =
                         focusedItem?.kind === 'reviewer_gate' && focusedItem.id === gate.id;
+                      const checked = selectedGateSet.has(gate.id);
                       return (
-                        <button
+                        <div
                           key={gate.id}
-                          type="button"
                           data-testid={`unblock-gate-card-${gate.id}`}
                           onClick={() =>
                             onFocusItem({ kind: 'reviewer_gate', id: gate.id }, 'center_canvas')
                           }
                           className={cn(
-                            'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors',
+                            'flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors',
                             selected ? 'bg-primary/10' : 'hover:bg-surface',
                           )}
                         >
+                          <div onClick={(e) => e.stopPropagation()} className="flex items-center">
+                            <Checkbox
+                              checked={checked}
+                              aria-label={`Select ${gate.title} for batch review`}
+                              onCheckedChange={() => onToggleSelectGate(gate.id)}
+                            />
+                          </div>
                           <span
                             className="size-2 shrink-0 rounded-full bg-warning"
                             aria-hidden="true"
@@ -387,62 +500,140 @@ export function FlightDeckAltitude({
                               {gate.estimated_review_min} min review
                             </div>
                           </div>
-                          <span className="shrink-0 text-xs font-medium text-primary">
-                            Review
-                          </span>
-                        </button>
+                          <span className="shrink-0 text-xs font-medium text-primary">Review</span>
+                        </div>
                       );
                     })}
                   </div>
                 </section>
               )}
 
-              {/* Today's Schedule (Human Tasks + Automated Milestones + Opaque Cross-Enclave Blocks) */}
+              {/* Collapsible Unscheduled Today Tray + Auto-Slot (`PR #165`, §4.2) */}
+              {unscheduledHumanTasks.length > 0 && (
+                <section
+                  aria-label="Unscheduled today"
+                  data-testid="unscheduled-today-tray"
+                  className="space-y-2 rounded-xl border border-border bg-surface/40 p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setUnscheduledOpen((v) => !v)}
+                      className="flex items-center gap-1.5 text-xs font-semibold text-foreground"
+                    >
+                      {unscheduledOpen ? (
+                        <ChevronDown className="size-3.5 text-muted-foreground" />
+                      ) : (
+                        <ChevronRight className="size-3.5 text-muted-foreground" />
+                      )}
+                      <span>Unscheduled Today ({unscheduledHumanTasks.length})</span>
+                    </button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-testid="auto-slot-unscheduled-btn"
+                      onClick={onAutoSlotUnscheduled}
+                      className="h-7 gap-1 px-2 text-xxs"
+                    >
+                      <Sparkles className="size-3 text-primary" />
+                      <span>Auto-slot into free gaps</span>
+                    </Button>
+                  </div>
+                  {unscheduledOpen && (
+                    <div className="space-y-1.5 pt-1">
+                      {unscheduledHumanTasks.map((t) => (
+                        <div
+                          key={t.id}
+                          onClick={() => onFocusItem({ kind: 'human_task', id: t.id })}
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background px-3 py-2 text-xs hover:border-primary/40"
+                        >
+                          <span className="truncate font-medium text-foreground">{t.title}</span>
+                          <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-xxs tabular-nums text-muted-foreground">
+                            ~{t.duration_min}m
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Today's Interactive Schedule (Drag/Resize + Subtasks + CalDAV + Opaque Blocks) */}
               <ScheduleList
-                humanTasks={missionHumanTasks}
+                humanTasks={scheduledHumanTasks}
                 systemGates={missionSystemGates}
                 breaks={projected.breaks}
                 opaqueBlocks={projected.opaqueCapacityBlocks}
+                calendarEvents={calendarEvents}
                 focusedItem={focusedItem}
                 unsatSet={unsatSet}
                 onFocusItem={(item) => onFocusItem(item, 'center_canvas')}
                 onToggleHumanTask={onToggleHumanTask}
+                onToggleSubtask={onToggleSubtask}
+                onNudgeTaskTime={onNudgeTaskTime}
                 onAttemptTickSystemGate={onAttemptTickSystemGate}
                 onStartDeepWorkFocus={onStartDeepWorkFocus}
+                onLaunchWorkflowForTask={() => onOpenWorkflowDrawer(true)}
                 onRequestSwitchEnclave={onRequestSwitchEnclave}
               />
             </div>
           )}
 
-          {/* LENS 2: DEPENDENCIES (`dag`) */}
+          {/* LENS 2: INTERACTIVE SVG DEPENDENCIES GRAPH (`dag`, PR #165 §4.2) */}
           {lensTab === 'dag' && (
-            <DependenciesView
-              gates={projected.rankedReviewerGates}
-              humanTasks={missionHumanTasks}
-              systemGates={missionSystemGates}
-              focusedItem={focusedItem}
-              onFocusItem={(item) => onFocusItem(item, 'center_canvas')}
-            />
+            <div data-testid="dag-lens-surface">
+              <InteractiveDagView
+                projected={projected}
+                focusedItem={focusedItem}
+                onFocusItem={(item) => onFocusItem(item, 'center_canvas')}
+                onConnectDependency={onConnectDependency}
+              />
+            </div>
           )}
 
-          {/* LENS 3: BOARD (`board`) */}
+          {/* LENS 3: INTERACTIVE 5-LANE BOARD (`board`, PR #165 §4.2) */}
           {lensTab === 'board' && (
             <BoardView
               gates={projected.rankedReviewerGates}
               humanTasks={missionHumanTasks}
               systemGates={missionSystemGates}
+              missions={projected.visibleActiveMissions}
+              groupByMission={groupBoardByMission}
+              onToggleGroupByMission={() => setGroupBoardByMission((v) => !v)}
               focusedItem={focusedItem}
               onFocusItem={(item) => onFocusItem(item, 'center_canvas')}
+              onMoveBoardItem={onMoveBoardItem}
             />
           )}
         </main>
 
-        {/* RIGHT CONTEXTUAL RAIL (`22rem`) — mirrors PlannerView's quiet right column */}
+        {/* RIGHT CONTEXTUAL RAIL (`22rem`, expandable to `36rem` for Workflow Launcher / Diffs) */}
         <aside
           aria-label="Details and missions"
           data-testid="flight-deck-right-inspector"
           className="flex min-w-0 flex-col gap-5"
         >
+          {/* Inline Workflow Dispatch Drawer (`r`, PR #166 §4.3) */}
+          {workflowDrawerOpen && (
+            <WorkflowDispatchDrawer
+              mission={activeMission}
+              defaultWorkflow={
+                focusedItem?.kind === 'human_task'
+                  ? projected.humanTasks.find((t) => t.id === focusedItem.id)?.workflow_hint ??
+                    '/implement'
+                  : '/implement'
+              }
+              taskId={focusedItem?.kind === 'human_task' ? focusedItem.id : undefined}
+              oikosSlice={oikosSlice}
+              activeRuns={workflowRuns}
+              expanded={workflowDrawerExpanded}
+              onToggleExpanded={onToggleWorkflowExpanded}
+              onDispatch={onDispatchWorkflow}
+              onControlRun={onControlWorkflowRun}
+              onClose={() => onOpenWorkflowDrawer(false)}
+            />
+          )}
+
           {/* Contextual Detail Card (`UI-INV-05` selection != mutation) */}
           <div className="rounded-xl border border-border bg-surface/50 p-4">
             {!resolvedInspectorTarget ? (
@@ -457,18 +648,14 @@ export function FlightDeckAltitude({
                   gateSignError?.gateId === resolvedInspectorTarget.gate.id ? gateSignError : null
                 }
                 revisionOpen={revisionOpenFor === resolvedInspectorTarget.gate.id}
-                revisionText={revisionText}
                 onToggleRevision={() =>
                   setRevisionOpenFor((cur) =>
                     cur === resolvedInspectorTarget.gate.id ? null : resolvedInspectorTarget.gate.id,
                   )
                 }
-                onChangeRevisionText={setRevisionText}
                 onSign={() => onSignReviewerGate(resolvedInspectorTarget.gate.id)}
-                onSubmitRevision={() => {
-                  if (!revisionText.trim()) return;
-                  onRequestGateRevision(resolvedInspectorTarget.gate.id, revisionText.trim());
-                  setRevisionText('');
+                onSubmitLineSteering={(gateId, comments, summary) => {
+                  onRequestGateRevision(gateId, summary, comments);
                   setRevisionOpenFor(null);
                 }}
                 onOpenCockpit={() => onOpenCockpit(resolvedInspectorTarget.gate.cockpit_view_id)}
@@ -478,6 +665,7 @@ export function FlightDeckAltitude({
                 task={resolvedInspectorTarget.task}
                 onToggleComplete={() => onToggleHumanTask(resolvedInspectorTarget.task.id)}
                 onStartFocus={() => onStartDeepWorkFocus(resolvedInspectorTarget.task.id)}
+                onLaunchWorkflow={() => onOpenWorkflowDrawer(true)}
                 onOpenWikilink={onOpenWikilink}
               />
             ) : resolvedInspectorTarget.kind === 'system_gate' ? (
@@ -514,47 +702,14 @@ export function FlightDeckAltitude({
               <button
                 type="button"
                 data-testid="new-mission-btn"
-                onClick={() => onSetCreatingMission(!creatingMission)}
+                title="New Mission Blueprint Wizard (Shift+N)"
+                onClick={onOpenNewMissionWizard}
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Plus className="size-3.5" aria-hidden="true" />
                 <span>New</span>
               </button>
             </div>
-
-            {creatingMission && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newMissionTitle.trim()) return;
-                  onCreateMission(newMissionTitle.trim(), Math.max(1, Number(newMissionHours) || 8));
-                  setNewMissionTitle('');
-                  onSetCreatingMission(false);
-                }}
-                className="space-y-2 rounded-lg border border-border bg-background p-2.5 text-xs"
-              >
-                <Input
-                  autoFocus
-                  value={newMissionTitle}
-                  onChange={(e) => setNewMissionTitle(e.target.value)}
-                  placeholder="Mission title…"
-                  aria-label="New mission title"
-                  className="h-8 text-xs"
-                />
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={newMissionHours}
-                    onChange={(e) => setNewMissionHours(e.target.value)}
-                    aria-label="Weekly target hours"
-                    className="h-7 w-16 tabular-nums text-xs"
-                  />
-                  <span className="text-muted-foreground">h / week</span>
-                  <Button type="submit" size="sm" className="ml-auto h-7 text-xs">
-                    Add
-                  </Button>
-                </div>
-              </form>
-            )}
 
             <div className="space-y-2" data-testid="active-wip-slots">
               {projected.wipSlots.map((slot) => (
@@ -671,7 +826,7 @@ export function FlightDeckAltitude({
 }
 
 // ---------------------------------------------------------------------------
-// Clean Unified Schedule List (matches PlannerDay.tsx)
+// Interactive Today Schedule (15m nudge/resize, inline subtasks, CalDAV, opaque blocks)
 // ---------------------------------------------------------------------------
 
 function ScheduleList({
@@ -679,30 +834,42 @@ function ScheduleList({
   systemGates,
   breaks,
   opaqueBlocks,
+  calendarEvents,
   focusedItem,
   unsatSet,
   onFocusItem,
   onToggleHumanTask,
+  onToggleSubtask,
+  onNudgeTaskTime,
   onAttemptTickSystemGate,
   onStartDeepWorkFocus,
+  onLaunchWorkflowForTask,
   onRequestSwitchEnclave,
 }: {
   humanTasks: HumanTaskItem[];
   systemGates: SystemGateNode[];
   breaks: ErgonomicBreakBlock[];
   opaqueBlocks: OpaqueCapacityEnvelope[];
+  calendarEvents: PlannerEvent[];
   focusedItem: FocusedSelection | null;
   unsatSet: ReadonlySet<string>;
   onFocusItem: (item: FocusedSelection) => void;
   onToggleHumanTask: (taskId: string) => void;
+  onToggleSubtask: (taskId: string, subtaskId: string) => void;
+  onNudgeTaskTime: (taskId: string, deltaStartMin: number, deltaDurationMin: number) => void;
   onAttemptTickSystemGate: (gateId: string) => void;
   onStartDeepWorkFocus: (taskId: string) => void;
+  onLaunchWorkflowForTask: (taskId: string) => void;
   onRequestSwitchEnclave: (target: CustodyEnclave) => void;
 }) {
+  const [expandedSubtasks, setExpandedSubtasks] = useState<Record<string, boolean>>({});
+  const [dragTaskId, setDragTaskId] = useState<string | null>(null);
+
   type Row =
     | { sortMin: number; kind: 'human_task'; item: HumanTaskItem }
     | { sortMin: number; kind: 'system_gate'; item: SystemGateNode }
     | { sortMin: number; kind: 'break'; item: ErgonomicBreakBlock }
+    | { sortMin: number; kind: 'calendar'; item: PlannerEvent }
     | { sortMin: number; kind: 'opaque'; item: OpaqueCapacityEnvelope };
 
   const rows = useMemo<Row[]>(() => {
@@ -722,6 +889,13 @@ function ScheduleList({
         kind: 'break' as const,
         item,
       })),
+      ...calendarEvents
+        .filter((e) => !e.allDay && e.start)
+        .map((item) => ({
+          sortMin: hhmmToMinutes(item.start!),
+          kind: 'calendar' as const,
+          item,
+        })),
       ...opaqueBlocks.map((item) => ({
         sortMin: hhmmToMinutes(item.start_hhmm),
         kind: 'opaque' as const,
@@ -729,7 +903,7 @@ function ScheduleList({
       })),
     ];
     return all.sort((a, b) => a.sortMin - b.sortMin);
-  }, [humanTasks, systemGates, breaks, opaqueBlocks]);
+  }, [humanTasks, systemGates, breaks, calendarEvents, opaqueBlocks]);
 
   return (
     <section aria-label="Today's schedule" data-testid="dual-track-timeline" className="space-y-2">
@@ -737,78 +911,179 @@ function ScheduleList({
         <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Today&apos;s schedule
         </h3>
-        <span className="text-xxs text-muted-foreground">Tasks &amp; automated milestones</span>
+        <span className="text-xxs text-muted-foreground">
+          Drag or [ / ] to nudge 15m · Tasks &amp; automated milestones
+        </span>
       </div>
 
       {rows.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface/40 p-6 text-center text-xs text-muted-foreground">
-          Nothing scheduled yet. Click <strong>New task</strong> to add a work block.
+          Nothing scheduled yet. Press <kbd className="rounded bg-surface-2 px-1">n</kbd> to quick-add a task.
         </div>
       ) : (
         <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-surface/50">
           {rows.map((row) => {
             if (row.kind === 'human_task') {
               const task = row.item;
-              const selected =
-                focusedItem?.kind === 'human_task' && focusedItem.id === task.id;
+              const selected = focusedItem?.kind === 'human_task' && focusedItem.id === task.id;
               const inUnsat = unsatSet.has(task.id);
+              const subs = task.subtasks ?? [];
+              const subDone = subs.filter((s) => s.done).length;
+              const isExpanded = Boolean(expandedSubtasks[task.id]);
+
               return (
                 <div
                   key={task.id}
+                  draggable
+                  onDragStart={() => setDragTaskId(task.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragTaskId && dragTaskId !== task.id) {
+                      const dragged = humanTasks.find((t) => t.id === dragTaskId);
+                      if (dragged) {
+                        const delta = hhmmToMinutes(task.start_hhmm) - hhmmToMinutes(dragged.start_hhmm);
+                        onNudgeTaskTime(dragTaskId, delta, 0);
+                      }
+                    }
+                    setDragTaskId(null);
+                  }}
                   data-testid={`human-task-node-${task.id}`}
                   data-unsat-core={inUnsat ? 'true' : undefined}
                   onClick={() => onFocusItem({ kind: 'human_task', id: task.id })}
                   className={cn(
-                    'group flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors',
+                    'group transition-colors',
                     selected ? 'bg-primary/10' : 'hover:bg-surface',
                     inUnsat && 'border-l-2 border-l-warning bg-warning/5',
                   )}
                 >
-                  <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                    {task.start_hhmm}
-                  </span>
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center"
-                  >
-                    <Checkbox
-                      checked={task.completed}
-                      data-testid={`toggle-human-task-${task.id}`}
-                      aria-label={`Complete ${task.title}`}
-                      onCheckedChange={() => onToggleHumanTask(task.id)}
+                  <div className="flex cursor-pointer items-center gap-2.5 px-4 py-3">
+                    <GripVertical
+                      className="size-3.5 shrink-0 cursor-grab text-muted-foreground/40 group-hover:text-muted-foreground"
+                      aria-hidden="true"
                     />
-                  </div>
-                  <span
-                    className={cn(
-                      'min-w-0 flex-1 truncate text-sm text-foreground',
-                      task.completed && 'line-through text-muted-foreground',
+                    <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                      {task.start_hhmm}
+                    </span>
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center">
+                      <Checkbox
+                        checked={task.completed}
+                        data-testid={`toggle-human-task-${task.id}`}
+                        aria-label={`Complete ${task.title}`}
+                        onCheckedChange={() => onToggleHumanTask(task.id)}
+                      />
+                    </div>
+                    {subs.length > 0 && (
+                      <button
+                        type="button"
+                        aria-label={`Toggle subtasks for ${task.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedSubtasks((p) => ({ ...p, [task.id]: !p[task.id] }));
+                        }}
+                        className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-xxs text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="size-3" />
+                        ) : (
+                          <ChevronRight className="size-3" />
+                        )}
+                        <span className="tabular-nums">
+                          {subDone}/{subs.length}
+                        </span>
+                      </button>
                     )}
-                  >
-                    {task.title}
-                  </span>
-                  <span className="shrink-0 rounded-full bg-surface-2/80 px-2 py-0.5 text-xxs tabular-nums text-muted-foreground">
-                    {task.duration_min}m
-                  </span>
-                  <button
-                    type="button"
-                    title="Focus on this task (f)"
-                    aria-label={`Focus on ${task.title}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onStartDeepWorkFocus(task.id);
-                    }}
-                    className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-surface-2 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
-                  >
-                    <Timer className="size-3.5" aria-hidden="true" />
-                  </button>
+                    <span
+                      className={cn(
+                        'min-w-0 flex-1 truncate text-sm text-foreground',
+                        task.completed && 'line-through text-muted-foreground',
+                      )}
+                    >
+                      {task.title}
+                    </span>
+                    {task.workflow_hint && (
+                      <button
+                        type="button"
+                        title={`Launch ${task.workflow_hint}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFocusItem({ kind: 'human_task', id: task.id });
+                          onLaunchWorkflowForTask(task.id);
+                        }}
+                        className="hidden items-center gap-0.5 rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-xxs text-primary hover:bg-primary/20 sm:inline-flex"
+                      >
+                        <Play className="size-2.5" />
+                        <span>{task.workflow_hint}</span>
+                      </button>
+                    )}
+                    {/* 15m resize & nudge hover controls */}
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100"
+                    >
+                      <button
+                        type="button"
+                        title="Resize -15m"
+                        onClick={() => onNudgeTaskTime(task.id, 0, -15)}
+                        className="rounded px-1 text-xxs text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                      >
+                        -15m
+                      </button>
+                      <button
+                        type="button"
+                        title="Resize +15m"
+                        onClick={() => onNudgeTaskTime(task.id, 0, 15)}
+                        className="rounded px-1 text-xxs text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                      >
+                        +15m
+                      </button>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-surface-2/80 px-2 py-0.5 text-xxs tabular-nums text-muted-foreground">
+                      {task.duration_min}m
+                    </span>
+                    <button
+                      type="button"
+                      title="Focus on this task (f)"
+                      aria-label={`Focus on ${task.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStartDeepWorkFocus(task.id);
+                      }}
+                      className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-surface-2 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <Timer className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {/* Inline Subtasks Expansion (`PR #165`, §4.2) */}
+                  {isExpanded && subs.length > 0 && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="space-y-1 border-t border-border/50 bg-background/60 py-2 pl-20 pr-4"
+                    >
+                      {subs.map((sub) => (
+                        <label
+                          key={sub.id}
+                          className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                        >
+                          <Checkbox
+                            checked={sub.done}
+                            onCheckedChange={() => onToggleSubtask(task.id, sub.id)}
+                          />
+                          <span className={cn(sub.done && 'line-through text-muted-foreground')}>
+                            {sub.title}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             }
 
             if (row.kind === 'system_gate') {
               const sg = row.item;
-              const selected =
-                focusedItem?.kind === 'system_gate' && focusedItem.id === sg.id;
+              const selected = focusedItem?.kind === 'system_gate' && focusedItem.id === sg.id;
               return (
                 <div
                   key={sg.id}
@@ -820,7 +1095,7 @@ function ScheduleList({
                     selected ? 'bg-primary/10' : 'hover:bg-surface',
                   )}
                 >
-                  <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                  <span className="w-12 shrink-0 pl-5 font-mono text-xs tabular-nums text-muted-foreground">
                     {sg.start_hhmm}
                   </span>
                   <button
@@ -851,6 +1126,25 @@ function ScheduleList({
               );
             }
 
+            if (row.kind === 'calendar') {
+              const ev = row.item;
+              return (
+                <div
+                  key={`cal-${ev.id}`}
+                  className="flex items-center gap-3 bg-primary/5 px-4 py-2.5 text-xs text-foreground"
+                >
+                  <span className="w-12 shrink-0 pl-5 font-mono tabular-nums text-muted-foreground">
+                    {ev.start}
+                  </span>
+                  <Calendar className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{ev.title}</span>
+                  <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xxs text-muted-foreground">
+                    CalDAV · Hard
+                  </span>
+                </div>
+              );
+            }
+
             if (row.kind === 'break') {
               const brk = row.item;
               return (
@@ -858,7 +1152,7 @@ function ScheduleList({
                   key={brk.id}
                   className="flex items-center gap-3 bg-surface/30 px-4 py-2 text-xs text-muted-foreground"
                 >
-                  <span className="w-12 shrink-0 font-mono tabular-nums">{brk.start_hhmm}</span>
+                  <span className="w-12 shrink-0 pl-5 font-mono tabular-nums">{brk.start_hhmm}</span>
                   <Clock className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
                   <span className="flex-1 truncate">Break</span>
                   <span className="tabular-nums">{brk.duration_min}m</span>
@@ -888,7 +1182,7 @@ function ScheduleList({
                   selected ? 'bg-primary/10 text-foreground' : 'hover:bg-surface-2/70',
                 )}
               >
-                <span className="w-12 shrink-0 font-mono tabular-nums">{op.start_hhmm}</span>
+                <span className="w-12 shrink-0 pl-5 font-mono tabular-nums">{op.start_hhmm}</span>
                 <Lock className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">
                   [{ENCLAVE_PROFILES[op.custody_tier].shortTag} • {(op.duration_min / 60).toFixed(1)}
@@ -922,103 +1216,14 @@ function MilestoneStatusPill({ state }: { state: SystemGateNode['state'] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Dependencies & Board Views (Calm Modulo Cards)
+// Interactive 5-Lane Board (Drag-and-Drop + Mission Swimlanes + Aging + UI-INV-03 Guard)
 // ---------------------------------------------------------------------------
 
-function DependenciesView({
-  gates,
-  humanTasks,
-  systemGates,
-  focusedItem,
-  onFocusItem,
-}: {
-  gates: ReviewerGateCard[];
-  humanTasks: HumanTaskItem[];
-  systemGates: SystemGateNode[];
-  focusedItem: FocusedSelection | null;
-  onFocusItem: (item: FocusedSelection) => void;
-}) {
-  const nodes = useMemo(
-    () => [
-      ...gates.map((g) => ({
-        id: g.id,
-        title: g.title,
-        kindLabel: 'Pending review',
-        critical: g.downstream_praxis_blocked_count > 0,
-        blockedBy: g.blocked_by,
-        selection: { kind: 'reviewer_gate' as const, id: g.id },
-      })),
-      ...systemGates.map((sg) => ({
-        id: sg.id,
-        title: sg.title,
-        kindLabel: `Automated · ${sg.engine}`,
-        critical: sg.state === 'PAUSED_HUMAN_GATE' || sg.state === 'RUNNING_CELL',
-        blockedBy: sg.blocked_by,
-        selection: { kind: 'system_gate' as const, id: sg.id },
-      })),
-      ...humanTasks.map((t) => ({
-        id: t.id,
-        title: t.title,
-        kindLabel: t.completed ? 'Completed task' : `Task · ${t.duration_min}m`,
-        critical: t.priority <= 2 && !t.completed,
-        blockedBy: t.blocked_by,
-        selection: { kind: 'human_task' as const, id: t.id },
-      })),
-    ],
-    [gates, humanTasks, systemGates],
-  );
-
-  return (
-    <section aria-label="Dependencies" data-testid="dag-lens-surface" className="space-y-2.5">
-      <h3 className="px-0.5 text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Dependency chain
-      </h3>
-      <div className="space-y-2">
-        {nodes.map((node) => {
-          const active = focusedItem?.id === node.id;
-          return (
-            <button
-              key={node.id}
-              type="button"
-              onClick={() => onFocusItem(node.selection)}
-              className={cn(
-                'flex w-full flex-col gap-1 rounded-xl border p-3.5 text-left transition-colors',
-                active
-                  ? 'border-primary/50 bg-primary/10'
-                  : 'border-border bg-surface/50 hover:bg-surface',
-              )}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-foreground">{node.title}</span>
-                <div className="flex items-center gap-1.5">
-                  {node.critical && (
-                    <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xxs font-medium text-warning">
-                      Critical path
-                    </span>
-                  )}
-                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xxs text-muted-foreground">
-                    {node.kindLabel}
-                  </span>
-                </div>
-              </div>
-              {node.blockedBy.length > 0 && (
-                <span className="text-xs text-muted-foreground">
-                  Waits for: {node.blockedBy.join(', ')}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-const BOARD_LANES: ReadonlyArray<{ id: BoardLaneId; label: string }> = [
+const BOARD_LANES: ReadonlyArray<{ id: BoardLaneId; label: string; wipWarn?: number }> = [
   { id: 'ready', label: 'Ready' },
-  { id: 'in_flight_human', label: 'In Progress' },
-  { id: 'in_flight_agent', label: 'Running' },
-  { id: 'awaiting_sign_off', label: 'Needs Review' },
+  { id: 'in_flight_human', label: 'In Progress', wipWarn: 3 },
+  { id: 'in_flight_agent', label: 'Running', wipWarn: 4 },
+  { id: 'awaiting_sign_off', label: 'Needs Review', wipWarn: 4 },
   { id: 'verified', label: 'Done' },
 ];
 
@@ -1026,19 +1231,38 @@ function BoardView({
   gates,
   humanTasks,
   systemGates,
+  missions,
+  groupByMission,
+  onToggleGroupByMission,
   focusedItem,
   onFocusItem,
+  onMoveBoardItem,
 }: {
   gates: ReviewerGateCard[];
   humanTasks: HumanTaskItem[];
   systemGates: SystemGateNode[];
+  missions: MissionEntityV1[];
+  groupByMission: boolean;
+  onToggleGroupByMission: () => void;
   focusedItem: FocusedSelection | null;
   onFocusItem: (item: FocusedSelection) => void;
+  onMoveBoardItem: (itemId: string, targetLane: BoardLaneId) => void;
 }) {
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverLane, setDragOverLane] = useState<BoardLaneId | null>(null);
+
   const byLane = useMemo(() => {
     const map: Record<
       BoardLaneId,
-      Array<{ id: string; title: string; subtitle: string; selection: FocusedSelection }>
+      Array<{
+        id: string;
+        missionId: string;
+        title: string;
+        subtitle: string;
+        agedDays?: number;
+        isSystemGate?: boolean;
+        selection: FocusedSelection;
+      }>
     > = {
       ready: [],
       in_flight_human: [],
@@ -1049,6 +1273,7 @@ function BoardView({
     for (const g of gates) {
       map.awaiting_sign_off.push({
         id: g.id,
+        missionId: g.mission_id,
         title: g.title,
         subtitle: `Unblocks ${g.downstream_praxis_blocked_count} runs`,
         selection: { kind: 'reviewer_gate', id: g.id },
@@ -1065,21 +1290,23 @@ function BoardView({
               : 'ready';
       map[lane].push({
         id: sg.id,
-        title: sg.title,
+        missionId: sg.mission_id,
+        title: `◈ ${sg.title}`,
         subtitle: `Automated · ${sg.engine}`,
+        isSystemGate: true,
         selection: { kind: 'system_gate', id: sg.id },
       });
     }
     for (const t of humanTasks) {
       const lane: BoardLaneId = t.completed
         ? 'verified'
-        : t.blocked_by.length > 0
-          ? 'ready'
-          : 'in_flight_human';
+        : t.board_lane ?? (t.blocked_by.length > 0 ? 'ready' : 'in_flight_human');
       map[lane].push({
         id: t.id,
+        missionId: t.mission_id,
         title: t.title,
         subtitle: `${t.duration_min}m · ${t.energy}`,
+        agedDays: t.aged_days,
         selection: { kind: 'human_task', id: t.id },
       });
     }
@@ -1087,55 +1314,113 @@ function BoardView({
   }, [gates, humanTasks, systemGates]);
 
   return (
-    <section
-      aria-label="Board"
-      data-testid="board-lens-surface"
-      className="grid gap-3 md:grid-cols-2 lg:grid-cols-3"
-    >
-      {BOARD_LANES.map((lane) => {
-        const items = byLane[lane.id];
-        return (
-          <div
-            key={lane.id}
-            className="flex flex-col gap-2 rounded-xl border border-border bg-surface/40 p-3"
-          >
-            <div className="flex items-center justify-between px-0.5">
-              <span className="text-xs font-semibold text-foreground">{lane.label}</span>
-              <span className="rounded-full bg-surface-2 px-2 py-px text-xxs tabular-nums text-muted-foreground">
-                {items.length}
-              </span>
-            </div>
-            {items.length === 0 ? (
-              <p className="py-3 text-center text-xs text-muted-foreground/70">Empty</p>
-            ) : (
-              items.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => onFocusItem(card.selection)}
+    <section aria-label="Board" data-testid="board-lens-surface" className="space-y-3">
+      <div className="flex items-center justify-between px-0.5 text-xs">
+        <span className="text-xxs text-muted-foreground">
+          Drag cards or press Shift+H / Shift+L · ◈ gates verify via backend receipts only
+        </span>
+        <Button
+          size="sm"
+          variant={groupByMission ? 'secondary' : 'outline'}
+          onClick={onToggleGroupByMission}
+          className="h-7 gap-1 px-2 text-xxs"
+        >
+          <Layers className="size-3" />
+          <span>Group by Mission</span>
+        </Button>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {BOARD_LANES.map((lane) => {
+          const items = byLane[lane.id];
+          const wipWarn = lane.wipWarn && items.length > lane.wipWarn;
+          return (
+            <div
+              key={lane.id}
+              data-testid={`board-lane-${lane.id}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverLane(lane.id);
+              }}
+              onDragLeave={() => setDragOverLane((cur) => (cur === lane.id ? null : cur))}
+              onDrop={(e) => {
+                e.preventDefault();
+                const droppedId = e.dataTransfer.getData('text/plain') || draggingId;
+                setDragOverLane(null);
+                setDraggingId(null);
+                if (droppedId) onMoveBoardItem(droppedId, lane.id);
+              }}
+              className={cn(
+                'flex flex-col gap-2 rounded-xl border bg-surface/40 p-3 transition-colors',
+                dragOverLane === lane.id ? 'border-primary bg-primary/5' : 'border-border',
+              )}
+            >
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-xs font-semibold text-foreground">{lane.label}</span>
+                <span
                   className={cn(
-                    'rounded-lg border p-2.5 text-left transition-colors',
-                    focusedItem?.id === card.id
-                      ? 'border-primary/50 bg-primary/10'
-                      : 'border-border bg-background hover:bg-surface',
+                    'rounded-full px-2 py-px text-xxs tabular-nums',
+                    wipWarn
+                      ? 'bg-warning/20 font-medium text-warning'
+                      : 'bg-surface-2 text-muted-foreground',
                   )}
                 >
-                  <div className="text-xs font-medium leading-snug text-foreground">
-                    {card.title}
+                  {items.length}
+                  {wipWarn ? ' WIP!' : ''}
+                </span>
+              </div>
+              {items.length === 0 ? (
+                <p className="py-3 text-center text-xs text-muted-foreground/70">Drop here</p>
+              ) : (
+                items.map((card) => (
+                  <div
+                    key={card.id}
+                    draggable
+                    data-testid={`board-card-${card.id}`}
+                    onDragStart={(e) => {
+                      setDraggingId(card.id);
+                      e.dataTransfer.setData('text/plain', card.id);
+                    }}
+                    onClick={() => onFocusItem(card.selection)}
+                    className={cn(
+                      'cursor-grab rounded-lg border p-2.5 text-left transition-colors active:cursor-grabbing',
+                      focusedItem?.id === card.id
+                        ? 'border-primary/50 bg-primary/10'
+                        : 'border-border bg-background hover:bg-surface',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-medium leading-snug text-foreground">
+                        {card.title}
+                      </span>
+                      {card.agedDays && card.agedDays >= 2 && (
+                        <span className="shrink-0 rounded bg-warning/15 px-1 py-px text-[10px] text-warning">
+                          {card.agedDays}d
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-xxs text-muted-foreground">
+                      <span>{card.subtitle}</span>
+                      {groupByMission && (
+                        <span className="font-mono text-[10px]">
+                          {missions.find((m) => m.mission_id === card.missionId)?.mission_id ??
+                            card.missionId}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-1 text-xxs text-muted-foreground">{card.subtitle}</div>
-                </button>
-              ))
-            )}
-          </div>
-        );
-      })}
+                ))
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Right Rail Cards (Plain English, Collapsible Technical Details)
+// Right Rail Cards
 // ---------------------------------------------------------------------------
 
 function MissionSlotCard({
@@ -1219,22 +1504,22 @@ function ReviewDetailCard({
   signingBusy,
   gateSignError,
   revisionOpen,
-  revisionText,
   onToggleRevision,
-  onChangeRevisionText,
   onSign,
-  onSubmitRevision,
+  onSubmitLineSteering,
   onOpenCockpit,
 }: {
   gate: ReviewerGateCard;
   signingBusy: boolean;
   gateSignError: GateSignErrorBanner | null;
   revisionOpen: boolean;
-  revisionText: string;
   onToggleRevision: () => void;
-  onChangeRevisionText: (val: string) => void;
   onSign: () => void;
-  onSubmitRevision: () => void;
+  onSubmitLineSteering: (
+    gateId: string,
+    comments: LineSteeringComment[],
+    summary: string,
+  ) => void;
   onOpenCockpit: () => void;
 }) {
   return (
@@ -1274,6 +1559,7 @@ function ReviewDetailCard({
             size="sm"
             variant="outline"
             data-testid="request-revision-btn"
+            title="Line-anchored steering feedback (Shift+R)"
             onClick={onToggleRevision}
             className="text-xs"
           >
@@ -1292,27 +1578,15 @@ function ReviewDetailCard({
         </div>
       </div>
 
-      {revisionOpen && (
-        <div className="space-y-2 rounded-lg border border-border bg-background p-2.5">
-          <Textarea
-            rows={2}
-            value={revisionText}
-            onChange={(e) => onChangeRevisionText(e.target.value)}
-            placeholder="Describe what needs to change…"
-            className="text-xs"
-          />
-          <Button size="sm" onClick={onSubmitRevision} className="h-7 text-xs">
-            Send feedback
-          </Button>
-        </div>
-      )}
-
-      {/* Technical diff & cryptographic digest tucked cleanly behind a disclosure */}
-      <details open={Boolean(gateSignError)} className="border-t border-border/70 pt-2.5 text-xs">
+      {/* Steerable Line-Anchored Diff & Visual 409 ArtifactDrift Comparison (`PR #166`, `SAB-UI-04`) */}
+      <details
+        open={Boolean(gateSignError || revisionOpen)}
+        className="border-t border-border/70 pt-2.5 text-xs"
+      >
         <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">
           Verification details &amp; diff
         </summary>
-        <div className="mt-2 space-y-2">
+        <div className="mt-2 space-y-2" data-testid="inspector-gate-diff">
           <div className="truncate font-mono text-xxs text-muted-foreground">
             {gate.artifact_ref} · {gate.artifact_sha256.slice(0, 12)}…
           </div>
@@ -1323,12 +1597,11 @@ function ReviewDetailCard({
               ))}
             </ul>
           )}
-          <pre
-            data-testid="inspector-gate-diff"
-            className="max-h-36 overflow-auto rounded-lg border border-border bg-background p-2 font-mono text-xxs leading-relaxed"
-          >
-            {gate.diff_preview}
-          </pre>
+          <SteerableGateDiff
+            gate={gate}
+            driftObservedSha256={gateSignError?.observedSha256}
+            onSubmitSteeringComments={onSubmitLineSteering}
+          />
         </div>
       </details>
     </div>
@@ -1339,18 +1612,20 @@ function TaskDetailCard({
   task,
   onToggleComplete,
   onStartFocus,
+  onLaunchWorkflow,
   onOpenWikilink,
 }: {
   task: HumanTaskItem;
   onToggleComplete: () => void;
   onStartFocus: () => void;
+  onLaunchWorkflow: () => void;
   onOpenWikilink: (wl: string) => void;
 }) {
   return (
     <div className="space-y-3" data-testid="inspector-human-task">
       <div>
         <span className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Task · {task.start_hhmm} ({task.duration_min}m)
+          Task · {task.unscheduled ? 'Unscheduled' : task.start_hhmm} ({task.duration_min}m)
         </span>
         <h3 className="mt-1 text-sm font-semibold text-foreground">{task.title}</h3>
       </div>
@@ -1383,6 +1658,15 @@ function TaskDetailCard({
           <span>Focus</span>
         </Button>
       </div>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={onLaunchWorkflow}
+        className="h-7 w-full gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <Terminal className="size-3" />
+        <span>Run {task.workflow_hint ?? '/implement'} on this task (r)</span>
+      </Button>
     </div>
   );
 }
