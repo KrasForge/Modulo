@@ -1216,7 +1216,7 @@ const TOOL_META: Record<string, ToolDescriptor> = {
   'timestamp-proofs': { label: 'Timestamp Proof', description: 'SHA-256 verification', group: 'Export & Verification', icon: Stamp },
 };
 
-const PRIMARY_TOOL_IDS = ['ai-summary', 'knowledge-search', 'note-tasks', 'pdf-export'] as const;
+const TOOL_GROUPS: Array<ToolDescriptor['group']> = ['AI & Research', 'Workflow', 'Export & Verification', 'Other'];
 
 interface NoteInspectorProps {
   note: CoreNote;
@@ -1291,24 +1291,20 @@ function NoteInspector({
     }
   };
   const activeTool = useMemo(() => toolPanels.find((p) => p.id === activeToolId) ?? null, [activeToolId, toolPanels]);
-  const primaryTools = useMemo(
-    () =>
-      PRIMARY_TOOL_IDS.map((id) => toolPanels.find((p) => p.id === id))
-        .filter((p): p is NotePanelContribution => Boolean(p))
-        .map((panel) => ({
-          panel,
-          meta: TOOL_META[panel.id] ?? { label: panel.title, description: 'Tool', group: 'Other' as const, icon: Wrench },
-        })),
-    [toolPanels],
-  );
-  const secondaryTools = useMemo(() => {
-    const primarySet = new Set<string>(PRIMARY_TOOL_IDS);
-    return toolPanels
-      .filter((p) => !primarySet.has(p.id))
-      .map((panel) => ({
-        panel,
-        meta: TOOL_META[panel.id] ?? { label: panel.title, description: 'Extension tool', group: 'Other' as const, icon: Wrench },
-      }));
+  const groupedTools = useMemo(() => {
+    const groups = new Map<ToolDescriptor['group'], Array<{ panel: NotePanelContribution; meta: ToolDescriptor }>>();
+    for (const panel of toolPanels) {
+      const meta: ToolDescriptor = TOOL_META[panel.id] ?? {
+        label: panel.title,
+        description: 'Extension tool',
+        group: 'Other',
+        icon: Wrench,
+      };
+      const list = groups.get(meta.group) ?? [];
+      list.push({ panel, meta });
+      groups.set(meta.group, list);
+    }
+    return TOOL_GROUPS.map((name) => ({ name, items: groups.get(name) ?? [] })).filter((g) => g.items.length > 0);
   }, [toolPanels]);
 
   const linkCount = outgoingLinks.length + backlinkLinks.length;
@@ -1545,41 +1541,13 @@ function NoteInspector({
             </div>
           ) : (
             <div className="space-y-4 p-3">
-              {primaryTools.length > 0 && (
-                <div>
-                  <p className="mb-2 px-1 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Quick tools
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {primaryTools.map(({ panel, meta }) => {
-                      const Icon = meta.icon;
-                      return (
-                        <button
-                          key={panel.id}
-                          type="button"
-                          onClick={() => setActiveToolId(panel.id)}
-                          className="group/tile flex flex-col items-start gap-2 rounded-xl border border-border/70 bg-surface/50 p-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface"
-                        >
-                          <span className="flex size-7 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground transition-colors group-hover/tile:bg-primary/10 group-hover/tile:text-primary">
-                            <Icon className="size-3.5" aria-hidden="true" />
-                          </span>
-                          <span className="w-full truncate text-xs font-medium text-foreground">
-                            {meta.label ?? panel.title}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {secondaryTools.length > 0 && (
-                <div>
+              {groupedTools.map((group) => (
+                <div key={group.name}>
                   <p className="mb-1.5 px-1 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-                    More tools
+                    {group.name}
                   </p>
-                  <div className="divide-y divide-border/40 rounded-xl border border-border/70 bg-surface/35">
-                    {secondaryTools.map(({ panel, meta }) => {
+                  <div className="divide-y divide-border/40 rounded-xl border border-border/70 bg-surface/40">
+                    {group.items.map(({ panel, meta }) => {
                       const Icon = meta.icon;
                       return (
                         <button
@@ -1588,12 +1556,19 @@ function NoteInspector({
                           onClick={() => setActiveToolId(panel.id)}
                           className="group/tool flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-surface-2/70"
                         >
-                          <Icon className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover/tool:text-foreground" aria-hidden="true" />
-                          <span className="min-w-0 flex-1 truncate text-xs text-foreground">
-                            {meta.label ?? panel.title}
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground transition-colors group-hover/tool:bg-primary/10 group-hover/tool:text-primary">
+                            <Icon className="size-3.5" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-medium text-foreground">
+                              {meta.label ?? panel.title}
+                            </span>
+                            <span className="block truncate text-xxs text-muted-foreground">
+                              {meta.description}
+                            </span>
                           </span>
                           <ChevronRight
-                            className="size-3 shrink-0 text-muted-foreground/50 transition-transform group-hover/tool:translate-x-0.5 group-hover/tool:text-muted-foreground"
+                            className="size-3.5 shrink-0 text-muted-foreground/50 transition-transform group-hover/tool:translate-x-0.5 group-hover/tool:text-muted-foreground"
                             aria-hidden="true"
                           />
                         </button>
@@ -1601,7 +1576,7 @@ function NoteInspector({
                     })}
                   </div>
                 </div>
-              )}
+              ))}
             </div>
           )
         )}
