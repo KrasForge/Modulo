@@ -64,8 +64,13 @@ vi.mock('../../inbox/useCaptures', () => ({
   }),
 }));
 
+let mockPhone = false;
 vi.mock('../../mobile/phoneScreen', () => ({
-  usePhoneScreen: () => false,
+  usePhoneScreen: () => mockPhone,
+}));
+
+vi.mock('../../../approvals/ApprovalInbox', () => ({
+  ApprovalInbox: () => <p>Decisions the server signs</p>,
 }));
 
 const INBOX_MODE = {
@@ -129,6 +134,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockPhone = false;
   vi.restoreAllMocks();
 });
 
@@ -377,5 +383,28 @@ describe('Inbox Hub & Boundary Command Center (v1.0 Sabotage & Integration Suite
 
     expect(screen.queryByText('Feeds & Forums')).not.toBeInTheDocument();
     expect(screen.queryByText('Bounty & CVE Radar')).not.toBeInTheDocument();
+  });
+
+  it('shows the decisions that the server signs at /app/approvals, and on a phone at once', async () => {
+    const approvals = { ...TRIAGE_TAB, id: 'approvals', label: 'Approvals' };
+    const show = (tab: ViewContribution) => (
+      <InboxCommandPerspective
+        mode={INBOX_MODE}
+        tabs={[TRIAGE_TAB, approvals]}
+        activeTab={tab}
+        viewProps={makeViewProps()}
+        lens="standard"
+        onSelectTab={vi.fn()}
+      />
+    );
+    const { unmount } = render(show(approvals));
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Decisions the server signs')).toBeInTheDocument();
+    unmount();
+
+    mockPhone = true;
+    render(show(TRIAGE_TAB));
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Decisions the server signs')).toBeInTheDocument();
   });
 });
