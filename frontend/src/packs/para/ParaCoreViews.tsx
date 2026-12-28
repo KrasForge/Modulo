@@ -1,6 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  AlertTriangle,
   Archive,
   ArchiveRestore,
   BookOpen,
@@ -72,6 +71,14 @@ const PROJECT_TONE: Record<string, StatusVariant> = {
   active: 'info',
   'on hold': 'warning',
   done: 'success',
+};
+
+const PROJECT_STATUS_DOT: Record<ParaProject['status'], string> = {
+  Active: 'bg-primary',
+  Planning: 'bg-warning',
+  Idea: 'bg-muted-foreground/60',
+  'On Hold': 'bg-muted-foreground/50',
+  Done: 'bg-success',
 };
 
 const AREA_TONE: Record<string, StatusVariant> = {
@@ -332,7 +339,7 @@ export function ParaProjectsView() {
         </PopoverEditor>
       }
     >
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="mx-auto max-w-6xl space-y-5">
         {/* Inline Quick-Add */}
         <form onSubmit={quickAdd} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2">
           <Plus className="ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -454,7 +461,7 @@ export function ParaProjectsView() {
             />
           </div>
         ) : layout === 'grid' ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((project) => {
               const stats = taskStatsByProject.get(project.id) ?? { total: 0, done: 0, next: 0 };
               const pct = stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
@@ -474,96 +481,105 @@ export function ParaProjectsView() {
                       setOpenId(project.id);
                     }
                   }}
-                  className="group flex min-w-0 cursor-pointer flex-col gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/45 hover:bg-card/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group flex min-w-0 cursor-pointer flex-col gap-3.5 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-primary/45 hover:bg-card/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground group-hover:text-primary">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-foreground group-hover:text-primary">
                       {project.name}
                     </h3>
                     <div className="flex shrink-0 items-center gap-1.5">
+                      <span className={cn('text-xxs tabular-nums', PRIORITY_TEXT[project.priority])}>
+                        {project.priority}
+                      </span>
                       <button
                         type="button"
                         data-testid={`project-work-toggle-${project.id}`}
                         aria-pressed={Boolean(project.inWorkHub)}
-                        title={project.inWorkHub ? 'Remove from Work & Missions sidebar' : 'Add to Work & Missions sidebar'}
+                        aria-label={project.inWorkHub ? `Remove ${project.name} from Work & Missions` : `Add ${project.name} to Work & Missions`}
+                        title={project.inWorkHub ? 'In Work & Missions — click to remove' : 'Add to Work & Missions'}
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleWorkHub(project);
                         }}
                         className={cn(
-                          'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xxs font-medium transition-colors',
+                          'inline-flex size-7 items-center justify-center rounded-md transition-all',
                           project.inWorkHub
-                            ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-                            : 'border-border/80 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                            ? 'bg-primary/10 text-primary hover:bg-primary/15'
+                            : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground group-hover:text-muted-foreground',
                         )}
                       >
-                        <BriefcaseBusiness className="size-3" aria-hidden="true" />
-                        <span>{project.inWorkHub ? 'In Work' : 'Add to Work'}</span>
+                        <BriefcaseBusiness className="size-3.5" aria-hidden="true" />
                       </button>
-                      <span className={cn('text-xxs tabular-nums', PRIORITY_TEXT[project.priority])}>
-                        {project.priority}
-                      </span>
                     </div>
                   </div>
 
-                  {project.outcome ? (
-                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{project.outcome}</p>
-                  ) : (
-                    <p className="text-xs italic text-muted-foreground/60">No outcome defined yet</p>
+                  {project.outcome && (
+                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {project.outcome}
+                    </p>
                   )}
 
                   {stats.total > 0 && (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xxs text-muted-foreground">
-                        <span>{stats.done}/{stats.total} tasks</span>
+                        <span className="tabular-nums">{stats.done}/{stats.total} tasks</span>
                         <span className="tabular-nums">{pct}%</span>
                       </div>
                       <Progress value={pct} className="h-1" />
                     </div>
                   )}
 
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1 text-xxs">
-                    <StatusBadge status={project.status} overrides={PROJECT_TONE} />
-                    {stalled && (
-                      <span className="inline-flex items-center gap-1 rounded bg-warning/15 px-1.5 py-0.5 font-medium text-warning">
-                        <AlertTriangle className="size-3" aria-hidden="true" />
-                        Needs next action
-                      </span>
-                    )}
-                    <span className="ml-auto flex items-center gap-2 text-muted-foreground">
-                      {areaLabel && <span className="truncate max-w-28">{areaLabel}</span>}
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/50 pt-3 text-xxs text-muted-foreground">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        className={cn('size-1.5 shrink-0 rounded-full', PROJECT_STATUS_DOT[project.status])}
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium text-foreground/80">{project.status}</span>
+                      {stalled && (
+                        <span className="text-warning" title="Active project with no next action">
+                          · Stalled
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      {areaLabel && <span className="max-w-28 truncate">{areaLabel}</span>}
                       {project.deadline && (
-                        <span className={cn('inline-flex items-center gap-0.5 tabular-nums', overdue && 'font-medium text-destructive')}>
+                        <span className={cn('inline-flex items-center gap-1 tabular-nums', overdue && 'font-medium text-destructive')}>
                           <Calendar className="size-3" aria-hidden="true" />
                           {shortDate(project.deadline)}
                         </span>
                       )}
                       {focusMin > 0 && (
-                        <span className="inline-flex items-center gap-0.5 tabular-nums">
+                        <span className="inline-flex items-center gap-1 tabular-nums">
                           <Clock className="size-3" aria-hidden="true" />
                           {formatMinutes(focusMin)}
                         </span>
                       )}
-                    </span>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
         ) : (
-          <ul className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border bg-card">
+          <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
             {filtered.map((project) => {
               const stats = taskStatsByProject.get(project.id) ?? { total: 0, done: 0, next: 0 };
               const stalled = project.status === 'Active' && stats.next === 0;
               const overdue = Boolean(project.deadline && project.deadline < today && project.status !== 'Done');
               const areaLabel = project.areaIds[0] ? areaById.get(project.areaIds[0]) : undefined;
               return (
-                <li key={project.id} className="flex items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-muted/35">
+                <li key={project.id} className="group flex items-center gap-2 px-4 py-3 transition-colors hover:bg-muted/35">
                   <button
                     type="button"
                     onClick={() => setOpenId(project.id)}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
+                    <span
+                      className={cn('size-2 shrink-0 rounded-full', PROJECT_STATUS_DOT[project.status])}
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">{project.name}</p>
                       {(project.outcome || areaLabel) && (
@@ -572,17 +588,17 @@ export function ParaProjectsView() {
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-2 text-xxs">
+                    <div className="flex shrink-0 items-center gap-3 text-xxs text-muted-foreground">
                       {stats.total > 0 && (
-                        <span className="tabular-nums text-muted-foreground">{stats.done}/{stats.total}</span>
+                        <span className="tabular-nums">{stats.done}/{stats.total}</span>
                       )}
-                      {stalled && <span className="rounded bg-warning/15 px-1.5 py-0.5 text-warning">Stalled</span>}
+                      {stalled && <span className="text-warning">Stalled</span>}
                       {project.deadline && (
-                        <span className={cn('tabular-nums', overdue ? 'font-medium text-destructive' : 'text-muted-foreground')}>
+                        <span className={cn('tabular-nums', overdue && 'font-medium text-destructive')}>
                           {shortDate(project.deadline)}
                         </span>
                       )}
-                      <StatusBadge status={project.status} overrides={PROJECT_TONE} />
+                      <span className="hidden sm:inline">{project.status}</span>
                       <span className={cn('w-6 text-right tabular-nums', PRIORITY_TEXT[project.priority])}>{project.priority}</span>
                     </div>
                   </button>
@@ -590,17 +606,17 @@ export function ParaProjectsView() {
                     type="button"
                     data-testid={`project-work-toggle-list-${project.id}`}
                     aria-pressed={Boolean(project.inWorkHub)}
-                    title={project.inWorkHub ? 'Remove from Work & Missions sidebar' : 'Add to Work & Missions sidebar'}
+                    aria-label={project.inWorkHub ? `Remove ${project.name} from Work & Missions` : `Add ${project.name} to Work & Missions`}
+                    title={project.inWorkHub ? 'In Work & Missions — click to remove' : 'Add to Work & Missions'}
                     onClick={() => toggleWorkHub(project)}
                     className={cn(
-                      'inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
+                      'inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-all',
                       project.inWorkHub
-                        ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-                        : 'border-border/80 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                        ? 'bg-primary/10 text-primary hover:bg-primary/15'
+                        : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground group-hover:text-muted-foreground',
                     )}
                   >
-                    <BriefcaseBusiness className="size-3" aria-hidden="true" />
-                    <span>{project.inWorkHub ? 'In Work' : 'Add to Work'}</span>
+                    <BriefcaseBusiness className="size-3.5" aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -961,7 +977,7 @@ export function ParaAreasView() {
         </PopoverEditor>
       }
     >
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="mx-auto max-w-6xl space-y-5">
         {/* Compact Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
@@ -1323,7 +1339,7 @@ export function ParaResourcesView() {
         </PopoverEditor>
       }
     >
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="mx-auto max-w-6xl space-y-5">
         {/* Inline Quick-Capture */}
         <form onSubmit={quickAdd} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2">
           <Plus className="ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -1575,7 +1591,7 @@ export function ParaArchiveView() {
 
   return (
     <ViewShell title="Archive" icon={ArchiveRestore}>
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Filter the archive by entity type" className="inline-flex flex-wrap items-center rounded-md border border-border bg-surface/60 p-0.5">
             {[{ value: 'all', label: 'All' }, ...ARCHIVE_KINDS.map((k) => ({ value: k, label: k === 'Goal' ? 'Arc' : k }))].map((item) => {
