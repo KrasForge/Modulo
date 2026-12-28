@@ -81,6 +81,12 @@ public class CareerController {
     return runs.stage(users.requireUserId(), wanted);
   }
 
+  /** /job-tailor for a vacancy on the board of its owner. */
+  @PostMapping("/runs/tailor")
+  public CareerRuns.Started tailor(@RequestBody CareerRuns.Tailor wanted) {
+    return runs.tailor(users.requireUserId(), wanted);
+  }
+
   @GetMapping("/runs/state")
   public Map<String, Object> state() {
     return runs.state(users.requireUserId());

@@ -33,6 +33,8 @@ create table career_runs (
   owner_id bigint not null references users(id) on delete cascade,
   graph_id varchar(128),
   employer varchar(300),
+  -- Only for a run that makes the CV itself. Its bundle comes back with the form.
+  vacancy_id varchar(300),
   -- As text: its digest was signed, and jsonb would write numbers in another way.
   bundle text,
   policy_id varchar(128) references career_standing_permissions(policy_id) on delete set null,

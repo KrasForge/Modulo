@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { CareerAutomation } from '../CareerAutomation';
+import { CareerAutomation, PrepareApplication } from '../CareerAutomation';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../../../services/authenticatedRequest', () => ({ authenticatedRequest: request }));
@@ -35,4 +35,14 @@ it('asks for a permission and ends one', async () => {
   expect(screen.getByText(/1 of 3 today · until 2027-01-27/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'End now' }));
   await waitFor(() => expect(sent('/api/career/standing-permissions/standing-1')).toEqual([{ method: 'DELETE', body: undefined }]));
+});
+
+it('prepares an application for a vacancy, and says why it cannot', async () => {
+  render(<PrepareApplication applicationId="app-1" hasText={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Prepare application' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('Nothing is sent before you sign');
+  expect(sent('/api/career/runs/tailor')).toEqual([{ method: 'POST', body: { applicationId: 'app-1' } }]);
+  request.mockResolvedValueOnce(Response.json({ code: 'VacancyIncomplete' }, { status: 400 }));
+  fireEvent.click(screen.getByRole('button', { name: 'Prepare application' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Fill in the company');
 });

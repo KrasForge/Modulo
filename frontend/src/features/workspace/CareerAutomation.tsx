@@ -11,6 +11,10 @@ const SITES: Record<string, string> = {
 const MESSAGES: Record<string, string> = {
   InvalidCareerBundle: 'These are not the bundle and the receipt that Noesis made.',
   InvalidStandingPermission: 'Choose at least one site, 1 to 10 applications a day, and 1 to 90 days.',
+  VacancyIncomplete: 'Fill in the company, the role and the address of the posting (https) first.',
+  ApplicationInPreparation: 'This application is being prepared already.',
+  ApplicationAlreadySent: 'This application was sent already.',
+  ApplicationNotFound: 'This application is not saved yet. Try again in a moment.',
   PraxisNotConfigured: 'Praxis is not connected.',
 };
 
@@ -28,6 +32,34 @@ const readJson = async (file: File | null): Promise<unknown> => {
   if (!file) throw new Error('Choose both files.');
   try { return JSON.parse(await file.text()); } catch { throw new Error(`${file.name} is not a JSON file.`); }
 };
+
+/** An agent chooses what goes into the CV for this vacancy and fills in the form. The result waits in the inbox. */
+export function PrepareApplication({ applicationId, hasText }: { applicationId: string; hasText: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; bad: boolean }>();
+  const start = async () => {
+    setBusy(true);
+    setNote(undefined);
+    try {
+      await call('/runs/tailor', 'POST', { applicationId });
+      setNote({ text: 'Started. The CV, the letter and the filled in form come to your inbox. Nothing is sent before you sign.', bad: false });
+    } catch (reason) {
+      setNote({ text: reason instanceof Error ? reason.message : 'It did not work.', bad: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="space-y-1.5" aria-label="Prepare application">
+      <Button type="button" size="sm" disabled={busy} onClick={() => void start()}>Prepare application</Button>
+      <p className="text-[11px] text-muted-foreground">
+        Writes a CV and a letter for this vacancy from your dossier and fills in the form.
+        {hasText ? '' : ' Without a saved posting text it reads the page at the address.'}
+      </p>
+      {note && <p role={note.bad ? 'alert' : 'status'} className="text-xs">{note.text}</p>}
+    </section>
+  );
+}
 
 /** Starts the browser for a finished application, and holds the permissions under which it may send without asking (ADR-0023). */
 export function CareerAutomation() {

@@ -126,6 +126,26 @@ public class CareerService {
     return leads.size();
   }
 
+  /** What the workflow job-tailor gets about a vacancy that its owner has saved. */
+  public ObjectNode vacancy(long owner, String applicationId) {
+    var found = new ObjectNode[1];
+    change(owner, applications -> {
+      for (JsonNode item : applications) if (item.path("id").asText().equals(applicationId)) found[0] = item.deepCopy();
+    });
+    ObjectNode item = found[0];
+    if (item == null || blank(applicationId, 300)) throw refuse(HttpStatus.NOT_FOUND, "ApplicationNotFound");
+    if (!BEFORE_SENDING.contains(item.path("status").asText())) throw refuse(HttpStatus.CONFLICT, "ApplicationAlreadySent");
+    String url = item.path("vacancyUrl").asText();
+    if (blank(item.path("company").asText(), 300) || blank(item.path("role").asText(), 500) || url.isBlank()) {
+      throw refuse(HttpStatus.BAD_REQUEST, "VacancyIncomplete");
+    }
+    https(url);
+    String known = item.path("pipeline").path("vacancyId").asText();
+    return json.createObjectNode().put("vacancy_id", known.isBlank() ? applicationId : known).put("role_title", item.path("role").asText().strip())
+        .put("employer", item.path("company").asText().strip()).put("apply_url", url)
+        .put("description", InboxCards.fit(item.path("vacancyText").asText(""), 40_000));
+  }
+
   // A staged application
 
   /** The card for a staged application, after every file was compared with the digest it was staged with. */
@@ -340,6 +360,13 @@ public class CareerService {
 
   private ObjectNode record(ArrayNode applications, String vacancyId) {
     for (JsonNode item : applications) if (item.path("pipeline").path("vacancyId").asText().equals(vacancyId)) return (ObjectNode) item;
+    // One that a person has saved is named by its own id.
+    for (JsonNode item : applications) {
+      if (item.path("id").asText().equals(vacancyId)) {
+        ((ObjectNode) item).withObject("/pipeline").put("vacancyId", vacancyId);
+        return (ObjectNode) item;
+      }
+    }
     ObjectNode item = json.createObjectNode().put("id", "app-" + sha256(vacancyId.getBytes(StandardCharsets.UTF_8)).substring(0, 24))
         .put("company", "").put("role", "").put("status", "Saved").put("source", "Company site").put("createdAt", LocalDate.now(ZoneOffset.UTC).toString());
     item.putArray("documents");

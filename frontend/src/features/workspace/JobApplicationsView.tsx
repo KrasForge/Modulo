@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, cn } from '@/ui';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
-import { CareerAutomation } from './CareerAutomation';
+import { CareerAutomation, PrepareApplication } from './CareerAutomation';
 import { isoDate } from './planner';
 import { useJobApplicationsStore } from './usePluginDataStores';
 import {
@@ -67,6 +67,9 @@ import {
   type SortKey,
   type WorkModel,
 } from './jobApplications';
+
+/** As in com.modulo.career. */
+const BEFORE_SENDING: readonly string[] = ['Saved', 'Preparing'];
 
 type Persist = (update: (current: JobApplicationsData) => JobApplicationsData) => boolean;
 type Scope = 'open' | 'starred' | 'closed' | 'all';
@@ -1010,6 +1013,10 @@ function ApplicationInspector({
             })}
           </div>
         </section>
+
+        {BEFORE_SENDING.includes(application.status) && (
+          <PrepareApplication key={application.id} applicationId={application.id} hasText={Boolean(application.vacancyText)} />
+        )}
 
         {/* Documents */}
         <section className="space-y-2" aria-label="Documents">

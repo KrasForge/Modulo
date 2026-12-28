@@ -106,7 +106,7 @@ class CareerServiceTest {
     var followed = new PraxisTriggerRuns(jdbc, manager, given(client), null, null, cards, json);
     runs = new CareerRuns(career, inbox, cards, given(client), followed, files, jdbc, manager, json);
     when(client.installWorkflow(anyString(), anyString())).thenAnswer(call -> json.createObjectNode().put("version", "1.0.0")
-        .put("name", ((String) call.getArgument(0)).contains("name = \"job-stage\"") ? "job-stage" : "job-submit").put("digest", "d".repeat(64)));
+        .put("name", ((String) call.getArgument(0)).lines().filter(line -> line.startsWith("name = ")).findFirst().orElseThrow().replaceAll("name = |\"", "")).put("digest", "d".repeat(64)));
     when(client.runWorkflow(anyString(), anyString(), anyString(), any(), anyString(), anyString()))
         .thenAnswer(call -> json.createObjectNode().put("graph_id", "graph-" + call.getArgument(4)));
   }
@@ -301,6 +301,44 @@ class CareerServiceTest {
     // Late or repeated, the staged message does not ask for a second signature.
     runs.event(message);
     assertEquals("RESOLVED", card(run).state());
+  }
+
+  @Test
+  void aSavedVacancyIsTailoredAndComesBackToItsOwnRecord() throws Exception {
+    var saved = bundle().path("vacancy");
+    var board = state.forServer((workspace, namespace, write) -> new PluginStateStore.Access(1L, namespace));
+    ObjectNode mine = json.createObjectNode().put("id", saved.path("vacancy_id").asText()).put("company", "Example Labs").put("role", "My words")
+        .put("status", "Saved").put("vacancyUrl", saved.path("apply_url").asText()).put("vacancyText", "We look for Python.");
+    ObjectNode data = json.createObjectNode().put("version", 1);
+    data.putArray("applications").add(mine).add(json.createObjectNode().put("id", "empty").put("status", "Saved"))
+        .add(json.createObjectNode().put("id", "gone").put("status", "Applied"));
+    long version = 0;
+    try { version = board.get(CareerService.WORKSPACE, CareerService.NAMESPACE, CareerService.KEY).version(); } catch (org.springframework.web.server.ResponseStatusException none) { }
+    board.put(CareerService.WORKSPACE, CareerService.NAMESPACE, CareerService.KEY, version, CareerService.SCHEMA, 1, data.toString());
+
+    assertEquals("VacancyIncomplete", refusal(() -> runs.tailor(1, new CareerRuns.Tailor("empty"))));
+    assertEquals("ApplicationAlreadySent", refusal(() -> runs.tailor(1, new CareerRuns.Tailor("gone"))));
+    assertEquals("ApplicationNotFound", refusal(() -> runs.tailor(2, new CareerRuns.Tailor(mine.path("id").asText()))));
+    String run = runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText())).runId();
+    assertEquals("ApplicationInPreparation", refusal(() -> runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText()))));
+    var inputs = ArgumentCaptor.forClass(JsonNode.class);
+    verify(client).runWorkflow(eq("job-tailor"), any(), any(), inputs.capture(), eq("career-stage-" + run), any());
+    assertEquals("We look for Python.", inputs.getValue().path("vacancy").path("description").asText());
+
+    ObjectNode message = message(run);
+    assertThrows(RuntimeException.class, () -> runs.event(message), "without its bundle");
+    ObjectNode other = (ObjectNode) bundle();
+    other.withObject("/vacancy").put("vacancy_id", "another");
+    assertEquals("ArtifactDrift", refusal(() -> runs.event(message.deepCopy().set("bundle", other))));
+    message.set("bundle", bundle());
+    runs.event(message);
+    runs.event(message);
+    assertEquals("OPEN", card(run).state());
+    JsonNode after = board.get(CareerService.WORKSPACE, CareerService.NAMESPACE, CareerService.KEY).value().path("applications");
+    assertEquals(3, after.size());
+    assertEquals("My words", after.get(0).path("role").asText());
+    assertEquals("Staged", after.get(0).path("pipeline").path("stage").asText());
+    assertEquals(2, after.get(0).path("documents").size());
   }
 
   @Test

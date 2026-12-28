@@ -37,7 +37,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Starts the workflows job-stage and job-submit in Praxis and takes what their worker says (ADR-0023). The worker names
+ * Starts the workflows job-tailor, job-stage and job-submit in Praxis and takes what their worker says (ADR-0023). The worker names
  * a run and never an owner: whose run it is stands in {@code career_runs}.
  */
 @Service
@@ -76,6 +76,8 @@ public class CareerRuns {
 
   public record Start(JsonNode bundle, JsonNode receipt, String employer) {}
 
+  public record Tailor(String applicationId) {}
+
   public record Started(String runId, String graphId) {}
 
   // Starting
@@ -88,13 +90,41 @@ public class CareerRuns {
     }
     client();
     String run = "career-" + UUID.randomUUID();
-    ObjectNode inputs = json.createObjectNode().put("run_id", run);
+    ObjectNode inputs = json.createObjectNode();
     inputs.set("bundle", wanted.bundle());
     inputs.set("receipt", wanted.receipt());
     jdbc.update("insert into career_runs (run_id, kind, owner_id, employer, bundle) values (?, 'stage', ?, ?, ?)", run, owner,
         InboxCards.fit(wanted.employer(), 300), wanted.bundle().toString());
+    return prepare(owner, run, "job-stage", inputs);
+  }
+
+  /**
+   * /job-tailor: an agent chooses what goes into the CV and the letter for a saved vacancy, and the browser fills in the
+   * form. The result is the same card as after {@link #stage}, and nothing is sent before it is signed.
+   */
+  public Started tailor(long owner, Tailor wanted) {
+    if (wanted == null) throw CareerService.refuse(HttpStatus.BAD_REQUEST, "VacancyIncomplete");
+    client();
+    ObjectNode vacancy = career.vacancy(owner, wanted.applicationId());
+    String run = "career-" + UUID.randomUUID();
+    // One at a time for each vacancy: every run costs a model call. One statement, so that two clicks make one run.
+    int made = transaction.execute(status -> {
+      jdbc.queryForList("select pg_advisory_xact_lock(hashtext(?))::text", String.class, "career-tailor:" + owner);
+      return jdbc.update("""
+          insert into career_runs (run_id, kind, owner_id, employer, vacancy_id) select ?, 'stage', ?, ?, ? where not exists (
+            select 1 from career_runs where owner_id = ? and vacancy_id = ? and bundle is null and started_at > now() - interval '45 minutes')""",
+          run, owner, vacancy.path("employer").asText(), vacancy.path("vacancy_id").asText(), owner, vacancy.path("vacancy_id").asText());
+    });
+    if (made == 0) throw CareerService.refuse(HttpStatus.CONFLICT, "ApplicationInPreparation");
+    ObjectNode inputs = json.createObjectNode();
+    inputs.set("vacancy", vacancy);
+    return prepare(owner, run, "job-tailor", inputs);
+  }
+
+  private Started prepare(long owner, String run, String workflow, ObjectNode inputs) {
+    inputs.put("run_id", run);
     try {
-      return new Started(run, start(owner, run, "stage", inputs, "career-stage-" + run));
+      return new Started(run, start(owner, run, "stage", workflow, inputs, "career-stage-" + run));
     } catch (com.modulo.integrations.praxis.PraxisException refused) {
       // After a lost answer it may run all the same, and then its worker needs this row.
       if (refused.status() >= 400 && refused.status() < 500) jdbc.update("delete from career_runs where run_id = ? and kind = 'stage' and graph_id is null", run);
@@ -107,18 +137,18 @@ public class CareerRuns {
     JsonNode inputs = career.dispatch(card.ownerId(), card.id());
     String run = card.externalId();
     jdbc.update("insert into career_runs (run_id, kind, owner_id) values (?, 'submit', ?) on conflict do nothing", run, card.ownerId());
-    start(card.ownerId(), run, "submit", inputs, "career-submit-" + receipt.id());
+    start(card.ownerId(), run, "submit", "job-submit", inputs, "career-submit-" + receipt.id());
   }
 
-  private String start(long owner, String run, String kind, JsonNode inputs, String key) {
+  private String start(long owner, String run, String kind, String name, JsonNode inputs, String key) {
     PraxisClient client = client();
     String as = PraxisIdentity.of(owner).onBehalfOf();
     // The files are those of Praxis, examples/workflows/ops_life. Installing the same one again changes nothing.
-    JsonNode workflow = client.installWorkflow(source("job-" + kind), as);
+    JsonNode workflow = client.installWorkflow(source(name), as);
     String graph = client.runWorkflow(workflow.path("name").asText(), workflow.path("version").asText(), workflow.path("digest").asText(), inputs, key, as)
         .path("graph_id").asText();
     jdbc.update("update career_runs set graph_id = ? where run_id = ? and kind = ? and owner_id = ?", graph, run, kind, owner);
-    followed.follow(owner, graph, "job-" + kind, run);
+    followed.follow(owner, graph, name, run);
     return graph;
   }
 
@@ -180,8 +210,14 @@ public class CareerRuns {
       files.put(owner, CareerService.WORKSPACE, id, file.getKey(), file.getValue().get(1), content);
       stored.put(file.getKey(), id);
     }
-    var row = jdbc.queryForMap("select bundle, employer from career_runs where run_id = ? and kind = 'stage' and owner_id = ?", run, owner);
-    InboxCard card = career.stage(owner, new CareerService.Staged(staged, read(row.get("bundle").toString()), (String) row.get("employer"), stored));
+    var row = jdbc.queryForMap("select bundle, employer, vacancy_id from career_runs where run_id = ? and kind = 'stage' and owner_id = ?", run, owner);
+    JsonNode bundle = row.get("bundle") == null ? event.path("bundle") : read(row.get("bundle").toString());
+    // The worker made this one. It has to be for the vacancy that the owner chose.
+    if (row.get("vacancy_id") != null && !row.get("vacancy_id").equals(bundle.path("vacancy").path("vacancy_id").asText())) {
+      throw CareerService.refuse(HttpStatus.CONFLICT, "ArtifactDrift");
+    }
+    InboxCard card = career.stage(owner, new CareerService.Staged(staged, bundle, (String) row.get("employer"), stored));
+    jdbc.update("update career_runs set bundle = ? where run_id = ? and kind = 'stage' and bundle is null", bundle.toString(), run);
     sendUnderPermission(owner, card);
   }
 
@@ -270,7 +306,7 @@ public class CareerRuns {
     signoff.set("policy", permission.payload().path("policy"));
     signoff.set("signoff", approved(owner, permission).envelope());
     try {
-      start(owner, run, "submit", career.dispatch(owner, card, signoff), "career-submit-" + run);
+      start(owner, run, "submit", "job-submit", career.dispatch(owner, card, signoff), "career-submit-" + run);
     } catch (RuntimeException unavailable) {
       jdbc.update("delete from career_runs where run_id = ? and kind = 'submit' and graph_id is null", run);
       throw unavailable;  // the worker says it again, and until then the card can be signed
