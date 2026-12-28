@@ -663,8 +663,12 @@ export function projectForEnclave(
     (t) => t.custody_tier === activeEnclave && !t.deferred_next_cycle,
   );
   const systemGates = state.system_gates.filter((g) => g.custody_tier === activeEnclave);
+  const activeMissionIds = new Set(visibleActiveMissions.map((m) => m.mission_id));
   const reviewerGates = state.reviewer_gates.filter(
-    (g) => g.custody_tier === activeEnclave && g.status === 'PENDING',
+    (g) =>
+      g.custody_tier === activeEnclave &&
+      g.status === 'PENDING' &&
+      (!g.mission_id || activeMissionIds.size === 0 || activeMissionIds.has(g.mission_id)),
   );
   const breaks = state.breaks.filter((b) => b.custody_tier === activeEnclave);
 

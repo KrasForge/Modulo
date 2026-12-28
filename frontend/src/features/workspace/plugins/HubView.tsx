@@ -9,6 +9,7 @@ import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { HubTopBarContext } from './hubChrome';
 import { SUB_TABS, subTabOf, viewSectionLabel, type Lens, type ModeInfo } from './modes';
 import { WorkProjectHub } from '../workHub/WorkProjectHub';
+import { InboxCommandPerspective } from '../inboxHub/InboxCommandPerspective';
 import type { HostStatus } from '../shell/hostStatus';
 import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
@@ -35,7 +36,6 @@ export function HubView({
   viewProps,
   onSelectTab,
   lens,
-  hostStatus: _hostStatus,
   children,
 }: {
   mode: ModeInfo;
@@ -120,6 +120,22 @@ export function HubView({
   // would visually fall under the previous section (e.g. Video games under "Listened").
   // When a hub/sub-tab has only one section, skip the redundant heading above a flat list.
   const anyHeading = (mode.id === 'knowledge' && sectionCounts.size > 1) || sectionDashboards.size > 0 || (sectionCounts.size > 1 && [...sectionCounts.values()].some((count) => count > 1));
+
+  if (mode.id === 'inbox') {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {syncError && <span role="alert">{syncError}</span>}
+        <InboxCommandPerspective
+          mode={mode}
+          tabs={allTabs}
+          activeTab={activeTab}
+          viewProps={viewProps}
+          lens={lens}
+          onSelectTab={onSelectTab}
+        />
+      </div>
+    );
+  }
 
   if (mode.id === 'work') {
     const drilledContent = activeTab.id !== 'flight-deck' ? (
