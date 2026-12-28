@@ -23,9 +23,9 @@ export type ApplicationStatus = typeof APPLICATION_STATUSES[number];
 
 export const WORK_MODELS = ['On-site', 'Hybrid', 'Remote'] as const;
 export type WorkModel = typeof WORK_MODELS[number];
-export const EMPLOYMENT_TYPES = ['Full-time', 'Part-time', 'Working student', 'Internship', 'Thesis', 'Freelance', 'Fixed-term'] as const;
+export const EMPLOYMENT_TYPES = ['Full-time', 'Part-time', 'Working student', 'Internship', 'Thesis', 'Freelance', 'Fixed-term', 'Trainee', 'Apprenticeship', 'Mini-job', 'Civil service'] as const;
 export type EmploymentType = typeof EMPLOYMENT_TYPES[number];
-export const SOURCES = ['Company site', 'LinkedIn', 'StepStone', 'Indeed', 'XING', 'Bundesagentur für Arbeit', 'Referral', 'Recruiter', 'Job fair', 'Other'] as const;
+export const SOURCES = ['Company site', 'LinkedIn', 'StepStone', 'Indeed', 'XING', 'Bundesagentur für Arbeit', 'service.bund.de', 'Interamt', 'GermanTechJobs', 'Arbeitnow', 'Berlin Startup Jobs', 'JOIN', 'academics', 'Referral', 'Recruiter', 'Job fair', 'Other'] as const;
 
 export const DOCUMENT_KINDS = ['CV', 'Anschreiben', 'Other'] as const;
 export type DocumentKind = typeof DOCUMENT_KINDS[number];
