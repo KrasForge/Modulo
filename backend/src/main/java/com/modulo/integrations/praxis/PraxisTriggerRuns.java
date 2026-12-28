@@ -61,6 +61,13 @@ public class PraxisTriggerRuns {
     jdbc.update("insert into praxis_trigger_owners (owner_id) values (?) on conflict do nothing", owner);
   }
 
+  /** Follows a run that Modulo started itself like the runs of triggers. A failed one becomes a card. */
+  public void follow(long owner, String graph, String name, String cause) {
+    jdbc.update("insert into praxis_trigger_runs (owner_id, graph_id, trigger_id, trigger_name, event_id, started_at) "
+        + "values (?, ?, 'modulo', ?, ?, clock_timestamp()) on conflict do nothing", owner, graph, InboxCards.fit(name, 200), InboxCards.fit(cause, 200));
+    watch(owner);
+  }
+
   @Scheduled(fixedDelayString = "${modulo.praxis.trigger-poll-delay-ms:10000}")
   public void followAll() {
     PraxisClient client = clients.getIfAvailable();

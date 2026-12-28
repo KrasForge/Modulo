@@ -36,6 +36,16 @@ final class OwnerSeed {
     VALUES.put("deleted", false);
     VALUES.put("revoked", false);
     VALUES.put("algorithm", "Ed25519");
+    VALUES.put("public.career_runs.kind", "stage");
+    VALUES.put("custody_tier", "internal_eng");
+    VALUES.put("public.inbox_boundary_items.tlp", "TLP:AMBER");
+    VALUES.put("public.inbox_boundary_items.stream_kind", "raw_capture");
+    VALUES.put("public.inbox_boundary_items.status", "triage");
+    VALUES.put("public.inbox_decision_ledger.verdict", "approved_signed");
+    VALUES.put("public.work_missions.tlp", "TLP:AMBER");
+    VALUES.put("public.work_missions.status", "active");
+    VALUES.put("public.work_mission_epistemic_items.kind", "decision");
+    VALUES.put("public.work_mission_tasks.kind", "human_task");
     VALUES.put("application.attachments.container_name", "local");
     VALUES.put("public.approval_requests.state", "PENDING");
     VALUES.put("public.approval_events.state", "PENDING");

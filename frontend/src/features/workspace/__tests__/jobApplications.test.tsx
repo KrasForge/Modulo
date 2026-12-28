@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JobApplicationsView } from '../JobApplicationsView';
 import {
   JOB_APPLICATIONS_NAMESPACE, JOB_APPLICATIONS_SCHEMA, applicationStats, blankApplication, deadlineState, documentFileId, emptyJobApplications,
-  missingDocuments, needsFollowUp, parseJobApplications, setStatus, sortApplications, type JobApplication, type JobApplicationsData,
+  missingDocuments, needsFollowUp, funnelStage, parseJobApplications, setStatus, sortApplications, type JobApplication, type JobApplicationsData,
 } from '../jobApplications';
 import { addDays, isoDate } from '../planner';
 import { createMemoryWorkspace } from '../../../__tests__/helpers/memoryWorkspaceState';
@@ -37,6 +37,16 @@ describe('job application model', () => {
     expect(parsed.applications).toHaveLength(1);
     expect(parsed.applications[0]).toMatchObject({ company: 'Acme', status: 'Saved', deadline: undefined });
     expect(parsed.applications[0].documents.map((doc) => doc.fileId)).toEqual(['career-a-e']);
+  });
+
+  it('keeps the pipeline of the server and places each application in the funnel', () => {
+    const pipeline = { vacancyId: 'ashby:x:1', stage: 'Staged' as const, runId: 'run-1', fitScore: 0.91, compUnverified: true };
+    const [parsed] = parseJobApplications({ applications: [{ id: 'a', company: 'Acme', status: 'Preparing', pipeline }] }).applications;
+    expect(parsed.pipeline).toMatchObject(pipeline);
+    expect(funnelStage(parsed)).toBe('Staged');
+    expect(funnelStage({ ...parsed, status: 'Interviewing' })).toBe('Interviewing');
+    expect(funnelStage(app({ status: 'Saved' }))).toBe('Discovered');
+    expect(parseJobApplications({ applications: [{ id: 'a', company: 'Acme', pipeline: { stage: 'Staged' } }] }).applications[0].pipeline).toBeUndefined();
   });
 
   it('flags deadlines, missing documents and follow-ups', () => {

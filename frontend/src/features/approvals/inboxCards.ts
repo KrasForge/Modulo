@@ -57,6 +57,9 @@ export const KIND_LABELS: Record<string, string> = {
   enclave_purge_order: 'Enclave purge order',
   oikos_rollout_gate: 'Oikos rollout gate',
   chora_missing_params: 'Chora missing parameters',
+  job_application_preview: 'Job application',
+  career_standing_permission: 'Standing permission',
+  career_takeover: 'Browser needs you',
 };
 
 /** Sent to the window after a decision, so that the number at the inbox follows. */
@@ -80,6 +83,7 @@ const MESSAGES: Record<string, string> = {
   ProvenanceRejected: 'Chora parameter provenance rejected: caller_assumed is forbidden when allow_caller_assumed is false.',
   UnboundParameterStillPresent: 'One or more Chora parameters remain unbound.',
   MissingProvenanceReference: 'Attested or cited Chora parameters require a source_ref or source_digest.',
+  InvalidStagedApplication: 'This is not a complete staged application behind a closed submit lock.',
   InvalidChoraMissingParams: 'Invalid Chora needs_parameters payload.',
   UnknownParameterKey: 'Parameter key does not match any unbound slot on this Chora model.',
 };

@@ -130,7 +130,7 @@ class InboxCardsTest {
   }
 
   @Test
-  void flywayV59MigrationIncludesEveryRegisteredInboxCardKind() throws Exception {
+  void theMigrationsAllowEveryRegisteredInboxCardKind() throws Exception {
     Path migration = Path.of("src/main/resources/db/postgresql/V59__Chora_missing_params_inbox_kind.sql");
     if (!Files.exists(migration)) {
       migration = Path.of("backend/src/main/resources/db/postgresql/V59__Chora_missing_params_inbox_kind.sql");
@@ -143,8 +143,10 @@ class InboxCardsTest {
     assertTrue(sql.contains("'oikos_rollout_gate'"), "V59 migration must retain oikos_rollout_gate kind");
     assertTrue(sql.contains("'domain_i_alpha_review'"), "V59 migration must retain domain_i_alpha_review kind");
     assertTrue(sql.contains("'agent_anomaly'"), "V59 migration must retain agent_anomaly kind");
+    // The last migration that lists the kinds decides.
+    String last = Files.readString(migration.resolveSibling("V62__Career_applications.sql"), StandardCharsets.UTF_8);
     for (String kind : InboxCards.OUTCOMES.keySet()) {
-      assertTrue(sql.contains("'" + kind + "'"), "V59 migration dropped kind: " + kind);
+      assertTrue(last.contains("'" + kind + "'"), "V62 migration dropped kind: " + kind);
     }
   }
 }

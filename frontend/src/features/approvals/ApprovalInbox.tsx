@@ -17,6 +17,9 @@ import { isDomainIAlphaReviewCard } from './domainIAlphaReview';
 import { DomainIVSignoffCard } from './DomainIVSignoffCard';
 import { isDomainIVSignoffCard } from './domainIVSignoff';
 import { ChoraMissingParamsCard } from './ChoraMissingParamsCard';
+import { JobApplicationPreviewCard } from './JobApplicationPreviewCard';
+import { CareerTakeoverCard } from './CareerTakeoverCard';
+import { isJobApplicationPreviewCard } from './jobApplicationPreview';
 import { isChoraMissingParamsCard } from './choraMissingParams';
 import { LAYOUT_REVIEW_NAMESPACE, type StoredReview } from './layoutReviews';
 import { LayoutReviewItem } from './LayoutReviewItem';
@@ -136,6 +139,10 @@ export function ApprovalInbox() {
             ? <DomainIAlphaReviewCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
             : isDomainIVSignoffCard(entry.card)
             ? <DomainIVSignoffCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
+            : entry.card.kind === 'career_takeover'
+            ? <CareerTakeoverCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} onDecided={decided} />
+            : isJobApplicationPreviewCard(entry.card)
+            ? <JobApplicationPreviewCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
             : isChoraMissingParamsCard(entry.card)
             ? <ChoraMissingParamsCard key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />
             : <InboxCardItem key={`card-${entry.card.id}-${entry.card.revision}`} card={entry.card} about={effectOf(entry.card) && <PraxisChecks approval={effectOf(entry.card)!} />} outcomes={cardOutcomes[entry.card.kind] ?? []} onDecided={decided} />)

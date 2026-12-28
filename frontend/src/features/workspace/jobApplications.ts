@@ -47,6 +47,22 @@ export interface ApplicationDocument {
 
 export interface ApplicationEvent { id: string; date: string; kind: EventKind; note?: string; }
 
+/** Stages of the automatic pipeline (ADR-0023), from a found vacancy to an interview. */
+export const FUNNEL_STAGES = ['Discovered', 'Matched', 'Tailored', 'Staged', 'Submitted', 'Interviewing'] as const;
+export type FunnelStage = typeof FUNNEL_STAGES[number];
+
+/** Written by the server (`com.modulo.career`) for a vacancy that came from the vacancy feed. */
+export interface ApplicationPipeline {
+  vacancyId: string;
+  stage: FunnelStage;
+  runId?: string;
+  fitScore?: number;
+  skillCoverage?: number;
+  evidenceDensity?: number;
+  /** The posting names no salary. */
+  compUnverified?: boolean;
+}
+
 export interface JobApplication {
   id: string;
   company: string;
@@ -77,6 +93,7 @@ export interface JobApplication {
   notes?: string;
   documents: ApplicationDocument[];
   events: ApplicationEvent[];
+  pipeline?: ApplicationPipeline;
   createdAt: string;
 }
 
@@ -101,6 +118,17 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const optionalDate = (value: unknown): string | undefined => DATE.test(text(value)) ? text(value) : undefined;
 const oneOf = <T extends string>(options: readonly T[], value: unknown): T | undefined => options.includes(value as T) ? value as T : undefined;
 const FILE_ID = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}$/;
+
+const score = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+function parsePipeline(value: unknown): ApplicationPipeline | undefined {
+  const raw = object(value);
+  if (!text(raw.vacancyId)) return undefined;
+  return {
+    vacancyId: text(raw.vacancyId), stage: oneOf(FUNNEL_STAGES, raw.stage) ?? 'Discovered', runId: optionalText(raw.runId),
+    fitScore: score(raw.fitScore), skillCoverage: score(raw.skillCoverage), evidenceDensity: score(raw.evidenceDensity),
+    compUnverified: raw.compUnverified === true ? true : undefined,
+  };
+}
 
 export function parseJobApplications(value: unknown): JobApplicationsData {
   const raw = object(value);
@@ -134,6 +162,7 @@ export function parseJobApplications(value: unknown): JobApplicationsData {
     events: list(item.events).filter((event) => text(event.id) && optionalDate(event.date)).map((event) => ({
       id: text(event.id), date: optionalDate(event.date)!, kind: oneOf(EVENT_KINDS, event.kind) ?? 'Note', note: optionalText(event.note),
     })),
+    pipeline: parsePipeline(item.pipeline),
     createdAt: optionalDate(item.createdAt) ?? optionalDate(item.appliedOn) ?? '1970-01-01',
   }));
   return { version: 1, applications };
@@ -142,6 +171,14 @@ export function parseJobApplications(value: unknown): JobApplicationsData {
 // ── Derived ────────────────────────────────────────────────────────────────
 
 export const isClosed = (application: JobApplication): boolean => (CLOSED_STATUSES as readonly string[]).includes(application.status);
+/** Where an application is in the funnel. What a person did (applied, interviewed) counts more than the last automatic step. */
+export function funnelStage(application: JobApplication): FunnelStage {
+  if (application.status === 'Interviewing' || application.status === 'Offer') return 'Interviewing';
+  if (application.status === 'Applied') return 'Submitted';
+  if (application.pipeline) return application.pipeline.stage;
+  return application.status === 'Preparing' ? 'Matched' : 'Discovered';
+}
+
 export const label = (application: JobApplication): string => [application.role, application.company].filter(Boolean).join(' · ') || 'Untitled application';
 export const documentsOf = (application: JobApplication, kind: DocumentKind): ApplicationDocument[] => application.documents.filter((doc) => doc.kind === kind);
 

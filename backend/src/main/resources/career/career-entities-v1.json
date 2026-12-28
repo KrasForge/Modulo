@@ -1,0 +1,301 @@
+{
+  "schema": "modulo.career.entities-v1",
+  "custody_tier": "internal_eng",
+  "custody_class": "owner_private",
+  "entities": {
+    "career.role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "organization",
+        "start"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "start": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "employment_type": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "outcomes": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "statement"
+            ],
+            "properties": {
+              "statement": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "evidence": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            }
+          }
+        },
+        "skills": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      }
+    },
+    "career.project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "repository": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "start": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "outcomes": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "statement"
+            ],
+            "properties": {
+              "statement": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "evidence": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            }
+          }
+        },
+        "skills": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      }
+    },
+    "career.publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "venue": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "published_on": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "identifier": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "paper",
+            "patent",
+            "talk",
+            "article",
+            "thesis"
+          ]
+        }
+      }
+    },
+    "career.skill_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill",
+        "evidence"
+      ],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "since": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "level": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      }
+    },
+    "career.vacancy_lead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vacancy_id",
+        "role_title",
+        "apply_url"
+      ],
+      "properties": {
+        "vacancy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "employer": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "role_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "apply_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "fit_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "skill_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence_density": {
+          "type": "number",
+          "minimum": 0
+        },
+        "comp_unverified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "career.application_run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "vacancy_id",
+        "stage"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "vacancy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "Discovered",
+            "Matched",
+            "Tailored",
+            "Staged",
+            "Submitted",
+            "Interviewing"
+          ]
+        },
+        "staged_sha256": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "receipt_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "submitted_at": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}
