@@ -30,6 +30,7 @@ import { KitchenLabView } from './life/KitchenLabView';
 import { HardwareDesignView } from './hardware/HardwareDesignView';
 import { AudioDspView } from './hardware/AudioDspView';
 import { SoftwareSpecsView } from './engineering/SoftwareSpecsView';
+import { MusicProductionStudioView } from './music/MusicProductionStudioView';
 import type { WorkspaceViewProps } from './plugins/types';
 import {
   HOBBY_KIT_NAMESPACE,
@@ -347,6 +348,7 @@ export function HobbyKitView({ kitId, navigateView }: { kitId: string } & Partia
   }
   if (kit.id === 'hobby-hardware-design') return <HardwareDesignView {...bespokeProps} />;
   if (kit.id === 'hobby-audio-dsp') return <AudioDspView {...bespokeProps} />;
+  if (kit.id === 'hobby-production') return <MusicProductionStudioView {...bespokeProps} />;
   if (
     kit.id === 'hobby-full-stack' ||
     kit.id === 'hobby-low-level' ||

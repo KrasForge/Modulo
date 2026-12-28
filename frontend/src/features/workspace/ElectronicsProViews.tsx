@@ -1,8 +1,21 @@
 import { useMemo, useState } from 'react';
-import { CircuitBoard, Cpu, Download, FileUp, GitBranch, Plus, ShoppingCart, Trash2, Truck, Wrench } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircuitBoard,
+  Cpu,
+  Download,
+  ExternalLink,
+  FileUp,
+  GitBranch,
+  Plus,
+  ShoppingCart,
+  Trash2,
+  Truck,
+  Wrench,
+} from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
-import { Choice, ConfirmDelete, EmptyPanel, Field, FieldGroup, LinkOut, Panel, RecordSheet, ViewShell } from './viewkit';
-import { PopoverEditor } from './EntryPopover';
+import { Choice, EmptyPanel, Field, Panel, ViewShell } from './viewkit';
 import { isoDate } from './planner';
 import { useSearchParams } from 'react-router-dom';
 import { StockPanel } from './stock/StockPanel';
@@ -62,209 +75,315 @@ function download(name: string, content: string) {
 
 // ── PCB revisions ──────────────────────────────────────────────────────────
 
-const STEP_TONE = (step: number, current: number) => step < current ? 'bg-primary text-primary-foreground' : step === current ? 'bg-primary/20 text-foreground ring-2 ring-primary' : 'bg-muted text-muted-foreground';
+const STEP_TONE = (step: number, current: number) =>
+  step < current
+    ? 'bg-primary text-primary-foreground'
+    : step === current
+      ? 'bg-primary/20 text-foreground ring-2 ring-primary'
+      : 'bg-muted text-muted-foreground hover:text-foreground';
 
-function BoardFields({ data, draft, setDraft }: { data: ElectronicsData; draft: BoardRevision; setDraft: (next: BoardRevision) => void }) {
-  return (
-    <>
-      <FieldGroup legend="Board" columns={2}>
-        <Field label="Board"><Input value={draft.board} onChange={(event) => setDraft({ ...draft, board: event.target.value })} placeholder="Courant DAC" /></Field>
-        <Field label="Revision"><Input value={draft.revision} onChange={(event) => setDraft({ ...draft, revision: event.target.value })} /></Field>
-        <Choice label="Project" value={draft.projectId} clearable clearLabel="None" placeholder="None" options={data.projects.map((project) => ({ value: project.id, label: project.title }))} onChange={(projectId) => setDraft({ ...draft, projectId: projectId || undefined })} />
-        <Choice label="Status" value={draft.status} options={BOARD_STATUSES} onChange={(status) => setDraft({ ...draft, status: status as BoardRevision['status'] })} />
-        <Field label="Repository"><Input value={draft.repository ?? ''} onChange={(event) => setDraft({ ...draft, repository: event.target.value || undefined })} /></Field>
-        <Field label="KiCad commit"><Input value={draft.commit ?? ''} onChange={(event) => setDraft({ ...draft, commit: event.target.value || undefined })} /></Field>
-        <Field label="Gerbers (link or path)" className="sm:col-span-2"><Input value={draft.gerbers ?? ''} onChange={(event) => setDraft({ ...draft, gerbers: event.target.value || undefined })} /></Field>
-      </FieldGroup>
-      <FieldGroup legend="Fab order" columns={2}>
-        <Choice label="Fab" value={draft.fab} options={FAB_HOUSES} onChange={(fab) => setDraft({ ...draft, fab: fab as BoardRevision['fab'] })} />
-        <Field label="Quantity"><Input inputMode="numeric" value={String(draft.quantity)} onChange={(event) => setDraft({ ...draft, quantity: Math.max(1, Math.round(num(event.target.value) ?? 1)) })} /></Field>
-        <Field label="Cost incl. shipping"><Input inputMode="decimal" value={numText(draft.cost)} onChange={(event) => setDraft({ ...draft, cost: num(event.target.value) })} /></Field>
-        <Field label="Ordered on"><Input type="date" value={draft.orderedOn ?? ''} onChange={(event) => setDraft({ ...draft, orderedOn: event.target.value || undefined })} /></Field>
-        <Field label="Order reference"><Input value={draft.orderReference ?? ''} onChange={(event) => setDraft({ ...draft, orderReference: event.target.value || undefined })} /></Field>
-        <Field label="Tracking"><Input value={draft.tracking ?? ''} onChange={(event) => setDraft({ ...draft, tracking: event.target.value || undefined })} /></Field>
-        <Field label="Received on"><Input type="date" value={draft.receivedOn ?? ''} onChange={(event) => setDraft({ ...draft, receivedOn: event.target.value || undefined })} /></Field>
-        <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} /></Field>
-      </FieldGroup>
-    </>
-  );
+function safeExternalLink(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
-function BoardPanel({ data, persist, board, today }: { data: ElectronicsData; persist: Persist; board: string; today: string }) {
+function BoardStudioPanel({
+  data,
+  persist,
+  board,
+  today,
+  onBoardRemoved,
+}: {
+  data: ElectronicsData;
+  persist: Persist;
+  board: string;
+  today: string;
+  onBoardRemoved: () => void;
+}) {
   const revisions = boardRevisions(data, board);
   const [selectedId, setSelectedId] = useState(revisions.at(-1)?.id);
-  const [editId, setEditId] = useState<string | null>(null);
   const [erratum, setErratum] = useState('');
+  const [newCheckLabel, setNewCheckLabel] = useState('');
+  const [confirmDeleteRevId, setConfirmDeleteRevId] = useState<string | null>(null);
+
   const selected = revisions.find((item) => item.id === selectedId) ?? revisions.at(-1)!;
   const step = BOARD_STATUSES.indexOf(selected.status);
-  const patch = (update: Partial<BoardRevision>) => persist((current) => ({ ...current, boards: current.boards.map((item) => item.id === selected.id ? { ...item, ...update } : item) }));
+  const patch = (update: Partial<BoardRevision>) =>
+    persist((current) => ({
+      ...current,
+      boards: current.boards.map((item) => (item.id === selected.id ? { ...item, ...update } : item)),
+    }));
+
   const done = selected.checklist.filter((item) => item.done).length;
   const checkPct = selected.checklist.length ? Math.round((done / selected.checklist.length) * 100) : 0;
   const carried = openErrata(data, board).filter((item) => !selected.errata.some((own) => own.id === item.id));
-  const editing = data.boards.find((item) => item.id === editId) ?? null;
   const project = data.projects.find((item) => item.id === selected.projectId);
+  const repoHref = safeExternalLink(selected.repository);
+  const gerbersHref = safeExternalLink(selected.gerbers);
+
+  const addCustomCheck = () => {
+    const label = newCheckLabel.trim();
+    if (!label) return;
+    if (patch({ checklist: [...selected.checklist, { id: newElectronicsId('check'), label, done: false }] })) {
+      setNewCheckLabel('');
+    }
+  };
+
+  const deleteRevision = () => {
+    const remainingForBoard = revisions.filter((r) => r.id !== selected.id);
+    persist((current) => ({
+      ...current,
+      boards: current.boards.filter((item) => item.id !== selected.id),
+    }));
+    setConfirmDeleteRevId(null);
+    if (remainingForBoard.length === 0) {
+      onBoardRemoved();
+    } else {
+      setSelectedId(remainingForBoard.at(-1)?.id);
+    }
+  };
 
   return (
-    <div className="space-y-5">
-      {/* Board Hero + Revision Switcher + Order Stepper */}
-      <section className="space-y-4 rounded-xl border border-border bg-surface/50 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-                {project?.title ?? 'PCB Board'}
-              </span>
-              <span className="rounded-full bg-surface-2 px-2 py-px text-xxs font-medium text-muted-foreground">
-                {selected.fab} · {selected.quantity} pcs
-              </span>
+    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      {/* CENTER WORKSPACE */}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Top Board & Revision Bar */}
+        <header className="shrink-0 space-y-3 border-b border-border bg-surface/40 px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {project?.title ?? 'PCB Board'}
+                </span>
+                <span className="rounded-full bg-surface-2 px-2 py-px font-mono text-[10px] text-muted-foreground">
+                  {selected.fab} · {selected.quantity} pcs
+                </span>
+              </div>
+              <h2 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-foreground">{board}</h2>
             </div>
-            <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">{board}</h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 text-xs shadow-none"
-              onClick={() => {
-                let created: BoardRevision | undefined;
-                if (persist((current) => { const result = spinRevision(current, selected.id); created = result.revision; return result.data; }) && created) {
-                  setSelectedId(created.id);
-                }
-              }}
-            >
-              <GitBranch className="size-3.5" aria-hidden="true" />
-              Spin next revision
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-8 text-xs"
-              onClick={() => setEditId(selected.id)}
-            >
-              Edit rev {selected.revision}
-            </Button>
-          </div>
-        </div>
 
-        {/* Revision pills */}
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={`${board} revisions`}>
-          {revisions.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={item.id === selected.id}
-              onClick={() => setSelectedId(item.id)}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors',
-                item.id === selected.id
-                  ? 'border-primary/50 bg-primary/10 font-medium text-foreground'
-                  : 'border-border bg-background/70 text-muted-foreground hover:bg-surface hover:text-foreground',
-              )}
-            >
-              <span className="font-semibold">Rev {item.revision}</span>
-              <span className={cn('text-xxs', item.status === 'Superseded' && 'line-through')}>{item.status}</span>
-            </button>
-          ))}
-        </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Revision Tabs */}
+              <div
+                className="inline-flex flex-wrap items-center gap-1"
+                role="tablist"
+                aria-label={`${board} revisions`}
+              >
+                {revisions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={item.id === selected.id}
+                    onClick={() => {
+                      setSelectedId(item.id);
+                      setConfirmDeleteRevId(null);
+                    }}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors',
+                      item.id === selected.id
+                        ? 'border-primary/50 bg-primary/15 font-medium text-foreground'
+                        : 'border-border bg-background/70 text-muted-foreground hover:bg-surface hover:text-foreground',
+                    )}
+                  >
+                    <span className="font-semibold">Rev {item.revision}</span>
+                    <span className={cn('text-[10px]', item.status === 'Superseded' && 'line-through')}>
+                      {item.status}
+                    </span>
+                  </button>
+                ))}
+              </div>
 
-        {/* Bring-up Stepper */}
-        <ol className="flex flex-wrap gap-1.5" aria-label="Order status">
-          {BOARD_STATUSES.filter((status) => status !== 'Superseded').map((status, index) => (
-            <li key={status}>
-              <button
+              <Button
                 type="button"
-                onClick={() => patch({
-                  status,
-                  ...(status === 'Ordered' && !selected.orderedOn ? { orderedOn: today } : {}),
-                  ...(status === 'Received' && !selected.receivedOn ? { receivedOn: today } : {}),
-                })}
-                aria-current={index === step ? 'step' : undefined}
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => {
+                  let created: BoardRevision | undefined;
+                  if (
+                    persist((current) => {
+                      const result = spinRevision(current, selected.id);
+                      created = result.revision;
+                      return result.data;
+                    }) &&
+                    created
+                  ) {
+                    setSelectedId(created.id);
+                  }
+                }}
+              >
+                <GitBranch className="size-3.5" aria-hidden="true" />
+                Spin next revision
+              </Button>
+            </div>
+          </div>
+
+          {/* Bring-up & Fab Stepper */}
+          <ol className="flex flex-wrap gap-1.5" aria-label="Order status">
+            {BOARD_STATUSES.filter((status) => status !== 'Superseded').map((status, index) => (
+              <li key={status}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    patch({
+                      status,
+                      ...(status === 'Ordered' && !selected.orderedOn ? { orderedOn: today } : {}),
+                      ...(status === 'Received' && !selected.receivedOn ? { receivedOn: today } : {}),
+                    })
+                  }
+                  aria-current={index === step ? 'step' : undefined}
+                  className={cn(
+                    'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                    STEP_TONE(index, step),
+                  )}
+                >
+                  {index + 1}. {status}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </header>
+
+        {/* Scrollable Center: Pre-order Checklist & Errata */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+          {/* Pre-order & Bring-up Checklist */}
+          <section
+            aria-label="Pre-order checklist"
+            className="space-y-3 rounded-xl border border-border bg-surface/40 p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Pre-order &amp; Bring-up Checklist
+                </h3>
+                {checklistDone(selected) && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-medium text-success">
+                    <CheckCircle2 className="size-3" />
+                    Fab ready
+                  </span>
+                )}
+              </div>
+              <span
                 className={cn(
-                  'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-                  STEP_TONE(index, step),
+                  'font-mono text-xs font-semibold tabular-nums',
+                  checklistDone(selected) ? 'text-success' : 'text-muted-foreground',
                 )}
               >
-                {index + 1}. {status}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* 2-Column Workspace: Checklist & Errata | Fab & Order Details */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-5">
-          {/* Pre-order Checklist */}
-          <section aria-label="Pre-order checklist" className="space-y-3 rounded-xl border border-border bg-surface/50 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Pre-order checklist
-              </h3>
-              <span className={cn('text-xs font-medium tabular-nums', checklistDone(selected) ? 'text-success' : 'text-muted-foreground')}>
                 {done}/{selected.checklist.length}
               </span>
             </div>
+
             <Progress value={checkPct} className="h-1.5" />
+
             <div className="divide-y divide-border/60">
               {selected.checklist.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-3 py-2 text-sm">
-                  <Checkbox
-                    checked={item.done}
-                    onCheckedChange={(checked) =>
-                      patch({
-                        checklist: selected.checklist.map((entry) =>
-                          entry.id === item.id ? { ...entry, done: checked === true } : entry,
-                        ),
-                      })
+                <div key={item.id} className="flex items-center justify-between gap-2 py-2">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-xs sm:text-sm">
+                    <Checkbox
+                      checked={item.done}
+                      onCheckedChange={(checked) =>
+                        patch({
+                          checklist: selected.checklist.map((entry) =>
+                            entry.id === item.id ? { ...entry, done: checked === true } : entry,
+                          ),
+                        })
+                      }
+                    />
+                    <span className={cn(item.done && 'text-muted-foreground line-through')}>{item.label}</span>
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`Remove check: ${item.label}`}
+                    onClick={() =>
+                      patch({ checklist: selected.checklist.filter((entry) => entry.id !== item.id) })
                     }
-                  />
-                  <span className={cn('text-xs sm:text-sm', item.done && 'text-muted-foreground line-through')}>
-                    {item.label}
-                  </span>
-                </label>
+                    className="p-1 text-muted-foreground/50 hover:text-destructive"
+                  >
+                    <Trash2 className="size-3" />
+                  </button>
+                </div>
               ))}
             </div>
+
+            {/* Inline + Add checklist item */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addCustomCheck();
+              }}
+              className="flex items-center gap-1.5 pt-1"
+            >
+              <Input
+                value={newCheckLabel}
+                onChange={(e) => setNewCheckLabel(e.target.value)}
+                placeholder="+ Add bring-up or DFM check…"
+                aria-label="New checklist item"
+                className="h-7 flex-1 bg-background text-xs"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                disabled={!newCheckLabel.trim()}
+                className="h-7 px-2.5 text-xs"
+              >
+                Add check
+              </Button>
+            </form>
+
             {!checklistDone(selected) && step < BOARD_STATUSES.indexOf('Ordered') && (
               <p className="text-xs text-warning">Finish the checklist before placing the fab order.</p>
             )}
           </section>
 
           {/* Errata & Bodges */}
-          <section aria-label="Errata" className="space-y-3 rounded-xl border border-border bg-surface/50 p-4">
-            <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Errata &amp; bodges on rev {selected.revision}
-            </h3>
+          <section aria-label="Errata" className="space-y-3 rounded-xl border border-border bg-surface/40 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Errata &amp; Bodges on Rev {selected.revision}
+              </h3>
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                {selected.errata.filter((e) => !e.fixedIn).length} open
+              </span>
+            </div>
+
             {selected.errata.length === 0 ? (
               <p className="text-xs text-muted-foreground">No errata or bodge wires recorded.</p>
             ) : (
-              <div className="divide-y divide-border/60 rounded-lg border border-border bg-background">
+              <div className="divide-y divide-border/60 rounded-lg border border-border bg-background/80">
                 {selected.errata.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
-                    {item.bodge && <Badge variant="warning" className="text-xxs">Bodge</Badge>}
+                    {item.bodge && (
+                      <Badge variant="warning" className="text-[10px]">
+                        Bodge
+                      </Badge>
+                    )}
                     <span className={cn('min-w-0 flex-1', item.fixedIn && 'text-muted-foreground line-through')}>
                       {item.text}
                     </span>
-                    <div className="w-28">
-                      <Choice
-                        label="Fixed in"
-                        layout="inspector"
-                        value={item.fixedIn}
-                        clearable
-                        clearLabel="Not fixed"
-                        placeholder="Not fixed"
-                        options={revisions.filter((rev) => rev.id !== selected.id).map((rev) => rev.revision)}
-                        onChange={(fixedIn) =>
-                          patch({
-                            errata: selected.errata.map((entry) =>
-                              entry.id === item.id ? { ...entry, fixedIn: fixedIn || undefined } : entry,
-                            ),
-                          })
-                        }
-                      />
-                    </div>
+                    <select
+                      aria-label={`Fixed in revision for ${item.text}`}
+                      value={item.fixedIn ?? ''}
+                      onChange={(e) =>
+                        patch({
+                          errata: selected.errata.map((entry) =>
+                            entry.id === item.id ? { ...entry, fixedIn: e.target.value || undefined } : entry,
+                          ),
+                        })
+                      }
+                      className="h-6 rounded border border-border bg-surface/60 px-1.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    >
+                      <option value="">Not fixed</option>
+                      {revisions
+                        .filter((rev) => rev.id !== selected.id)
+                        .map((rev) => (
+                          <option key={rev.id} value={rev.revision}>
+                            Fixed in Rev {rev.revision}
+                          </option>
+                        ))}
+                    </select>
                     <button
                       type="button"
                       aria-label={`Remove erratum: ${item.text}`}
@@ -277,23 +396,34 @@ function BoardPanel({ data, persist, board, today }: { data: ElectronicsData; pe
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap gap-1.5">
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!erratum.trim()) return;
+                if (
+                  patch({
+                    errata: [...selected.errata, { id: newElectronicsId('erratum'), text: erratum.trim(), bodge: false }],
+                  })
+                ) {
+                  setErratum('');
+                }
+              }}
+              className="flex flex-wrap gap-1.5"
+            >
               <Input
                 value={erratum}
                 onChange={(event) => setErratum(event.target.value)}
                 placeholder="Swapped BCLK/LRCK on J3…"
                 aria-label="New erratum"
-                className="h-8 min-w-44 flex-1 bg-background text-xs"
+                className="h-7 min-w-44 flex-1 bg-background text-xs"
               />
               <Button
-                type="button"
+                type="submit"
                 size="sm"
                 variant="outline"
-                className="h-8 text-xs"
+                className="h-7 text-xs"
                 disabled={!erratum.trim()}
-                onClick={() => {
-                  if (patch({ errata: [...selected.errata, { id: newElectronicsId('erratum'), text: erratum.trim(), bodge: false }] })) setErratum('');
-                }}
               >
                 Add erratum
               </Button>
@@ -301,15 +431,25 @@ function BoardPanel({ data, persist, board, today }: { data: ElectronicsData; pe
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8 text-xs"
+                className="h-7 text-xs"
                 disabled={!erratum.trim()}
                 onClick={() => {
-                  if (patch({ errata: [...selected.errata, { id: newElectronicsId('erratum'), text: erratum.trim(), bodge: true }] })) setErratum('');
+                  if (
+                    patch({
+                      errata: [
+                        ...selected.errata,
+                        { id: newElectronicsId('erratum'), text: erratum.trim(), bodge: true },
+                      ],
+                    })
+                  ) {
+                    setErratum('');
+                  }
                 }}
               >
                 Add bodge
               </Button>
-            </div>
+            </form>
+
             {carried.length > 0 && (
               <p className="text-xs text-muted-foreground">
                 Still open from earlier revisions: {carried.map((item) => item.text).join('; ')}
@@ -317,83 +457,262 @@ function BoardPanel({ data, persist, board, today }: { data: ElectronicsData; pe
             )}
           </section>
         </div>
+      </main>
 
-        {/* Right: Scannable Fab & Order Summary */}
-        <aside className="space-y-4">
-          <section className="space-y-3 rounded-xl border border-border bg-surface/50 p-4 text-xs">
-            <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Fab &amp; order details
-            </h3>
-            <dl className="divide-y divide-border/60">
-              <div className="flex justify-between gap-2 py-2">
-                <dt className="text-muted-foreground">Fab</dt>
-                <dd className="font-medium text-foreground">{selected.fab} · {selected.quantity} pcs</dd>
+      {/* RIGHT `w-80`: LIVE INLINE FAB & ORDER INSPECTOR */}
+      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Rev {selected.revision} · Fab &amp; Order
+          </span>
+          <span className="font-mono text-[10px] text-muted-foreground">{money(selected.cost)}</span>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5">
+          {/* Fab House Pills */}
+          <div className="space-y-1">
+            <span className="text-[11px] text-muted-foreground">Fab House</span>
+            <div className="flex flex-wrap gap-1">
+              {FAB_HOUSES.map((fab) => (
+                <button
+                  key={fab}
+                  type="button"
+                  onClick={() => patch({ fab })}
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                    selected.fab === fab
+                      ? 'border-primary bg-primary/15 text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {fab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Linked Project + Revision */}
+          <div className="grid grid-cols-3 gap-2">
+            <label className="col-span-2 space-y-1">
+              <span className="text-[11px] text-muted-foreground">Linked Project</span>
+              <select
+                aria-label="Linked project"
+                value={selected.projectId ?? ''}
+                onChange={(e) => patch({ projectId: e.target.value || undefined })}
+                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">None</option>
+                {data.projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Rev</span>
+              <Input
+                value={selected.revision}
+                onChange={(e) => patch({ revision: e.target.value || selected.revision })}
+                className="h-7 bg-background font-mono text-xs"
+              />
+            </label>
+          </div>
+
+          {/* Qty & Cost */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Quantity (pcs)</span>
+              <Input
+                inputMode="numeric"
+                value={String(selected.quantity)}
+                onChange={(e) => patch({ quantity: Math.max(1, Math.round(num(e.target.value) ?? 1)) })}
+                className="h-7 bg-background font-mono text-xs tabular-nums"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Cost incl. ship (€)</span>
+              <Input
+                inputMode="decimal"
+                value={numText(selected.cost)}
+                onChange={(e) => patch({ cost: num(e.target.value) })}
+                placeholder="0.00"
+                className="h-7 bg-background font-mono text-xs tabular-nums"
+              />
+            </label>
+          </div>
+
+          {/* Dates */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Ordered on</span>
+              <Input
+                type="date"
+                value={selected.orderedOn ?? ''}
+                onChange={(e) => patch({ orderedOn: e.target.value || undefined })}
+                className="h-7 bg-background font-mono text-xs"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Received on</span>
+              <Input
+                type="date"
+                value={selected.receivedOn ?? ''}
+                onChange={(e) => patch({ receivedOn: e.target.value || undefined })}
+                className="h-7 bg-background font-mono text-xs"
+              />
+            </label>
+          </div>
+
+          {/* Order Ref & Tracking */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Order Ref</span>
+              <Input
+                value={selected.orderReference ?? ''}
+                onChange={(e) => patch({ orderReference: e.target.value || undefined })}
+                placeholder="JLC-…"
+                className="h-7 bg-background font-mono text-xs"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Tracking</span>
+              <Input
+                value={selected.tracking ?? ''}
+                onChange={(e) => patch({ tracking: e.target.value || undefined })}
+                placeholder="DHL / UPS…"
+                className="h-7 bg-background font-mono text-xs"
+              />
+            </label>
+          </div>
+
+          {/* KiCad Commit & Links */}
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">KiCad Commit</span>
+            <Input
+              value={selected.commit ?? ''}
+              onChange={(e) => patch({ commit: e.target.value || undefined })}
+              placeholder="git sha or tag…"
+              className="h-7 bg-background font-mono text-xs"
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">Repository URL</span>
+            <div className="flex items-center gap-1">
+              <Input
+                value={selected.repository ?? ''}
+                onChange={(e) => patch({ repository: e.target.value || undefined })}
+                placeholder="https://…"
+                className="h-7 flex-1 bg-background font-mono text-[11px]"
+              />
+              {repoHref && (
+                <a
+                  href={repoHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open board repository"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground"
+                >
+                  <ExternalLink className="size-3.5" />
+                </a>
+              )}
+            </div>
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">Gerbers (URL or Path)</span>
+            <div className="flex items-center gap-1">
+              <Input
+                value={selected.gerbers ?? ''}
+                onChange={(e) => patch({ gerbers: e.target.value || undefined })}
+                placeholder="fab/rev-a-gerbers.zip"
+                className="h-7 flex-1 bg-background font-mono text-[11px]"
+              />
+              {gerbersHref && (
+                <a
+                  href={gerbersHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open gerbers link"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground"
+                >
+                  <ExternalLink className="size-3.5" />
+                </a>
+              )}
+            </div>
+          </label>
+
+          {/* Status override (incl. Superseded) */}
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">Status</span>
+            <select
+              aria-label="Revision status"
+              value={selected.status}
+              onChange={(e) => patch({ status: e.target.value as BoardRevision['status'] })}
+              className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              {BOARD_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Notes */}
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">Stackup &amp; Assembly Notes</span>
+            <Textarea
+              rows={4}
+              value={selected.notes}
+              onChange={(e) => patch({ notes: e.target.value })}
+              placeholder="4-layer JLC04161H-7628, ENIG, impedance control, stencil notes…"
+              className="resize-none bg-background text-xs"
+            />
+          </label>
+
+          {/* Two-step inline delete */}
+          <div className="border-t border-border pt-3">
+            {confirmDeleteRevId === selected.id ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
+                <span className="text-[11px] font-medium text-destructive">Delete Rev {selected.revision}?</span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    className="h-6 px-2 text-[11px]"
+                    onClick={deleteRevision}
+                  >
+                    Confirm
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-[11px]"
+                    onClick={() => setConfirmDeleteRevId(null)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
               </div>
-              <div className="flex justify-between gap-2 py-2">
-                <dt className="text-muted-foreground">Cost</dt>
-                <dd className="font-medium tabular-nums text-foreground">{money(selected.cost)}</dd>
-              </div>
-              <div className="flex justify-between gap-2 py-2">
-                <dt className="text-muted-foreground">Ordered</dt>
-                <dd className="tabular-nums text-foreground">{selected.orderedOn || '—'}</dd>
-              </div>
-              <div className="flex justify-between gap-2 py-2">
-                <dt className="text-muted-foreground">Received</dt>
-                <dd className="tabular-nums text-foreground">{selected.receivedOn || '—'}</dd>
-              </div>
-              {selected.orderReference && (
-                <div className="flex justify-between gap-2 py-2">
-                  <dt className="text-muted-foreground">Order ref</dt>
-                  <dd className="font-mono text-foreground">{selected.orderReference}</dd>
-                </div>
-              )}
-              {selected.tracking && (
-                <div className="flex justify-between gap-2 py-2">
-                  <dt className="text-muted-foreground">Tracking</dt>
-                  <dd className="font-mono text-foreground">{selected.tracking}</dd>
-                </div>
-              )}
-              {selected.commit && (
-                <div className="flex justify-between gap-2 py-2">
-                  <dt className="text-muted-foreground">KiCad commit</dt>
-                  <dd className="font-mono text-foreground">{selected.commit}</dd>
-                </div>
-              )}
-              {selected.repository && (
-                <div className="flex justify-between gap-2 py-2">
-                  <dt className="text-muted-foreground">Repository</dt>
-                  <dd><LinkOut url={selected.repository} /></dd>
-                </div>
-              )}
-              {selected.gerbers && (
-                <div className="flex justify-between gap-2 py-2">
-                  <dt className="text-muted-foreground">Gerbers</dt>
-                  <dd className="truncate">
-                    {/^https?:/.test(selected.gerbers) ? <LinkOut url={selected.gerbers} /> : selected.gerbers}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            {selected.notes && (
-              <p className="border-t border-border/60 pt-2.5 leading-relaxed text-muted-foreground">
-                {selected.notes}
-              </p>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 w-full gap-1.5 text-[11px] text-destructive hover:text-destructive"
+                onClick={() => setConfirmDeleteRevId(selected.id)}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Delete rev {selected.revision}
+              </Button>
             )}
-          </section>
-        </aside>
-      </div>
-
-      <RecordSheet
-        record={editing}
-        onClose={() => setEditId(null)}
-        title={editing ? `${editing.board} rev ${editing.revision}` : ''}
-        renderEdit={(current, setCurrent) => <BoardFields data={data} draft={current} setDraft={setCurrent} />}
-        onSave={(next) => persist((current) => ({ ...current, boards: current.boards.map((item) => item.id === next.id ? { ...next, board: next.board.trim() || item.board, revision: next.revision.trim() || item.revision } : item) }))}
-        contentClassName="sm:max-w-2xl"
-        actions={editing && <ConfirmDelete itemName={`${editing.board} rev ${editing.revision}`} itemLabel="board revision" onDelete={() => { persist((current) => ({ ...current, boards: current.boards.filter((item) => item.id !== editing.id) })); setEditId(null); setSelectedId(undefined); }} />}
-      >
-        <p className="text-sm text-muted-foreground">Choose Edit to change order details, links and status.</p>
-      </RecordSheet>
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }
@@ -401,75 +720,159 @@ function BoardPanel({ data, persist, board, today }: { data: ElectronicsData; pe
 export function PcbRevisionsView() {
   const [data, persist] = useElectronicsStore();
   const today = isoDate(new Date());
-  const [draft, setDraft] = useState({ board: '', revision: 'A', projectId: '' });
+  const [newBoardName, setNewBoardName] = useState('');
+  const [newBoardRev, setNewBoardRev] = useState('A');
   const boards = boardNames(data);
   const [activeBoard, setActiveBoard] = useState<string | null>(null);
   const shownBoard = boards.find((b) => b === activeBoard) ?? boards[0] ?? null;
 
-  const add = () => {
-    if (!draft.board.trim()) return;
-    const name = draft.board.trim();
-    if (persist((current) => ({ ...current, boards: [...current.boards, newBoardRevision(name, draft.revision.trim() || 'A', draft.projectId || undefined)] }))) {
-      setDraft({ board: '', revision: 'A', projectId: '' });
+  const createBoard = () => {
+    const name = newBoardName.trim();
+    if (!name) return;
+    const rev = newBoardRev.trim() || 'A';
+    if (persist((current) => ({ ...current, boards: [...current.boards, newBoardRevision(name, rev)] }))) {
+      setNewBoardName('');
+      setNewBoardRev('A');
       setActiveBoard(name);
     }
   };
+
   const inFlight = data.boards.filter((item) => ['Ordered', 'Shipped'].includes(item.status));
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <header className="flex h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/40 px-4">
-        {boards.length > 0 ? (
-          <div className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5">
-            {boards.map((b) => (
-              <button
-                key={b}
-                type="button"
-                onClick={() => setActiveBoard(b)}
-                className={cn(
-                  'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
-                  b === shownBoard ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {b}
-              </button>
-            ))}
+    <div
+      data-testid="pcb-revisions-studio"
+      className="flex h-full min-h-0 flex-1 overflow-hidden bg-background"
+    >
+      {/* LEFT `w-64`: BOARD TREE + INLINE + NEW BOARD */}
+      <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface/30">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <CircuitBoard className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate text-xs font-semibold text-foreground">PCB Revisions</span>
           </div>
-        ) : (
-          <span className="text-sm font-semibold text-foreground">PCB Revisions</span>
-        )}
+          <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
+            {boards.length}
+          </span>
+        </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        {/* Inline + New board */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createBoard();
+          }}
+          className="space-y-1.5 border-b border-border/70 p-2.5"
+        >
+          <div className="flex items-center gap-1">
+            <Input
+              value={newBoardName}
+              onChange={(e) => setNewBoardName(e.target.value)}
+              placeholder="+ New board…"
+              aria-label="New board name"
+              className="h-7 flex-1 bg-background text-xs"
+            />
+            <Input
+              value={newBoardRev}
+              onChange={(e) => setNewBoardRev(e.target.value)}
+              placeholder="A"
+              aria-label="First revision"
+              className="h-7 w-11 bg-background text-center font-mono text-xs"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!newBoardName.trim()}
+              aria-label="Add board"
+              className="h-7 shrink-0 px-2"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+
           {inFlight.length > 0 && (
-            <span className="hidden items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground sm:inline-flex">
-              <Truck className="size-3.5" aria-hidden="true" />
-              {inFlight.length} in transit
-            </span>
-          )}
-          <PopoverEditor title="New board">
-            <Field label="Board name"><Input value={draft.board} onChange={(event) => setDraft({ ...draft, board: event.target.value })} placeholder="Courant DAC" /></Field>
-            <Field label="First revision"><Input value={draft.revision} onChange={(event) => setDraft({ ...draft, revision: event.target.value })} /></Field>
-            <Choice label="Project" value={draft.projectId} clearable clearLabel="None" placeholder="None" options={data.projects.map((project) => ({ value: project.id, label: project.title }))} onChange={(projectId) => setDraft({ ...draft, projectId })} />
-            <Button onClick={add} disabled={!draft.board.trim()}><Plus className="size-4" aria-hidden="true" />Add board</Button>
-          </PopoverEditor>
-        </div>
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl p-4 lg:p-6">
-          {!shownBoard ? (
-            <div className="rounded-xl border border-border bg-surface/40 p-10 text-center">
-              <CircuitBoard className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
-              <p className="mt-2 text-sm font-medium text-foreground">No boards yet</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Add a board to track revisions, pre-order checklists, fab orders, and errata.
-              </p>
+            <div className="flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-[11px] text-primary">
+              <Truck className="size-3 shrink-0" aria-hidden="true" />
+              <span>{inFlight.length} board{inFlight.length === 1 ? '' : 's'} in transit</span>
             </div>
+          )}
+        </form>
+
+        {/* Board Tree List */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          {boards.length === 0 ? (
+            <p className="px-2 py-8 text-center text-xs text-muted-foreground">
+              Type a board name above to track revisions, pre-order checklists, and errata.
+            </p>
           ) : (
-            <BoardPanel key={shownBoard} data={data} persist={persist} board={shownBoard} today={today} />
+            <div className="space-y-0.5">
+              {boards.map((b) => {
+                const revs = boardRevisions(data, b);
+                const latest = revs.at(-1);
+                const errCount = openErrata(data, b).length;
+                const isSelected = b === shownBoard;
+                return (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => setActiveBoard(b)}
+                    className={cn(
+                      'flex w-full flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors',
+                      isSelected
+                        ? 'bg-primary/10 text-foreground ring-1 ring-primary/25'
+                        : 'text-foreground/85 hover:bg-surface',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate text-xs font-medium">{b}</span>
+                      {latest && (
+                        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                          Rev {latest.revision}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {latest && (
+                        <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] text-muted-foreground">
+                          {latest.status}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-muted-foreground">
+                        {revs.length} rev{revs.length === 1 ? '' : 's'}
+                      </span>
+                      {errCount > 0 && (
+                        <span className="ml-auto rounded bg-warning/15 px-1 py-px font-mono text-[10px] font-medium text-warning">
+                          {errCount} err
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
-      </div>
+      </aside>
+
+      {/* CENTER + RIGHT BOARD STUDIO */}
+      {!shownBoard ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+          <CircuitBoard className="size-8 text-muted-foreground/60" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">No PCB boards yet</p>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            Create a board on the left to manage revisions, DFM checklists, fab orders, and errata.
+          </p>
+        </div>
+      ) : (
+        <BoardStudioPanel
+          key={shownBoard}
+          data={data}
+          persist={persist}
+          board={shownBoard}
+          today={today}
+          onBoardRemoved={() => setActiveBoard(null)}
+        />
+      )}
     </div>
   );
 }
@@ -624,295 +1027,763 @@ export function BomOrdersView() {
 
 // ── FPGA builds ────────────────────────────────────────────────────────────
 
-const blankDesign = (): FpgaDesign => ({ id: newElectronicsId('fpga'), name: '', device: '', toolchain: 'Vivado', capacity: {}, notes: '' });
-const blankBuild = (designId: string): FpgaBuild => ({ id: newElectronicsId('build'), designId, date: isoDate(new Date()), simulation: 'Not run', notes: '' });
+const blankBuild = (designId: string): FpgaBuild => ({
+  id: newElectronicsId('build'),
+  designId,
+  date: isoDate(new Date()),
+  simulation: 'Not run',
+  notes: '',
+});
 
-function DesignFields({ data, draft, setDraft }: { data: ElectronicsData; draft: FpgaDesign; setDraft: (next: FpgaDesign) => void }) {
+function fpgaUtilColor(pct: number | undefined): { fill: string; text: string } {
+  if (pct === undefined) return { fill: '#64748b', text: 'text-muted-foreground' };
+  if (pct > 85) return { fill: '#ef4444', text: 'text-destructive' };
+  if (pct >= 60) return { fill: '#f59e0b', text: 'text-warning' };
+  return { fill: '#10b981', text: 'text-success' };
+}
+
+/** Crisp SVG horizontal bar gauge for FPGA LUT / FF / BRAM / DSP utilization. */
+function FpgaResourceGaugeSvg({
+  label,
+  used,
+  capacity,
+  percent,
+}: {
+  label: string;
+  used?: number;
+  capacity?: number;
+  percent?: number;
+}) {
+  const clamped = percent === undefined ? 0 : Math.max(0, Math.min(100, percent));
+  const tone = fpgaUtilColor(percent);
+  const w = 220;
+  const h = 14;
+  const barH = 8;
+  const barY = (h - barH) / 2;
+
   return (
-    <>
-      <FieldGroup legend="Design" columns={2}>
-        <Field label="Name"><Input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Courant wave core" /></Field>
-        <Field label="Device"><Input value={draft.device} onChange={(event) => setDraft({ ...draft, device: event.target.value })} placeholder="XC7A35T-1CPG236C" /></Field>
-        <Choice label="Toolchain" value={draft.toolchain} options={FPGA_TOOLCHAINS} onChange={(toolchain) => setDraft({ ...draft, toolchain: toolchain as FpgaDesign['toolchain'] })} />
-        <Field label="Target clock (MHz)"><Input inputMode="decimal" value={numText(draft.targetMhz)} onChange={(event) => setDraft({ ...draft, targetMhz: num(event.target.value) })} /></Field>
-        <Choice label="Project" value={draft.projectId} clearable clearLabel="None" placeholder="None" options={data.projects.map((project) => ({ value: project.id, label: project.title }))} onChange={(projectId) => setDraft({ ...draft, projectId: projectId || undefined })} />
-      </FieldGroup>
-      <FieldGroup legend="Device capacity" columns={2}>
-        {RESOURCES.map((resource) => <Field key={resource.key} label={resource.label}><Input inputMode="numeric" value={numText(draft.capacity[resource.key])} onChange={(event) => setDraft({ ...draft, capacity: { ...draft.capacity, [resource.key]: num(event.target.value) } })} /></Field>)}
-      </FieldGroup>
-    </>
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="font-semibold text-foreground">{label}</span>
+        <div className="flex items-baseline gap-2">
+          <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+            {used !== undefined ? used.toLocaleString() : '—'}
+            {capacity !== undefined ? ` / ${capacity.toLocaleString()}` : ''}
+          </span>
+          <span className={cn('min-w-11 text-right font-mono text-xs font-semibold tabular-nums', tone.text)}>
+            {percent === undefined ? (used ?? '—') : `${percent}%`}
+          </span>
+        </div>
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        role="img"
+        aria-label={`${label} utilisation: ${percent !== undefined ? `${percent}%` : 'unknown'}`}
+        className="block h-3.5 w-full"
+      >
+        <rect x={0} y={barY} width={w} height={barH} rx={barH / 2} className="fill-muted" />
+        <rect x={w * 0.6} y={barY} width={w * 0.25} height={barH} fill="#f59e0b" fillOpacity={0.14} />
+        <rect x={w * 0.85} y={barY} width={w * 0.15} height={barH} rx={2} fill="#ef4444" fillOpacity={0.18} />
+        {percent !== undefined && clamped > 0 && (
+          <rect
+            x={0}
+            y={barY}
+            width={Math.max(3, (clamped / 100) * w)}
+            height={barH}
+            rx={barH / 2}
+            fill={tone.fill}
+          />
+        )}
+        <line x1={w * 0.6} x2={w * 0.6} y1={0} y2={h} stroke="currentColor" strokeOpacity={0.3} strokeWidth={1} />
+        <line x1={w * 0.85} x2={w * 0.85} y1={0} y2={h} stroke="currentColor" strokeOpacity={0.45} strokeWidth={1} />
+      </svg>
+    </div>
   );
 }
 
-function DesignPanel({ data, persist, design }: { data: ElectronicsData; persist: Persist; design: FpgaDesign }) {
+function DesignStudioPanel({
+  data,
+  persist,
+  design,
+  onDesignRemoved,
+}: {
+  data: ElectronicsData;
+  persist: Persist;
+  design: FpgaDesign;
+  onDesignRemoved: () => void;
+}) {
   const builds = designBuilds(data, design.id);
   const latest = builds.at(-1);
   const check = latestBuildCheck(data, design);
   const usage = latest ? utilisation(design, latest) : undefined;
+
   const [build, setBuild] = useState(() => blankBuild(design.id));
-  const [editing, setEditing] = useState<FpgaDesign | null>(null);
   const [chartTab, setChartTab] = useState<'fmax' | 'lut'>('fmax');
-  const log = () => { if (persist((current) => ({ ...current, fpgaBuilds: [...current.fpgaBuilds, build] }))) setBuild(blankBuild(design.id)); };
+  const [confirmDeleteBuildId, setConfirmDeleteBuildId] = useState<string | null>(null);
+  const [confirmDeleteDesign, setConfirmDeleteDesign] = useState(false);
+
+  const patchDesign = (update: Partial<FpgaDesign>) =>
+    persist((current) => ({
+      ...current,
+      fpgaDesigns: current.fpgaDesigns.map((item) => (item.id === design.id ? { ...item, ...update } : item)),
+    }));
+
+  const logBuild = () => {
+    if (!build.date) return;
+    if (persist((current) => ({ ...current, fpgaBuilds: [...current.fpgaBuilds, build] }))) {
+      setBuild(blankBuild(design.id));
+    }
+  };
 
   return (
-    <div className="space-y-5">
-      {/* Design Hero */}
-      <section className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface/50 p-5">
-        <div>
-          <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-            {[design.device, design.toolchain, design.targetMhz ? `Target ${design.targetMhz} MHz` : ''].filter(Boolean).join(' · ')}
-          </span>
-          <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">{design.name}</h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {check?.met !== undefined && (
-            <Badge variant={check.met ? 'success' : 'destructive'}>
-              {check.met ? 'Timing met' : 'Timing failed'}
-            </Badge>
-          )}
-          {latest && (
-            <Badge variant={latest.simulation === 'Passing' ? 'success' : latest.simulation === 'Failing' ? 'destructive' : 'outline'}>
-              Sim {latest.simulation.toLowerCase()}
-            </Badge>
-          )}
-          <PopoverEditor title="Log build">
-            <FieldGroup legend="Build" columns={2}>
-              <Field label="Date"><Input type="date" value={build.date} onChange={(event) => setBuild({ ...build, date: event.target.value })} /></Field>
-              <Field label="Commit"><Input value={build.commit ?? ''} onChange={(event) => setBuild({ ...build, commit: event.target.value || undefined })} /></Field>
-              {RESOURCES.map((resource) => <Field key={resource.key} label={`${resource.label} used`}><Input inputMode="numeric" value={numText(build[resource.key])} onChange={(event) => setBuild({ ...build, [resource.key]: num(event.target.value) })} /></Field>)}
-              <Field label="Fmax (MHz)"><Input inputMode="decimal" value={numText(build.fmax)} onChange={(event) => setBuild({ ...build, fmax: num(event.target.value) })} /></Field>
-              <Field label="Worst slack (ns)" hint="WNS; negative fails timing."><Input inputMode="decimal" value={build.slack === undefined ? '' : String(build.slack)} onChange={(event) => { const value = event.target.value.trim(); const parsed = Number(value.replace(',', '.')); setBuild({ ...build, slack: value === '' || !Number.isFinite(parsed) ? undefined : parsed }); }} /></Field>
-              <Choice label="Simulation" value={build.simulation} options={SIMULATION_STATES} onChange={(simulation) => setBuild({ ...build, simulation: simulation as FpgaBuild['simulation'] })} />
-              <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={build.notes} onChange={(event) => setBuild({ ...build, notes: event.target.value })} placeholder="Pipelined the multiplier, retimed…" /></Field>
-            </FieldGroup>
-            <Button onClick={log} disabled={!build.date}><Plus className="size-4" aria-hidden="true" />Log build</Button>
-          </PopoverEditor>
-          <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setEditing(design)}>
-            Edit
-          </Button>
-        </div>
-      </section>
+    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      {/* CENTER WORKSPACE */}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Top Design & Timing Telemetry Bar */}
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/40 px-5 py-3">
+          <div className="min-w-0">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {[design.device, design.toolchain, design.targetMhz ? `Target ${design.targetMhz} MHz` : '']
+                .filter(Boolean)
+                .join(' · ') || 'FPGA RTL Design'}
+            </span>
+            <h2 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-foreground">{design.name}</h2>
+          </div>
 
-      {(check?.fmaxDrop !== undefined || (check?.lutGrowth ?? 0) > 10) && (
-        <div className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-xs text-foreground">
-          Latest build: {[check?.fmaxDrop !== undefined ? `Fmax down ${check.fmaxDrop}%` : '', (check?.lutGrowth ?? 0) > 10 ? `LUTs up ${check!.lutGrowth}%` : ''].filter(Boolean).join(' · ')} compared with the build before.
-        </div>
-      )}
-
-      {latest ? (
-        <div className="grid gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          {/* Resource Utilisation Card */}
-          <section aria-label="Utilisation" className="space-y-3 rounded-xl border border-border bg-surface/50 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Utilisation
-              </h3>
-              <span className="font-mono text-xxs text-muted-foreground">{latest.date}</span>
-            </div>
-            <div className="space-y-2.5">
-              {RESOURCES.map((resource) => {
-                const percent = usage?.[resource.key];
-                return (
-                  <div key={resource.key} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-foreground">{resource.label}</span>
-                      <span className="tabular-nums text-muted-foreground">
-                        {percent === undefined ? (latest[resource.key] ?? '—') : `${percent}%`}
-                      </span>
-                    </div>
-                    <Progress value={Math.min(100, percent ?? 0)} className="h-1.5" />
-                  </div>
-                );
-              })}
-            </div>
-            <div className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-              Fmax <strong className="text-foreground">{latest.fmax ?? '—'} MHz</strong> · WNS{' '}
-              <strong className={cn(check?.met === false ? 'text-destructive' : 'text-foreground')}>
-                {latest.slack ?? '—'} ns
-              </strong>
-              {latest.commit ? ` · ${latest.commit}` : ''}
-            </div>
-          </section>
-
-          {/* Single Spacious Trend Chart with Toggle */}
-          <section className="space-y-3 rounded-xl border border-border bg-surface/50 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Build trend
-              </h3>
-              <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setChartTab('fmax')}
+          {/* Timing Slack & Simulation Badges */}
+          <div className="flex flex-wrap items-center gap-2">
+            {latest && (
+              <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1 text-xs">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">WNS</span>
+                <span
                   className={cn(
-                    'rounded-md px-2 py-0.5 text-xs font-medium',
-                    chartTab === 'fmax' ? 'bg-surface-2 text-foreground' : 'text-muted-foreground',
+                    'font-mono font-semibold tabular-nums',
+                    check?.met === false
+                      ? 'text-destructive'
+                      : check?.met === true
+                        ? 'text-success'
+                        : 'text-foreground',
                   )}
                 >
-                  Fmax (MHz)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartTab('lut')}
-                  className={cn(
-                    'rounded-md px-2 py-0.5 text-xs font-medium',
-                    chartTab === 'lut' ? 'bg-surface-2 text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  LUT (%)
-                </button>
+                  {latest.slack !== undefined ? `${latest.slack > 0 ? '+' : ''}${latest.slack} ns` : '—'}
+                </span>
+                <span className="text-border">|</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Fmax</span>
+                <span className="font-mono font-semibold tabular-nums text-foreground">
+                  {latest.fmax !== undefined ? `${latest.fmax} MHz` : '—'}
+                </span>
               </div>
-            </div>
-            {chartTab === 'fmax' ? (
-              <TrendChart
-                points={builds.filter((item) => item.fmax !== undefined).map((item) => ({ date: item.date, value: item.fmax! }))}
-                label={`${design.name} Fmax`}
-                unit="MHz"
-              />
-            ) : (
-              <TrendChart
-                points={builds.map((item) => ({ date: item.date, value: utilisation(design, item).lut })).filter((point): point is { date: string; value: number } => point.value !== undefined)}
-                label={`${design.name} LUT use`}
-                unit="%"
-              />
             )}
-          </section>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-border bg-surface/40 p-8 text-center text-xs text-muted-foreground">
-          No builds logged yet. Use <strong>Log build</strong> above to record utilisation and timing.
-        </div>
-      )}
 
-      {builds.length > 0 && (
-        <section className="overflow-hidden rounded-xl border border-border bg-surface/50">
-          <div className="border-b border-border px-4 py-2.5 text-xxs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Build history ({builds.length})
+            {check?.met !== undefined && (
+              <Badge variant={check.met ? 'success' : 'destructive'}>
+                {check.met ? 'Timing met' : 'Timing failed'}
+              </Badge>
+            )}
+            {latest && (
+              <Badge
+                variant={
+                  latest.simulation === 'Passing'
+                    ? 'success'
+                    : latest.simulation === 'Failing'
+                      ? 'destructive'
+                      : 'outline'
+                }
+              >
+                Sim {latest.simulation.toLowerCase()}
+              </Badge>
+            )}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <caption className="sr-only">{design.name} builds</caption>
-              <thead className="border-b border-border text-left text-xxs uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  {['Date', 'Commit', 'LUT', 'FF', 'BRAM', 'DSP', 'Fmax', 'Slack', 'Sim', ''].map((head) => (
-                    <th key={head} scope="col" className="px-3 py-2 font-medium">
-                      {head || <span className="sr-only">Actions</span>}
-                    </th>
+        </header>
+
+        {/* Inline Quick-Log Build Bar */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            logBuild();
+          }}
+          className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface/20 px-4 py-2 text-xs"
+        >
+          <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Log build
+          </span>
+          <Input
+            type="date"
+            aria-label="Build date"
+            value={build.date}
+            onChange={(e) => setBuild({ ...build, date: e.target.value })}
+            className="h-7 w-32 bg-background font-mono text-xs"
+          />
+          <Input
+            aria-label="Build commit"
+            placeholder="Commit"
+            value={build.commit ?? ''}
+            onChange={(e) => setBuild({ ...build, commit: e.target.value || undefined })}
+            className="h-7 w-20 bg-background font-mono text-xs"
+          />
+          {RESOURCES.map((res) => (
+            <Input
+              key={res.key}
+              inputMode="numeric"
+              aria-label={`${res.label} used`}
+              placeholder={res.label}
+              title={`${res.label} used`}
+              value={numText(build[res.key])}
+              onChange={(e) => setBuild({ ...build, [res.key]: num(e.target.value) })}
+              className="h-7 w-16 bg-background font-mono text-xs tabular-nums"
+            />
+          ))}
+          <Input
+            inputMode="decimal"
+            aria-label="Fmax MHz"
+            placeholder="Fmax"
+            title="Fmax (MHz)"
+            value={numText(build.fmax)}
+            onChange={(e) => setBuild({ ...build, fmax: num(e.target.value) })}
+            className="h-7 w-16 bg-background font-mono text-xs tabular-nums"
+          />
+          <Input
+            inputMode="decimal"
+            aria-label="WNS slack ns"
+            placeholder="WNS ns"
+            title="Worst negative slack (ns)"
+            value={build.slack === undefined ? '' : String(build.slack)}
+            onChange={(e) => {
+              const raw = e.target.value.trim();
+              const parsed = Number(raw.replace(',', '.'));
+              setBuild({ ...build, slack: raw === '' || !Number.isFinite(parsed) ? undefined : parsed });
+            }}
+            className="h-7 w-18 bg-background font-mono text-xs tabular-nums"
+          />
+          <select
+            aria-label="Simulation status"
+            value={build.simulation}
+            onChange={(e) => setBuild({ ...build, simulation: e.target.value as FpgaBuild['simulation'] })}
+            className="h-7 rounded-md border border-border bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          >
+            {SIMULATION_STATES.map((st) => (
+              <option key={st} value={st}>
+                Sim: {st}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" size="sm" disabled={!build.date} className="h-7 gap-1 px-2.5 text-xs">
+            <Plus className="size-3.5" aria-hidden="true" />
+            Log
+          </Button>
+        </form>
+
+        {/* Scrollable Telemetry & Build History */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+          {(check?.fmaxDrop !== undefined || (check?.lutGrowth ?? 0) > 10) && (
+            <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/8 px-3.5 py-2.5 text-xs text-foreground">
+              <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+              <span>
+                Latest build:{' '}
+                {[
+                  check?.fmaxDrop !== undefined ? `Fmax down ${check.fmaxDrop}%` : '',
+                  (check?.lutGrowth ?? 0) > 10 ? `LUTs up ${check!.lutGrowth}%` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}{' '}
+                compared with the build before.
+              </span>
+            </div>
+          )}
+
+          {latest ? (
+            <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+              {/* Live Interactive SVG Resource Utilisation Gauges */}
+              <section
+                aria-label="Utilisation"
+                className="space-y-3 rounded-xl border border-border bg-surface/40 p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Resource Utilisation
+                  </h3>
+                  <span className="font-mono text-[10px] text-muted-foreground">{latest.date}</span>
+                </div>
+                <div className="space-y-2.5">
+                  {RESOURCES.map((resource) => (
+                    <FpgaResourceGaugeSvg
+                      key={resource.key}
+                      label={resource.label}
+                      used={latest[resource.key]}
+                      capacity={design.capacity[resource.key]}
+                      percent={usage?.[resource.key]}
+                    />
                   ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {[...builds].reverse().map((item) => {
-                  const met = timingMet(design, item);
-                  return (
-                    <tr key={item.id} className="hover:bg-surface">
-                      <td className="px-3 py-2 font-mono text-xxs text-muted-foreground">{item.date}</td>
-                      <td className="px-3 py-2 font-mono text-xxs">{item.commit || '—'}</td>
-                      {RESOURCES.map((resource) => (
-                        <td key={resource.key} className="px-3 py-2 tabular-nums">
-                          {item[resource.key] ?? '—'}
-                        </td>
-                      ))}
-                      <td className="px-3 py-2 tabular-nums font-medium">{item.fmax ?? '—'}</td>
-                      <td className={cn('px-3 py-2 tabular-nums', met === false && 'font-semibold text-destructive')}>
-                        {item.slack ?? '—'}
-                      </td>
-                      <td className="px-3 py-2">{item.simulation}</td>
-                      <td className="px-3 py-2 text-right">
-                        <ConfirmDelete
-                          itemName={`build of ${item.date}`}
-                          itemLabel="build"
-                          onDelete={() =>
-                            persist((current) => ({
-                              ...current,
-                              fpgaBuilds: current.fpgaBuilds.filter((entry) => entry.id !== item.id),
-                            }))
-                          }
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                </div>
+                <div className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+                  Fmax <strong className="font-mono text-foreground">{latest.fmax ?? '—'} MHz</strong> · WNS{' '}
+                  <strong className={cn('font-mono', check?.met === false ? 'text-destructive' : 'text-foreground')}>
+                    {latest.slack ?? '—'} ns
+                  </strong>
+                  {latest.commit ? ` · ${latest.commit}` : ''}
+                </div>
+              </section>
 
-      <RecordSheet
-        record={editing}
-        onClose={() => setEditing(null)}
-        title={editing?.name ?? ''}
-        renderEdit={(current, setCurrent) => <DesignFields data={data} draft={current} setDraft={setCurrent} />}
-        onSave={(next) => persist((current) => ({ ...current, fpgaDesigns: current.fpgaDesigns.map((item) => item.id === next.id ? { ...next, name: next.name.trim() || item.name } : item) }))}
-        actions={editing && <ConfirmDelete itemName={editing.name} itemLabel="FPGA design" consequence="Its build history is deleted with it." onDelete={() => { persist((current) => removeDesign(current, editing.id)); setEditing(null); }} />}
-      >
-        <p className="text-sm text-muted-foreground">Choose Edit to change the device, toolchain, target clock or capacity.</p>
-      </RecordSheet>
+              {/* Trend Chart */}
+              <section className="space-y-3 rounded-xl border border-border bg-surface/40 p-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Build Trend
+                  </h3>
+                  <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setChartTab('fmax')}
+                      className={cn(
+                        'rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                        chartTab === 'fmax'
+                          ? 'bg-surface-2 text-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      Fmax (MHz)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChartTab('lut')}
+                      className={cn(
+                        'rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                        chartTab === 'lut'
+                          ? 'bg-surface-2 text-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      LUT (%)
+                    </button>
+                  </div>
+                </div>
+                {chartTab === 'fmax' ? (
+                  <TrendChart
+                    points={builds
+                      .filter((item) => item.fmax !== undefined)
+                      .map((item) => ({ date: item.date, value: item.fmax! }))}
+                    label={`${design.name} Fmax`}
+                    unit="MHz"
+                  />
+                ) : (
+                  <TrendChart
+                    points={builds
+                      .map((item) => ({ date: item.date, value: utilisation(design, item).lut }))
+                      .filter((point): point is { date: string; value: number } => point.value !== undefined)}
+                    label={`${design.name} LUT use`}
+                    unit="%"
+                  />
+                )}
+              </section>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-border bg-surface/30 p-8 text-center text-xs text-muted-foreground">
+              No synthesis builds logged yet. Use the <strong>Log build</strong> bar above to record LUT/FF/BRAM/DSP usage and WNS timing slack.
+            </div>
+          )}
+
+          {/* Build History Table */}
+          {builds.length > 0 && (
+            <section className="overflow-hidden rounded-xl border border-border bg-surface/40">
+              <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Synthesis &amp; Timing History
+                </h3>
+                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                  {builds.length} build{builds.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <caption className="sr-only">{design.name} builds</caption>
+                  <thead className="border-b border-border bg-surface/50 text-left text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      {['Date', 'Commit', 'LUT', 'FF', 'BRAM', 'DSP', 'Fmax', 'WNS', 'Sim', ''].map((head) => (
+                        <th key={head} scope="col" className="px-3 py-2 font-medium">
+                          {head || <span className="sr-only">Actions</span>}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {[...builds].reverse().map((item) => {
+                      const met = timingMet(design, item);
+                      return (
+                        <tr key={item.id} className="hover:bg-surface/60">
+                          <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">{item.date}</td>
+                          <td className="px-3 py-2 font-mono text-[11px]">{item.commit || '—'}</td>
+                          {RESOURCES.map((resource) => (
+                            <td key={resource.key} className="px-3 py-2 font-mono tabular-nums">
+                              {item[resource.key] ?? '—'}
+                            </td>
+                          ))}
+                          <td className="px-3 py-2 font-mono font-medium tabular-nums">{item.fmax ?? '—'}</td>
+                          <td
+                            className={cn(
+                              'px-3 py-2 font-mono tabular-nums',
+                              met === false && 'font-semibold text-destructive',
+                              met === true && 'text-success',
+                            )}
+                          >
+                            {item.slack ?? '—'}
+                          </td>
+                          <td className="px-3 py-2">{item.simulation}</td>
+                          <td className="px-3 py-2 text-right">
+                            {confirmDeleteBuildId === item.id ? (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    persist((current) => ({
+                                      ...current,
+                                      fpgaBuilds: current.fpgaBuilds.filter((entry) => entry.id !== item.id),
+                                    }));
+                                    setConfirmDeleteBuildId(null);
+                                  }}
+                                  className="rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteBuildId(null)}
+                                  className="text-[10px] text-muted-foreground hover:text-foreground"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                aria-label={`Delete build of ${item.date}`}
+                                onClick={() => setConfirmDeleteBuildId(item.id)}
+                                className="text-muted-foreground/70 hover:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+
+      {/* RIGHT `w-80`: LIVE INLINE FPGA DESIGN & CAPACITY INSPECTOR */}
+      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Design &amp; Device Specs
+          </span>
+          <span className="font-mono text-[10px] text-muted-foreground">{design.toolchain}</span>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5">
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">Design Name</span>
+            <Input
+              value={design.name}
+              onChange={(e) => patchDesign({ name: e.target.value })}
+              className="h-7 bg-background text-xs font-medium"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">FPGA Device</span>
+              <Input
+                value={design.device}
+                onChange={(e) => patchDesign({ device: e.target.value })}
+                placeholder="XC7A35T"
+                className="h-7 bg-background font-mono text-xs"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] text-muted-foreground">Target MHz</span>
+              <Input
+                inputMode="decimal"
+                value={numText(design.targetMhz)}
+                onChange={(e) => patchDesign({ targetMhz: num(e.target.value) })}
+                placeholder="100"
+                className="h-7 bg-background font-mono text-xs tabular-nums"
+              />
+            </label>
+          </div>
+
+          <div className="space-y-1">
+            <span className="text-[11px] text-muted-foreground">Toolchain</span>
+            <div className="flex flex-wrap gap-1">
+              {FPGA_TOOLCHAINS.map((tc) => (
+                <button
+                  key={tc}
+                  type="button"
+                  onClick={() => patchDesign({ toolchain: tc })}
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                    design.toolchain === tc
+                      ? 'border-primary bg-primary/15 text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {tc}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">Linked Project</span>
+            <select
+              aria-label="Linked project"
+              value={design.projectId ?? ''}
+              onChange={(e) => patchDesign({ projectId: e.target.value || undefined })}
+              className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="">None</option>
+              {data.projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Device Capacity (live updates SVG gauges!) */}
+          <div className="space-y-2 rounded-lg border border-border bg-background/70 p-2.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Device Capacity
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {RESOURCES.map((resource) => (
+                <label key={resource.key} className="space-y-1">
+                  <span className="text-[10px] text-muted-foreground">{resource.label}</span>
+                  <Input
+                    inputMode="numeric"
+                    value={numText(design.capacity[resource.key])}
+                    onChange={(e) =>
+                      patchDesign({
+                        capacity: { ...design.capacity, [resource.key]: num(e.target.value) },
+                      })
+                    }
+                    className="h-7 bg-background font-mono text-xs tabular-nums"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="text-[11px] text-muted-foreground">RTL &amp; Constraint Notes</span>
+            <Textarea
+              rows={4}
+              value={design.notes}
+              onChange={(e) => patchDesign({ notes: e.target.value })}
+              placeholder="Clock domains, CDC FIFOs, timing exceptions, pinout constraints…"
+              className="resize-none bg-background text-xs"
+            />
+          </label>
+
+          {/* Two-step inline delete */}
+          <div className="border-t border-border pt-3">
+            {confirmDeleteDesign ? (
+              <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5">
+                <p className="text-[11px] font-medium text-destructive">
+                  Delete &ldquo;{design.name}&rdquo; and its {builds.length} builds?
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    className="h-6 flex-1 text-[11px]"
+                    onClick={() => {
+                      persist((current) => removeDesign(current, design.id));
+                      setConfirmDeleteDesign(false);
+                      onDesignRemoved();
+                    }}
+                  >
+                    Confirm delete
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 text-[11px]"
+                    onClick={() => setConfirmDeleteDesign(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 w-full gap-1.5 text-[11px] text-destructive hover:text-destructive"
+                onClick={() => setConfirmDeleteDesign(true)}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Delete FPGA design
+              </Button>
+            )}
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }
 
 export function FpgaBuildsView() {
   const [data, persist] = useElectronicsStore();
-  const [draft, setDraft] = useState(blankDesign);
+  const [newName, setNewName] = useState('');
+  const [newDevice, setNewDevice] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
   const shown = data.fpgaDesigns.find((d) => d.id === activeId) ?? data.fpgaDesigns[0] ?? null;
 
-  const add = () => {
-    if (!draft.name.trim()) return;
-    const created = { ...draft, name: draft.name.trim() };
+  const createDesign = () => {
+    const name = newName.trim();
+    if (!name) return;
+    const created: FpgaDesign = {
+      id: newElectronicsId('fpga'),
+      name,
+      device: newDevice.trim(),
+      toolchain: 'Vivado',
+      capacity: {},
+      notes: '',
+    };
     if (persist((current) => ({ ...current, fpgaDesigns: [...current.fpgaDesigns, created] }))) {
-      setDraft(blankDesign());
+      setNewName('');
+      setNewDevice('');
       setActiveId(created.id);
     }
   };
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <header className="flex h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/40 px-4">
-        {data.fpgaDesigns.length > 0 ? (
-          <div className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5">
-            {data.fpgaDesigns.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => setActiveId(d.id)}
-                className={cn(
-                  'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
-                  d.id === shown?.id ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {d.name}
-              </button>
-            ))}
+    <div
+      data-testid="fpga-builds-studio"
+      className="flex h-full min-h-0 flex-1 overflow-hidden bg-background"
+    >
+      {/* LEFT `w-64`: FPGA DESIGN TREE + INLINE + NEW FPGA DESIGN */}
+      <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface/30">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Cpu className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate text-xs font-semibold text-foreground">FPGA Builds</span>
           </div>
-        ) : (
-          <span className="text-sm font-semibold text-foreground">FPGA Builds</span>
-        )}
-        <div className="ml-auto">
-          <PopoverEditor title="Add design">
-            <DesignFields data={data} draft={draft} setDraft={setDraft} />
-            <Button onClick={add} disabled={!draft.name.trim()}><Plus className="size-4" aria-hidden="true" />Add design</Button>
-          </PopoverEditor>
+          <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
+            {data.fpgaDesigns.length}
+          </span>
         </div>
-      </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl p-4 lg:p-6">
-          {!shown ? (
-            <div className="rounded-xl border border-border bg-surface/40 p-10 text-center">
-              <Cpu className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
-              <p className="mt-2 text-sm font-medium text-foreground">No FPGA designs yet</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Add a design with its target clock and device capacity, then log build utilisation and timing.
-              </p>
-            </div>
+        {/* Inline + New FPGA design */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            createDesign();
+          }}
+          className="space-y-1.5 border-b border-border/70 p-2.5"
+        >
+          <div className="flex items-center gap-1">
+            <Input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="+ New FPGA design…"
+              aria-label="New FPGA design name"
+              className="h-7 flex-1 bg-background text-xs"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!newName.trim()}
+              aria-label="Add FPGA design"
+              className="h-7 shrink-0 px-2"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+          <Input
+            value={newDevice}
+            onChange={(e) => setNewDevice(e.target.value)}
+            placeholder="Device (e.g. XC7A35T, ICE40UP5K)"
+            aria-label="New FPGA device"
+            className="h-7 bg-background font-mono text-[11px]"
+          />
+        </form>
+
+        {/* Design List */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          {data.fpgaDesigns.length === 0 ? (
+            <p className="px-2 py-8 text-center text-xs text-muted-foreground">
+              Add an FPGA design above to track LUT/FF/BRAM/DSP utilisation and timing closure.
+            </p>
           ) : (
-            <DesignPanel key={shown.id} data={data} persist={persist} design={shown} />
+            <div className="space-y-0.5">
+              {data.fpgaDesigns.map((d) => {
+                const isSelected = d.id === shown?.id;
+                const check = latestBuildCheck(data, d);
+                const count = designBuilds(data, d.id).length;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setActiveId(d.id)}
+                    className={cn(
+                      'flex w-full flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors',
+                      isSelected
+                        ? 'bg-primary/10 text-foreground ring-1 ring-primary/25'
+                        : 'text-foreground/85 hover:bg-surface',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate text-xs font-medium">{d.name}</span>
+                      {check?.met !== undefined && (
+                        <span
+                          className={cn(
+                            'size-2 shrink-0 rounded-full',
+                            check.met ? 'bg-success' : 'bg-destructive',
+                          )}
+                          title={check.met ? 'Timing met' : 'Timing failed'}
+                        />
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+                      <span className="truncate font-mono">{d.device || d.toolchain}</span>
+                      <span className="ml-auto font-mono tabular-nums">
+                        {count} build{count === 1 ? '' : 's'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
-      </div>
+      </aside>
+
+      {/* CENTER + RIGHT FPGA STUDIO */}
+      {!shown ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+          <Cpu className="size-8 text-muted-foreground/60" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">No FPGA designs yet</p>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            Create an FPGA design on the left, set its device capacity, and log synthesis builds to monitor timing closure.
+          </p>
+        </div>
+      ) : (
+        <DesignStudioPanel
+          key={shown.id}
+          data={data}
+          persist={persist}
+          design={shown}
+          onDesignRemoved={() => setActiveId(null)}
+        />
+      )}
     </div>
   );
 }
