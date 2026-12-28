@@ -29,7 +29,12 @@ public class WorkspaceFileStore {
   public record StoredFile(FileMeta meta, byte[] content) {}
 
   public FileMeta put(String workspace, String id, String name, String contentType, byte[] content) {
-    long owner = scope(workspace, id);
+    return put(users.requireUserId(), workspace, id, name, contentType, content);
+  }
+
+  /** For the server itself, which knows the owner from its own records and not from a request. */
+  public FileMeta put(long owner, String workspace, String id, String name, String contentType, byte[] content) {
+    check(workspace, id);
     if (content.length > MAX_FILE_BYTES) throw error(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE");
     String safeName = name == null || name.isBlank() ? id : name.strip();
     if (safeName.length() > 512) safeName = safeName.substring(0, 512);
@@ -64,7 +69,11 @@ public class WorkspaceFileStore {
   }
 
   public Optional<StoredFile> get(String workspace, String id) {
-    long owner = scope(workspace, id);
+    return get(users.requireUserId(), workspace, id);
+  }
+
+  public Optional<StoredFile> get(long owner, String workspace, String id) {
+    check(workspace, id);
     List<StoredFile> rows =
         jdbc.query(
             "SELECT file_id,name,content_type,size_bytes,updated_at::text,content FROM workspace_files"
@@ -118,9 +127,13 @@ public class WorkspaceFileStore {
 
   private long scope(String workspace, String id) {
     long owner = users.requireUserId();
+    check(workspace, id);
+    return owner;
+  }
+
+  private static void check(String workspace, String id) {
     if (!"personal".equals(workspace)) throw error(HttpStatus.NOT_FOUND, "FILE_WORKSPACE_NOT_AVAILABLE");
     if (id != null && !SEGMENT.matcher(id).matches()) throw error(HttpStatus.BAD_REQUEST, "FILE_INVALID_ID");
-    return owner;
   }
 
   private static ResponseStatusException error(HttpStatus status, String code) {

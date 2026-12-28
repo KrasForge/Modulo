@@ -212,6 +212,14 @@ public class PraxisClient {
     return send("POST", "/v1/workflows", json.createObjectNode().put("source", source), onBehalfOf, Map.of()).body();
   }
 
+  /** {@code POST /v1/workflows/{name}/{version}/runs}. The same key answers with the run that it started before. */
+  public JsonNode runWorkflow(String name, String version, String digest, JsonNode inputs, String idempotencyKey, String onBehalfOf) {
+    if (idempotencyKey == null || !IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) throw new IllegalArgumentException("invalid_idempotency_key");
+    ObjectNode body = json.createObjectNode().put("digest", digest);
+    body.set("inputs", inputs);
+    return send("POST", path("/v1/workflows/", name) + path("/", version) + "/runs", body, onBehalfOf, Map.of("Idempotency-Key", idempotencyKey)).body();
+  }
+
   /** {@code GET /v1/graphs/{id}}: the nodes of a run and their states. */
   public JsonNode graph(String id, String onBehalfOf) {
     return send("GET", path("/v1/graphs/", id), null, onBehalfOf, Map.of()).body();

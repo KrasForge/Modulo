@@ -4,11 +4,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.career.CareerRuns;
 import com.modulo.inbox.InboxCard;
 import com.modulo.inbox.InboxCards;
 import com.modulo.inbox.InboxCards.NewCard;
 import com.modulo.inbox.InboxConnector;
 import com.modulo.inbox.InboxService.Receipt;
+import com.modulo.inbox.JobApplicationCards;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,8 +24,11 @@ public class PraxisInbox implements InboxConnector {
   private final PraxisApprovals approvals;
   private final PraxisSubmissions submissions;
   private final ObjectMapper json;
+  private final ObjectProvider<CareerRuns> careers;
 
-  public PraxisInbox(ObjectProvider<PraxisClient> clients, PraxisApprovals approvals, PraxisSubmissions submissions, ObjectMapper json) {
+  public PraxisInbox(ObjectProvider<PraxisClient> clients, PraxisApprovals approvals, PraxisSubmissions submissions, ObjectMapper json,
+      ObjectProvider<CareerRuns> careers) {
+    this.careers = careers;
     this.submissions = submissions;
     this.clients = clients;
     this.approvals = approvals;
@@ -70,6 +75,9 @@ public class PraxisInbox implements InboxConnector {
   }
 
   @Override public Optional<NewCard> current(InboxCard card) {
+    // Modulo has the staged application itself. The browser compares it with the live form before it sends anything.
+    if (JobApplicationCards.KINDS.contains(card.kind())) return Optional.of(new NewCard(card.source(), card.externalId(), card.kind(),
+        card.title(), card.summary(), card.artifactRef(), card.artifactSha256(), card.payload()));
     PraxisClient client = clients.getIfAvailable();
     if (client == null) throw new IllegalStateException("Praxis is not configured");
     if (card.kind().equals("workflow_gate")) {
@@ -95,6 +103,8 @@ public class PraxisInbox implements InboxConnector {
   }
 
   @Override public boolean takes(String kind, String outcome) {
+    // Of the cards of a job application only the signature under one starts something.
+    if (JobApplicationCards.KINDS.contains(kind)) return kind.equals(JobApplicationCards.KIND) && outcome.equals("APPROVED");
     return !outcome.equals("WAIVED");
   }
 
@@ -106,6 +116,10 @@ public class PraxisInbox implements InboxConnector {
   @Override public void deliver(InboxCard card, Receipt receipt) {
     JsonNode effect = card.payload().path("effect");
     try {
+      if (card.kind().equals(JobApplicationCards.KIND)) {
+        careers.getObject().send(card, receipt);
+        return;
+      }
       if (card.kind().equals("workflow_gate")) {
         PraxisClient client = clients.getIfAvailable();
         if (client == null) throw new IllegalStateException("Praxis is not configured");
@@ -115,6 +129,10 @@ public class PraxisInbox implements InboxConnector {
       }
       approvals.decide(principal(card), card.payload().path("processId").asText(), card.externalId(), effect.path("version").asLong(),
           effect.path("attempt_id").asText(), receipt.outcome().equals("APPROVED"), receipt.rationale());
+    } catch (com.modulo.inbox.InboxException refused) {
+      // What was signed is no longer there, or Praxis is not configured.
+      if (refused.getStatusCode().is5xxServerError()) throw refused;
+      throw new Refused(refused.getReason());
     } catch (PraxisException refused) {
       if (refused.status() >= 400 && refused.status() < 500 && !TEMPORARY.contains(refused.status())) throw new Refused(refused.code());
       throw refused;

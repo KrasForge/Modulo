@@ -213,7 +213,7 @@ class PraxisTriggerHostIntegrationTest {
     // Only the step that ran has a stream.
     assertEquals(1, jdbc.queryForObject("select count(*) from praxis_submissions where idempotency_key like ?", Integer.class, "graph:" + graph + ":%"));
 
-    List<InboxConnector> connectors = List.of(new PraxisInbox(clients(), null, modulo.submissions, JSON));
+    List<InboxConnector> connectors = List.of(new PraxisInbox(clients(), null, modulo.submissions, JSON, null));
     var self = new java.util.concurrent.atomic.AtomicReference<InboxService>();
     var lazy = mock(InboxService.class, call -> {
       call.getMethod().setAccessible(true);

@@ -28,6 +28,7 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'managed-files': ['device.folders'],
   // Career → Applications: upload CV / Anschreiben, download them, open vacancy links.
   'career-opportunities': ['files.pick', 'files.save', 'links.external'],
+  'career-portfolio': ['files.pick'],
   // Foundation tools
   'reminders-notifications': ['reminders.scheduled', 'notifications.local'],
   'universal-attachments': ['files.pick', 'files.save', 'links.external'],

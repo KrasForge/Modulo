@@ -1463,6 +1463,13 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 20,
     "mode": "career",
     "icon": FileUser
+   },
+   {
+    "id": "career-records",
+    "label": "Records",
+    "order": 21,
+    "mode": "career",
+    "icon": ListChecks
    }
   ]
  },

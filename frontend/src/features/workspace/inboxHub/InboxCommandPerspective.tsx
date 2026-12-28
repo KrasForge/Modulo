@@ -57,6 +57,7 @@ import {
 } from './CommsMailMatrixViews';
 import { PeopleCrmView } from './PeopleCrmViews';
 import { WaitingClocksView, type AddWaitingClockPayload } from './WaitingClocksView';
+import { ApprovalInbox } from '../../approvals/ApprovalInbox';
 import { SignalRadarView } from './SignalRadarViews';
 import { RoutingQuietRulesView } from './RoutingQuietRulesView';
 
@@ -677,6 +678,7 @@ export function InboxCommandPerspective({
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {mobileTab === 'triage' && (
             <div className="space-y-3">
+              <ApprovalInbox />
               {activeTriageItems.length === 0 ? (
                 <CalmBoundaryZeroCard
                   activeEnclave={store.activeEnclave}
@@ -1439,28 +1441,34 @@ export function InboxCommandPerspective({
           )}
 
           {activeSection === 'approvals_outbound' && (
-            <ApprovalsOutboundView
-              activeEnclave={store.activeEnclave}
-              items={gateAndOutboundItems}
-              selectedItemId={focusedItem?.itemId ?? null}
-              onSelectItem={setFocusedItemId}
-              contacts={store.workspaceData.contacts}
-              bloomTokens={activeBloomTokens}
-              onStageOutbound={handleStageOutboundDraft}
-              onDecide={handleDecideGate}
-              onScrubOutboundItem={handleScrubOutboundItem}
-              driftErrorByItemId={driftErrorByItemId}
-              onDismissDrift={(id) =>
-                setDriftErrorByItemId((prev) => ({ ...prev, [id]: undefined }))
-              }
-              onRefreshItem={async () => {
-                await store.refresh();
-              }}
-              decidingItemId={decidingItemId}
-              scrubbingItemId={scrubbingItemId}
-              stagingOutbound={stagingOutbound}
-              steerOpenTrigger={steerOpenTrigger}
-            />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              {/* The decisions the server keeps and signs: Praxis effects, workflow gates, job applications. */}
+              <ApprovalInbox />
+              <div className="flex min-h-[32rem] shrink-0 flex-col border-t border-border">
+                <ApprovalsOutboundView
+                  activeEnclave={store.activeEnclave}
+                  items={gateAndOutboundItems}
+                  selectedItemId={focusedItem?.itemId ?? null}
+                  onSelectItem={setFocusedItemId}
+                  contacts={store.workspaceData.contacts}
+                  bloomTokens={activeBloomTokens}
+                  onStageOutbound={handleStageOutboundDraft}
+                  onDecide={handleDecideGate}
+                  onScrubOutboundItem={handleScrubOutboundItem}
+                  driftErrorByItemId={driftErrorByItemId}
+                  onDismissDrift={(id) =>
+                    setDriftErrorByItemId((prev) => ({ ...prev, [id]: undefined }))
+                  }
+                  onRefreshItem={async () => {
+                    await store.refresh();
+                  }}
+                  decidingItemId={decidingItemId}
+                  scrubbingItemId={scrubbingItemId}
+                  stagingOutbound={stagingOutbound}
+                  steerOpenTrigger={steerOpenTrigger}
+                />
+              </div>
+            </div>
           )}
 
           {activeSection === 'waiting_clocks' && (

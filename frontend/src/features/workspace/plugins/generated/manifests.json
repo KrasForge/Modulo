@@ -2858,6 +2858,15 @@
     "supported_views": [
      "table"
     ]
+   },
+   {
+    "view": "career-records",
+    "hub": "work",
+    "sub_tab": "workbenches",
+    "workspace_kind": "engineering",
+    "supported_views": [
+     "table"
+    ]
    }
   ],
   "omnibar_commands": [],
@@ -2878,7 +2887,9 @@
    ],
    "metron_read_views": [],
    "net_egress": "none",
-   "device": []
+   "device": [
+    "files.pick"
+   ]
   }
  },
  {
@@ -2987,7 +2998,12 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
-    "workspace:career-applications"
+    "api:/api/career/runs",
+    "api:/api/career/standing-permissions",
+    "api:/api/workspaces/personal/files",
+    "workspace:career-applications",
+    "workspace:career-cv",
+    "workspace:life-collections"
    ],
    "metron_read_views": [],
    "net_egress": "none",

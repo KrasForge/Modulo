@@ -20,10 +20,12 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, cn } from '@/ui';
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
+import { CareerAutomation, PrepareApplication } from './CareerAutomation';
 import { isoDate } from './planner';
 import { useJobApplicationsStore } from './usePluginDataStores';
 import {
   APPLICATION_STAGES,
+  FUNNEL_STAGES,
   APPLICATION_STATUSES,
   CLOSED_STATUSES,
   DOCUMENT_KINDS,
@@ -40,6 +42,7 @@ import {
   deadlineState,
   documentFileId,
   documentsOf,
+  funnelStage,
   isClosed,
   label,
   missingDocuments,
@@ -65,9 +68,12 @@ import {
   type WorkModel,
 } from './jobApplications';
 
+/** As in com.modulo.career. */
+const BEFORE_SENDING: readonly string[] = ['Saved', 'Preparing'];
+
 type Persist = (update: (current: JobApplicationsData) => JobApplicationsData) => boolean;
 type Scope = 'open' | 'starred' | 'closed' | 'all';
-type Layout = 'table' | 'board';
+type Layout = 'table' | 'board' | 'funnel';
 
 const formatBytes = (bytes: number): string =>
   bytes < 1024
@@ -542,6 +548,19 @@ function BoardCard({
         </div>
       )}
 
+      {application.pipeline?.fitScore !== undefined && (
+        <div className="flex flex-wrap gap-1">
+          <Badge variant="outline" className="text-[10px]">
+            Fit {Math.round(application.pipeline.fitScore * 100)} %
+          </Badge>
+          {application.pipeline.compUnverified && (
+            <Badge variant="warning" className="text-[10px]">
+              No salary given
+            </Badge>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-1.5 pt-0.5">
         <DocumentChips application={application} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -580,12 +599,15 @@ function BoardCard({
 
 function PipelineBoard({
   applications,
+  funnel,
   selectedId,
   today,
   persist,
   onSelect,
 }: {
   applications: JobApplication[];
+  /** Columns of the automatic pipeline instead of the ones to work by hand. */
+  funnel?: boolean;
   selectedId: string | null;
   today: string;
   persist: Persist;
@@ -597,8 +619,10 @@ function PipelineBoard({
       role="list"
       aria-label="Application pipeline"
     >
-      {APPLICATION_STAGES.map((stage) => {
-        const items = applications.filter((item) => item.status === stage).sort(sortForStage);
+      {(funnel ? FUNNEL_STAGES : APPLICATION_STAGES).map((stage) => {
+        const items = applications
+          .filter((item) => (funnel ? funnelStage(item) : item.status) === stage)
+          .sort(funnel ? (a, b) => (b.pipeline?.fitScore ?? -1) - (a.pipeline?.fitScore ?? -1) || sortForStage(a, b) : sortForStage);
         return (
           <section
             key={stage}
@@ -608,7 +632,7 @@ function PipelineBoard({
           >
             <header className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
               <div className="flex items-center gap-2">
-                <span className={cn('size-2 rounded-full', STAGE_DOT[stage])} aria-hidden="true" />
+                <span className={cn('size-2 rounded-full', (STAGE_DOT as Record<string, string>)[stage] ?? 'bg-primary/60')} aria-hidden="true" />
                 <span className="text-xs font-semibold text-foreground">{stage}</span>
               </div>
               <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
@@ -990,6 +1014,10 @@ function ApplicationInspector({
           </div>
         </section>
 
+        {BEFORE_SENDING.includes(application.status) && (
+          <PrepareApplication key={application.id} applicationId={application.id} hasText={Boolean(application.vacancyText)} cvId={application.cvId} onCv={(cvId) => patch({ cvId })} />
+        )}
+
         {/* Documents */}
         <section className="space-y-2" aria-label="Documents">
           <div className="flex items-center justify-between">
@@ -1251,6 +1279,7 @@ export function JobApplicationsView() {
   const [scope, setScope] = useState<Scope>('open');
   const [layout, setLayout] = useState<Layout>('table');
   const [query, setQuery] = useState('');
+  const [automation, setAutomation] = useState(false);
 
   // Inline quick-add vacancy bar state
   const [quickCompany, setQuickCompany] = useState('');
@@ -1423,6 +1452,20 @@ export function JobApplicationsView() {
             </button>
             <button
               type="button"
+              aria-pressed={layout === 'funnel'}
+              onClick={() => setLayout('funnel')}
+              className={cn(
+                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xxs font-medium transition-colors',
+                layout === 'funnel'
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Columns3 className="size-3" aria-hidden="true" />
+              <span>Funnel</span>
+            </button>
+            <button
+              type="button"
               aria-pressed={layout === 'table'}
               onClick={() => setLayout('table')}
               className={cn(
@@ -1438,6 +1481,11 @@ export function JobApplicationsView() {
           </div>
         </div>
       </header>
+
+      <details className="shrink-0 border-b border-border/80 px-4 py-2" onToggle={(event) => setAutomation(event.currentTarget.open)}>
+        <summary className="cursor-pointer text-xs font-medium">Fill in and send applications</summary>
+        {automation && <div className="mt-2 max-h-[60vh] overflow-auto"><CareerAutomation /></div>}
+      </details>
 
       {/* Inline Quick-Add Vacancy Bar + Live Search */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/80 bg-surface/20 px-4 py-2">
@@ -1539,8 +1587,9 @@ export function JobApplicationsView() {
                 />
               )}
 
-              {layout === 'board' && scope !== 'closed' && (
+              {(layout === 'board' || layout === 'funnel') && scope !== 'closed' && (
                 <PipelineBoard
+                  funnel={layout === 'funnel'}
                   applications={inScope.filter((item) => !isClosed(item))}
                   selectedId={selected?.id ?? null}
                   today={today}
@@ -1549,7 +1598,7 @@ export function JobApplicationsView() {
                 />
               )}
 
-              {layout === 'board' && (scope === 'closed' || scope === 'all') && (
+              {layout !== 'table' && (scope === 'closed' || scope === 'all') && (
                 <section className="rounded-xl border border-border bg-surface/20 p-3" aria-label="Closed applications">
                   <div className="mb-2 flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">

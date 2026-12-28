@@ -112,11 +112,26 @@ class InboxServiceTest {
   @Test void everyKindAndEveryWayToDecideItGivesAReceiptThatVerifies() throws Exception {
     metron = Optional::empty;
     for (var kind : InboxCards.OUTCOMES.entrySet()) for (String outcome : kind.getValue()) {
-      var decided = new NewCard("noesis", kind.getKey() + outcome, kind.getKey(), "Title", "", "", SEEN, null);
+      var decided = new NewCard("noesis", kind.getKey() + outcome, kind.getKey(), "Title", "", "", SEEN,
+          kind.getKey().equals(JobApplicationCards.KIND) ? staged(json) : null);
       var receipt = inbox.resolve(1, "person", inbox.put(1, decided).id(), new Resolution(outcome, SEEN, "Because"));
       assertEquals(outcome, receipt.outcome());
       verifies(receipt);
     }
+  }
+
+  static com.fasterxml.jackson.databind.JsonNode staged(com.fasterxml.jackson.databind.ObjectMapper json) throws Exception {
+    String digest = "a".repeat(64), artifact = "artifact://sha256:" + digest;
+    var staged = json.createObjectNode().put("schema", JobApplicationCards.STAGED_SCHEMA).put("run_id", "run-1").put("ats_driver", "generic")
+        .put("wizard_steps", 1).put("submit_interceptor_locked", true);
+    for (String key : List.of("bundle_sha256", "apply_url_sha256", "staged_form_state_sha256")) staged.put(key, digest);
+    for (String key : List.of("cv_pdf_artifact", "cover_pdf_artifact", "presubmit_screenshot_artifact", "form_fields_artifact",
+        "encrypted_storage_state_artifact")) staged.put(key, artifact);
+    staged.putArray("unresolved_human_questions");
+    var payload = json.createObjectNode();
+    payload.set("staged", staged);
+    payload.set("actions", json.valueToTree(List.of("APPROVED", "REJECTED")));
+    return payload;
   }
 
   @Test void whatModuloDecidesItselfIsRecordedOnce() throws Exception {

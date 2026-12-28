@@ -27,7 +27,7 @@ public class PraxisIdentity {
   }
 
   /** For work that goes on without the request, such as a decision that is delivered later. */
-  static Principal of(long id) {
+  public static Principal of(long id) {
     return new Principal(id, "user-" + id);
   }
 
