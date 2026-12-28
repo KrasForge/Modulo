@@ -231,7 +231,7 @@ const VIEW_ORDER: Record<string, number> = {
   // Work → Business Ops + Career; Bookkeeping/Invoices/Vault in Life → Finance after Tax & business.
   'business-directory': 10, 'business-contracts': 11, 'business-obligations': 12, 'business-operations': 13, 'business-reconciliation': 14, time: 20,
   books: 95, invoices: 96, vault: 97, 'wishlist-purchases': 99,
-  'career-portfolio': 10, 'career-projects': 20, 'career-profiles': 30, 'career-opportunities': 40,
+  'career-portfolio': 10, 'career-records': 15, 'career-projects': 20, 'career-profiles': 30, 'career-opportunities': 40,
   // Work → Missions & Runs: Missions, Praxis Tasks, Workflow runs, Triggers, Scheduled runs.
   missions: 10, 'praxis-tasks': 20, executions: 30, triggers: 40, 'scheduled-runs': 50,
   // Media: All media first, then the 7 format families in a flat list.

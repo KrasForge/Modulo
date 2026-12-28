@@ -91,6 +91,8 @@ export interface JobApplication {
   contactEmail?: string;
   contactPhone?: string;
   notes?: string;
+  /** The CV (Career → CV) that this application follows. */
+  cvId?: string;
   documents: ApplicationDocument[];
   events: ApplicationEvent[];
   pipeline?: ApplicationPipeline;
@@ -155,6 +157,7 @@ export function parseJobApplications(value: unknown): JobApplicationsData {
     contactEmail: optionalText(item.contactEmail),
     contactPhone: optionalText(item.contactPhone),
     notes: optionalText(item.notes),
+    cvId: optionalText(item.cvId),
     documents: list(item.documents).filter((doc) => text(doc.id) && FILE_ID.test(text(doc.fileId))).map((doc) => ({
       id: text(doc.id), kind: oneOf(DOCUMENT_KINDS, doc.kind) ?? 'Other', fileId: text(doc.fileId), name: text(doc.name) || text(doc.fileId),
       contentType: text(doc.contentType) || 'application/octet-stream', size: Math.max(0, Number(doc.size) || 0), uploadedAt: text(doc.uploadedAt),

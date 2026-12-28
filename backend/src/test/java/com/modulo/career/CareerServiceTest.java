@@ -316,14 +316,21 @@ class CareerServiceTest {
     try { version = board.get(CareerService.WORKSPACE, CareerService.NAMESPACE, CareerService.KEY).version(); } catch (org.springframework.web.server.ResponseStatusException none) { }
     board.put(CareerService.WORKSPACE, CareerService.NAMESPACE, CareerService.KEY, version, CareerService.SCHEMA, 1, data.toString());
 
-    assertEquals("VacancyIncomplete", refusal(() -> runs.tailor(1, new CareerRuns.Tailor("empty"))));
-    assertEquals("ApplicationAlreadySent", refusal(() -> runs.tailor(1, new CareerRuns.Tailor("gone"))));
-    assertEquals("ApplicationNotFound", refusal(() -> runs.tailor(2, new CareerRuns.Tailor(mine.path("id").asText()))));
-    String run = runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText())).runId();
-    assertEquals("ApplicationInPreparation", refusal(() -> runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText()))));
+    ObjectNode cv = json.createObjectNode().put("language", "de").put("focus", "Security").put("email", "not@for.the.model");
+    cv.putArray("entries").add("unk");
+    for (String wrong : java.util.List.of("{}", "{\"language\":\"fr\",\"focus\":\"\",\"entries\":[]}", "{\"language\":\"de\",\"focus\":\"\",\"entries\":[7]}")) {
+      JsonNode bad = json.readTree(wrong);
+      assertEquals("InvalidCvChoice", refusal(() -> runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText(), bad))));
+    }
+    assertEquals("VacancyIncomplete", refusal(() -> runs.tailor(1, new CareerRuns.Tailor("empty", null))));
+    assertEquals("ApplicationAlreadySent", refusal(() -> runs.tailor(1, new CareerRuns.Tailor("gone", null))));
+    assertEquals("ApplicationNotFound", refusal(() -> runs.tailor(2, new CareerRuns.Tailor(mine.path("id").asText(), cv))));
+    String run = runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText(), cv)).runId();
+    assertEquals("ApplicationInPreparation", refusal(() -> runs.tailor(1, new CareerRuns.Tailor(mine.path("id").asText(), cv))));
     var inputs = ArgumentCaptor.forClass(JsonNode.class);
     verify(client).runWorkflow(eq("job-tailor"), any(), any(), inputs.capture(), eq("career-stage-" + run), any());
     assertEquals("We look for Python.", inputs.getValue().path("vacancy").path("description").asText());
+    assertEquals(json.readTree("{\"language\":\"de\",\"focus\":\"Security\",\"entries\":[\"unk\"]}"), inputs.getValue().path("vacancy").path("cv"));
 
     ObjectNode message = message(run);
     assertThrows(RuntimeException.class, () -> runs.event(message), "without its bundle");

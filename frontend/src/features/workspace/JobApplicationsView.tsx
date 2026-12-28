@@ -1015,7 +1015,7 @@ function ApplicationInspector({
         </section>
 
         {BEFORE_SENDING.includes(application.status) && (
-          <PrepareApplication key={application.id} applicationId={application.id} hasText={Boolean(application.vacancyText)} />
+          <PrepareApplication key={application.id} applicationId={application.id} hasText={Boolean(application.vacancyText)} cvId={application.cvId} onCv={(cvId) => patch({ cvId })} />
         )}
 
         {/* Documents */}

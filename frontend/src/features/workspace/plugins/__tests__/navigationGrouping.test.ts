@@ -186,7 +186,7 @@ describe('installed-plugin navigation grouping', () => {
     // Section dashboards leave the navigation; their routes stay addressable.
     expect(listed.filter(({ tab }) => tab.label === 'Dashboard')).toEqual([]);
     expect(views.some((view) => view.id === 'para-dashboard')).toBe(true);
-    expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label)).toEqual(['CV', 'Portfolio', 'Profiles', 'Applications']);
+    expect(hubTabs(views, 'work').filter((view) => view.mode === 'career').map((view) => view.label)).toEqual(['CV', 'Records', 'Portfolio', 'Profiles', 'Applications']);
     expect(hubTabs(views, 'work').filter((view) => view.mode === 'audit').map(viewSectionLabel).every((section) => section === 'Security & Assurance')).toBe(true);
   }, 30_000);
 });

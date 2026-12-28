@@ -53,27 +53,35 @@ export const CV_SECTIONS = [
 ] as const;
 export type CvSection = typeof CV_SECTIONS[number];
 
+const GERMAN_TITLES: Record<string, string> = {
+  Experience: 'Berufserfahrung', Projects: 'Projekte', Education: 'Ausbildung', Publications: 'Publikationen', Certifications: 'Zertifikate',
+  Volunteering: 'Ehrenamt', Awards: 'Auszeichnungen', Skills: 'Kenntnisse', Languages: 'Sprachen', Documents: 'Dokumente',
+};
+export const cvTitle = (title: string, language: 'de' | 'en'): string => language === 'de' ? GERMAN_TITLES[title] ?? title : title;
+
 export const CV_STATUSES = ['Current', 'Past', 'Draft', 'Hidden'] as const;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONATE = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 const PARTIAL_DATE = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/;
 
 /** `2020` → "2020"; `2026-03` or `2026-03-01` → "Mar 2026"; anything else is shown as typed. */
-export function formatCvDate(value: string | undefined): string {
+export function formatCvDate(value: string | undefined, language: 'de' | 'en' = 'en'): string {
   const raw = (value ?? '').trim();
   const match = PARTIAL_DATE.exec(raw);
   if (!match) return raw;
   const month = match[2] ? Number(match[2]) : 0;
-  return month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${match[1]}` : match[1];
+  return month >= 1 && month <= 12 ? `${(language === 'de' ? MONATE : MONTHS)[month - 1]} ${match[1]}` : match[1];
 }
 
 /** "2025 – Feb 2026", "Mar 2026 – present", or just the one date that is known. */
-export function formatCvRange(record: LifeRecord): string {
-  const start = formatCvDate(record.values.startedOn);
-  const end = formatCvDate(record.values.endedOn);
+export function formatCvRange(record: LifeRecord, language: 'de' | 'en' = 'en'): string {
+  const present = language === 'de' ? 'heute' : 'present';
+  const start = formatCvDate(record.values.startedOn, language);
+  const end = formatCvDate(record.values.endedOn, language);
   const ongoing = record.status === 'Current' && !end;
-  if (start && (end || ongoing)) return `${start} – ${end || 'present'}`;
-  return start || end || (ongoing ? 'present' : '');
+  if (start && (end || ongoing)) return `${start} – ${end || present}`;
+  return start || end || (ongoing ? present : '');
 }
 
 /** Sort key: newest first, ongoing entries above finished ones. */

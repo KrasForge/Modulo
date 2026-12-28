@@ -170,7 +170,12 @@
  },
  "career-opportunities": {
   "db_scope": [
-   "workspace:career-applications"
+   "api:/api/career/runs",
+   "api:/api/career/standing-permissions",
+   "api:/api/workspaces/personal/files",
+   "workspace:career-applications",
+   "workspace:career-cv",
+   "workspace:life-collections"
   ]
  },
  "career-portfolio": {

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Badge, Button, Input } from '@/ui';
+import { cvGuidance } from './cvVariants';
+import { useCvVariants } from './useCvVariants';
+import { useLifeCollection } from './useLifeCollection';
 import { authenticatedRequest } from '../../services/authenticatedRequest';
 
 interface Permission { policyId: string; drivers: string[]; maxPerDay: number; expiresOn: string; state: 'waiting' | 'active' | 'expired' | 'revoked' | 'rejected'; usedToday: number }
@@ -11,6 +14,7 @@ const SITES: Record<string, string> = {
 const MESSAGES: Record<string, string> = {
   InvalidCareerBundle: 'These are not the bundle and the receipt that Noesis made.',
   InvalidStandingPermission: 'Choose at least one site, 1 to 10 applications a day, and 1 to 90 days.',
+  InvalidCvChoice: 'The CV that is chosen for this application cannot be used. Look at its settings.',
   VacancyIncomplete: 'Fill in the company, the role and the address of the posting (https) first.',
   ApplicationInPreparation: 'This application is being prepared already.',
   ApplicationAlreadySent: 'This application was sent already.',
@@ -34,14 +38,19 @@ const readJson = async (file: File | null): Promise<unknown> => {
 };
 
 /** An agent chooses what goes into the CV for this vacancy and fills in the form. The result waits in the inbox. */
-export function PrepareApplication({ applicationId, hasText }: { applicationId: string; hasText: boolean }) {
+export function PrepareApplication({ applicationId, hasText, cvId, onCv }: { applicationId: string; hasText: boolean; cvId?: string; onCv: (cvId: string | undefined) => void }) {
+  const id = useId();
+  const { variants } = useCvVariants();
+  const [cv] = useLifeCollection('career-portfolio');
+  const [projects] = useLifeCollection('career-projects');
+  const chosen = variants.variants.find((one) => one.id === cvId);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean }>();
   const start = async () => {
     setBusy(true);
     setNote(undefined);
     try {
-      await call('/runs/tailor', 'POST', { applicationId });
+      await call('/runs/tailor', 'POST', { applicationId, ...(chosen ? { cv: cvGuidance(chosen, cv, projects) } : {}) });
       setNote({ text: 'Started. The CV, the letter and the filled in form come to your inbox. Nothing is sent before you sign.', bad: false });
     } catch (reason) {
       setNote({ text: reason instanceof Error ? reason.message : 'It did not work.', bad: true });
@@ -51,6 +60,11 @@ export function PrepareApplication({ applicationId, hasText }: { applicationId: 
   };
   return (
     <section className="space-y-1.5" aria-label="Prepare application">
+      <label htmlFor={`${id}-cv`} className="block text-xs">CV to follow</label>
+      <select id={`${id}-cv`} value={chosen?.id ?? ''} onChange={(event) => onCv(event.target.value || undefined)} className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs">
+        <option value="">Choose from all records for this vacancy</option>
+        {variants.variants.map((one) => <option key={one.id} value={one.id}>{one.name} ({one.language.toUpperCase()})</option>)}
+      </select>
       <Button type="button" size="sm" disabled={busy} onClick={() => void start()}>Prepare application</Button>
       <p className="text-[11px] text-muted-foreground">
         Writes a CV and a letter for this vacancy from your dossier and fills in the form.

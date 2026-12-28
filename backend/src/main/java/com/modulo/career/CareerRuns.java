@@ -76,7 +76,8 @@ public class CareerRuns {
 
   public record Start(JsonNode bundle, JsonNode receipt, String employer) {}
 
-  public record Tailor(String applicationId) {}
+  /** {@code cv} is what the owner chose as the CV to follow, or null: language, focus and the names of its records. */
+  public record Tailor(String applicationId, JsonNode cv) {}
 
   public record Started(String runId, String graphId) {}
 
@@ -105,7 +106,9 @@ public class CareerRuns {
   public Started tailor(long owner, Tailor wanted) {
     if (wanted == null) throw CareerService.refuse(HttpStatus.BAD_REQUEST, "VacancyIncomplete");
     client();
+    ObjectNode cv = guidance(wanted.cv());
     ObjectNode vacancy = career.vacancy(owner, wanted.applicationId());
+    if (cv != null) vacancy.set("cv", cv);
     String run = "career-" + UUID.randomUUID();
     // One at a time for each vacancy: every run costs a model call. One statement, so that two clicks make one run.
     int made = transaction.execute(status -> {
@@ -119,6 +122,22 @@ public class CareerRuns {
     ObjectNode inputs = json.createObjectNode();
     inputs.set("vacancy", vacancy);
     return prepare(owner, run, "job-tailor", inputs);
+  }
+
+  /** Only these three, and short: they go to the model. */
+  private ObjectNode guidance(JsonNode cv) {
+    if (cv == null || cv.isNull()) return null;
+    JsonNode focus = cv.path("focus"), entries = cv.path("entries");
+    boolean good = Set.of("de", "en").contains(cv.path("language").asText()) && focus.isTextual() && focus.asText().length() <= 500
+        && entries.isArray() && entries.size() <= 200;
+    ObjectNode made = json.createObjectNode().put("language", cv.path("language").asText()).put("focus", focus.asText());
+    var names = made.putArray("entries");
+    for (JsonNode entry : entries) {
+      good &= entry.isTextual() && !entry.asText().isBlank() && entry.asText().length() <= 200;
+      names.add(entry.asText());
+    }
+    if (!good) throw CareerService.refuse(HttpStatus.BAD_REQUEST, "InvalidCvChoice");
+    return made;
   }
 
   private Started prepare(long owner, String run, String workflow, ObjectNode inputs) {

@@ -41,7 +41,7 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-cti-reporting', label: 'Findings & Exchange', icon: Briefcase, members: ['cti-findings', 'cti-disclosures', 'cti-exchange', 'cti-taxii'] },
   // Work → Business Ops & Career
   { id: 'group-business-ops', label: 'Client & Business Ops', icon: Building2, members: ['business-directory', 'business-contracts', 'business-obligations', 'business-operations', 'business-reconciliation', 'time'] },
-  { id: 'group-career', label: 'Career & Portfolio', icon: UserRound, members: ['career-portfolio', 'career-projects', 'career-profiles', 'career-opportunities'] },
+  { id: 'group-career', label: 'Career & Portfolio', icon: UserRound, members: ['career-portfolio', 'career-records', 'career-projects', 'career-profiles', 'career-opportunities'] },
   // Life → Finance (Bookkeeping, Invoices & GoBD Vault)
   { id: 'group-accounting', label: 'Bookkeeping & Invoices', icon: FileSpreadsheet, members: ['books', 'invoices', 'vault'] },
   // Music & Creative Studio
