@@ -217,4 +217,116 @@ describe('WorkProjectHub', () => {
     expect(screen.getByTestId('agent-runs-tab-triggers')).toHaveTextContent('Triggers');
     expect(screen.getByTestId('agent-runs-tab-scheduled-runs')).toHaveTextContent('Schedule');
   });
+
+  it('replaces Tools on Project Overview with direct Plans & Artifacts links (URL, plan note, studio, PARA resources)', async () => {
+    mockPara = {
+      ...createEmptyPara(),
+      projects: [
+        {
+          id: 'p-cad',
+          name: 'Sensor Enclosure',
+          outcome: 'Rev B ready for CNC',
+          status: 'Active',
+          areaIds: [],
+          priority: 'P1',
+          inWorkHub: true,
+        },
+      ],
+      resources: [
+        {
+          id: 'r-bom',
+          title: 'CNC Tolerance Sheet',
+          type: 'Reference',
+          status: 'Evergreen',
+          url: 'https://docs.example.com/cnc-sheet',
+          projectIds: ['p-cad'],
+          areaIds: [],
+        },
+      ],
+    };
+
+    const groupedSoftwareTab = {
+      ...SOFTWARE_TAB,
+      groupMembers: [
+        {
+          id: 'hobby-full-stack',
+          label: 'Software Specs',
+          icon: Terminal,
+          order: 1,
+          mode: 'hobby-tech',
+          component: () => null,
+        },
+      ],
+    } as unknown as ViewContribution;
+
+    const viewProps = makeViewProps();
+    const { rerender } = render(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, groupedSoftwareTab]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={viewProps}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    // Open project from dashboard
+    fireEvent.click(screen.getByTestId('dashboard-project-card-p-cad'));
+
+    // Tools tab and card are replaced by Plans & Artifacts
+    expect(screen.queryByTestId('project-tab-tools')).not.toBeInTheDocument();
+    expect(screen.getByTestId('project-tab-artifacts')).toHaveTextContent('Plans & Artifacts');
+    expect(screen.getByTestId('project-overview-artifacts')).toBeInTheDocument();
+
+    // Auto-surfaced PARA resource URL is directly clickable
+    const paraLink = screen.getByRole('link', { name: /CNC Tolerance Sheet/i });
+    expect(paraLink).toHaveAttribute('href', 'https://docs.example.com/cnc-sheet');
+
+    // Add an external Plan URL inline on Overview
+    fireEvent.click(screen.getByTestId('overview-add-artifact-toggle'));
+    fireEvent.change(screen.getByLabelText('Artifact title'), {
+      target: { value: 'Rev B Assembly Plan' },
+    });
+    fireEvent.change(screen.getByLabelText('Artifact URL or path'), {
+      target: { value: 'https://example.com/rev-b-plan' },
+    });
+    fireEvent.submit(screen.getByTestId('overview-add-artifact-form'));
+
+    rerender(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, groupedSoftwareTab]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={viewProps}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    const addedPlan = screen.getByRole('link', { name: /Rev B Assembly Plan/i });
+    expect(addedPlan).toHaveAttribute('href', 'https://example.com/rev-b-plan');
+
+    // Add a direct Studio link via the inline form and click it to navigate straight to that studio
+    fireEvent.click(screen.getByTestId('overview-add-artifact-toggle'));
+    fireEvent.click(screen.getByRole('button', { name: 'Studio' }));
+    fireEvent.change(screen.getByLabelText('Artifact title'), {
+      target: { value: 'Firmware Architecture Spec' },
+    });
+    fireEvent.change(screen.getByLabelText('Target studio or workbench'), {
+      target: { value: 'hobby-full-stack' },
+    });
+    fireEvent.submit(screen.getByTestId('overview-add-artifact-form'));
+
+    rerender(
+      <WorkProjectHub
+        mode={WORK_MODE}
+        tabs={[FLIGHT_DECK_TAB, groupedSoftwareTab]}
+        activeTab={FLIGHT_DECK_TAB}
+        viewProps={viewProps}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Firmware Architecture Spec/i }));
+    expect(viewProps.navigateView).toHaveBeenCalledWith('hobby-full-stack');
+  });
 });

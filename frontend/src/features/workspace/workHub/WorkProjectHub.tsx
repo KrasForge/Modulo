@@ -1,22 +1,25 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   BriefcaseBusiness,
   Check,
   ChevronDown,
   ChevronRight,
+  Compass,
   ExternalLink,
+  FileCode2,
   FileText,
   FolderKanban,
   GitBranch,
+  Layers3,
+  LayoutDashboard,
   LayoutGrid,
   Link2,
-  Pin,
-  PinOff,
+  Package,
   Plus,
   Trash2,
   Workflow,
-  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -44,11 +47,31 @@ import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 import { HubViewPicker } from '../mobile/HubViewPicker';
 import { usePhoneScreen } from '../mobile/phoneScreen';
 
+export type ProjectLinkKind =
+  | 'plan'
+  | 'spec'
+  | 'design'
+  | 'artifact'
+  | 'repo'
+  | 'doc'
+  | 'dashboard';
+
+export interface ProjectLink {
+  id: string;
+  title: string;
+  kind: ProjectLinkKind;
+  viewId?: string;
+  noteId?: number;
+  url?: string;
+  subtitle?: string;
+}
+
 export interface ProjectWorkspaceMeta {
   repo?: string;
   branch?: string;
   client?: string;
   pinnedToolIds: string[];
+  links: ProjectLink[];
 }
 
 export interface WorkHubMetaStore {
@@ -57,6 +80,87 @@ export interface WorkHubMetaStore {
 }
 
 const EMPTY_META: WorkHubMetaStore = { version: 1, byProjectId: {} };
+
+const VALID_LINK_KINDS = new Set<ProjectLinkKind>([
+  'plan',
+  'spec',
+  'design',
+  'artifact',
+  'repo',
+  'doc',
+  'dashboard',
+]);
+
+const PROJECT_LINK_META: ReadonlyArray<{
+  kind: ProjectLinkKind;
+  label: string;
+  icon: typeof FileText;
+}> = [
+  { kind: 'plan', label: 'Plan', icon: Compass },
+  { kind: 'spec', label: 'Spec', icon: FileCode2 },
+  { kind: 'design', label: 'Design', icon: Layers3 },
+  { kind: 'artifact', label: 'Artifact', icon: Package },
+  { kind: 'repo', label: 'Repo', icon: GitBranch },
+  { kind: 'doc', label: 'Doc', icon: BookOpen },
+  { kind: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+];
+
+function linkMetaFor(kind: ProjectLinkKind) {
+  return PROJECT_LINK_META.find((item) => item.kind === kind) ?? PROJECT_LINK_META[3];
+}
+
+function safeExternalUrl(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Allow shorthand owner/repo for repos handled separately
+  }
+  return null;
+}
+
+function repoExternalUrl(repo?: string): string | null {
+  if (!repo) return null;
+  const direct = safeExternalUrl(repo);
+  if (direct) return direct;
+  const trimmed = repo.trim().replace(/^\/+|\/+$/g, '');
+  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(trimmed)) {
+    return `https://github.com/${trimmed}`;
+  }
+  return null;
+}
+
+function parseProjectLinks(raw: unknown): ProjectLink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectLink[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Partial<ProjectLink>;
+    if (typeof rec.id !== 'string' || typeof rec.title !== 'string' || !rec.title.trim()) {
+      continue;
+    }
+    const kind: ProjectLinkKind =
+      typeof rec.kind === 'string' && VALID_LINK_KINDS.has(rec.kind as ProjectLinkKind)
+        ? (rec.kind as ProjectLinkKind)
+        : 'artifact';
+    out.push({
+      id: rec.id,
+      title: rec.title.trim(),
+      kind,
+      viewId: typeof rec.viewId === 'string' && rec.viewId.trim() ? rec.viewId.trim() : undefined,
+      noteId: typeof rec.noteId === 'number' && Number.isFinite(rec.noteId) ? rec.noteId : undefined,
+      url: typeof rec.url === 'string' && rec.url.trim() ? rec.url.trim() : undefined,
+      subtitle:
+        typeof rec.subtitle === 'string' && rec.subtitle.trim() ? rec.subtitle.trim() : undefined,
+    });
+  }
+  return out;
+}
 
 function parseMetaStore(raw: unknown): WorkHubMetaStore {
   if (!raw || typeof raw !== 'object') return EMPTY_META;
@@ -73,12 +177,14 @@ function parseMetaStore(raw: unknown): WorkHubMetaStore {
       pinnedToolIds: Array.isArray(rec.pinnedToolIds)
         ? rec.pinnedToolIds.filter((x): x is string => typeof x === 'string')
         : [],
+      links: parseProjectLinks(rec.links),
     };
   }
   return { version: 1, byProjectId: clean };
 }
 
-type ProjectTabId = 'overview' | 'notes' | 'tools';
+type ProjectTabId = 'overview' | 'artifacts' | 'notes';
+type LinkTargetMode = 'url' | 'note' | 'view';
 
 export interface WorkProjectHubProps {
   mode: ModeInfo;
@@ -89,13 +195,6 @@ export interface WorkProjectHubProps {
   onSelectTab: (viewId: string) => void;
   drilledContent?: ReactNode;
 }
-
-const DEFAULT_PINNED_CANDIDATES = [
-  'group-engineering-software',
-  'group-hardware-lab',
-  'group-audit-engagement',
-  'group-business-ops',
-];
 
 const STATUS_DOT: Record<ProjectStatus, string> = {
   Active: 'bg-primary',
@@ -160,6 +259,14 @@ export function WorkProjectHub({
   const [showDoneProjects, setShowDoneProjects] = useState(false);
   const [showKitWorkspaces, setShowKitWorkspaces] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [addingLinkInline, setAddingLinkInline] = useState(false);
+  const [linkTitle, setLinkTitle] = useState('');
+  const [linkKind, setLinkKind] = useState<ProjectLinkKind>('plan');
+  const [linkTargetMode, setLinkTargetMode] = useState<LinkTargetMode>('url');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkNoteId, setLinkNoteId] = useState<string>('');
+  const [linkViewId, setLinkViewId] = useState<string>('');
+  const [artifactKindFilter, setArtifactKindFilter] = useState<ProjectLinkKind | 'all'>('all');
 
   const isOnDashboard =
     activeTab.id === 'workspaces' || (activeTab.id === 'flight-deck' && !selectedProjectId);
@@ -262,22 +369,100 @@ export function WorkProjectHub({
   }, [selectedProject, para.resources, viewProps.data.notes]);
 
   const currentMeta: ProjectWorkspaceMeta = useMemo(() => {
-    if (!selectedProject) return { pinnedToolIds: [] };
+    if (!selectedProject) return { pinnedToolIds: [], links: [] };
     const stored = metaStore.byProjectId[selectedProject.id];
     if (stored) return stored;
-    const defaults = DEFAULT_PINNED_CANDIDATES.filter((id) =>
-      allWorkbenches.some((w) => w.id === id),
-    );
-    return { pinnedToolIds: defaults };
-  }, [selectedProject, metaStore.byProjectId, allWorkbenches]);
+    return { pinnedToolIds: [], links: [] };
+  }, [selectedProject, metaStore.byProjectId]);
 
-  const pinnedWorkbenches = useMemo(
-    () =>
-      currentMeta.pinnedToolIds
-        .map((id) => allWorkbenches.find((w) => w.id === id))
-        .filter((w): w is ViewContribution => Boolean(w)),
-    [currentMeta.pinnedToolIds, allWorkbenches],
-  );
+  // Flat catalog of concrete studios/views for direct linking (unwraps TabGroups)
+  const linkableViews = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Array<{ id: string; label: string; groupLabel?: string }> = [];
+    for (const wb of allWorkbenches) {
+      if (wb.groupMembers && wb.groupMembers.length > 0) {
+        for (const member of wb.groupMembers) {
+          if (seen.has(member.id)) continue;
+          seen.add(member.id);
+          out.push({ id: member.id, label: member.label, groupLabel: wb.label });
+        }
+      } else if (!seen.has(wb.id)) {
+        seen.add(wb.id);
+        out.push({ id: wb.id, label: wb.label, groupLabel: viewSectionLabel(wb) });
+      }
+    }
+    return out;
+  }, [allWorkbenches]);
+
+  // Combined direct links: explicit project links + linked PARA resource URLs + repo shortcut
+  const projectDirectLinks = useMemo(() => {
+    if (!selectedProject) {
+      return [] as Array<ProjectLink & { removable: boolean }>;
+    }
+    const items: Array<ProjectLink & { removable: boolean }> = currentMeta.links.map((l) => ({
+      ...l,
+      removable: true,
+    }));
+    const existingUrls = new Set(items.map((i) => i.url?.trim().toLowerCase()).filter(Boolean));
+    const existingNoteIds = new Set(items.map((i) => i.noteId).filter((id): id is number => id !== undefined));
+
+    for (const res of para.resources) {
+      if (res.archivedAt || !res.projectIds.includes(selectedProject.id)) continue;
+      if (res.url && !existingUrls.has(res.url.trim().toLowerCase())) {
+        existingUrls.add(res.url.trim().toLowerCase());
+        items.push({
+          id: `para-res-${res.id}`,
+          title: res.title,
+          kind: /\b(plan|roadmap)\b/i.test(res.title)
+            ? 'plan'
+            : /\b(spec|rfc)\b/i.test(res.title)
+              ? 'spec'
+              : res.type === 'Reference'
+                ? 'doc'
+                : 'artifact',
+          url: res.url,
+          subtitle: res.type,
+          removable: false,
+        });
+      } else if (
+        res.noteId !== undefined &&
+        !existingNoteIds.has(res.noteId) &&
+        /\b(plan|roadmap|spec|rfc|architecture|design)\b/i.test(res.title)
+      ) {
+        existingNoteIds.add(res.noteId);
+        items.push({
+          id: `para-note-${res.id}`,
+          title: res.title,
+          kind: /\b(spec|rfc)\b/i.test(res.title)
+            ? 'spec'
+            : /\bdesign\b/i.test(res.title)
+              ? 'design'
+              : 'plan',
+          noteId: res.noteId,
+          subtitle: 'Note',
+          removable: false,
+        });
+      }
+    }
+
+    const repoUrl = repoExternalUrl(currentMeta.repo);
+    if (
+      currentMeta.repo &&
+      !items.some((i) => i.kind === 'repo') &&
+      (!repoUrl || !existingUrls.has(repoUrl.toLowerCase()))
+    ) {
+      items.push({
+        id: 'project-meta-repo',
+        title: currentMeta.repo,
+        kind: 'repo',
+        url: repoUrl ?? currentMeta.repo,
+        subtitle: currentMeta.branch ? `branch ${currentMeta.branch}` : 'Repository',
+        removable: false,
+      });
+    }
+
+    return items;
+  }, [selectedProject, currentMeta, para.resources]);
 
   // Task stats map for Workspaces Dashboard cards
   const taskStatsByProject = useMemo(() => {
@@ -298,7 +483,8 @@ export function WorkProjectHub({
   const updateProjectMeta = (projectId: string, patch: Partial<ProjectWorkspaceMeta>) => {
     setMetaStore((prev) => {
       const existing = prev.byProjectId[projectId] ?? {
-        pinnedToolIds: currentMeta.pinnedToolIds,
+        pinnedToolIds: [],
+        links: [],
       };
       return {
         ...prev,
@@ -319,6 +505,9 @@ export function WorkProjectHub({
   const openProject = (projectId: string) => {
     setSelectedProjectId(projectId);
     setProjectTab('overview');
+    setAddingLinkInline(false);
+    setArtifactKindFilter('all');
+    resetLinkDraft();
     if (activeTab.id !== 'flight-deck') onSelectTab('flight-deck');
   };
 
@@ -414,14 +603,123 @@ export function WorkProjectHub({
     viewProps.onOpenNote(created.id);
   };
 
-  const handleTogglePinWorkbench = (viewId: string) => {
+  const handleCreateProjectPlanNote = async () => {
     if (!selectedProject) return;
-    const cur = currentMeta.pinnedToolIds;
-    const next = cur.includes(viewId)
-      ? cur.filter((id) => id !== viewId)
-      : [...cur, viewId];
-    updateProjectMeta(selectedProject.id, { pinnedToolIds: next });
+    const created = await viewProps.data.createNote();
+    if (!created) return;
+    const title = `${selectedProject.name} — Plan`;
+    await viewProps.data.updateNote(created.id, {
+      title,
+      content: `# ${title}\n\n${selectedProject.outcome ? `> ${selectedProject.outcome}\n\n` : ''}## Milestones\n\n- [ ] \n\n## Specs & Artifacts\n\n`,
+    });
+    setPara((prev) => ({
+      ...prev,
+      resources: [
+        {
+          id: newParaId('res'),
+          title,
+          type: 'Note',
+          status: 'In Progress',
+          noteId: created.id,
+          projectIds: [selectedProject.id],
+          areaIds: selectedProject.areaIds,
+        },
+        ...prev.resources,
+      ],
+    }));
+    const newLink: ProjectLink = {
+      id: newParaId('lnk'),
+      title,
+      kind: 'plan',
+      noteId: created.id,
+      subtitle: 'Project plan note',
+    };
+    updateProjectMeta(selectedProject.id, {
+      links: [newLink, ...currentMeta.links],
+    });
+    viewProps.onOpenNote(created.id);
   };
+
+  const resetLinkDraft = () => {
+    setLinkTitle('');
+    setLinkUrl('');
+    setLinkNoteId('');
+    setLinkViewId('');
+  };
+
+  const handleAddProjectLink = () => {
+    if (!selectedProject) return;
+    let title = linkTitle.trim();
+    let nextLink: ProjectLink | null = null;
+
+    if (linkTargetMode === 'url') {
+      const url = linkUrl.trim();
+      if (!url) return;
+      if (!title) title = url.replace(/^https?:\/\//i, '').slice(0, 60);
+      nextLink = {
+        id: newParaId('lnk'),
+        title,
+        kind: linkKind,
+        url,
+      };
+    } else if (linkTargetMode === 'note') {
+      const noteNum = Number(linkNoteId);
+      const note = viewProps.data.notes.find((n) => n.id === noteNum);
+      if (!note) return;
+      if (!title) title = note.title || 'Untitled note';
+      nextLink = {
+        id: newParaId('lnk'),
+        title,
+        kind: linkKind,
+        noteId: note.id,
+        subtitle: 'Note',
+      };
+    } else if (linkTargetMode === 'view') {
+      const target = linkableViews.find((v) => v.id === linkViewId);
+      if (!target) return;
+      if (!title) title = target.label;
+      nextLink = {
+        id: newParaId('lnk'),
+        title,
+        kind: linkKind,
+        viewId: target.id,
+        subtitle: target.groupLabel ?? 'Workbench',
+      };
+    }
+
+    if (!nextLink) return;
+    updateProjectMeta(selectedProject.id, {
+      links: [nextLink, ...currentMeta.links],
+    });
+    resetLinkDraft();
+    setAddingLinkInline(false);
+  };
+
+  const handleRemoveProjectLink = (linkId: string) => {
+    if (!selectedProject) return;
+    updateProjectMeta(selectedProject.id, {
+      links: currentMeta.links.filter((l) => l.id !== linkId),
+    });
+  };
+
+  const openProjectLink = (link: ProjectLink) => {
+    if (link.noteId !== undefined) {
+      viewProps.onOpenNote(link.noteId);
+      return;
+    }
+    if (link.viewId) {
+      if (tabs.some((t) => t.id === link.viewId)) {
+        onSelectTab(link.viewId);
+      } else {
+        viewProps.navigateView(link.viewId);
+      }
+    }
+  };
+
+  const canSubmitLinkDraft =
+    (linkTargetMode === 'url' && linkUrl.trim().length > 0) ||
+    (linkTargetMode === 'note' && linkNoteId.length > 0) ||
+    (linkTargetMode === 'view' && linkViewId.length > 0);
 
   const totalOpenWorkTasks = useMemo(
     () =>
@@ -1033,10 +1331,13 @@ export function WorkProjectHub({
                   [
                     { id: 'overview', label: 'Overview' },
                     {
+                      id: 'artifacts',
+                      label: `Plans & Artifacts${projectDirectLinks.length ? ` (${projectDirectLinks.length})` : ''}`,
+                    },
+                    {
                       id: 'notes',
                       label: `Notes${projectNotes.length ? ` (${projectNotes.length})` : ''}`,
                     },
-                    { id: 'tools', label: 'Tools' },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -1237,35 +1538,256 @@ export function WorkProjectHub({
                     </section>
 
                     <aside className="flex flex-col gap-4">
-                      <div className="space-y-2.5 rounded-xl border border-border bg-surface/40 p-4 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-foreground">Tools</span>
-                          <button
-                            type="button"
-                            onClick={() => setProjectTab('tools')}
-                            className="text-xxs text-muted-foreground hover:text-foreground"
-                          >
-                            Customize
-                          </button>
+                      <div
+                        data-testid="project-overview-artifacts"
+                        className="space-y-2.5 rounded-xl border border-border bg-surface/40 p-4 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-foreground">
+                            Plans &amp; Artifacts
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              data-testid="overview-add-artifact-toggle"
+                              onClick={() => setAddingLinkInline((v) => !v)}
+                              className="inline-flex items-center gap-0.5 text-xxs text-primary hover:underline"
+                            >
+                              <Plus className="size-3" />
+                              <span>{addingLinkInline ? 'Close' : 'Add'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setProjectTab('artifacts')}
+                              className="text-xxs text-muted-foreground hover:text-foreground"
+                            >
+                              Manage
+                            </button>
+                          </div>
                         </div>
-                        {pinnedWorkbenches.length === 0 ? (
-                          <p className="text-muted-foreground">
-                            No tools pinned yet. Open the Tools tab to pin workbenches here.
-                          </p>
-                        ) : (
-                          <div className="flex flex-col gap-1">
-                            {pinnedWorkbenches.map((wb) => {
-                              const Icon = wb.icon;
-                              return (
-                                <button
-                                  key={wb.id}
+
+                        {addingLinkInline && (
+                          <form
+                            data-testid="overview-add-artifact-form"
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleAddProjectLink();
+                            }}
+                            className="space-y-2 rounded-lg border border-border bg-background p-2.5"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <select
+                                aria-label="Link kind"
+                                value={linkKind}
+                                onChange={(e) => setLinkKind(e.target.value as ProjectLinkKind)}
+                                className="h-7 rounded-md border border-border bg-surface px-1.5 text-xs text-foreground"
+                              >
+                                {PROJECT_LINK_META.map((m) => (
+                                  <option key={m.kind} value={m.kind}>
+                                    {m.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <div
+                                role="group"
+                                aria-label="Link destination type"
+                                className="inline-flex flex-1 rounded-md border border-border bg-surface/50 p-0.5 text-[11px]"
+                              >
+                                {(
+                                  [
+                                    { id: 'url', label: 'URL' },
+                                    { id: 'note', label: 'Note' },
+                                    { id: 'view', label: 'Studio' },
+                                  ] as const
+                                ).map((opt) => (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => setLinkTargetMode(opt.id)}
+                                    className={cn(
+                                      'flex-1 rounded px-1.5 py-0.5 font-medium transition-colors',
+                                      linkTargetMode === opt.id
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                    )}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <Input
+                              aria-label="Artifact title"
+                              value={linkTitle}
+                              onChange={(e) => setLinkTitle(e.target.value)}
+                              placeholder="Label (e.g. Architecture Plan, CAD Rev B)…"
+                              className="h-7 bg-background text-xs"
+                            />
+
+                            {linkTargetMode === 'url' && (
+                              <Input
+                                aria-label="Artifact URL or path"
+                                value={linkUrl}
+                                onChange={(e) => setLinkUrl(e.target.value)}
+                                placeholder="https://… or artifact path"
+                                className="h-7 bg-background font-mono text-xs"
+                              />
+                            )}
+                            {linkTargetMode === 'note' && (
+                              <select
+                                aria-label="Target note"
+                                value={linkNoteId}
+                                onChange={(e) => setLinkNoteId(e.target.value)}
+                                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                              >
+                                <option value="">Select a note…</option>
+                                {viewProps.data.notes.map((n) => (
+                                  <option key={n.id} value={String(n.id)}>
+                                    {n.title || `Note #${n.id}`}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {linkTargetMode === 'view' && (
+                              <select
+                                aria-label="Target studio or workbench"
+                                value={linkViewId}
+                                onChange={(e) => setLinkViewId(e.target.value)}
+                                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                              >
+                                <option value="">Select a studio…</option>
+                                {linkableViews.map((v) => (
+                                  <option key={v.id} value={v.id}>
+                                    {v.groupLabel ? `${v.groupLabel} — ${v.label}` : v.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
+                            <div className="flex justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 px-2 text-xs"
+                                onClick={() => {
+                                  resetLinkDraft();
+                                  setAddingLinkInline(false);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="submit"
+                                size="sm"
+                                disabled={!canSubmitLinkDraft}
+                                data-testid="overview-submit-artifact-btn"
+                                className="h-7 px-2.5 text-xs"
+                              >
+                                Add link
+                              </Button>
+                            </div>
+                          </form>
+                        )}
+
+                        {projectDirectLinks.length === 0 ? (
+                          <div className="space-y-2.5">
+                            <p className="text-muted-foreground">
+                              Link this project&apos;s plan, specs, designs, or artifacts for
+                              one-click access.
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                data-testid="overview-new-plan-note-btn"
+                                onClick={() => void handleCreateProjectPlanNote()}
+                                className="h-7 gap-1 px-2 text-xs"
+                              >
+                                <Compass className="size-3" />
+                                <span>New plan note</span>
+                              </Button>
+                              {!addingLinkInline && (
+                                <Button
                                   type="button"
-                                  onClick={() => onSelectTab(wb.id)}
-                                  className="flex h-8 w-full items-center gap-2 rounded-lg border border-border/70 bg-background px-2.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-surface"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setAddingLinkInline(true)}
+                                  className="h-7 gap-1 px-2 text-xs"
                                 >
-                                  <Icon className="size-3.5 text-primary" />
-                                  <span className="truncate">{wb.label}</span>
-                                </button>
+                                  <Plus className="size-3" />
+                                  <span>Add link</span>
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-1" data-testid="overview-artifacts-list">
+                            {projectDirectLinks.map((link) => {
+                              const meta = linkMetaFor(link.kind);
+                              const Icon = meta.icon;
+                              const extHref = safeExternalUrl(link.url);
+                              const rowClass =
+                                'group flex min-h-8 w-full items-center gap-2 rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-left text-xs transition-colors hover:border-primary/40 hover:bg-surface';
+
+                              const content = (
+                                <>
+                                  <Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="truncate font-medium text-foreground">
+                                      {link.title}
+                                    </div>
+                                    {link.subtitle && (
+                                      <div className="truncate text-[10px] text-muted-foreground">
+                                        {link.subtitle}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <span className="shrink-0 rounded bg-surface-2 px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                                    {meta.label}
+                                  </span>
+                                  {extHref && (
+                                    <ExternalLink
+                                      className="size-3 shrink-0 text-muted-foreground"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </>
+                              );
+
+                              return (
+                                <div key={link.id} className="group/item flex items-center gap-1">
+                                  {extHref ? (
+                                    <a
+                                      href={extHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className={rowClass}
+                                    >
+                                      {content}
+                                    </a>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => openProjectLink(link)}
+                                      className={rowClass}
+                                    >
+                                      {content}
+                                    </button>
+                                  )}
+                                  {link.removable && (
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove ${link.title}`}
+                                      onClick={() => handleRemoveProjectLink(link.id)}
+                                      className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/item:opacity-100"
+                                    >
+                                      <Trash2 className="size-3" />
+                                    </button>
+                                  )}
+                                </div>
                               );
                             })}
                           </div>
@@ -1405,56 +1927,249 @@ export function WorkProjectHub({
                   </section>
                 )}
 
-                {projectTab === 'tools' && (
-                  <section className="space-y-4">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Wrench className="size-3.5" />
-                      <span>
-                        Pin the workbenches you use for <strong>{selectedProject.name}</strong> so
-                        they appear on Overview.
-                      </span>
+                {projectTab === 'artifacts' && (
+                  <section
+                    data-testid="project-artifacts-tab"
+                    className="space-y-4 rounded-xl border border-border bg-surface/40 p-4 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="font-semibold text-foreground">
+                          Plans &amp; Artifacts for {selectedProject.name}
+                        </h2>
+                        <p className="text-muted-foreground">
+                          Direct links to the project plan, specs, CAD/design files, notes, studios,
+                          and live dashboards shown on Overview.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void handleCreateProjectPlanNote()}
+                        className="h-8 gap-1.5 text-xs"
+                      >
+                        <Compass className="size-3.5" />
+                        <span>New plan note</span>
+                      </Button>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {allWorkbenches.map((wb) => {
-                        const Icon = wb.icon;
-                        const pinned = currentMeta.pinnedToolIds.includes(wb.id);
-                        return (
-                          <div
-                            key={wb.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface/40 p-3.5"
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleAddProjectLink();
+                      }}
+                      className="grid gap-2 rounded-xl border border-border bg-background p-3 md:grid-cols-[120px_165px_minmax(0,1fr)_minmax(0,1.2fr)_auto]"
+                    >
+                      <select
+                        aria-label="Artifact kind"
+                        value={linkKind}
+                        onChange={(e) => setLinkKind(e.target.value as ProjectLinkKind)}
+                        className="h-8 rounded-md border border-border bg-surface px-2 text-xs text-foreground"
+                      >
+                        {PROJECT_LINK_META.map((m) => (
+                          <option key={m.kind} value={m.kind}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <div
+                        role="group"
+                        aria-label="Artifact target type"
+                        className="inline-flex h-8 rounded-md border border-border bg-surface/50 p-0.5 text-xs"
+                      >
+                        {(
+                          [
+                            { id: 'url', label: 'URL' },
+                            { id: 'note', label: 'Note' },
+                            { id: 'view', label: 'Studio' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setLinkTargetMode(opt.id)}
+                            className={cn(
+                              'flex-1 rounded px-2 font-medium transition-colors',
+                              linkTargetMode === opt.id
+                                ? 'bg-background text-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground',
+                            )}
                           >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <Input
+                        aria-label="New link title"
+                        value={linkTitle}
+                        onChange={(e) => setLinkTitle(e.target.value)}
+                        placeholder="Title (e.g. v2 Architecture Spec)…"
+                        className="h-8 bg-background text-xs"
+                      />
+
+                      {linkTargetMode === 'url' && (
+                        <Input
+                          aria-label="New link URL"
+                          value={linkUrl}
+                          onChange={(e) => setLinkUrl(e.target.value)}
+                          placeholder="https://… or artifact path"
+                          className="h-8 bg-background font-mono text-xs"
+                        />
+                      )}
+                      {linkTargetMode === 'note' && (
+                        <select
+                          aria-label="Select workspace note"
+                          value={linkNoteId}
+                          onChange={(e) => setLinkNoteId(e.target.value)}
+                          className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                        >
+                          <option value="">Select a note…</option>
+                          {viewProps.data.notes.map((n) => (
+                            <option key={n.id} value={String(n.id)}>
+                              {n.title || `Note #${n.id}`}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {linkTargetMode === 'view' && (
+                        <select
+                          aria-label="Select workbench studio"
+                          value={linkViewId}
+                          onChange={(e) => setLinkViewId(e.target.value)}
+                          className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                        >
+                          <option value="">Select a studio…</option>
+                          {linkableViews.map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.groupLabel ? `${v.groupLabel} — ${v.label}` : v.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={!canSubmitLinkDraft}
+                        className="h-8 gap-1 px-3 text-xs"
+                      >
+                        <Plus className="size-3.5" />
+                        <span>Add</span>
+                      </Button>
+                    </form>
+
+                    {projectDirectLinks.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(['all', ...PROJECT_LINK_META.map((m) => m.kind)] as const).map((k) => {
+                          const count =
+                            k === 'all'
+                              ? projectDirectLinks.length
+                              : projectDirectLinks.filter((l) => l.kind === k).length;
+                          if (k !== 'all' && count === 0) return null;
+                          const label = k === 'all' ? 'All' : linkMetaFor(k).label;
+                          return (
                             <button
+                              key={k}
                               type="button"
-                              onClick={() => onSelectTab(wb.id)}
-                              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                            >
-                              <Icon className="size-4 shrink-0 text-primary" />
-                              <div className="min-w-0">
-                                <div className="truncate text-xs font-medium text-foreground">
-                                  {wb.label}
-                                </div>
-                                <div className="truncate text-xxs text-muted-foreground">
-                                  {viewSectionLabel(wb) ?? 'Workbench'}
-                                </div>
-                              </div>
-                            </button>
-                            <Button
-                              size="icon-sm"
-                              variant={pinned ? 'secondary' : 'ghost'}
-                              title={pinned ? 'Unpin from project' : 'Pin to project'}
-                              aria-label={pinned ? `Unpin ${wb.label}` : `Pin ${wb.label}`}
-                              onClick={() => handleTogglePinWorkbench(wb.id)}
-                            >
-                              {pinned ? (
-                                <PinOff className="size-3.5" />
-                              ) : (
-                                <Pin className="size-3.5" />
+                              onClick={() => setArtifactKindFilter(k)}
+                              className={cn(
+                                'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+                                artifactKindFilter === k
+                                  ? 'bg-primary/15 text-primary'
+                                  : 'bg-background text-muted-foreground hover:text-foreground',
                               )}
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
+                            >
+                              {label} ({count})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {projectDirectLinks.length === 0 ? (
+                      <p className="py-8 text-center text-muted-foreground">
+                        No plans or artifacts linked yet. Add a URL, Modulo note, or workbench
+                        studio above.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-border/70 rounded-lg border border-border bg-background">
+                        {projectDirectLinks
+                          .filter(
+                            (l) => artifactKindFilter === 'all' || l.kind === artifactKindFilter,
+                          )
+                          .map((link) => {
+                            const meta = linkMetaFor(link.kind);
+                            const Icon = meta.icon;
+                            const extHref = safeExternalUrl(link.url);
+                            const destination =
+                              link.url ??
+                              (link.noteId !== undefined
+                                ? 'Modulo Note'
+                                : link.subtitle ?? 'Studio');
+                            return (
+                              <div
+                                key={link.id}
+                                className="flex items-center justify-between gap-3 px-4 py-3"
+                              >
+                                {extHref ? (
+                                  <a
+                                    href={extHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex min-w-0 flex-1 items-center gap-3 text-left hover:text-primary"
+                                  >
+                                    <Icon className="size-4 shrink-0 text-primary" />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-sm font-medium text-foreground">
+                                        {link.title}
+                                      </div>
+                                      <div className="truncate font-mono text-[11px] text-muted-foreground">
+                                        {destination}
+                                      </div>
+                                    </div>
+                                    <span className="shrink-0 rounded bg-surface-2 px-2 py-0.5 text-[11px] text-muted-foreground">
+                                      {meta.label}
+                                    </span>
+                                    <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                                  </a>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => openProjectLink(link)}
+                                    className="flex min-w-0 flex-1 items-center gap-3 text-left hover:text-primary"
+                                  >
+                                    <Icon className="size-4 shrink-0 text-primary" />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-sm font-medium text-foreground">
+                                        {link.title}
+                                      </div>
+                                      <div className="truncate text-[11px] text-muted-foreground">
+                                        {destination}
+                                      </div>
+                                    </div>
+                                    <span className="shrink-0 rounded bg-surface-2 px-2 py-0.5 text-[11px] text-muted-foreground">
+                                      {meta.label}
+                                    </span>
+                                  </button>
+                                )}
+                                {link.removable && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete link ${link.title}`}
+                                    onClick={() => handleRemoveProjectLink(link.id)}
+                                    className="rounded p-1.5 text-muted-foreground hover:text-destructive"
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
                   </section>
                 )}
               </div>
