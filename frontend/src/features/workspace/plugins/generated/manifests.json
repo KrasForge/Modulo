@@ -1648,6 +1648,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "agents.start",
     "api:/api/remote",
     "notes.write",
     "state:focus",
@@ -4100,6 +4101,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "agents.start",
     "notes.read"
    ],
    "metron_read_views": [],
@@ -4126,10 +4128,10 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
-    "session:journal-key",
-    "workspace:journal-vault",
+    "agents.start",
     "api:/api/remote",
     "notes.write",
+    "session:journal-key",
     "state:focus",
     "workspace:business",
     "workspace:career-applications",
@@ -4139,6 +4141,7 @@
     "workspace:hobbies",
     "workspace:homelab",
     "workspace:household",
+    "workspace:journal-vault",
     "workspace:life-collections",
     "workspace:meal-planner",
     "workspace:music",
@@ -8150,6 +8153,7 @@
   "inbox_capture_types": [],
   "capabilities": {
    "db_scope": [
+    "agents.start",
     "state:focus",
     "workspace:para"
    ],

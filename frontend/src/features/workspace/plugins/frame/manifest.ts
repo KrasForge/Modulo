@@ -21,6 +21,7 @@ export interface PluginCapabilities {
    *   state:<namespace>         private records of a plugin (its own are always allowed)
    *   workspace:<namespace>     records that a family of plugins shares
    *   session:<name>            a value shared with other plugins until the page is closed
+   *   agents.start              the agents of Praxis: start one, and read what one's own runs said
    *   api:<path>                requests to this path of the Modulo server and below it
    */
   db_scope: readonly string[];
@@ -42,7 +43,7 @@ export interface PluginManifestV2 {
 
 export const IMAGES = 'images';
 const VIEWS: readonly string[] = ['table', 'split', 'chora_canvas'];
-const SCOPE = /^(?:notes\.(?:read|write)|entities\.read|(?:state|workspace|session):(?:\*|[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127})|api:\/api\/[A-Za-z0-9_/-]+)$/;
+const SCOPE = /^(?:notes\.(?:read|write)|entities\.read|agents\.start|(?:state|workspace|session):(?:\*|[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127})|api:\/api\/[A-Za-z0-9_/-]+)$/;
 const HOST = /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/;
 const METRON_VIEW = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?$/;
 
@@ -69,6 +70,8 @@ export function manifestProblems(manifest: PluginManifestV2, options: { allowBui
   return wrong;
 }
 
+/** Neither approvals nor publishing nor control of a run, which are below the same path. */
+const AGENTS = { GET: /^\/api\/praxis\/(?:status|processes(?:\/[A-Za-z0-9-]+)?)$/, POST: /^\/api\/praxis\/processes$/ };
 const below = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 /** Answers what a plugin may do. Everything that is not granted is refused. */
@@ -91,6 +94,7 @@ export class Grants {
     if (/^\/api\/notes(?:\/|$)/.test(path) && (this.writesNotes || (this.readsNotes && method === 'GET'))) return true;
     const schema = /^\/api\/workspaces\/personal\/plugin-state-schemas\/([^/]+)/.exec(path)?.[1];
     if (schema && this.state('plugin', schema)) return true; // whoever may write these records may say what they look like
+    if (this.has('agents.start') && (method === 'GET' || method === 'POST') && AGENTS[method].test(path)) return true;
     return this.manifest.capabilities.db_scope.some((scope) => scope.startsWith('api:') && below(path, scope.slice(4)));
   }
   host(host: string): boolean {

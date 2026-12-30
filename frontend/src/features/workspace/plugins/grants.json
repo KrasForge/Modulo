@@ -136,6 +136,7 @@
  },
  "calendar-view": {
   "db_scope": [
+   "agents.start",
    "api:/api/remote",
    "notes.write",
    "state:focus",
@@ -473,10 +474,10 @@
  },
  "daily-notes": {
   "db_scope": [
-   "session:journal-key",
-   "workspace:journal-vault",
+   "agents.start",
    "api:/api/remote",
    "notes.write",
+   "session:journal-key",
    "state:focus",
    "workspace:business",
    "workspace:career-applications",
@@ -486,6 +487,7 @@
    "workspace:hobbies",
    "workspace:homelab",
    "workspace:household",
+   "workspace:journal-vault",
    "workspace:life-collections",
    "workspace:meal-planner",
    "workspace:music",
@@ -2826,6 +2828,7 @@
  },
  "para-tasks": {
   "db_scope": [
+   "agents.start",
    "state:focus",
    "workspace:para"
   ]
@@ -3202,6 +3205,7 @@
  },
  "todo-lists": {
   "db_scope": [
+   "agents.start",
    "notes.read"
   ]
  },
