@@ -7,12 +7,17 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronRight,
+  Clock,
   FileText,
+  History,
   Inbox,
   Link2,
+  Mail,
   Mic,
   Newspaper,
   Paperclip,
+  Play,
+  Radar,
   RefreshCw,
   RotateCcw,
   Search,
@@ -34,16 +39,22 @@ import {
   type ParaTask,
 } from '../para';
 import { useParaStore } from '../useParaStore';
+import { dayKey } from '../noteDates';
 import { extractDocument } from '../documentExtraction';
 import { uploadFile } from '../workspaceTools/attachments';
 import { bodyOf } from '../workspaceTools/shared';
 import { ApprovalInbox } from '../../approvals/ApprovalInbox';
 import { InboxCaptureBar, type CaptureSubmitPayload } from './InboxCaptureBar';
 import { CaptureInlinePanel, type RouteCapturePayload } from './CaptureInlinePanel';
+import { InboxRightRail } from './InboxRightRail';
+import { WaitingDueSection } from './WaitingDueSection';
 import { useSystemDecisions, type SystemDecisionItem } from './useSystemDecisions';
 import { SystemDecisionDetail } from './SystemDecisionDetail';
 
 const DailyBriefingView = lazy(() => import('../awareness/DailyBriefingView'));
+const NewsletterInboxView = lazy(() => import('../awareness/NewsletterInboxView'));
+const TopicWatchlistsView = lazy(() => import('../awareness/TopicWatchlistsView'));
+const BriefingsView = lazy(() => import('../workspaceTools/BriefingsView'));
 
 export interface InboxCommandPerspectiveProps {
   mode: ModeInfo;
@@ -54,8 +65,17 @@ export interface InboxCommandPerspectiveProps {
   onSelectTab: (viewId: string) => void;
 }
 
-type InboxSection = 'inbox' | 'approvals' | 'briefing' | 'done';
-type StreamFilter = 'all' | 'approvals' | 'captures';
+type InboxSection =
+  | 'inbox'
+  | 'approvals'
+  | 'waiting'
+  | 'briefing'
+  | 'newsletters'
+  | 'watchlists'
+  | 'changes'
+  | 'done';
+
+type StreamFilter = 'all' | 'approvals' | 'captures' | 'tasks';
 
 interface DoneEntry {
   id: string;
@@ -70,9 +90,19 @@ interface UndoAction {
   run: () => void;
 }
 
+interface SidebarNavItem {
+  id: InboxSection;
+  label: string;
+  icon: typeof Inbox;
+  count?: number;
+}
+
 function initialSectionForTab(tabId: string): InboxSection {
   if (tabId === 'approvals') return 'approvals';
   if (tabId === 'daily-briefing') return 'briefing';
+  if (tabId === 'newsletter-inbox') return 'newsletters';
+  if (tabId === 'topic-watchlists') return 'watchlists';
+  if (tabId === 'workspace-briefings') return 'changes';
   return 'inbox';
 }
 
@@ -110,6 +140,15 @@ function inferCaptureKind(title: string, detail?: string, file?: File): InboxKin
   return 'Thought';
 }
 
+function isEmbeddedFullPage(section: InboxSection): boolean {
+  return (
+    section === 'briefing' ||
+    section === 'newsletters' ||
+    section === 'watchlists' ||
+    section === 'changes'
+  );
+}
+
 export function InboxCommandPerspective({
   activeTab,
   viewProps,
@@ -126,13 +165,14 @@ export function InboxCommandPerspective({
   const [doneEntries, setDoneEntries] = useState<DoneEntry[]>([]);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sync section if navigated explicitly to /app/approvals or /app/daily-briefing
   useEffect(() => {
     if (activeTab.id === 'approvals') setSection('approvals');
     else if (activeTab.id === 'daily-briefing') setSection('briefing');
+    else if (activeTab.id === 'newsletter-inbox') setSection('newsletters');
+    else if (activeTab.id === 'topic-watchlists') setSection('watchlists');
+    else if (activeTab.id === 'workspace-briefings') setSection('changes');
   }, [activeTab.id]);
 
-  // Escape collapses the currently expanded item
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && expandedId) {
@@ -146,15 +186,12 @@ export function InboxCommandPerspective({
   const { captures, add: addCapture, file: fileCapture, ready: capturesReady } = useCaptures();
   const [para, setPara] = useParaStore();
   const decisions = useSystemDecisions(lens !== 'off-hours');
+  const today = dayKey(new Date());
 
   const flash = useCallback((msg: string, undoAction?: UndoAction) => {
     setNotice(msg);
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    if (undoAction) {
-      setUndo(undoAction);
-    } else {
-      setUndo(null);
-    }
+    setUndo(undoAction ?? null);
     undoTimerRef.current = setTimeout(() => {
       setNotice((cur) => (cur === msg ? null : cur));
       setUndo((cur) => (cur === undoAction ? null : cur));
@@ -181,6 +218,24 @@ export function InboxCommandPerspective({
       };
     });
   }, [captures, viewProps.data.notes]);
+
+  const inboxTasks = useMemo(
+    () => para.tasks.filter((t) => !t.archivedAt && t.status === 'Inbox'),
+    [para.tasks],
+  );
+
+  const waitingDueCount = useMemo(
+    () =>
+      para.tasks.filter(
+        (t) =>
+          !t.archivedAt &&
+          t.status !== 'Done' &&
+          (t.status === 'Waiting' ||
+            (t.deadline && t.deadline <= today) ||
+            (t.doDate && t.doDate <= today)),
+      ).length,
+    [para.tasks, today],
+  );
 
   const liveDecisions = useMemo(
     () => (lens === 'off-hours' ? [] : decisions.items),
@@ -211,6 +266,15 @@ export function InboxCommandPerspective({
     );
   }, [resolvedCaptures, query]);
 
+  const visibleInboxTasks = useMemo(() => {
+    if (!query) return inboxTasks;
+    return inboxTasks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(query) ||
+        (t.context ?? '').toLowerCase().includes(query),
+    );
+  }, [inboxTasks, query]);
+
   const allDoneEntries = useMemo<DoneEntry[]>(() => {
     const fromDecisions: DoneEntry[] = decisions.recentDecisions.map((d) => ({
       id: d.id,
@@ -229,7 +293,7 @@ export function InboxCommandPerspective({
     );
   }, [decisions.recentDecisions, doneEntries, query]);
 
-  // --- Capture & Routing Handlers ---
+  // --- Capture, Task & Routing Handlers ---
 
   const handleCaptureSubmit = useCallback(
     async ({ title, detail, file }: CaptureSubmitPayload) => {
@@ -388,13 +452,7 @@ export function InboxCommandPerspective({
             }
           : undefined;
         setDoneEntries((prev) => [
-          {
-            id: entryId,
-            title,
-            subtitle: 'Saved as Note',
-            at: new Date().toISOString(),
-            restore,
-          },
+          { id: entryId, title, subtitle: 'Saved as Note', at: new Date().toISOString(), restore },
           ...prev.slice(0, 99),
         ]);
         flash(`Saved "${title}" as Note`, restore ? { label: 'Undo', run: restore } : undefined);
@@ -426,20 +484,13 @@ export function InboxCommandPerspective({
             }
           : undefined;
         setDoneEntries((prev) => [
-          {
-            id: entryId,
-            title,
-            subtitle: 'Created Project',
-            at: new Date().toISOString(),
-            restore,
-          },
+          { id: entryId, title, subtitle: 'Created Project', at: new Date().toISOString(), restore },
           ...prev.slice(0, 99),
         ]);
         flash(`Created project "${title}"`, restore ? { label: 'Undo', run: restore } : undefined);
         return;
       }
 
-      // Default: Task
       const task: ParaTask = {
         id: newParaId('task'),
         title,
@@ -466,18 +517,56 @@ export function InboxCommandPerspective({
           }
         : undefined;
       setDoneEntries((prev) => [
-        {
-          id: entryId,
-          title,
-          subtitle: 'Moved to Task',
-          at: new Date().toISOString(),
-          restore,
-        },
+        { id: entryId, title, subtitle: 'Moved to Task', at: new Date().toISOString(), restore },
         ...prev.slice(0, 99),
       ]);
       flash(`Moved "${title}" to Tasks`, restore ? { label: 'Undo', run: restore } : undefined);
     },
     [fileCapture, flash, viewProps.data],
+  );
+
+  const handleTaskStatusChange = useCallback(
+    (taskId: string, nextStatus: ParaTask['status']) => {
+      const target = para.tasks.find((t) => t.id === taskId);
+      if (!target) return;
+      const prevStatus = target.status;
+      setPara((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)),
+      }));
+      const undoAction: UndoAction = {
+        label: 'Undo',
+        run: () => {
+          setPara((prev) => ({
+            ...prev,
+            tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, status: prevStatus } : t)),
+          }));
+        },
+      };
+      flash(
+        nextStatus === 'Done'
+          ? `Completed "${target.title}"`
+          : `Moved "${target.title}" to ${nextStatus}`,
+        undoAction,
+      );
+    },
+    [flash, para.tasks, setPara],
+  );
+
+  const handleAddWaitingTask = useCallback(
+    (title: string, dueDate?: string) => {
+      const task: ParaTask = {
+        id: newParaId('task'),
+        title,
+        status: 'Waiting',
+        priority: 'P2',
+        energy: 'Low',
+        deadline: dueDate,
+      };
+      setPara((prev) => ({ ...prev, tasks: [task, ...prev.tasks] }));
+      flash(`Added waiting item "${title}"`);
+    },
+    [flash, setPara],
   );
 
   const handleDecisionResolved = useCallback(
@@ -491,18 +580,23 @@ export function InboxCommandPerspective({
     [decisions, flash],
   );
 
-  const inboxCount = liveDecisions.length + resolvedCaptures.length;
+  const inboxCount = liveDecisions.length + resolvedCaptures.length + inboxTasks.length;
   const approvalsCount = liveDecisions.length;
 
-  const navItems: ReadonlyArray<{
-    id: InboxSection;
-    label: string;
-    icon: typeof Inbox;
-    count?: number;
-  }> = [
+  const triageNav: readonly SidebarNavItem[] = [
     { id: 'inbox', label: 'Inbox', icon: Inbox, count: inboxCount },
     { id: 'approvals', label: 'Approvals', icon: ShieldCheck, count: approvalsCount },
+    { id: 'waiting', label: 'Waiting & Due', icon: Clock, count: waitingDueCount },
+  ];
+
+  const briefingsNav: readonly SidebarNavItem[] = [
     { id: 'briefing', label: 'Daily Briefing', icon: Newspaper },
+    { id: 'newsletters', label: 'Newsletters', icon: Mail },
+    { id: 'watchlists', label: 'Watchlists', icon: Radar },
+    { id: 'changes', label: 'What Changed?', icon: History },
+  ];
+
+  const archiveNav: readonly SidebarNavItem[] = [
     { id: 'done', label: 'Done', icon: CheckCircle2 },
   ];
 
@@ -522,9 +616,9 @@ export function InboxCommandPerspective({
         >
           <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium text-foreground">{decision.title}</span>
-            </div>
+            <span className="block truncate text-sm font-medium text-foreground">
+              {decision.title}
+            </span>
             {decision.summary && !isExpanded && (
               <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
                 {decision.summary}
@@ -535,9 +629,9 @@ export function InboxCommandPerspective({
             <span className="hidden sm:inline">{decision.sourceLabel}</span>
             <span className="tabular-nums">{formatRelativeTime(decision.at)}</span>
             {isExpanded ? (
-              <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+              <ChevronDown className="size-4" aria-hidden="true" />
             ) : (
-              <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             )}
           </div>
         </button>
@@ -687,297 +781,428 @@ export function InboxCommandPerspective({
 
   const showApprovalsInInbox = filter === 'all' || filter === 'approvals';
   const showCapturesInInbox = filter === 'all' || filter === 'captures';
-  const inboxIsEmpty =
+  const showTasksInInbox = filter === 'all' || filter === 'tasks';
+  const inboxStreamEmpty =
     (!showApprovalsInInbox || visibleDecisions.length === 0) &&
-    (!showCapturesInInbox || visibleCaptures.length === 0);
+    (!showCapturesInInbox || visibleCaptures.length === 0) &&
+    (!showTasksInInbox || visibleInboxTasks.length === 0);
 
   const sectionHeading =
     section === 'inbox'
       ? 'Inbox'
       : section === 'approvals'
         ? 'Approvals'
-        : section === 'briefing'
-          ? 'Daily Briefing'
+        : section === 'waiting'
+          ? 'Waiting & Due'
           : 'Done';
 
-  const mainBody = (
-    <>
-      {section === 'briefing' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <Suspense
-            fallback={
-              <div className="p-8 text-center text-sm text-muted-foreground">
-                Loading Daily Briefing…
-              </div>
-            }
-          >
-            <DailyBriefingView {...viewProps} />
-          </Suspense>
-        </div>
-      ) : (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Calm 48px Header */}
-          <header
-            data-testid="inbox-header"
-            className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/40 px-5"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <h1 className="text-sm font-semibold text-foreground">{sectionHeading}</h1>
-              {notice && (
-                <span role="status" className="hidden truncate text-xs text-muted-foreground sm:inline">
-                  {notice}
-                </span>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              {undo && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  data-testid="inbox-undo-btn"
-                  onClick={() => {
-                    undo.run();
-                    setUndo(null);
-                    setNotice(null);
-                  }}
-                  className="h-7 gap-1 px-2 text-xs"
-                >
-                  <Undo2 className="size-3" />
-                  {undo.label}
-                </Button>
-              )}
-
-              <div className="relative w-44 sm:w-56">
-                <Search className="pointer-events-none absolute left-2.5 top-1.5 size-3.5 text-muted-foreground" />
-                <Input
-                  aria-label="Search inbox"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search…"
-                  className="h-7 bg-background pl-8 pr-6 text-xs"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => setSearch('')}
-                    className="absolute right-2 top-1.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {section === 'approvals' && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={decisions.refresh}
-                  className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <RefreshCw className={cn('size-3.5', decisions.loading && 'animate-spin')} />
-                  Refresh
-                </Button>
-              )}
-            </div>
-          </header>
-
-          {/* Scrollable content */}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {section === 'inbox' && (
-              <div className="mx-auto w-full max-w-3xl space-y-6 px-5 py-6">
-                {/* Always-visible capture input */}
-                <InboxCaptureBar onCapture={handleCaptureSubmit} disabled={!capturesReady} />
-
-                {/* Simple filter toggle */}
-                <div
-                  role="tablist"
-                  aria-label="Filter inbox stream"
-                  className="flex items-center gap-5 border-b border-border"
-                >
-                  {(
-                    [
-                      { id: 'all', label: `All (${inboxCount})` },
-                      { id: 'approvals', label: `Approvals (${approvalsCount})` },
-                      { id: 'captures', label: `Captures (${resolvedCaptures.length})` },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={filter === tab.id}
-                      data-testid={`inbox-filter-${tab.id}`}
-                      onClick={() => setFilter(tab.id)}
-                      className={cn(
-                        'border-b-2 pb-2 text-xs font-medium transition-colors',
-                        filter === tab.id
-                          ? 'border-primary text-foreground'
-                          : 'border-transparent text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                {inboxIsEmpty ? (
-                  <div
-                    data-testid="inbox-zero-state"
-                    className="py-14 text-center"
-                  >
-                    <p className="text-sm font-medium text-foreground">
-                      {query ? 'No matching items' : 'Inbox zero'}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {query
-                        ? 'Try a different search term.'
-                        : 'Capture anything above, or check Daily Briefing for your feeds.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {/* Approvals grouped cleanly at top */}
-                    {showApprovalsInInbox && visibleDecisions.length > 0 && (
-                      <section aria-label="Needs decision" className="space-y-2">
-                        <h2 className="px-1 text-xs font-medium text-muted-foreground">
-                          Needs decision ({visibleDecisions.length})
-                        </h2>
-                        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                          {visibleDecisions.map(renderDecisionRow)}
-                        </div>
-                      </section>
-                    )}
-
-                    {/* Captures right below */}
-                    {showCapturesInInbox && visibleCaptures.length > 0 && (
-                      <section aria-label="Captures" className="space-y-2">
-                        <h2 className="px-1 text-xs font-medium text-muted-foreground">
-                          Captures ({visibleCaptures.length})
-                        </h2>
-                        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                          {visibleCaptures.map(renderCaptureRow)}
-                        </div>
-                      </section>
-                    )}
-                  </div>
-                )}
-              </div>
+  const renderSidebarGroup = (heading: string, items: readonly SidebarNavItem[]) => (
+    <div key={heading} className="space-y-0.5">
+      <div className="px-2.5 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
+        {heading}
+      </div>
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = section === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={active ? 'page' : undefined}
+            data-testid={`inbox-nav-${item.id}`}
+            onClick={() => {
+              setSection(item.id);
+              setExpandedId(null);
+            }}
+            className={cn(
+              'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
+              active
+                ? 'bg-primary/10 font-medium text-foreground [&>svg]:text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {item.count !== undefined && item.count > 0 && (
+              <span
+                data-testid={`inbox-count-${item.id}`}
+                className={cn(
+                  'shrink-0 text-xs font-medium tabular-nums',
+                  active ? 'text-primary' : 'text-muted-foreground',
+                )}
+              >
+                {item.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 
-            {section === 'approvals' && (
-              <div className="mx-auto w-full max-w-3xl space-y-5 px-5 py-6">
-                <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-                  <div className="flex items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setShowApprovalHistory(false)}
-                      className={cn(
-                        'border-b-2 pb-2 -mb-2.5 text-xs font-medium transition-colors',
-                        !showApprovalHistory
-                          ? 'border-primary text-foreground'
-                          : 'border-transparent text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      Pending ({visibleDecisions.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowApprovalHistory(true)}
-                      className={cn(
-                        'border-b-2 pb-2 -mb-2.5 text-xs font-medium transition-colors',
-                        showApprovalHistory
-                          ? 'border-primary text-foreground'
-                          : 'border-transparent text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      All server history
-                    </button>
-                  </div>
+  const mainBody = isEmbeddedFullPage(section) ? (
+    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-sm text-muted-foreground">Loading…</div>
+        }
+      >
+        {section === 'briefing' && <DailyBriefingView {...viewProps} />}
+        {section === 'newsletters' && <NewsletterInboxView />}
+        {section === 'watchlists' && <TopicWatchlistsView {...viewProps} />}
+        {section === 'changes' && <BriefingsView {...viewProps} />}
+      </Suspense>
+    </div>
+  ) : (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* Clean 48px Header */}
+      <header
+        data-testid="inbox-header"
+        className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/40 px-5"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <h1 className="text-sm font-semibold text-foreground">{sectionHeading}</h1>
+          {notice && (
+            <span role="status" className="hidden truncate text-xs text-muted-foreground sm:inline">
+              {notice}
+            </span>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {undo && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid="inbox-undo-btn"
+              onClick={() => {
+                undo.run();
+                setUndo(null);
+                setNotice(null);
+              }}
+              className="h-7 gap-1 px-2 text-xs"
+            >
+              <Undo2 className="size-3" />
+              {undo.label}
+            </Button>
+          )}
+
+          <div className="relative w-44 sm:w-56">
+            <Search className="pointer-events-none absolute left-2.5 top-1.5 size-3.5 text-muted-foreground" />
+            <Input
+              aria-label="Search inbox"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search…"
+              className="h-7 bg-background pl-8 pr-6 text-xs"
+            />
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearch('')}
+                className="absolute right-2 top-1.5 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+
+          {section === 'approvals' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={decisions.refresh}
+              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <RefreshCw className={cn('size-3.5', decisions.loading && 'animate-spin')} />
+              Refresh
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {/* Scrollable Body */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {section === 'inbox' && (
+          <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            {/* Primary incoming column */}
+            <div className="min-w-0 space-y-5">
+              <InboxCaptureBar onCapture={handleCaptureSubmit} disabled={!capturesReady} />
+
+              <div
+                role="tablist"
+                aria-label="Filter inbox stream"
+                className="flex items-center gap-5 border-b border-border"
+              >
+                {(
+                  [
+                    { id: 'all', label: `All (${inboxCount})` },
+                    { id: 'approvals', label: `Approvals (${approvalsCount})` },
+                    { id: 'captures', label: `Captures (${resolvedCaptures.length})` },
+                    { id: 'tasks', label: `Inbox Tasks (${inboxTasks.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === tab.id}
+                    data-testid={`inbox-filter-${tab.id}`}
+                    onClick={() => setFilter(tab.id)}
+                    className={cn(
+                      'border-b-2 pb-2 text-xs font-medium transition-colors',
+                      filter === tab.id
+                        ? 'border-primary text-foreground'
+                        : 'border-transparent text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {inboxStreamEmpty ? (
+                <div
+                  data-testid="inbox-zero-state"
+                  className="rounded-lg border border-dashed border-border px-6 py-10 text-center"
+                >
+                  <p className="text-sm font-medium text-foreground">
+                    {query ? 'No matching items' : 'All caught up'}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {query
+                      ? 'Try a different search term.'
+                      : 'Capture a thought, link, file, or voice memo above—or review your Daily Briefing and Waiting items on the right.'}
+                  </p>
                 </div>
-
-                {showApprovalHistory ? (
-                  <ApprovalInbox />
-                ) : (
-                  <>
-                    {decisions.notices.map((n) => (
-                      <p
-                        key={n}
-                        role="status"
-                        className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted-foreground"
-                      >
-                        {n}
-                      </p>
-                    ))}
-                    {visibleDecisions.length === 0 ? (
-                      <div className="py-14 text-center">
-                        <p className="text-sm font-medium text-foreground">No pending approvals</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Agent proposals, Praxis effects, and system review cards appear here.
-                        </p>
-                      </div>
-                    ) : (
+              ) : (
+                <div className="space-y-5">
+                  {showApprovalsInInbox && visibleDecisions.length > 0 && (
+                    <section aria-label="Needs decision" className="space-y-2">
+                      <h2 className="px-1 text-xs font-medium text-muted-foreground">
+                        Needs decision ({visibleDecisions.length})
+                      </h2>
                       <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
                         {visibleDecisions.map(renderDecisionRow)}
                       </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+                    </section>
+                  )}
 
-            {section === 'done' && (
-              <div className="mx-auto w-full max-w-3xl space-y-4 px-5 py-6">
-                {allDoneEntries.length === 0 ? (
-                  <div className="py-14 text-center">
-                    <p className="text-sm font-medium text-foreground">Nothing completed yet</p>
+                  {showCapturesInInbox && visibleCaptures.length > 0 && (
+                    <section aria-label="Captures" className="space-y-2">
+                      <h2 className="px-1 text-xs font-medium text-muted-foreground">
+                        Captures ({visibleCaptures.length})
+                      </h2>
+                      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                        {visibleCaptures.map(renderCaptureRow)}
+                      </div>
+                    </section>
+                  )}
+
+                  {showTasksInInbox && visibleInboxTasks.length > 0 && (
+                    <section aria-label="Inbox tasks" className="space-y-2">
+                      <h2 className="px-1 text-xs font-medium text-muted-foreground">
+                        Unprocessed tasks ({visibleInboxTasks.length})
+                      </h2>
+                      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                        {visibleInboxTasks.map((task) => (
+                          <div
+                            key={task.id}
+                            className="group flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-muted/40"
+                          >
+                            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                              <CheckSquare className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium text-foreground">{task.title}</p>
+                                {(task.context || task.deadline) && (
+                                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                    {[task.deadline ? `Due ${task.deadline}` : null, task.context]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleTaskStatusChange(task.id, 'Next')}
+                                className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                              >
+                                <Play className="size-3" />
+                                Next
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleTaskStatusChange(task.id, 'Waiting')}
+                                className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                              >
+                                <Clock className="size-3" />
+                                Wait
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={`Complete ${task.title}`}
+                                onClick={() => handleTaskStatusChange(task.id, 'Done')}
+                              >
+                                <Check className="size-3.5 text-muted-foreground hover:text-foreground" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Live Right Column (Daily Briefing, Due & Waiting, Recent Notes) */}
+            <InboxRightRail
+              tasks={para.tasks}
+              notes={viewProps.data.notes}
+              onCompleteTask={(taskId) => handleTaskStatusChange(taskId, 'Done')}
+              onOpenNote={viewProps.onOpenNote}
+              onNavigateSection={(target) => {
+                setSection(target);
+                setExpandedId(null);
+              }}
+            />
+          </div>
+        )}
+
+        {section === 'approvals' && (
+          <div className="mx-auto w-full max-w-4xl space-y-5 px-6 py-6">
+            <div className="flex items-center gap-5 border-b border-border">
+              <button
+                type="button"
+                onClick={() => setShowApprovalHistory(false)}
+                className={cn(
+                  'border-b-2 pb-2 text-xs font-medium transition-colors',
+                  !showApprovalHistory
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Pending ({visibleDecisions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowApprovalHistory(true)}
+                className={cn(
+                  'border-b-2 pb-2 text-xs font-medium transition-colors',
+                  showApprovalHistory
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                )}
+              >
+                All server history
+              </button>
+            </div>
+
+            {showApprovalHistory ? (
+              <ApprovalInbox />
+            ) : (
+              <>
+                {decisions.notices.map((n) => (
+                  <p
+                    key={n}
+                    role="status"
+                    className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted-foreground"
+                  >
+                    {n}
+                  </p>
+                ))}
+                {visibleDecisions.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border py-12 text-center">
+                    <p className="text-sm font-medium text-foreground">No pending approvals</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Processed captures and resolved approvals from this session appear here.
+                      Agent proposals, Praxis effects, and system review cards appear here.
                     </p>
                   </div>
                 ) : (
                   <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                    {allDoneEntries.map((entry) => (
-                      <div
-                        key={entry.id}
-                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-foreground">{entry.title}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{entry.subtitle}</p>
-                        </div>
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                          {formatRelativeTime(entry.at)}
-                        </span>
-                        {entry.restore && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={entry.restore}
-                            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                          >
-                            <RotateCcw className="size-3" />
-                            Restore
-                          </Button>
-                        )}
-                      </div>
-                    ))}
+                    {visibleDecisions.map(renderDecisionRow)}
                   </div>
                 )}
+              </>
+            )}
+          </div>
+        )}
+
+        {section === 'waiting' && (
+          <WaitingDueSection
+            tasks={para.tasks}
+            searchQuery={search}
+            onAddWaitingTask={handleAddWaitingTask}
+            onMoveTaskToNext={(id) => handleTaskStatusChange(id, 'Next')}
+            onCompleteTask={(id) => handleTaskStatusChange(id, 'Done')}
+            onNavigateReminders={() => viewProps.navigateView('reminders-notifications')}
+          />
+        )}
+
+        {section === 'done' && (
+          <div className="mx-auto w-full max-w-4xl space-y-4 px-6 py-6">
+            {allDoneEntries.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border py-12 text-center">
+                <p className="text-sm font-medium text-foreground">Nothing completed yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Processed captures and resolved approvals from this session appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {allDoneEntries.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-foreground">{entry.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{entry.subtitle}</p>
+                    </div>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                      {formatRelativeTime(entry.at)}
+                    </span>
+                    {entry.restore && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={entry.restore}
+                        className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <RotateCcw className="size-3" />
+                        Restore
+                      </Button>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>
-        </div>
-      )}
-    </>
+        )}
+      </div>
+    </div>
   );
 
   // Mobile layout
   if (phone) {
+    const mobileTabs: readonly SidebarNavItem[] = [
+      { id: 'inbox', label: 'Inbox', icon: Inbox },
+      { id: 'approvals', label: 'Approvals', icon: ShieldCheck },
+      { id: 'briefing', label: 'Briefing', icon: Newspaper },
+      { id: 'waiting', label: 'Waiting', icon: Clock },
+    ];
     return (
       <div
         data-testid="inbox-mobile-view"
@@ -988,7 +1213,7 @@ export function InboxCommandPerspective({
           aria-label="Inbox navigation"
           className="grid shrink-0 grid-cols-4 border-t border-border bg-surface/60 text-xs"
         >
-          {navItems.map((item) => {
+          {mobileTabs.map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
             return (
@@ -1001,7 +1226,7 @@ export function InboxCommandPerspective({
                 }}
                 className={cn(
                   'flex h-12 flex-col items-center justify-center gap-0.5 transition-colors',
-                  active ? 'text-primary font-medium' : 'text-muted-foreground',
+                  active ? 'font-medium text-primary' : 'text-muted-foreground',
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -1014,7 +1239,7 @@ export function InboxCommandPerspective({
     );
   }
 
-  // Desktop layout: Minimal left sidebar + clean content area
+  // Desktop layout: Substantive, honest sidebar + balanced 2-column content
   return (
     <div
       data-testid="inbox-command-perspective"
@@ -1037,43 +1262,14 @@ export function InboxCommandPerspective({
           <span className="truncate">Inbox</span>
         </button>
 
-        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                data-testid={`inbox-nav-${item.id}`}
-                onClick={() => {
-                  setSection(item.id);
-                  setExpandedId(null);
-                }}
-                className={cn(
-                  'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors',
-                  active
-                    ? 'bg-primary/10 font-medium text-foreground [&>svg]:text-primary'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
-              >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                {item.count !== undefined && item.count > 0 && (
-                  <span
-                    data-testid={`inbox-count-${item.id}`}
-                    className={cn(
-                      'shrink-0 text-xs font-medium tabular-nums',
-                      active ? 'text-primary' : 'text-muted-foreground',
-                    )}
-                  >
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+          {renderSidebarGroup('Triage', triageNav)}
+          <div className="border-t border-border pt-1">
+            {renderSidebarGroup('Briefings & Feeds', briefingsNav)}
+          </div>
+          <div className="border-t border-border pt-1">
+            {renderSidebarGroup('Archive', archiveNav)}
+          </div>
         </nav>
       </aside>
 

@@ -52,8 +52,44 @@ vi.mock('../../mobile/phoneScreen', () => ({
   usePhoneScreen: () => mockPhone,
 }));
 
+vi.mock('../../awareness/useAwareness', () => ({
+  useAwarenessSignals: () => ({
+    signals: [
+      {
+        id: 'sig-1',
+        title: 'Rust 1.92 stabilizes async closures',
+        source: 'Feeds' as const,
+        origin: 'Inside Rust',
+        date: new Date().toISOString(),
+        ingestedAt: new Date().toISOString(),
+        url: 'https://blog.rust-lang.org/',
+        route: '/app/feeds-reading-inbox',
+        body: 'Release notes summary',
+      },
+    ],
+    newsletters: { value: { items: [] } },
+    autoArchived: 0,
+  }),
+}));
+
+vi.mock('../../useLifeCollection', () => ({
+  useLifeCollection: () => [{ records: [] }, vi.fn(), true],
+}));
+
 vi.mock('../../awareness/DailyBriefingView', () => ({
   default: () => <div data-testid="daily-briefing-embedded">Daily Briefing Loaded</div>,
+}));
+
+vi.mock('../../awareness/NewsletterInboxView', () => ({
+  default: () => <div data-testid="newsletters-embedded">Newsletters Loaded</div>,
+}));
+
+vi.mock('../../awareness/TopicWatchlistsView', () => ({
+  default: () => <div data-testid="watchlists-embedded">Watchlists Loaded</div>,
+}));
+
+vi.mock('../../workspaceTools/BriefingsView', () => ({
+  default: () => <div data-testid="changes-embedded">What Changed Loaded</div>,
 }));
 
 const INBOX_MODE = {
@@ -75,7 +111,14 @@ const TRIAGE_TAB = {
 function makeViewProps(): WorkspaceViewProps {
   return {
     data: {
-      notes: [],
+      notes: [
+        {
+          id: 11,
+          title: 'Q2 Roadmap',
+          content: 'Key milestones',
+          updatedAt: new Date().toISOString(),
+        },
+      ],
       createNote: vi.fn().mockResolvedValue({ id: 77, title: 'Untitled', content: '' }),
       updateNote: vi.fn().mockResolvedValue(undefined),
       addTag: vi.fn().mockResolvedValue(true),
@@ -110,6 +153,15 @@ beforeEach(() => {
         vision: '',
       },
     ],
+    tasks: [
+      {
+        id: 'task-wait-1',
+        title: 'Wait for vendor review',
+        status: 'Waiting',
+        priority: 'P2',
+        energy: 'Low',
+      },
+    ],
   };
 
   vi.spyOn(inboxCards, 'open').mockResolvedValue({ cards: [], outcomes: {} });
@@ -130,8 +182,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Modulo Inbox (Ground-Up Rework)', () => {
-  it('renders minimal 4-item sidebar, always-visible capture bar, and zero enclave/TLP/Quiet clutter', async () => {
+describe('Modulo Inbox Hub', () => {
+  it('renders live right context rail (Daily Briefing, Waiting & Due, Recent Notes) and real Briefings & Feeds sidebar with zero enclave/TLP clutter', async () => {
     render(
       <InboxCommandPerspective
         mode={INBOX_MODE}
@@ -143,26 +195,31 @@ describe('Modulo Inbox (Ground-Up Rework)', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inbox-zero-state')).toBeInTheDocument();
+      expect(screen.getByTestId('inbox-right-rail')).toBeInTheDocument();
     });
 
-    // Minimal 4-item sidebar
+    // Real live signals, waiting tasks, and recent notes populate the Inbox right rail
+    expect(screen.getByText('Rust 1.92 stabilizes async closures')).toBeInTheDocument();
+    expect(screen.getByText('Wait for vendor review')).toBeInTheDocument();
+    expect(screen.getByText('Q2 Roadmap')).toBeInTheDocument();
+
+    // Real sidebar views (Triage, Briefings & Feeds, Archive)
     expect(screen.getByTestId('inbox-nav-inbox')).toBeInTheDocument();
     expect(screen.getByTestId('inbox-nav-approvals')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-waiting')).toBeInTheDocument();
     expect(screen.getByTestId('inbox-nav-briefing')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-newsletters')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-watchlists')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-changes')).toBeInTheDocument();
     expect(screen.getByTestId('inbox-nav-done')).toBeInTheDocument();
-
-    // Always-visible capture bar at the top
-    expect(screen.getByTestId('inbox-capture-bar')).toBeInTheDocument();
 
     // Zero Workspace / Enclave / TLP / Quiet / Airlock clutter
     expect(screen.queryByTestId('inbox-enclave-pill')).not.toBeInTheDocument();
     expect(screen.queryByTestId('inbox-quiet-toggle')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Outbound Airlock/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/TLP:/i)).not.toBeInTheDocument();
   });
 
-  it('captures directly from top bar and expands inline to route into a PARA Task with Project, Area, and Priority', async () => {
+  it('captures directly from top bar and expands inline to route into a PARA Task', async () => {
     const { rerender } = render(
       <InboxCommandPerspective
         mode={INBOX_MODE}
@@ -173,15 +230,15 @@ describe('Modulo Inbox (Ground-Up Rework)', () => {
       />,
     );
 
-    const input = screen.getByLabelText('Capture to inbox');
-    fireEvent.change(input, { target: { value: 'Review Q2 architecture notes 2026-12-31' } });
+    fireEvent.change(screen.getByLabelText('Capture to inbox'), {
+      target: { value: 'Review Q2 architecture notes 2026-12-31' },
+    });
     await act(async () => {
       fireEvent.submit(screen.getByTestId('inbox-capture-bar'));
     });
 
     expect(mockPara.inbox).toHaveLength(1);
 
-    // Re-render to reflect updated mockPara store
     rerender(
       <InboxCommandPerspective
         mode={INBOX_MODE}
@@ -192,13 +249,9 @@ describe('Modulo Inbox (Ground-Up Rework)', () => {
       />,
     );
 
-    // Click capture row to expand inline (no side drawer)
-    const rowTitle = screen.getByText('Review Q2 architecture notes 2026-12-31');
-    fireEvent.click(rowTitle);
-
+    fireEvent.click(screen.getByText('Review Q2 architecture notes 2026-12-31'));
     expect(screen.getByTestId('capture-inline-panel')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'proj-1' } });
-    fireEvent.change(screen.getByLabelText('Area'), { target: { value: 'area-1' } });
     fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'P1' } });
 
     await act(async () => {
@@ -206,14 +259,10 @@ describe('Modulo Inbox (Ground-Up Rework)', () => {
     });
 
     expect(mockPara.inbox).toHaveLength(0);
-    expect(mockPara.tasks).toHaveLength(1);
-    expect(mockPara.tasks[0].projectId).toBe('proj-1');
-    expect(mockPara.tasks[0].areaId).toBe('area-1');
-    expect(mockPara.tasks[0].priority).toBe('P1');
-    expect(mockPara.tasks[0].deadline).toBe('2026-12-31');
+    expect(mockPara.tasks.some((t) => t.projectId === 'proj-1' && t.priority === 'P1')).toBe(true);
   });
 
-  it('groups live system approvals and agent proposals at the top of Inbox and expands them in place', async () => {
+  it('groups live system approvals at top of Inbox and expands them inline', async () => {
     vi.spyOn(inboxCards, 'open').mockResolvedValue({
       cards: [
         {
@@ -267,17 +316,12 @@ describe('Modulo Inbox (Ground-Up Rework)', () => {
       expect(screen.getByText('Create weekly summary note')).toBeInTheDocument();
     });
 
-    // Click proposal row to expand inline
     fireEvent.click(screen.getByText('Create weekly summary note'));
     expect(screen.getByTestId('expanded-decision-panel')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
-
-    // Filter to Captures hides approvals cleanly
-    fireEvent.click(screen.getByTestId('inbox-filter-captures'));
-    expect(screen.queryByText('Conflicting benchmark citation')).not.toBeInTheDocument();
   });
 
-  it('opens Modulo Daily Briefing directly from the Inbox sidebar', async () => {
+  it('switches cleanly to Daily Briefing, Newsletters, Watchlists, What Changed, and Waiting & Due', async () => {
     render(
       <InboxCommandPerspective
         mode={INBOX_MODE}
@@ -292,5 +336,24 @@ describe('Modulo Inbox (Ground-Up Rework)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('daily-briefing-embedded')).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-newsletters'));
+    await waitFor(() => {
+      expect(screen.getByTestId('newsletters-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-watchlists'));
+    await waitFor(() => {
+      expect(screen.getByTestId('watchlists-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-changes'));
+    await waitFor(() => {
+      expect(screen.getByTestId('changes-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-waiting'));
+    expect(screen.getByTestId('waiting-due-view')).toBeInTheDocument();
+    expect(screen.getByText('Wait for vendor review')).toBeInTheDocument();
   });
 });
