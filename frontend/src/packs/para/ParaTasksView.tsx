@@ -27,6 +27,7 @@ import {
   ViewShell,
   type StatusVariant,
 } from '../../features/workspace/viewkit';
+import { TaskAgentButton } from '../../features/praxis/TaskAgentButton';
 import { PopoverEditor } from '../../features/workspace/EntryPopover';
 import { PlanTaskControl, PlannerFocusBar, type FocusTarget } from '../../features/workspace/PlannerParaPanels';
 import { FOCUS_PLUGIN_ID, focusMinutesFor, formatMinutes, useFocusSessions } from '../../features/workspace/focusSessions';
@@ -859,6 +860,8 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
                           <span className={cn('w-6 text-right text-xxs tabular-nums', PRIORITY_TEXT[task.priority])}>
                             {task.priority}
                           </span>
+
+                          <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} done={done} />
 
                           {!done && focusEnabled && (
                             <button

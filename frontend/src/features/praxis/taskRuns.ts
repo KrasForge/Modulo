@@ -1,0 +1,89 @@
+import { useEffect, useSyncExternalStore } from 'react';
+import { randomId } from '../../lib/randomId';
+import { praxisApi, PRAXIS_MESSAGES, PraxisError, type Submission } from './praxisApi';
+
+/** The lists that hold tasks. The identifier of a task is unique only within its list. */
+export type TaskSource = 'todo' | 'para' | 'work';
+
+export const AGENT_EXECUTOR = 'harness';
+export const MOST_INSTRUCTIONS = 2000;
+const POLL_MS = 10_000;
+/** The agent works in a workspace that nobody opens afterwards, so what it says has to be complete. */
+const ANSWER = 'Give the complete result as your final answer. The person who asked sees only that, and no files. '
+  + 'If you lack something that you need, say exactly what is missing instead of guessing.';
+
+export interface TaskRuns {
+  /** null until the server has answered. */
+  ready: boolean | null;
+  /** The newest run of each task, by reference. */
+  runs: ReadonlyMap<string, Submission>;
+  error: string | null;
+}
+
+const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null };
+let current = NOTHING;
+let asking: Promise<void> | null = null;
+let timer: number | undefined;
+const listeners = new Set<() => void>();
+
+export const taskRef = (source: TaskSource, id: string) => `${source}:${encodeURIComponent(id)}`;
+
+function publish(next: TaskRuns) {
+  if (!listeners.size) return;
+  current = next;
+  listeners.forEach(listener => listener());
+}
+
+function schedule() {
+  window.clearTimeout(timer);
+  // Also after a first question that failed: without an answer there is no button at all.
+  if (listeners.size && (current.ready === null || [...current.runs.values()].some(run => run.active))) timer = window.setTimeout(() => void refreshTaskRuns(), POLL_MS);
+}
+
+/** One request for all the buttons on the screen. */
+export function refreshTaskRuns(): Promise<void> {
+  asking ??= (async () => {
+    try {
+      const status = await praxisApi.status();
+      const ready = status.configured && AGENT_EXECUTOR in status.executors;
+      const runs = new Map<string, Submission>();
+      if (ready) for (const run of await praxisApi.list()) if (run.task && !runs.has(run.task)) runs.set(run.task, run); // newest first
+      publish({ ready, runs, error: null });
+    } catch (reason) {
+      publish({ ...current, error: explain(reason) });
+    } finally {
+      asking = null;
+      schedule();
+    }
+  })();
+  return asking;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) { window.clearTimeout(timer); current = NOTHING; } // the next user may be somebody else
+  };
+}
+
+export function useTaskRuns(): TaskRuns {
+  const state = useSyncExternalStore(subscribe, () => current);
+  useEffect(() => { if (current.ready === null) void refreshTaskRuns(); }, []);
+  return state;
+}
+
+export const newRunKey = (ref: string) => `task:${ref}:${randomId(16)}`;
+
+export async function startAgent(key: string, instructions: string, enclave: Parameters<typeof praxisApi.submit>[0]['enclave']) {
+  const receipt = await praxisApi.submit({ objective: instructions.trim(), executor: AGENT_EXECUTOR, publish: false, requiredOutputs: [],
+    enclave, inputs: { answer: ANSWER } }, key);
+  await asking; // an answer from before the start would not have the run
+  await refreshTaskRuns();
+  return receipt;
+}
+
+export function explain(reason: unknown): string {
+  if (reason instanceof PraxisError) return PRAXIS_MESSAGES[reason.code] ?? reason.message;
+  return reason instanceof Error ? reason.message : 'Something went wrong.';
+}

@@ -1,5 +1,6 @@
 // Planner view (#370): editable Notion-compatible day blocks stored in each
 // dated Markdown note, plus PARA tasks scheduled into those same blocks.
+import { TaskAgentButton } from '../praxis/TaskAgentButton';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Bell, ChevronLeft, ChevronRight, Clock, Flame, NotebookPen, Plus, Timer } from 'lucide-react';
 import { Button, Checkbox, cn, useToast } from '@/ui';
@@ -579,6 +580,7 @@ export function PlannerView({ data, onOpenNote, navigateView, currentView }: Wor
                         <span className={cn('min-w-0 flex-1 truncate text-xs font-medium', task.status === 'Done' && 'text-muted-foreground line-through')}>
                           {task.title}
                         </span>
+                        <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} done={task.status === 'Done'} />
                         <DayBlockPicker
                           taskTitle={task.title}
                           onPickBlock={(blockId) => patchTask(task.id, { blockId })}

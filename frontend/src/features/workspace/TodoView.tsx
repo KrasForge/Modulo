@@ -9,6 +9,7 @@ import { OperationalStateNotice } from './plugins/OperationalStateNotice';
 import { useEffect, useMemo, useState } from 'react';
 import { CircleCheckBig, ListTodo, Plus, Trash2 } from 'lucide-react';
 import { Button, Checkbox, cn, EmptyState, Input, useToast } from '@/ui';
+import { TaskAgentButton } from '../praxis/TaskAgentButton';
 import { ChoiceInline } from './viewkit';
 import type { WorkspaceViewProps } from './plugins/types';
 import {
@@ -205,6 +206,7 @@ export function TodoView({ data, onOpenNote }: WorkspaceViewProps) {
                         <span className={cn('rounded-full border px-1.5 text-xxs lowercase', PRIORITY_STYLE[t.priority])}>
                           {t.priority.toLowerCase()}
                         </span>
+                        <TaskAgentButton source="todo" id={t.id} title={t.title} done={t.done} />
                         <button
                           type="button"
                           aria-label="Delete task"
