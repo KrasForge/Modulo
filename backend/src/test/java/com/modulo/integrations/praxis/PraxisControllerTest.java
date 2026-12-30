@@ -159,6 +159,52 @@ class PraxisControllerTest {
   }
 
   @Test
+  void aParkedTaskWaitsForItsQuotaUnlessItsOwnerDecidesOtherwise() throws Exception {
+    ObjectNode parked = process("harness", "suspended", false, null);
+    parked.putObject("quota").put("parked_until_epoch_sec", 1798618200).put("pool_id", "ultra_gemini").put("window", "5h");
+    when(client.inspect("p-1", "user-42")).thenAnswer(call -> parked.deepCopy());
+    when(client.quotaResume("p-1", "a-1", "floor", "user-42")).thenReturn(json.createObjectNode().put("applied", true));
+
+    mvc.perform(get("/api/praxis/processes/p-1"))
+        .andExpect(jsonPath("$.quota.pool_id").value("ultra_gemini"))
+        .andExpect(jsonPath("$.controls.quota_resume.available").value(true))
+        .andExpect(jsonPath("$.controls.resume.available").value(false))
+        .andExpect(jsonPath("$.controls.resume.reason").value("quota_parked"));
+    mvc.perform(post("/api/praxis/processes/p-1/control").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"operation\":\"quota_resume\",\"mode\":\"floor\",\"attemptId\":\"a-1\"}"))
+        .andExpect(status().isOk());
+    verify(client).quotaResume("p-1", "a-1", "floor", "user-42");
+    mvc.perform(post("/api/praxis/processes/p-1/control").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"operation\":\"quota_resume\",\"mode\":\"credits\",\"attemptId\":\"a-1\"}"))
+        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("invalid_quota_mode"));
+  }
+
+  @Test
+  void quotaIsAskedForThePersonAndIsEmptyWithAPraxisWithoutPools() throws Exception {
+    when(client.quota("user-42")).thenReturn(json.readTree("{\"available\":true,\"floor_pct\":20,\"pools\":[{\"id\":\"claude_max\"}],\"parked\":[]}"))
+        .thenThrow(new PraxisException(404, "route_not_found", null, null))
+        .thenThrow(new PraxisException(503, "praxis_unavailable", null, null));
+    mvc.perform(get("/api/praxis/quota/status")).andExpect(status().isOk()).andExpect(jsonPath("$.pools[0].id").value("claude_max"));
+    mvc.perform(get("/api/praxis/quota/status")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.available").value(false)).andExpect(jsonPath("$.pools").isEmpty());
+    mvc.perform(get("/api/praxis/quota/status")).andExpect(status().isServiceUnavailable());
+  }
+
+  @Test
+  void aTaskCarriesItsEnclaveAndOnlyAKnownOne() throws Exception {
+    when(client.submit(any(), anyString(), anyString())).thenReturn(
+        json.createObjectNode().put("process_id", "p-1").put("state", "pending").put("duplicate", false));
+    mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "form-1")
+            .content("{\"objective\":\"Read\",\"executor\":\"harness\",\"enclave\":\"pdk_nda_airgap\"}")).andExpect(status().isOk());
+    org.mockito.ArgumentCaptor<ObjectNode> spec = org.mockito.ArgumentCaptor.forClass(ObjectNode.class);
+    verify(client).submit(spec.capture(), anyString(), anyString());
+    assertThat(spec.getValue().at("/metadata/harness/enclave").asText()).isEqualTo("pdk_nda_airgap");
+    mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "form-2")
+            .content("{\"objective\":\"Read\",\"executor\":\"harness\",\"enclave\":\"cloud\"}"))
+        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("unknown_enclave"));
+  }
+
+  @Test
   void praxisConflictsPassThroughAndItsAuthenticationFailuresDoNotLookLikeASessionProblem() throws Exception {
     when(client.inspect("p-1", "user-42")).thenReturn(process("fake", "running", false, null));
     when(client.control(eq("p-1"), eq("stale"), eq("cancel"), any(), eq("self"), eq("user-42")))

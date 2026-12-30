@@ -9,10 +9,37 @@ import { authenticatedRequest } from '../../services/authenticatedRequest';
 export type ProcessState = 'pending' | 'running' | 'suspended' | 'completed' | 'failed' | 'cancelled';
 export type ControlOperation = 'cancel' | 'suspend' | 'resume' | 'signal' | 'retry';
 
+/** Subscription windows. A task without one that has room is parked until the first reset. */
+export interface QuotaPool {
+  id: string;
+  label: string;
+  cloud: boolean;
+  /** reserved: only the share kept for interactive work is left. */
+  state: 'ready' | 'reserved' | 'exhausted' | 'unknown' | 'unavailable';
+  source?: string | null;
+  remaining_5h_pct?: number | null;
+  remaining_weekly_pct?: number | null;
+  reset_5h_epoch_sec?: number | null;
+  reset_weekly_epoch_sec?: number | null;
+}
+export interface QuotaPark { parked_until_epoch_sec: number; pool_id: string; window: '5h' | 'weekly' }
+export interface QuotaStatus {
+  available: boolean;
+  floor_pct?: number;
+  as_of_epoch_sec?: number;
+  pools: QuotaPool[];
+  parked: (QuotaPark & { process_id: string; attempt_id: string })[];
+}
+/** floor: spend the share kept for interactive work. local: run on the local model. */
+export type QuotaMode = 'floor' | 'local';
+
+/** Custody of a task. Only internal_eng may use a cloud model. */
+export type TaskEnclave = 'internal_eng' | 'personal_vault' | 'engagement_airgap' | 'pdk_nda_airgap';
+
 export interface ControlAvailability {
   supported: boolean;
   available: boolean;
-  reason: 'executor_unsupported' | 'executor_features_unknown' | 'process_state' | 'process_not_failed' | null;
+  reason: 'executor_unsupported' | 'executor_features_unknown' | 'process_state' | 'process_not_failed' | 'quota_parked' | 'process_not_parked' | null;
 }
 
 export interface ProcessSummary {
@@ -36,7 +63,9 @@ export interface ProcessView {
   blocking_reason: string | null;
   result?: { outcome?: { stdout?: string } | null } | null;
   summary: ProcessSummary;
-  controls: Record<ControlOperation, ControlAvailability>;
+  controls: Record<ControlOperation, ControlAvailability> & { quota_resume?: ControlAvailability };
+  /** Set while the task waits for a subscription window. */
+  quota?: QuotaPark | null;
 }
 
 export interface Submission {
@@ -149,6 +178,7 @@ export const PRAXIS_MESSAGES: Record<string, string> = {
   invalid_process_spec: 'Praxis rejected the task description.',
   contract_required: 'Name at least one file the result must contain. Without it there is nothing to verify, so nothing is published.',
   invalid_required_outputs: 'Name result files by their path in the task, such as docs/report.md, one on each line.',
+  CUSTODY_EGRESS_DENIED: 'This enclave allows no cloud model, and no local model can take the task.',
   unknown_executor: 'That executor is not available.',
   action_denied: 'You do not have access to this task.',
   process_not_found: 'That task no longer exists.',
@@ -173,7 +203,7 @@ export const praxisApi = {
   status: () => call<PraxisStatus>('/status'),
   list: () => call<{ processes: Submission[] }>('/processes').then(result => result.processes),
   /** The key identifies one task form, so a retry after a lost response cannot create a second task. */
-  submit: (task: { objective: string; executor: string; publish: boolean; requiredOutputs: string[] }, idempotencyKey: string) =>
+  submit: (task: { objective: string; executor: string; publish: boolean; requiredOutputs: string[]; enclave?: TaskEnclave }, idempotencyKey: string) =>
     call<{ process_id: string; state: ProcessState; duplicate: boolean }>('/processes', {
       method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(task),
     }),
@@ -181,6 +211,11 @@ export const praxisApi = {
   control: (id: string, operation: ControlOperation, attemptId: string) =>
     call<{ control: Record<string, unknown> }>(`/processes/${encodeURIComponent(id)}/control`, {
       method: 'POST', body: JSON.stringify({ operation, attemptId, policy: operation === 'cancel' ? 'tree' : 'self' }),
+    }),
+  quota: () => call<QuotaStatus>('/quota/status'),
+  resumeParked: (id: string, mode: QuotaMode, attemptId: string) =>
+    call(`/processes/${encodeURIComponent(id)}/control`, {
+      method: 'POST', body: JSON.stringify({ operation: 'quota_resume', mode, attemptId }),
     }),
   approvals: (id: string) => call<{ approvals: Approval[] }>(`/processes/${encodeURIComponent(id)}/approvals`).then(r => r.approvals),
   pendingApprovals: () => call<PendingPraxisApprovals>('/approvals'),

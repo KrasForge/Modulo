@@ -9,6 +9,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { Button, Popover, PopoverContent, PopoverTrigger, cn } from '@/ui';
+import { SubscriptionPools } from '../../praxis/SubscriptionPools';
 import type { Lens } from '../plugins/modes';
 import type { HostStatus } from '../shell/hostStatus';
 import {
@@ -253,7 +254,7 @@ export function PhysicsCustodyRibbon({
                   </span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-64 rounded-xl border-border/80 p-3 text-xs shadow-lg">
+              <PopoverContent align="end" className="w-80 rounded-xl border-border/80 p-3 text-xs shadow-lg">
                 <div className="mb-2 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
                   System Status
                 </div>
@@ -283,6 +284,7 @@ export function PhysicsCustodyRibbon({
                     </dd>
                   </div>
                 </dl>
+                <SubscriptionPools />
               </PopoverContent>
             </Popover>
           )}

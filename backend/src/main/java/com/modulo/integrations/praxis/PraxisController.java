@@ -32,7 +32,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 @RequestMapping("/api/praxis")
 public class PraxisController {
-  static final Set<String> OPERATIONS = Set.of("cancel", "suspend", "resume", "signal", "retry");
+  static final Set<String> OPERATIONS = Set.of("cancel", "suspend", "resume", "signal", "retry", "quota_resume");
+  static final Set<String> QUOTA_MODES = Set.of("floor", "local");
+  /** Custody enclaves of the workspace. Only {@code internal_eng} may reach a cloud model. */
+  static final Set<String> ENCLAVES = Set.of("internal_eng", "personal_vault", "engagement_airgap", "pdk_nda_airgap");
   private static final Pattern EXECUTOR = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
   private static final Pattern SIGNAL = Pattern.compile("[a-z][a-z0-9_.-]{0,63}");
   private static final int MAX_OBJECTIVE = 2000;
@@ -87,6 +90,26 @@ public class PraxisController {
     return status;
   }
 
+  /**
+   * Gauges of the subscription pools and the user's parked tasks. Without a Praxis, or with one that
+   * has no pools, the answer is empty and {@code available} is false: the workspace shows that, not an error.
+   */
+  @GetMapping("/quota/status")
+  public JsonNode quota() {
+    PraxisClient client = clients.getIfAvailable();
+    if (client != null) {
+      try {
+        return client.quota(identity.current().onBehalfOf());
+      } catch (PraxisException error) {
+        if (error.status() != 404) throw error;
+      }
+    }
+    ObjectNode none = json.createObjectNode().put("available", false);
+    none.putArray("pools");
+    none.putArray("parked");
+    return none;
+  }
+
   @GetMapping("/processes")
   public Map<String, Object> list() {
     PraxisIdentity.Principal user = identity.current();
@@ -135,6 +158,12 @@ public class PraxisController {
     }
     ObjectNode metadata = spec.putObject("metadata");
     metadata.putObject("modulo").put("source", "modulo");
+    // Where the work may run. The harness refuses a cloud model for every enclave but internal_eng.
+    if (body.hasNonNull("enclave")) {
+      String enclave = text(body, "enclave", 32);
+      if (!ENCLAVES.contains(enclave)) throw new IllegalArgumentException("unknown_enclave");
+      metadata.putObject("harness").put("enclave", enclave);
+    }
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
     if (publish) metadata.putObject("praxis_host").put("publish", true);
 
@@ -262,6 +291,11 @@ public class PraxisController {
       signal = text(body, "signal", 64);
       if (!SIGNAL.matcher(signal).matches()) throw new IllegalArgumentException("invalid_signal");
     }
+    String mode = null;
+    if ("quota_resume".equals(operation)) {
+      mode = text(body, "mode", 16);
+      if (!QUOTA_MODES.contains(mode)) throw new IllegalArgumentException("invalid_quota_mode");
+    }
     String policy = body.path("policy").asText("self");
     if (!"self".equals(policy) && !"tree".equals(policy)) throw new IllegalArgumentException("invalid_policy");
     PraxisClient client = client();
@@ -269,11 +303,16 @@ public class PraxisController {
     // Refuse before calling Praxis when the executor cannot perform the operation.
     ObjectNode current = (ObjectNode) client.inspect(id, onBehalfOf);
     Map<String, Object> allowed = PraxisControls.of(current.path("spec").path("executor").asText(""),
-        current.path("state").asText(""), properties.getExecutorFeatures()).get(operation);
+        current.path("state").asText(""), properties.getExecutorFeatures(), parked(current)).get(operation);
     if (!Boolean.TRUE.equals(allowed.get("supported"))) {
       throw new PraxisException(409, "control_unsupported_by_executor", null, null);
     }
+    if (mode != null) return client.quotaResume(id, attemptId, mode, onBehalfOf);
     return client.control(id, attemptId, operation, signal, policy, onBehalfOf);
+  }
+
+  private static boolean parked(JsonNode process) {
+    return process.path("quota").isObject();
   }
 
   /**
@@ -351,7 +390,7 @@ public class PraxisController {
       verified.putNull("approved");
     }
     summary.put("publishable", "completed".equals(state) && verification.path("approved").asBoolean(false));
-    process.set("controls", json.valueToTree(PraxisControls.of(executor, state, properties.getExecutorFeatures())));
+    process.set("controls", json.valueToTree(PraxisControls.of(executor, state, properties.getExecutorFeatures(), parked(process))));
     return process;
   }
 

@@ -6,15 +6,20 @@ import { useSearchParams } from 'react-router-dom';
 import { randomId } from '../../lib/randomId';
 import {
   followEvents, praxisApi, PraxisError, type ControlOperation, type PraxisEvent, type PraxisStatus,
-  type ProcessView, type Submission,
+  type ProcessView, type Submission, type TaskEnclave,
 } from './praxisApi';
 import { controlHint } from './controlHint';
+import { ParkedTask } from './SubscriptionPools';
 import { ViewSwitch } from '../chora/ViewSwitch';
 
 const EventsCanvas = lazy(() => import('../chora/EventsCanvas'));
 
 const CONTROL_LABELS: Record<Exclude<ControlOperation, 'signal'>, string> = {
   cancel: 'Cancel', suspend: 'Suspend', resume: 'Resume', retry: 'Retry',
+};
+
+const ENCLAVES: Record<TaskEnclave, string> = {
+  internal_eng: 'Internal engineering', personal_vault: 'Personal vault', engagement_airgap: 'Client engagement', pdk_nda_airgap: 'PDK under NDA',
 };
 
 function message(error: unknown): string {
@@ -42,7 +47,7 @@ export function OutcomePanels({ view }: { view: ProcessView }) {
           {executionLabel}
         </p>
         {summary.execution.reason && <p className="mt-1 text-sm text-muted-foreground">Reason: {summary.execution.reason}</p>}
-        {view.blocking_reason && <p className="mt-1 text-sm text-muted-foreground">Waiting on: {view.blocking_reason}</p>}
+        {view.blocking_reason && !view.quota && <p className="mt-1 text-sm text-muted-foreground">Waiting on: {view.blocking_reason}</p>}
       </section>
       <section aria-label="Verification" className="rounded-lg border border-border p-3">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Verification</p>
@@ -145,6 +150,9 @@ function TaskDetail({ processId, publishRequested, onChanged }: { processId: str
         <Button size="sm" variant="ghost" onClick={() => void refresh()} aria-label="Refresh task"><RefreshCw aria-hidden className="size-4" /></Button>
       </div>
 
+      {view.quota && <ParkedTask park={view.quota} busy={busy}
+        onResume={mode => void act(() => praxisApi.resumeParked(view.process_id, mode, view.attempt_id),
+          mode === 'floor' ? 'The task continues on the reserved quota.' : 'The task continues on the local model.')} />}
       <OutcomePanels view={view} />
       {view.result?.outcome?.stdout && <ResultPanel text={view.result.outcome.stdout} />}
 
@@ -211,6 +219,7 @@ export function PraxisTasksView() {
   const [executor, setExecutor] = useState('');
   const [publish, setPublish] = useState(false);
   const [outputs, setOutputs] = useState('');
+  const [enclave, setEnclave] = useState<TaskEnclave>('internal_eng');
   const [formKey, setFormKey] = useState(() => `modulo-${randomId(16)}`);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +244,7 @@ export function PraxisTasksView() {
     setSubmitting(true);
     setError(null);
     try {
-      const receipt = await praxisApi.submit({ objective: objective.trim(), executor, publish, requiredOutputs }, formKey);
+      const receipt = await praxisApi.submit({ objective: objective.trim(), executor, publish, requiredOutputs, enclave }, formKey);
       setObjective('');
       setPublish(false);
       setOutputs('');
@@ -296,6 +305,13 @@ export function PraxisTasksView() {
                 <Select value={executor} onValueChange={setExecutor}>
                   <SelectTrigger id="praxis-executor" className="w-48"><SelectValue placeholder="Choose an executor" /></SelectTrigger>
                   <SelectContent>{executors.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="praxis-enclave">Enclave</Label>
+                <Select value={enclave} onValueChange={value => setEnclave(value as TaskEnclave)}>
+                  <SelectTrigger id="praxis-enclave" className="w-52" title="Only internal engineering may use a cloud model."><SelectValue /></SelectTrigger>
+                  <SelectContent>{Object.entries(ENCLAVES).map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <label className="flex items-center gap-2 text-sm">

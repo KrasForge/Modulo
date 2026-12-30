@@ -140,6 +140,22 @@ public class PraxisClient {
     return send("POST", processPath(processId) + "/control", body, onBehalfOf, Map.of()).body();
   }
 
+  /**
+   * Ends the wait of a process that is parked for subscription quota. {@code mode} is {@code floor}
+   * (spend the share kept for interactive work) or {@code local} (run on the local model).
+   */
+  public JsonNode quotaResume(String processId, String attemptId, String mode, String onBehalfOf) {
+    ObjectNode body = json.createObjectNode()
+        .put("attempt_id", attemptId).put("operation", "quota_resume").put("mode", mode).put("policy", "self");
+    body.putObject("retry");
+    return send("POST", processPath(processId) + "/control", body, onBehalfOf, Map.of()).body();
+  }
+
+  /** {@code GET /v1/quota}: what is left of the subscription pools, and which of this person's processes wait for one. */
+  public JsonNode quota(String onBehalfOf) {
+    return send("GET", "/v1/quota", null, onBehalfOf, Map.of()).body();
+  }
+
   /** {@code GET /v1/processes/{id}/approvals}: pending effects in the process tree. */
   public JsonNode approvals(String processId, String onBehalfOf) {
     return send("GET", processPath(processId) + "/approvals", null, onBehalfOf, Map.of()).body();
