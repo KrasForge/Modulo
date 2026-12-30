@@ -50,6 +50,7 @@ import { InboxRightRail } from './InboxRightRail';
 import { WaitingDueSection } from './WaitingDueSection';
 import { useSystemDecisions, type SystemDecisionItem } from './useSystemDecisions';
 import { SystemDecisionDetail } from './SystemDecisionDetail';
+import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 
 const DailyBriefingView = lazy(() => import('../awareness/DailyBriefingView'));
 const NewsletterInboxView = lazy(() => import('../awareness/NewsletterInboxView'));
@@ -1027,6 +1028,7 @@ export function InboxCommandPerspective({
                               </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1">
+                              <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} />
                               <Button
                                 type="button"
                                 size="sm"

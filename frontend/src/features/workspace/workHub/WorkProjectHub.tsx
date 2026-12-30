@@ -40,6 +40,7 @@ import {
   type ParaTask,
   type ProjectStatus,
 } from '../para';
+import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 import { useParaStore } from '../useParaStore';
 import { useServerWorkspaceStore } from '../useWorkspaceStore';
 import { subTabOf, viewSectionLabel, type Lens, type ModeInfo } from '../plugins/modes';
@@ -1487,6 +1488,7 @@ export function WorkProjectHub({
                                   {task.deadline}
                                 </span>
                               )}
+                              <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} />
                               <button
                                 type="button"
                                 aria-label={`Delete ${task.title}`}
@@ -1529,6 +1531,7 @@ export function WorkProjectHub({
                                   <span className="min-w-0 flex-1 truncate line-through">
                                     {task.title}
                                   </span>
+                                  <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} done />
                                 </div>
                               ))}
                             </div>

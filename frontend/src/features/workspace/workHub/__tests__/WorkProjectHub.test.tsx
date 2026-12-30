@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { BriefcaseBusiness, FolderKanban, Terminal } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyPara, type ParaData } from '../../para';
@@ -29,6 +30,9 @@ vi.mock('../../useWorkspaceStore', () => ({
     true,
   ],
 }));
+
+const { api } = vi.hoisted(() => ({ api: { status: vi.fn(), list: vi.fn() } }));
+vi.mock('../../../praxis/praxisApi', async (original) => ({ ...(await original<object>()), praxisApi: api }));
 
 vi.mock('../../mobile/phoneScreen', () => ({ usePhoneScreen: () => false }));
 
@@ -98,6 +102,8 @@ function makeViewProps(): WorkspaceViewProps {
 }
 
 beforeEach(() => {
+  api.status.mockResolvedValue({ configured: true, executors: { harness: [] } });
+  api.list.mockResolvedValue([]);
   mockPara = createEmptyPara();
   mockMeta = { version: 1, byProjectId: {} };
 });
@@ -129,6 +135,27 @@ describe('WorkProjectHub', () => {
     expect(screen.queryByText('Project Workspaces')).not.toBeInTheDocument();
     expect(screen.queryByText('Contexts')).not.toBeInTheDocument();
     expect(container.textContent).not.toContain('Basanos');
+  });
+
+  it('lets an agent do an open task of a project, and shows the answer on a finished one', async () => {
+    const task = (id: string, title: string, status: 'Next' | 'Done') =>
+      ({ id, title, status, priority: 'P2' as const, energy: 'Medium' as const, projectId: 'p-work' });
+    mockPara = {
+      ...createEmptyPara(),
+      projects: [{ id: 'p-work', name: 'Kernel Audit', outcome: '', status: 'Active', areaIds: [], priority: 'P1', inWorkHub: true }],
+      tasks: [task('t-1', 'List the risks', 'Next'), task('t-2', 'Name the owner', 'Done'), task('t-3', 'Pay the bill', 'Done')],
+    };
+    api.list.mockResolvedValue([{ processId: 'p-1', executor: 'harness', task: 'para:t-2', active: false }]);
+    render(
+      <MemoryRouter>
+        <WorkProjectHub mode={WORK_MODE} tabs={[FLIGHT_DECK_TAB, WORKSPACES_TAB]} activeTab={FLIGHT_DECK_TAB} viewProps={makeViewProps()} onSelectTab={vi.fn()} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(within(screen.getByTestId('sidebar-work-projects-list')).getByText('Kernel Audit'));
+    expect(await screen.findByRole('button', { name: 'Let an agent do List the risks' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Completed (2)'));
+    expect(screen.getByRole('button', { name: 'Answer of the agent for Name the owner' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /agent.*Pay the bill/ })).toBeNull();
   });
 
   it('creates real PARA work projects (inWorkHub=true) and tasks directly in useParaStore', () => {

@@ -5,6 +5,7 @@ import { dayKey } from '../noteDates';
 import type { ParaTask } from '../para';
 import { useLifeCollection } from '../useLifeCollection';
 import { REMINDERS_PLUGIN_ID } from '../foundationTools';
+import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 
 export interface WaitingDueSectionProps {
   tasks: ParaTask[];
@@ -139,16 +140,19 @@ export function WaitingDueSection({
                       {task.priority ? ` · ${task.priority}` : ''}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onCompleteTask(task.id)}
-                    className="h-7 gap-1 px-2.5 text-xs"
-                  >
-                    <Check className="size-3.5" />
-                    Done
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onCompleteTask(task.id)}
+                      className="h-7 gap-1 px-2.5 text-xs"
+                    >
+                      <Check className="size-3.5" />
+                      Done
+                    </Button>
+                  </div>
                 </div>
               );
             })}
@@ -186,6 +190,7 @@ export function WaitingDueSection({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
+                  <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} />
                   <Button
                     type="button"
                     size="sm"
