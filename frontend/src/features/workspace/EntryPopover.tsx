@@ -16,7 +16,8 @@ export function EntryPopover({ open, onOpenChange, title, description, className
 }
 
 export function EntryPopoverBody({ className, children }: { className?: string; children: ReactNode }) {
-  return <ScrollArea className={cn('max-h-[calc(88vh-3.5rem)]', className)}>{children}</ScrollArea>;
+  // The viewport is what scrolls, and its h-full does not resolve against a max-height: it needs the limit itself.
+  return <ScrollArea className={cn('max-h-[calc(88vh-3.5rem)] [&>[data-radix-scroll-area-viewport]]:max-h-[inherit]', className)}>{children}</ScrollArea>;
 }
 
 /** Anchored quick-create surface used by collection plugins. It keeps creation
