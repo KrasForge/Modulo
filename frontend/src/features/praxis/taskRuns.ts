@@ -18,11 +18,13 @@ export interface TaskRuns {
   /** The newest run of each task, by reference. */
   runs: ReadonlyMap<string, Submission>;
   error: string | null;
+  /** An agent reaches the internet for a task of internal engineering. */
+  network: boolean;
   /** Every run that was started for a task or a mission, the newest first. */
   all: readonly Submission[];
 }
 
-const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null, all: [] };
+const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null, network: false, all: [] };
 let current = NOTHING;
 let asking: Promise<void> | null = null;
 let timer: number | undefined;
@@ -51,7 +53,7 @@ export function refreshTaskRuns(): Promise<void> {
       const runs = new Map<string, Submission>();
       const all = ready ? (await praxisApi.list()).filter(run => run.task) : []; // newest first
       for (const run of all) if (!runs.has(run.task!)) runs.set(run.task!, run);
-      publish({ ready, runs, error: null, all });
+      publish({ ready, runs, error: null, network: status.taskNetwork === true, all });
     } catch (reason) {
       publish({ ...current, error: explain(reason) });
     } finally {

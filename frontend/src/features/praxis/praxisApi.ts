@@ -133,6 +133,8 @@ export type ApprovalBinding = Pick<Approval, 'effect_id' | 'version' | 'attempt_
 export interface PraxisStatus {
   configured: boolean;
   executors: Record<string, string[]>;
+  /** An agent may use the internet for a task of internal engineering. */
+  taskNetwork?: boolean;
 }
 
 export interface PraxisEvent {

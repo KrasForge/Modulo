@@ -59,8 +59,20 @@ class PraxisRunsTest {
     verify(submissions).limit(7L, PROCESS, 600);
   }
 
+  @Test void theNetworkIsAskedForAndOtherOutputsStay() throws Exception {
+    when(client.submitGraph(any(), any(), any())).thenReturn(json.readTree("{\"nodes\":{\"mission\":\"" + PROCESS + "\"}}"));
+    var spec = spec("[{\"resource\":\"network\",\"actions\":[\"connect\"],\"scope\":\"*\"}]");
+    spec.putObject("contract").putArray("required_outputs").add("report.md");
+    runs.start(spec, "key-1", user);
+    var graph = ArgumentCaptor.forClass(ObjectNode.class);
+    verify(client).submitGraph(graph.capture(), any(), any());
+    var node = graph.getValue().path("nodes").path(0);
+    assertEquals("{\"fs_stage_write\":[\".\"],\"mcp_scopes\":[],\"net_egress_fqdns\":[\"*\"]}", node.path("authority").toString());
+    assertEquals("[\"report.md\",\"result.json\"]", node.at("/spec/contract/required_outputs").toString());
+  }
+
   @Test void nothingButToolsCanBeAskedFor() throws Exception {
-    for (String other : new String[] {"{\"resource\":\"secret\",\"scope\":\"mcp:a/b\"}", "{\"resource\":\"executor\",\"scope\":\"*\"}", "{\"resource\":\"executor\",\"scope\":\"mcp:chora/*\"}"}) {
+    for (String other : new String[] {"{\"resource\":\"secret\",\"scope\":\"mcp:a/b\"}", "{\"resource\":\"network\",\"scope\":\"example.org\"}", "{\"resource\":\"executor\",\"scope\":\"*\"}", "{\"resource\":\"executor\",\"scope\":\"mcp:chora/*\"}"}) {
       assertThrows(PraxisException.class, () -> runs.start(spec("[" + other + "]"), "key-1", user));
     }
     verify(client, never()).submitGraph(any(), any(), any());

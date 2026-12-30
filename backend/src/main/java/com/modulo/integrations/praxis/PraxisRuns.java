@@ -46,13 +46,13 @@ public class PraxisRuns {
   }
 
   /**
-   * Praxis refuses a process that brings its own capabilities. It grants the tools of a graph's node, within what the host
+   * Praxis refuses a process that brings its own capabilities. It grants the tools and the network of a graph's node, within what the host
    * allows, so such a run is a graph with one node. A node has to leave a file: the harness writes the result to this one.
    */
   private static JsonNode granted(PraxisClient client, ObjectNode spec, String idempotencyKey, PraxisIdentity.Principal user) {
     ObjectNode inner = spec.deepCopy();
     inner.remove("capabilities");
-    inner.putObject("contract").putArray("required_outputs").add(RESULT);
+    inner.withObject("/contract").withArray("required_outputs").add(RESULT);
     ObjectNode graph = spec.objectNode().put("schema", "praxis.process-graph").put("schema_version", 2);
     ObjectNode node = graph.putArray("nodes").addObject().put("node_id", NODE);
     node.set("spec", inner);
@@ -61,6 +61,10 @@ public class PraxisRuns {
     ArrayNode tools = authority.putArray("mcp_scopes");
     for (JsonNode one : spec.path("capabilities")) {
       String scope = one.path("scope").asText("");
+      if ("network".equals(one.path("resource").asText()) && "*".equals(scope)) {
+        authority.putArray("net_egress_fqdns").add(scope);
+        continue;
+      }
       if (!"executor".equals(one.path("resource").asText()) || !scope.matches("mcp:[A-Za-z0-9_-]+/[A-Za-z0-9_-]+")) {
         throw new PraxisException(409, "mission_unavailable", null, null); // a graph has no other tools to give
       }
