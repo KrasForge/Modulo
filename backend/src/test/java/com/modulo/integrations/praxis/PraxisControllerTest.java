@@ -76,6 +76,7 @@ class PraxisControllerTest {
     send("internal_eng", "harness", own); // nothing is configured
     properties.setTaskNetwork(true);
     properties.setTaskTools(List.of("server/server_status"));
+    properties.setTaskSecrets(List.of("github/agent"));
     properties.setTaskHint("Clone into repo/.");
     send("personal_vault", "harness", own);
     send("internal_eng", "claude", own);
@@ -86,7 +87,7 @@ class PraxisControllerTest {
     verify(client).submitGraph(graph.capture(), eq("form-1"), eq("user-42"));
     var node = graph.getValue().path("nodes").path(0);
     assertThat(node.path("authority").toString())
-        .isEqualTo("{\"fs_stage_write\":[\".\"],\"mcp_scopes\":[\"server/server_status\"],\"net_egress_fqdns\":[\"*\"]}");
+        .isEqualTo("{\"fs_stage_write\":[\".\"],\"mcp_scopes\":[\"server/server_status\"],\"net_egress_fqdns\":[\"*\"],\"secret_handles\":[\"github/agent\"]}");
     assertThat(node.at("/spec/inputs/access").asText()).isEqualTo("Clone into repo/.");
     assertThat(node.path("spec").has("capabilities")).isFalse();
   }

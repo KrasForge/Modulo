@@ -72,7 +72,7 @@ class PraxisRunsTest {
   }
 
   @Test void nothingButToolsCanBeAskedFor() throws Exception {
-    for (String other : new String[] {"{\"resource\":\"secret\",\"scope\":\"mcp:a/b\"}", "{\"resource\":\"network\",\"scope\":\"example.org\"}", "{\"resource\":\"executor\",\"scope\":\"*\"}", "{\"resource\":\"executor\",\"scope\":\"mcp:chora/*\"}"}) {
+    for (String other : new String[] {"{\"resource\":\"secret\",\"scope\":\"*\"}", "{\"resource\":\"network\",\"scope\":\"example.org\"}", "{\"resource\":\"executor\",\"scope\":\"*\"}", "{\"resource\":\"executor\",\"scope\":\"mcp:chora/*\"}"}) {
       assertThrows(PraxisException.class, () -> runs.start(spec("[" + other + "]"), "key-1", user));
     }
     verify(client, never()).submitGraph(any(), any(), any());

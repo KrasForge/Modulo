@@ -40,7 +40,8 @@ function Start({ reference, title, details, enclave: given, onStarted }:
   const [text, setText] = useState(() => [title, details?.trim()].filter(Boolean).join('\n\n').slice(0, MOST_INSTRUCTIONS));
   const [enclave, setEnclave] = useState<TaskEnclave>(given ?? 'internal_eng');
   const [key] = useState(() => newRunKey(reference)); // a second click after a lost answer starts nothing twice
-  const reaches = useTaskRuns().network && enclave === 'internal_eng';
+  const { network, writes } = useTaskRuns();
+  const reaches = network && enclave === 'internal_eng';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const start = async () => {
@@ -61,7 +62,9 @@ function Start({ reference, title, details, enclave: given, onStarted }:
         aria-describedby={`agent-hint-${reference}`} className="text-sm" />
       <p id={`agent-hint-${reference}`} className="text-xs text-muted-foreground">
         {reaches
-          ? 'It gets this text, the internet, your public repositories with their CI, and the state of the server, which it can only read. It cannot see your notes. Do not put secrets in here. The answer appears here.'
+          ? writes
+            ? 'It gets this text, the internet, your public repositories with their CI, and the server. Without asking you it can push agent/ branches, open pull requests, comment, merge its pull requests when CI is green, restart services, and deploy what is on main. It cannot see your notes. Do not put secrets in here. The answer appears here.'
+            : 'It gets this text, the internet, your public repositories with their CI, and the state of the server, which it can only read. It cannot see your notes. Do not put secrets in here. The answer appears here.'
           : 'It gets only this text. It cannot see your notes or repositories, has no internet access and sends nothing. The answer appears here.'}</p>
     </div>
     <div className="space-y-1">

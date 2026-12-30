@@ -88,6 +88,7 @@ public class PraxisController {
     status.put("configured", clients.getIfAvailable() != null);
     status.put("executors", properties.getExecutorFeatures());
     status.put("taskNetwork", properties.isTaskNetwork());
+    status.put("taskWrites", properties.isTaskWrites());
     return status;
   }
 
@@ -177,6 +178,7 @@ public class PraxisController {
     ArrayNode capabilities = json.createArrayNode();
     if (properties.isTaskNetwork()) capability(capabilities, "network", "connect", "*");
     for (String tool : properties.getTaskTools()) capability(capabilities, "executor", "execute", "mcp:" + tool);
+    for (String secret : properties.getTaskSecrets()) capability(capabilities, "secret", "read", secret);
     if (capabilities.isEmpty()) return;
     spec.set("capabilities", capabilities);
     if (!properties.getTaskHint().isBlank()) spec.withObject("/inputs").put("access", properties.getTaskHint());

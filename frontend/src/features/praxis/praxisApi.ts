@@ -135,6 +135,8 @@ export interface PraxisStatus {
   executors: Record<string, string[]>;
   /** An agent may use the internet for a task of internal engineering. */
   taskNetwork?: boolean;
+  /** It may also change repositories and the server, within the limits of the deployment. */
+  taskWrites?: boolean;
 }
 
 export interface PraxisEvent {

@@ -65,6 +65,10 @@ public class PraxisRuns {
         authority.putArray("net_egress_fqdns").add(scope);
         continue;
       }
+      if ("secret".equals(one.path("resource").asText()) && scope.matches("[a-z0-9][a-z0-9_-]*/[a-z0-9_-]+")) {
+        authority.withArray("secret_handles").add(scope);
+        continue;
+      }
       if (!"executor".equals(one.path("resource").asText()) || !scope.matches("mcp:[A-Za-z0-9_-]+/[A-Za-z0-9_-]+")) {
         throw new PraxisException(409, "mission_unavailable", null, null); // a graph has no other tools to give
       }
