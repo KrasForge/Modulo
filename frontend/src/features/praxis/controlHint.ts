@@ -8,6 +8,7 @@ export function controlHint(view: ProcessView, operation: ControlOperation): str
     case 'executor_unsupported': return `The ${view.summary.executor} executor does not support ${operation}.`;
     case 'executor_features_unknown': return `Modulo does not know which controls the ${view.summary.executor} executor supports.`;
     case 'process_not_failed': return 'Only a failed task can be retried.';
+    case 'quota_parked': return 'The task waits for subscription quota and resumes by itself.';
     default: return `Not possible while the task is ${view.state}.`;
   }
 }

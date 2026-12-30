@@ -17,13 +17,16 @@ public final class PraxisControls {
 
   private PraxisControls() {}
 
+  /** {@code parked}: the process waits for subscription quota. Only {@code quota_resume} ends that wait early. */
   public static Map<String, Map<String, Object>> of(String executor, String state,
-      Map<String, List<String>> executorFeatures) {
+      Map<String, List<String>> executorFeatures, boolean parked) {
     List<String> features = executorFeatures.get(executor);
     Map<String, Map<String, Object>> controls = new LinkedHashMap<>();
     controls.put("cancel", control(features, "cancel", ACTIVE.contains(state)));
     controls.put("suspend", control(features, "suspend", "running".equals(state)));
-    controls.put("resume", control(features, "suspend", "suspended".equals(state)));
+    controls.put("resume", parked ? entry(true, false, "quota_parked") : control(features, "suspend", "suspended".equals(state)));
+    // The kernel wakes a parked process itself, so this needs no executor feature either.
+    controls.put("quota_resume", entry(true, parked, parked ? null : "process_not_parked"));
     controls.put("signal", control(features, "signal", "running".equals(state)));
     // Retry is a kernel operation for failed processes; it needs no executor feature.
     controls.put("retry", entry(true, "failed".equals(state), "failed".equals(state) ? null : "process_not_failed"));

@@ -14,7 +14,7 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 const { api } = vi.hoisted(() => ({
   api: {
     status: vi.fn(), list: vi.fn(), submit: vi.fn(), inspect: vi.fn(), approvals: vi.fn(),
-    control: vi.fn(), decide: vi.fn(), publish: vi.fn(),
+    control: vi.fn(), decide: vi.fn(), publish: vi.fn(), resumeParked: vi.fn(),
   },
 }));
 vi.mock('../praxisApi', async importOriginal => ({
@@ -80,6 +80,17 @@ describe('PraxisTasksView', () => {
     expect(api.control).not.toHaveBeenCalled();
   });
 
+  it('shows a task that waits for quota and resumes it on the reserve', async () => {
+    api.inspect.mockResolvedValue({ ...view({ state: 'suspended', finished: false, execution: { status: null, reason: null } }),
+      blocking_reason: 'quota_parked', quota: { parked_until_epoch_sec: Date.now() / 1000 + 3600, pool_id: 'claude_max', window: '5h' } });
+    api.resumeParked.mockResolvedValue({});
+    render(<MemoryRouter><PraxisTasksView /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /Summarize the release/ }));
+    expect(await screen.findByText(/Paused • Resumes .* \(Claude Max 5h reset\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Override Floor/ }));
+    expect(api.resumeParked).toHaveBeenCalledWith('p-1', 'floor', 'a-1');
+  });
+
   it('keeps one idempotency key for a retried submission and a new one for the next task', async () => {
     api.inspect.mockResolvedValue(view({}));
     api.submit.mockRejectedValueOnce(new Error('network')).mockResolvedValue({ process_id: 'p-2', state: 'pending', duplicate: false });
@@ -90,7 +101,7 @@ describe('PraxisTasksView', () => {
 
     const [first, second] = api.submit.mock.calls;
     expect(first[1]).toBe(second[1]);
-    expect(second[0]).toEqual({ objective: 'Draft the changelog', executor: 'fake', publish: false, requiredOutputs: [] });
+    expect(second[0]).toEqual({ objective: 'Draft the changelog', executor: 'fake', publish: false, requiredOutputs: [], enclave: 'internal_eng' });
   });
 
   it('asks for the files of the result before it can be published', async () => {
@@ -103,7 +114,7 @@ describe('PraxisTasksView', () => {
     await userEvent.type(screen.getByLabelText('Files the result must contain'), ' report.md {enter}{enter}docs/notes.md');
     await userEvent.click(screen.getByRole('button', { name: /Start task/ }));
     expect(api.submit.mock.calls[0][0]).toEqual({
-      objective: 'Write the report', executor: 'fake', publish: true, requiredOutputs: ['report.md', 'docs/notes.md'] });
+      objective: 'Write the report', executor: 'fake', publish: true, requiredOutputs: ['report.md', 'docs/notes.md'], enclave: 'internal_eng' });
   });
 
   it('sends approvals to the Approvals inbox instead of listing them a second time', async () => {

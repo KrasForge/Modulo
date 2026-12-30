@@ -96,6 +96,17 @@ class PraxisClientTest {
   }
 
   @Test
+  void quotaIsReadAndAWaitForItIsEnded() {
+    route("/v1/quota", 200, "{\"available\":true,\"pools\":[],\"parked\":[]}");
+    route("/v1/processes/p-1/control", 200, "{\"supported\":true,\"applied\":true}");
+    assertThat(client.quota("user-7").path("available").asBoolean()).isTrue();
+    client.quotaResume("p-1", "a-1", "local", "user-7");
+
+    assertThat(requests.get(0).headers().getFirst("X-Praxis-On-Behalf-Of")).isEqualTo("user-7");
+    assertThat(requests.get(1).body()).contains("\"operation\":\"quota_resume\"", "\"mode\":\"local\"", "\"attempt_id\":\"a-1\"");
+  }
+
+  @Test
   void actingAsItselfSendsNoDelegationHeader() {
     route("/v1/processes/p-1", 200, "{\"process_id\":\"p-1\",\"attempt_id\":\"a\",\"state\":\"running\"}");
     client.inspect("p-1", null);
