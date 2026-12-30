@@ -55,6 +55,18 @@ describe('what a manifest grants', () => {
     expect(grants.api('/api/notes/1', 'PUT')).toBe(false);
     expect(new Grants(make({ db_scope: ['notes.write'] })).api('/api/notes/1', 'PUT')).toBe(true);
   });
+  it('lets the views with an agent button start and read a run, and decide nothing', () => {
+    for (const id of ['para-tasks', 'todo-lists', 'daily-notes', 'calendar-view']) {
+      const grants = new Grants(all.find((one) => one.id === id)!);
+      for (const path of ['status', 'processes', 'processes/3f2a-1']) expect(grants.api(`/api/praxis/${path}`), `${id} ${path}`).toBe(true);
+      expect(grants.api('/api/praxis/processes', 'POST'), id).toBe(true);
+      for (const path of ['processes/3f2a-1/approvals', 'processes/3f2a-1/publication', 'processes/3f2a-1/control', 'processes/3f2a-1', 'status']) {
+        expect(grants.api(`/api/praxis/${path}`, 'POST'), `${id} ${path}`).toBe(false);
+      }
+      expect(grants.api('/api/praxis/approvals'), id).toBe(false);
+    }
+    expect(new Grants(make()).api('/api/praxis/processes')).toBe(false);
+  });
   it('does not take the word for pictures as a host', () => {
     const grants = new Grants(make({ net_egress: ['images'] }));
     expect(grants.showsImages).toBe(true);
