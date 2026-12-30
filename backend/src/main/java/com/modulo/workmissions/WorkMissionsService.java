@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -134,6 +135,14 @@ public class WorkMissionsService {
   // ---------------------------------------------------------------------------
   // 2. Mission CRUD, If-Match Optimistic Locking & Atomic WIP Slot Swaps
   // ---------------------------------------------------------------------------
+
+  @Transactional
+  public MissionDto patchMission(long ownerId, UpsertMissionRequest req, String ifMatchHeader) {
+    if (missionRepository.findByOwnerIdAndMissionId(ownerId, req.missionId().trim()).isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "MissionNotFound");
+    }
+    return upsertMission(ownerId, req, ifMatchHeader);
+  }
 
   @Transactional
   public MissionDto upsertMission(long ownerId, UpsertMissionRequest req, String ifMatchHeader) {
@@ -302,6 +311,14 @@ public class WorkMissionsService {
   // ---------------------------------------------------------------------------
 
   @Transactional
+  public MissionTaskDto patchTask(long ownerId, UpsertTaskRequest req) {
+    if (taskRepository.findByOwnerIdAndTaskId(ownerId, req.taskId().trim()).isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "TaskNotFound");
+    }
+    return upsertTask(ownerId, req);
+  }
+
+  @Transactional
   public MissionTaskDto upsertTask(long ownerId, UpsertTaskRequest req) {
     if (req == null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Task payload is required");
@@ -313,6 +330,9 @@ public class WorkMissionsService {
 
     WorkMissionTaskEntity existing =
         taskRepository.findByOwnerIdAndTaskId(ownerId, taskId).orElse(null);
+    if (existing == null && taskRepository.existsById(taskId)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "TaskIdTaken"); // saving would replace the row of another owner
+    }
 
     String enclave =
         validateEnclave(
@@ -388,7 +408,12 @@ public class WorkMissionsService {
     entity.setRevision(existing == null ? 1L : existing.getRevision() + 1L);
     entity.setUpdatedAt(Instant.now());
 
-    return toTaskDto(taskRepository.saveAndFlush(entity));
+    try {
+      return toTaskDto(taskRepository.saveAndFlush(entity));
+    } catch (DataIntegrityViolationException e) {
+      if (existing != null) throw e;
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "TaskIdTaken", e); // the row policy hides whose it is
+    }
   }
 
   @Transactional
@@ -435,7 +460,11 @@ public class WorkMissionsService {
     }
     entity.setUpdatedAt(Instant.now());
 
-    return toEpistemicDto(epistemicRepository.saveAndFlush(entity));
+    try {
+      return toEpistemicDto(epistemicRepository.saveAndFlush(entity));
+    } catch (DataIntegrityViolationException e) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "EpistemicItemRefused", e);
+    }
   }
 
   // ---------------------------------------------------------------------------

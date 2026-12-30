@@ -210,6 +210,17 @@ class WorkMissionsControllerTest {
                 .content(objectMapper.writeValueAsString(Map.of("title", "Stale update"))))
         .andExpect(status().isPreconditionFailed());
 
+    // A change to what the caller does not have is no way to create it
+    for (String path : List.of("missions/M-not-mine", "tasks/T-not-mine")) {
+      mockMvc
+          .perform(
+              patch("/api/work-missions/" + path)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(objectMapper.writeValueAsString(Map.of("title", "planted"))))
+          .andExpect(status().isNotFound());
+    }
+    assertThat(missionRepository.findByOwnerIdAndMissionId(ownerId, "M-not-mine")).isEmpty();
+
     // Manual tick of system_gate -> 409 AttestedGateImmutable (UI-INV-03)
     mockMvc
         .perform(
