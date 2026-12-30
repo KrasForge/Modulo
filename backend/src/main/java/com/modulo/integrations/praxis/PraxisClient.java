@@ -117,6 +117,14 @@ public class PraxisClient {
     return send("POST", "/v1/processes", spec, onBehalfOf, Map.of("Idempotency-Key", idempotencyKey)).body();
   }
 
+  /** {@code POST /v1/graphs}: nodes, each with what it may do. Praxis grants no more than its host allows. */
+  public JsonNode submitGraph(ObjectNode graph, String idempotencyKey, String onBehalfOf) {
+    if (idempotencyKey == null || !IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) {
+      throw new IllegalArgumentException("invalid_idempotency_key");
+    }
+    return send("POST", "/v1/graphs", graph, onBehalfOf, Map.of("Idempotency-Key", idempotencyKey)).body();
+  }
+
   /** {@code GET /v1/processes/{id}}: state, result, verification, effects, blocking reason. */
   public JsonNode inspect(String processId, String onBehalfOf) {
     return send("GET", processPath(processId), null, onBehalfOf, Map.of()).body();

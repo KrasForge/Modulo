@@ -87,6 +87,8 @@ public class PraxisController {
     Map<String, Object> status = new LinkedHashMap<>();
     status.put("configured", clients.getIfAvailable() != null);
     status.put("executors", properties.getExecutorFeatures());
+    status.put("taskNetwork", properties.isTaskNetwork());
+    status.put("taskWrites", properties.isTaskWrites());
     return status;
   }
 
@@ -163,11 +165,27 @@ public class PraxisController {
       String enclave = text(body, "enclave", 32);
       if (!ENCLAVES.contains(enclave)) throw new IllegalArgumentException("unknown_enclave");
       metadata.putObject("harness").put("enclave", enclave);
+      if (executor.equals("harness") && enclave.equals("internal_eng")) access(spec);
     }
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
     if (publish) metadata.putObject("praxis_host").put("publish", true);
 
     return runs.start(spec, idempotencyKey, user);
+  }
+
+  /** What the deployment lets an agent use. It comes from the configuration, never from the browser. */
+  private void access(ObjectNode spec) {
+    ArrayNode capabilities = json.createArrayNode();
+    if (properties.isTaskNetwork()) capability(capabilities, "network", "connect", "*");
+    for (String tool : properties.getTaskTools()) capability(capabilities, "executor", "execute", "mcp:" + tool);
+    for (String secret : properties.getTaskSecrets()) capability(capabilities, "secret", "read", secret);
+    if (capabilities.isEmpty()) return;
+    spec.set("capabilities", capabilities);
+    if (!properties.getTaskHint().isBlank()) spec.withObject("/inputs").put("access", properties.getTaskHint());
+  }
+
+  private static void capability(ArrayNode to, String resource, String action, String scope) {
+    to.addObject().put("resource", resource).put("scope", scope).putArray("actions").add(action);
   }
 
   /** Paths in the task's workspace: relative, without {@code ..} and outside Praxis' own {@code .praxis/}. */

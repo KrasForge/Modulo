@@ -46,6 +46,25 @@ describe('TaskAgentButton', () => {
     expect(onRow).not.toHaveBeenCalled(); // the row has clicks and keys of its own
   });
 
+  it('says what the agent can reach, which depends on the enclave', async () => {
+    api.status.mockResolvedValue({ configured: true, executors: { harness: [] }, taskNetwork: true });
+    const { unmount } = show();
+    await userEvent.click(await screen.findByRole('button', { name: /Let an agent/ }));
+    expect(screen.getByText(/the internet, your public repositories/)).toBeInTheDocument();
+    expect(screen.queryByText(/deploy what is on main/)).toBeNull();
+    unmount();
+    show({ enclave: 'personal_vault' });
+    await userEvent.click(await screen.findByRole('button', { name: /Let an agent/ }));
+    expect(screen.getByText(/has no internet access/)).toBeInTheDocument();
+  });
+
+  it('says so when the agent can change things', async () => {
+    api.status.mockResolvedValue({ configured: true, executors: { harness: [] }, taskNetwork: true, taskWrites: true });
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: /Let an agent/ }));
+    expect(screen.getByText(/merge its pull requests when CI is green.*deploy what is on main/)).toBeInTheDocument();
+  });
+
   it('starts nothing twice when an answer was lost', async () => {
     api.submit.mockRejectedValueOnce(new PraxisError('praxis_unavailable', 503));
     show();

@@ -32,6 +32,16 @@ public class PraxisProperties {
   private Duration requestTimeout = Duration.ofSeconds(35);
   /** Longest a proxied event stream stays open before the UI reconnects with its cursor. */
   private Duration streamTimeout = Duration.ofMinutes(10);
+  /** Whether a task of internal engineering may use the internet, as far as the host and its worker allow that. */
+  private boolean taskNetwork = false;
+  /** Tools for such a task, as {@code server/tool}. */
+  private List<String> taskTools = List.of();
+  /** Names of secrets that commands of such a task may use through the worker's proxy, which never shows them. */
+  private List<String> taskSecrets = List.of();
+  /** The tools or secrets let an agent change repositories or the server, so the user is told. */
+  private boolean taskWrites = false;
+  /** What the agent is told about all this. */
+  private String taskHint = "";
   /**
    * Executor features as Praxis declares them (ExecutorFeatures), so the UI can grey
    * out controls an adapter does not support instead of letting them fail. Modulo's
@@ -66,6 +76,16 @@ public class PraxisProperties {
   public void setRequestTimeout(Duration requestTimeout) { this.requestTimeout = requestTimeout; }
   public Duration getStreamTimeout() { return streamTimeout; }
   public void setStreamTimeout(Duration streamTimeout) { this.streamTimeout = streamTimeout; }
+  public boolean isTaskNetwork() { return taskNetwork; }
+  public void setTaskNetwork(boolean taskNetwork) { this.taskNetwork = taskNetwork; }
+  public List<String> getTaskTools() { return taskTools; }
+  public void setTaskTools(List<String> taskTools) { this.taskTools = taskTools; }
+  public List<String> getTaskSecrets() { return taskSecrets; }
+  public void setTaskSecrets(List<String> taskSecrets) { this.taskSecrets = taskSecrets; }
+  public boolean isTaskWrites() { return taskWrites; }
+  public void setTaskWrites(boolean taskWrites) { this.taskWrites = taskWrites; }
+  public String getTaskHint() { return taskHint; }
+  public void setTaskHint(String taskHint) { this.taskHint = taskHint; }
   public Map<String, List<String>> getExecutorFeatures() { return executorFeatures; }
   public void setExecutorFeatures(Map<String, List<String>> executorFeatures) { this.executorFeatures = executorFeatures; }
 }

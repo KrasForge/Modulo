@@ -40,6 +40,7 @@ class PraxisControllerTest {
   private final PraxisSubmissions submissions = mock(PraxisSubmissions.class);
   private final PraxisStreamStore streams = mock(PraxisStreamStore.class);
   private final AuditEventService audit = mock(AuditEventService.class);
+  private final PraxisProperties properties = new PraxisProperties();
   private PraxisController controller;
   private MockMvc mvc;
 
@@ -50,7 +51,7 @@ class PraxisControllerTest {
     when(clients.getIfAvailable()).thenReturn(client);
     when(identity.current()).thenReturn(new PraxisIdentity.Principal(42, "user-42"));
     when(submissions.owns(eq(42L), anyString())).thenReturn(true);
-    controller = new PraxisController(clients, identity, submissions, new PraxisProperties(), json,
+    controller = new PraxisController(clients, identity, submissions, properties, json,
         new PraxisApprovals(clients, identity, submissions, audit, json, null, null), streams);
     mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PraxisErrors())
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
@@ -63,6 +64,37 @@ class PraxisControllerTest {
     else process.putNull("result");
     process.putObject("verification").put("approved", verified).putArray("required_failures").add("tests");
     return process;
+  }
+
+  @Test
+  void aTaskOfInternalEngineeringGetsWhatTheDeploymentAllowsAndNoOther() throws Exception {
+    String process = java.util.UUID.randomUUID().toString();
+    when(client.submit(any(), anyString(), anyString())).thenReturn(json.createObjectNode().put("process_id", process));
+    when(client.submitGraph(any(), anyString(), anyString())).thenReturn(
+        (ObjectNode) json.readTree("{\"nodes\":{\"mission\":\"" + process + "\"}}"));
+    String own = ",\"capabilities\":[{\"resource\":\"secret\",\"scope\":\"x\"}]}";
+    send("internal_eng", "harness", own); // nothing is configured
+    properties.setTaskNetwork(true);
+    properties.setTaskTools(List.of("server/server_status"));
+    properties.setTaskSecrets(List.of("github/agent"));
+    properties.setTaskHint("Clone into repo/.");
+    send("personal_vault", "harness", own);
+    send("internal_eng", "claude", own);
+    verify(client, never()).submitGraph(any(), any(), any());
+
+    send("internal_eng", "harness", own);
+    ArgumentCaptor<ObjectNode> graph = ArgumentCaptor.forClass(ObjectNode.class);
+    verify(client).submitGraph(graph.capture(), eq("form-1"), eq("user-42"));
+    var node = graph.getValue().path("nodes").path(0);
+    assertThat(node.path("authority").toString())
+        .isEqualTo("{\"fs_stage_write\":[\".\"],\"mcp_scopes\":[\"server/server_status\"],\"net_egress_fqdns\":[\"*\"],\"secret_handles\":[\"github/agent\"]}");
+    assertThat(node.at("/spec/inputs/access").asText()).isEqualTo("Clone into repo/.");
+    assertThat(node.path("spec").has("capabilities")).isFalse();
+  }
+
+  private void send(String enclave, String executor, String more) throws Exception {
+    mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "form-1")
+        .content("{\"objective\":\"Look\",\"executor\":\"" + executor + "\",\"enclave\":\"" + enclave + "\"" + more)).andExpect(status().is2xxSuccessful());
   }
 
   @Test
