@@ -1,26 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Inbox } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyPara, type ParaData } from '../../para';
 import type { ViewContribution, WorkspaceViewProps } from '../../plugins/types';
-import {
-  emptyInboxWorkspaceData,
-  evaluateLocalOpsecPreflight,
-  extractLocalEntities,
-  type InboxHubBootstrap,
-  type InboxWorkspaceData,
-  type LedgerVerifyResult,
-} from '../inboxHubModel';
-import { InboxHubApiError, inboxHubApi } from '../inboxHubApi';
 import { InboxCommandPerspective } from '../InboxCommandPerspective';
-import { DecisionLedgerView } from '../DecisionLedgerView';
-import {
-  createDefaultWorkMissionsState,
-  projectForEnclave,
-} from '../../workMissions/workMissionsModel';
+import { inboxCards } from '../../../approvals/inboxCards';
+import { localReviews } from '../../../approvals/localReviews';
+import * as approvalService from '../../../approvals/approvalService';
+import { praxisApi } from '../../../praxis/praxisApi';
 
 let mockPara: ParaData = createEmptyPara();
-let mockWorkspaceStoreData: InboxWorkspaceData = emptyInboxWorkspaceData();
+let mockPhone = false;
 
 vi.mock('../../useParaStore', () => ({
   useParaStore: () => [
@@ -33,44 +23,73 @@ vi.mock('../../useParaStore', () => ({
   ],
 }));
 
-vi.mock('../../useWorkspaceStore', () => ({
-  useServerWorkspaceStore: (
-    _ns: string,
-    key: string,
-    _ls: string,
-    initial: unknown,
-  ) => {
-    if (key === 'workspace') {
-      return [
-        mockWorkspaceStoreData,
-        (updater: InboxWorkspaceData | ((prev: InboxWorkspaceData) => InboxWorkspaceData)) => {
-          mockWorkspaceStoreData =
-            typeof updater === 'function' ? updater(mockWorkspaceStoreData) : updater;
-          return true;
-        },
-        true,
-      ] as const;
-    }
-    return [initial, vi.fn(), true] as const;
-  },
-}));
-
 vi.mock('../../inbox/useCaptures', () => ({
   useCaptures: () => ({
-    captures: [],
-    capture: vi.fn(),
+    captures: mockPara.inbox,
+    ready: true,
+    add: (item: ParaData['inbox'][number]) => {
+      mockPara = { ...mockPara, inbox: [item, ...mockPara.inbox] };
+    },
+    file: (
+      item: ParaData['inbox'][number],
+      change: (data: ParaData) => ParaData = (d) => d,
+    ) => {
+      const before = mockPara;
+      const next = change(mockPara);
+      mockPara = {
+        ...next,
+        inbox: next.inbox.filter((entry) => entry.id !== item.id),
+      };
+      return () => {
+        mockPara = before;
+      };
+    },
     route: vi.fn(),
-    file: vi.fn(),
   }),
 }));
 
-let mockPhone = false;
 vi.mock('../../mobile/phoneScreen', () => ({
   usePhoneScreen: () => mockPhone,
 }));
 
-vi.mock('../../../approvals/ApprovalInbox', () => ({
-  ApprovalInbox: () => <p>Decisions the server signs</p>,
+vi.mock('../../awareness/useAwareness', () => ({
+  useAwarenessSignals: () => ({
+    signals: [
+      {
+        id: 'sig-1',
+        title: 'Rust 1.92 stabilizes async closures',
+        source: 'Feeds' as const,
+        origin: 'Inside Rust',
+        date: new Date().toISOString(),
+        ingestedAt: new Date().toISOString(),
+        url: 'https://blog.rust-lang.org/',
+        route: '/app/feeds-reading-inbox',
+        body: 'Release notes summary',
+      },
+    ],
+    newsletters: { value: { items: [] } },
+    autoArchived: 0,
+  }),
+}));
+
+vi.mock('../../useLifeCollection', () => ({
+  useLifeCollection: () => [{ records: [] }, vi.fn(), true],
+}));
+
+vi.mock('../../awareness/DailyBriefingView', () => ({
+  default: () => <div data-testid="daily-briefing-embedded">Daily Briefing Loaded</div>,
+}));
+
+vi.mock('../../awareness/NewsletterInboxView', () => ({
+  default: () => <div data-testid="newsletters-embedded">Newsletters Loaded</div>,
+}));
+
+vi.mock('../../awareness/TopicWatchlistsView', () => ({
+  default: () => <div data-testid="watchlists-embedded">Watchlists Loaded</div>,
+}));
+
+vi.mock('../../workspaceTools/BriefingsView', () => ({
+  default: () => <div data-testid="changes-embedded">What Changed Loaded</div>,
 }));
 
 const INBOX_MODE = {
@@ -82,7 +101,7 @@ const INBOX_MODE = {
 
 const TRIAGE_TAB = {
   id: 'triage',
-  label: 'Personal Triage',
+  label: 'Inbox',
   icon: Inbox,
   order: 1,
   mode: 'inbox',
@@ -92,9 +111,17 @@ const TRIAGE_TAB = {
 function makeViewProps(): WorkspaceViewProps {
   return {
     data: {
-      notes: [],
+      notes: [
+        {
+          id: 11,
+          title: 'Q2 Roadmap',
+          content: 'Key milestones',
+          updatedAt: new Date().toISOString(),
+        },
+      ],
       createNote: vi.fn().mockResolvedValue({ id: 77, title: 'Untitled', content: '' }),
       updateNote: vi.fn().mockResolvedValue(undefined),
+      addTag: vi.fn().mockResolvedValue(true),
     },
     onOpenNote: vi.fn(),
     navigateView: vi.fn(),
@@ -102,132 +129,61 @@ function makeViewProps(): WorkspaceViewProps {
   } as unknown as WorkspaceViewProps;
 }
 
-function emptyBootstrap(patch: Partial<InboxHubBootstrap> = {}): InboxHubBootstrap {
-  return {
-    activeEnclave: 'internal_eng',
-    quietMode: false,
-    items: [],
-    quietBufferedCount: 0,
-    quietBufferedItems: [],
-    expiringClocks: [],
-    opaqueForeignCounts: [],
-    todaySignedReceiptsCount: 0,
-    ledgerStatus: 'EMPTY',
-    latestMerkleRoot: '0'.repeat(64),
-    ...patch,
-  };
-}
-
 beforeEach(() => {
-  mockPara = createEmptyPara();
-  mockWorkspaceStoreData = emptyInboxWorkspaceData();
-  vi.spyOn(inboxHubApi, 'bootstrap').mockResolvedValue(emptyBootstrap());
-  vi.spyOn(inboxHubApi, 'verifyLedger').mockResolvedValue({
-    valid: true,
-    status: 'EMPTY',
-    totalEntries: 0,
-    verifiedCount: 0,
-    todayReceiptsCount: 0,
-    latestMerkleRoot: '0'.repeat(64),
-    entries: [],
+  mockPhone = false;
+  mockPara = {
+    ...createEmptyPara(),
+    projects: [
+      {
+        id: 'proj-1',
+        name: 'Modulo',
+        outcome: 'Clean Inbox',
+        status: 'Active',
+        areaIds: ['area-1'],
+        priority: 'P1',
+      },
+    ],
+    areas: [
+      {
+        id: 'area-1',
+        name: 'Engineering',
+        category: 'Work',
+        focus: 'Core',
+        health: 'Growing',
+        vision: '',
+      },
+    ],
+    tasks: [
+      {
+        id: 'task-wait-1',
+        title: 'Wait for vendor review',
+        status: 'Waiting',
+        priority: 'P2',
+        energy: 'Low',
+      },
+    ],
+  };
+
+  vi.spyOn(inboxCards, 'open').mockResolvedValue({ cards: [], outcomes: {} });
+  vi.spyOn(localReviews, 'open').mockResolvedValue({
+    proposals: [],
+    layouts: [],
+    simulations: [],
+  });
+  vi.spyOn(approvalService, 'listApprovals').mockResolvedValue([]);
+  vi.spyOn(praxisApi, 'pendingApprovals').mockResolvedValue({
+    approvals: [],
+    complete: true,
+    configured: true,
   });
 });
 
 afterEach(() => {
-  mockPhone = false;
   vi.restoreAllMocks();
 });
 
-describe('Inbox Hub & Boundary Command Center (v1.0 Sabotage & Integration Suite)', () => {
-  it('SAB-INBOX-02: renders opaque foreign enclave counter without leaking airgap canary bytes and deduplicates Work & Missions Needs Review', async () => {
-    vi.spyOn(inboxHubApi, 'bootstrap').mockResolvedValue(
-      emptyBootstrap({
-        opaqueForeignCounts: [
-          {
-            custodyTier: 'engagement_airgap',
-            pendingGatesCount: 1,
-            urgentSlaCount: 0,
-          },
-        ],
-        todaySignedReceiptsCount: 2,
-        ledgerStatus: 'VERIFIED',
-      }),
-    );
-
-    const { container } = render(
-      <InboxCommandPerspective
-        mode={INBOX_MODE}
-        tabs={[TRIAGE_TAB]}
-        activeTab={TRIAGE_TAB}
-        viewProps={makeViewProps()}
-        onSelectTab={vi.fn()}
-      />,
-    );
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(screen.getByTestId('inbox-foreign-opaque-dot')).toHaveTextContent('•1');
-    expect(container.textContent).not.toContain('CANARY_INBOX_AIRGAP');
-    expect(screen.getByText(/Boundary Zero/i)).toBeInTheDocument();
-
-    // Verify Work & Missions Needs Review shows only active-mission gates (de-duplication)
-    const wm = createDefaultWorkMissionsState();
-    const stagedMissionId = wm.missions.find((m) => m.status === 'staged')?.mission_id ?? 'M-STAGED-99';
-    const baseGate = wm.reviewer_gates[0];
-    wm.reviewer_gates.push({
-      ...baseGate,
-      id: 'gate-staged-only',
-      custody_tier: 'internal_eng',
-      mission_id: stagedMissionId,
-      title: 'Staged mission gate should stay in Inbox only',
-      status: 'PENDING',
-    });
-    const projected = projectForEnclave(wm, 'internal_eng');
-    expect(projected.rankedReviewerGates.some((g) => g.id === 'gate-staged-only')).toBe(false);
-  });
-
-  it('SAB-INBOX-03: Outbound OPSEC Airlock fails on airgap Bloom token or EXIF GPS tag and locks [s] Sign & Release disabled', async () => {
-    const failedPreflight = evaluateLocalOpsecPreflight({
-      tlp: 'TLP:AMBER',
-      custodyTier: 'internal_eng',
-      body: 'Advisory attached with GPSLatitude: 52.52 and CANARY_BLOOM_SECRET',
-      recipient: 'psirt@target.io',
-      bloomTokens: ['CANARY_BLOOM_SECRET'],
-    });
-    expect(failedPreflight.bloomClean).toBe(false);
-    expect(failedPreflight.bloomHitCount).toBe(1);
-    expect(failedPreflight.metadataScrubbed).toBe(false);
-
-    vi.spyOn(inboxHubApi, 'bootstrap').mockResolvedValue(
-      emptyBootstrap({
-        items: [
-          {
-            itemId: 'out-1',
-            custodyTier: 'internal_eng',
-            tlp: 'TLP:AMBER',
-            streamKind: 'outbound_quarantine',
-            sourcePluginId: 'inbox.outbound_comms_gate',
-            status: 'triage',
-            title: 'Outbound Advisory CVD-2026-04',
-            summaryPreview: 'Contains unstripped EXIF and bloom hit',
-            artifactSha256: 'c'.repeat(64),
-            praxisBlockerCount: 0,
-            clingoPriorityRank: 10,
-            opsecPreflight: failedPreflight,
-            extractedEntities: { wikilinks: [], isoDates: [], amounts: [], ibans: [] },
-            gatePayload: {
-              recipient: 'psirt@target.io',
-              body: 'GPSLatitude: 52.52 CANARY_BLOOM_SECRET',
-            },
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-      }),
-    );
-
+describe('Modulo Inbox Hub', () => {
+  it('renders live right context rail (Daily Briefing, Waiting & Due, Recent Notes) and real Briefings & Feeds sidebar with zero enclave/TLP clutter', async () => {
     render(
       <InboxCommandPerspective
         mode={INBOX_MODE}
@@ -238,173 +194,166 @@ describe('Inbox Hub & Boundary Command Center (v1.0 Sabotage & Integration Suite
       />,
     );
 
-    await act(async () => {
-      await Promise.resolve();
+    await waitFor(() => {
+      expect(screen.getByTestId('inbox-right-rail')).toBeInTheDocument();
     });
 
-    const signBtn = screen.getByTestId('gate-sign-release-btn');
-    expect(signBtn).toBeDisabled();
+    // Real live signals, waiting tasks, and recent notes populate the Inbox right rail
+    expect(screen.getByText('Rust 1.92 stabilizes async closures')).toBeInTheDocument();
+    expect(screen.getByText('Wait for vendor review')).toBeInTheDocument();
+    expect(screen.getByText('Q2 Roadmap')).toBeInTheDocument();
+
+    // Real sidebar views (Triage, Briefings & Feeds, Archive)
+    expect(screen.getByTestId('inbox-nav-inbox')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-approvals')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-waiting')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-briefing')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-newsletters')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-watchlists')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-changes')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-nav-done')).toBeInTheDocument();
+
+    // Zero Workspace / Enclave / TLP / Quiet / Airlock clutter
+    expect(screen.queryByTestId('inbox-enclave-pill')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('inbox-quiet-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByText(/TLP:/i)).not.toBeInTheDocument();
   });
 
-  it('SAB-INBOX-04: 409 ArtifactDrift auto-expands raw diff banner and DecisionLedgerView alerts MERKLE_CHAIN_BROKEN', async () => {
-    vi.spyOn(inboxHubApi, 'bootstrap').mockResolvedValue(
-      emptyBootstrap({
-        items: [
-          {
-            itemId: 'gate-oikos-1',
-            custodyTier: 'internal_eng',
-            tlp: 'TLP:AMBER',
-            streamKind: 'reviewer_gate',
-            sourcePluginId: 'inbox.oikos_rollout_gate',
-            status: 'triage',
-            title: 'Oikos Rollout: Tetragon v1.8',
-            summaryPreview: 'Unblocks host boot',
-            artifactSha256: 'd'.repeat(64),
-            praxisBlockerCount: 2,
-            clingoPriorityRank: 5,
-            opsecPreflight: {
-              tlpCeilingPass: true,
-              tlpCeilingDetail: 'OK',
-              bloomClean: true,
-              bloomHitCount: 0,
-              metadataScrubbed: true,
-              metadataIssues: [],
-            },
-            extractedEntities: { wikilinks: [], isoDates: [], amounts: [], ibans: [] },
-            gatePayload: { generationHash: 'gen-418', cgroupRamGb: 24, physicalRamGb: 64 },
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-      }),
-    );
-    vi.spyOn(inboxHubApi, 'decideGate').mockRejectedValue(
-      new InboxHubApiError('Artifact hash changed on disk', 409, 'ArtifactDrift'),
-    );
-
-    const view = render(
-      <InboxCommandPerspective
-        mode={INBOX_MODE}
-        tabs={[TRIAGE_TAB]}
-        activeTab={TRIAGE_TAB}
-        viewProps={makeViewProps()}
-        onSelectTab={vi.fn()}
-      />,
-    );
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    fireEvent.click(screen.getByTestId('gate-sign-release-btn'));
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(screen.getAllByText(/409 ArtifactDrift/i).length).toBeGreaterThan(0);
-    view.unmount();
-
-    const broken: LedgerVerifyResult = {
-      valid: false,
-      status: 'MERKLE_CHAIN_BROKEN',
-      totalEntries: 2,
-      verifiedCount: 1,
-      todayReceiptsCount: 2,
-      latestMerkleRoot: 'f'.repeat(64),
-      brokenSeqNo: 2,
-      brokenReason: 'entryMerkleRoot mismatch at seqNo=2',
-      entries: [],
-    };
-    render(
-      <DecisionLedgerView
-        activeEnclave="internal_eng"
-        verification={broken}
-        onReverify={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByText(/MERKLE_CHAIN_BROKEN/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/entryMerkleRoot mismatch at seqNo=2/i)).toBeInTheDocument();
-  });
-
-  it('SAB-INBOX-05: Signal Radar is hidden in off-hours, adds 0 badge noise on 50 items, and entity extraction parses wikilinks/duration/amounts', async () => {
-    const entities = extractLocalEntities(
-      'Walk note [[ADR-0018]] ~45m Mouser BOM €184.20 due 2026-12-31',
-    );
-    expect(entities.wikilinks).toEqual(['ADR-0018']);
-    expect(entities.durationMinutes).toBe(45);
-    expect(entities.amounts).toContain('€184.20');
-    expect(entities.isoDates).toEqual(['2026-12-31']);
-
-    mockWorkspaceStoreData = {
-      ...emptyInboxWorkspaceData(),
-      radarItems: Array.from({ length: 50 }, (_, idx) => ({
-        id: `rad-${idx}`,
-        feedKind: 'cve_exploit',
-        source: 'NVD',
-        title: `CVE-2026-${1000 + idx}`,
-        summary: 'Pull-only advisory',
-        score: 92,
-        severity: 'high',
-        publishedAt: new Date().toISOString(),
-        tags: ['rust'],
-      })),
-    };
-
+  it('captures directly from top bar and expands inline to route into a PARA Task', async () => {
     const { rerender } = render(
       <InboxCommandPerspective
         mode={INBOX_MODE}
         tabs={[TRIAGE_TAB]}
         activeTab={TRIAGE_TAB}
         viewProps={makeViewProps()}
-        lens="standard"
         onSelectTab={vi.fn()}
       />,
     );
 
+    fireEvent.change(screen.getByLabelText('Capture to inbox'), {
+      target: { value: 'Review Q2 architecture notes 2026-12-31' },
+    });
     await act(async () => {
-      await Promise.resolve();
+      fireEvent.submit(screen.getByTestId('inbox-capture-bar'));
     });
 
-    // 50 radar items must add 0 to Unified Triage count
-    expect(screen.getByTestId('triage-filter-all')).toHaveTextContent('All (0)');
-    expect(screen.getByText('Feeds & Forums')).toBeInTheDocument();
+    expect(mockPara.inbox).toHaveLength(1);
 
-    // Switching to off-hours hides Signal Radar completely
     rerender(
       <InboxCommandPerspective
         mode={INBOX_MODE}
         tabs={[TRIAGE_TAB]}
         activeTab={TRIAGE_TAB}
         viewProps={makeViewProps()}
-        lens="off-hours"
         onSelectTab={vi.fn()}
       />,
     );
 
-    expect(screen.queryByText('Feeds & Forums')).not.toBeInTheDocument();
-    expect(screen.queryByText('Bounty & CVE Radar')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Review Q2 architecture notes 2026-12-31'));
+    expect(screen.getByTestId('capture-inline-panel')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'proj-1' } });
+    fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'P1' } });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('inline-route-submit-btn'));
+    });
+
+    expect(mockPara.inbox).toHaveLength(0);
+    expect(mockPara.tasks.some((t) => t.projectId === 'proj-1' && t.priority === 'P1')).toBe(true);
   });
 
-  it('shows the decisions that the server signs at /app/approvals, and on a phone at once', async () => {
-    const approvals = { ...TRIAGE_TAB, id: 'approvals', label: 'Approvals' };
-    const show = (tab: ViewContribution) => (
+  it('groups live system approvals at top of Inbox and expands them inline', async () => {
+    vi.spyOn(inboxCards, 'open').mockResolvedValue({
+      cards: [
+        {
+          id: 'card-1',
+          source: 'noesis',
+          externalId: 'ext-1',
+          kind: 'claim_conflict',
+          title: 'Conflicting benchmark citation',
+          summary: 'Two sources disagree on latency.',
+          artifactRef: 'noesis://claim/1',
+          artifactSha256: 'a'.repeat(64),
+          payload: {},
+          revision: 1,
+          state: 'OPEN',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+      outcomes: { claim_conflict: ['APPROVED', 'REJECTED'] },
+    });
+    vi.spyOn(localReviews, 'open').mockResolvedValue({
+      proposals: [
+        {
+          id: 'prop-1',
+          kind: 'note_create',
+          target: {},
+          payload: { title: 'Weekly summary' },
+          summary: 'Create weekly summary note',
+          agent: 'noesis-agent',
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+          artifactSha256: 'b'.repeat(64),
+        },
+      ],
+      layouts: [],
+      simulations: [],
+    });
+
+    render(
       <InboxCommandPerspective
         mode={INBOX_MODE}
-        tabs={[TRIAGE_TAB, approvals]}
-        activeTab={tab}
+        tabs={[TRIAGE_TAB]}
+        activeTab={TRIAGE_TAB}
         viewProps={makeViewProps()}
-        lens="standard"
         onSelectTab={vi.fn()}
-      />
+      />,
     );
-    const { unmount } = render(show(approvals));
-    await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Decisions the server signs')).toBeInTheDocument();
-    unmount();
 
-    mockPhone = true;
-    render(show(TRIAGE_TAB));
-    await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Decisions the server signs')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Conflicting benchmark citation')).toBeInTheDocument();
+      expect(screen.getByText('Create weekly summary note')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Create weekly summary note'));
+    expect(screen.getByTestId('expanded-decision-panel')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+  });
+
+  it('switches cleanly to Daily Briefing, Newsletters, Watchlists, What Changed, and Waiting & Due', async () => {
+    render(
+      <InboxCommandPerspective
+        mode={INBOX_MODE}
+        tabs={[TRIAGE_TAB]}
+        activeTab={TRIAGE_TAB}
+        viewProps={makeViewProps()}
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('inbox-nav-briefing'));
+    await waitFor(() => {
+      expect(screen.getByTestId('daily-briefing-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-newsletters'));
+    await waitFor(() => {
+      expect(screen.getByTestId('newsletters-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-watchlists'));
+    await waitFor(() => {
+      expect(screen.getByTestId('watchlists-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-changes'));
+    await waitFor(() => {
+      expect(screen.getByTestId('changes-embedded')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('inbox-nav-waiting'));
+    expect(screen.getByTestId('waiting-due-view')).toBeInTheDocument();
+    expect(screen.getByText('Wait for vendor review')).toBeInTheDocument();
   });
 });
