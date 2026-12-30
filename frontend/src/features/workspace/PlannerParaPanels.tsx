@@ -1,5 +1,6 @@
 // PARA inside Planner & Calendar (2026-11-23): quick capture, the next tasks to plan, focus sessions on
 // tasks, the day's journal and the arcs strip. Each panel reads the shared PARA record directly.
+import { TaskAgentButton } from '../praxis/TaskAgentButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box, CalendarPlus, Check, ChevronDown, Clock, FolderKanban, Inbox, ListTodo, Map as MapIcon, Pause, Play, Plus, Square, Timer, X } from 'lucide-react';
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, Progress, ToastAction, cn, useToast } from '@/ui';
@@ -315,6 +316,7 @@ export function PlannerNextUp({ date, onOpenTasks }: { date: string; onOpenTasks
               />
 
               <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 coarse:opacity-100">
+                <TaskAgentButton source="para" id={task.id} title={task.title} details={task.context} />
                 <Button
                   size="icon-sm"
                   variant="ghost"

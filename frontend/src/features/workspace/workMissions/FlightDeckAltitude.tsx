@@ -51,6 +51,7 @@ import { friendlyEnclaveName } from './WorkHubSidebar';
 import { QuickAddTaskBar } from './QuickAddTaskBar';
 import { InteractiveDagView } from './InteractiveDagView';
 import { MissionToolDock } from './MissionToolDock';
+import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 import { WorkflowDispatchDrawer } from './WorkflowDispatchDrawer';
 import { SteerableGateDiff } from './SteerableGateDiff';
 import { DailyRitualBanner } from './DailyRitualBanner';
@@ -1041,6 +1042,8 @@ function ScheduleList({
                     <span className="shrink-0 rounded-full bg-surface-2/80 px-2 py-0.5 text-xxs tabular-nums text-muted-foreground">
                       {task.duration_min}m
                     </span>
+                    <TaskAgentButton source="work" id={task.id} title={task.title} details={task.spec_markdown}
+                      enclave={task.custody_tier} done={task.completed} />
                     <button
                       type="button"
                       title="Focus on this task (f)"

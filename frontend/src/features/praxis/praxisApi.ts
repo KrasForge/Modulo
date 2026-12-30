@@ -74,6 +74,10 @@ export interface Submission {
   executor: string;
   publishRequested: boolean;
   createdAt: string | null;
+  /** The task that an agent was started for, as `list:identifier` (taskRuns.ts). */
+  task?: string | null;
+  /** False once the run has ended, however it ended. */
+  active?: boolean;
 }
 
 export interface Approval {
@@ -203,7 +207,8 @@ export const praxisApi = {
   status: () => call<PraxisStatus>('/status'),
   list: () => call<{ processes: Submission[] }>('/processes').then(result => result.processes),
   /** The key identifies one task form, so a retry after a lost response cannot create a second task. */
-  submit: (task: { objective: string; executor: string; publish: boolean; requiredOutputs: string[]; enclave?: TaskEnclave }, idempotencyKey: string) =>
+  submit: (task: { objective: string; executor: string; publish: boolean; requiredOutputs: string[]; enclave?: TaskEnclave;
+    inputs?: Record<string, unknown> }, idempotencyKey: string) =>
     call<{ process_id: string; state: ProcessState; duplicate: boolean }>('/processes', {
       method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(task),
     }),

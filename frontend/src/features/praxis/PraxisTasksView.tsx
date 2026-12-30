@@ -8,6 +8,7 @@ import {
   followEvents, praxisApi, PraxisError, type ControlOperation, type PraxisEvent, type PraxisStatus,
   type ProcessView, type Submission, type TaskEnclave,
 } from './praxisApi';
+import { ENCLAVES } from './enclaves';
 import { controlHint } from './controlHint';
 import { ParkedTask } from './SubscriptionPools';
 import { ViewSwitch } from '../chora/ViewSwitch';
@@ -16,10 +17,6 @@ const EventsCanvas = lazy(() => import('../chora/EventsCanvas'));
 
 const CONTROL_LABELS: Record<Exclude<ControlOperation, 'signal'>, string> = {
   cancel: 'Cancel', suspend: 'Suspend', resume: 'Resume', retry: 'Retry',
-};
-
-const ENCLAVES: Record<TaskEnclave, string> = {
-  internal_eng: 'Internal engineering', personal_vault: 'Personal vault', engagement_airgap: 'Client engagement', pdk_nda_airgap: 'PDK under NDA',
 };
 
 function message(error: unknown): string {

@@ -14,6 +14,8 @@ public class PraxisSubmissions {
   static final int LIST_LIMIT = 200;
   /** A process of a run that a trigger started has the key {@code graph:<graph>:<node>}. */
   static final String GRAPH = "graph:";
+  /** A run that was started for a task of the user has the key {@code task:<list>:<identifier>:<random>}. */
+  static final String TASK = "task:";
   private final JdbcTemplate jdbc;
 
   public PraxisSubmissions(JdbcTemplate jdbc) {
@@ -61,8 +63,10 @@ public class PraxisSubmissions {
   }
 
   public List<Map<String, Object>> list(long ownerId) {
-    return jdbc.query("SELECT process_id, objective, executor, publish_requested, created_at FROM praxis_submissions "
-        + "WHERE owner_id=? ORDER BY created_at DESC, process_id LIMIT " + LIST_LIMIT, (row, index) -> {
+    return jdbc.query("SELECT s.process_id, s.objective, s.executor, s.publish_requested, s.created_at, "
+        + "CASE WHEN s.idempotency_key LIKE '" + TASK + "%' THEN split_part(s.idempotency_key, ':', 2) || ':' || split_part(s.idempotency_key, ':', 3) END AS task, "
+        + "EXISTS (SELECT 1 FROM praxis_stream_cursors c WHERE c.owner_id=s.owner_id AND c.process_id=s.process_id AND c.state='active') AS active "
+        + "FROM praxis_submissions s WHERE s.owner_id=? ORDER BY s.created_at DESC, s.process_id LIMIT " + LIST_LIMIT, (row, index) -> {
           Map<String, Object> item = new LinkedHashMap<>();
           item.put("processId", row.getString("process_id"));
           item.put("objective", row.getString("objective"));
@@ -70,6 +74,8 @@ public class PraxisSubmissions {
           item.put("publishRequested", row.getBoolean("publish_requested"));
           Timestamp created = row.getTimestamp("created_at");
           item.put("createdAt", created == null ? null : created.toInstant().toString());
+          item.put("task", row.getString("task"));
+          item.put("active", row.getBoolean("active"));
           return item;
         }, ownerId);
   }

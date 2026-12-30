@@ -7,6 +7,7 @@ import { OperationalStateNotice } from '../OperationalStateNotice';
 import { useState } from 'react';
 import { ListTodo, Plus, Trash2 } from 'lucide-react';
 import { Button, Checkbox, Input } from '@/ui';
+import { TaskAgentButton } from '../../../praxis/TaskAgentButton';
 import { TodoView } from '../../TodoView';
 import {
   DEFAULT_LIST,
@@ -75,6 +76,7 @@ function NoteTasksPanel({ note }: NotePanelProps) {
                 <span className={t.done ? 'truncate text-muted-foreground line-through' : 'truncate text-foreground'}>{t.title}</span>
               </label>
               {t.dueDate && <span className="shrink-0 font-mono text-xxs text-muted-foreground">{t.dueDate}</span>}
+              <TaskAgentButton source="todo" id={t.id} title={t.title} done={t.done} />
               <button
                 type="button"
                 aria-label={`Delete task ${t.title}`}
