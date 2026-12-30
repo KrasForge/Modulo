@@ -302,29 +302,6 @@ export interface LineSteeringComment {
   comment: string;
 }
 
-export interface ProcessNodeStep {
-  id: string;
-  label: string;
-  status: 'completed' | 'running' | 'queued' | 'failed';
-  output_summary: string;
-}
-
-export interface WorkflowRunState {
-  run_id: string;
-  mission_id: string;
-  task_id?: string;
-  custody_tier: CustodyEnclave;
-  workflow: string;
-  tier: '1' | '2' | '3';
-  prompt: string;
-  status: 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'ABORTED_BUNDLED';
-  worktree_branch: string;
-  resource_bindings: MissionResourceBindings;
-  steps: ProcessNodeStep[];
-  bundle_path?: string | null;
-  updated_at: string;
-}
-
 export interface MissionEntityV1 {
   schema: 'modulo.mission-entity-v1';
   mission_id: string;
@@ -513,7 +490,6 @@ export interface WorkMissionsStateV1 {
   distractions: DistractionEntry[];
   telemetry_ring: TelemetryEvent[];
   oikos_slice: OikosSliceState;
-  workflow_runs?: WorkflowRunState[];
 }
 
 // ---------------------------------------------------------------------------

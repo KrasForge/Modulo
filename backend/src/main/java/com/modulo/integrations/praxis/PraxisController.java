@@ -35,7 +35,7 @@ public class PraxisController {
   static final Set<String> OPERATIONS = Set.of("cancel", "suspend", "resume", "signal", "retry", "quota_resume");
   static final Set<String> QUOTA_MODES = Set.of("floor", "local");
   /** Custody enclaves of the workspace. Only {@code internal_eng} may reach a cloud model. */
-  static final Set<String> ENCLAVES = Set.of("internal_eng", "personal_vault", "engagement_airgap", "pdk_nda_airgap");
+  public static final Set<String> ENCLAVES = Set.of("internal_eng", "personal_vault", "engagement_airgap", "pdk_nda_airgap");
   private static final Pattern EXECUTOR = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
   private static final Pattern SIGNAL = Pattern.compile("[a-z][a-z0-9_.-]{0,63}");
   private static final int MAX_OBJECTIVE = 2000;

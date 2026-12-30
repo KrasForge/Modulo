@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Bot, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, AlertDescription, Button, cn, Label, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem,
   SelectTrigger, SelectValue, Textarea } from '@/ui';
 import { ENCLAVES } from './enclaves';
-import { praxisApi, type ProcessView, type TaskEnclave } from './praxisApi';
-import { explain, MOST_INSTRUCTIONS, newRunKey, startAgent, taskRef, useTaskRuns, type TaskSource } from './taskRuns';
+import type { TaskEnclave } from './praxisApi';
+import { explain, lastWord, MOST_INSTRUCTIONS, newRunKey, startAgent, taskRef, useRun, useTaskRuns, type TaskSource } from './taskRuns';
 
 export interface TaskAgentButtonProps {
   source: TaskSource;
@@ -19,25 +19,9 @@ export interface TaskAgentButtonProps {
   className?: string;
 }
 
-function lastWord(view: ProcessView): string {
-  if (view.quota) return 'The agent waits until a subscription has quota again.';
-  if (!view.summary.finished) return view.state === 'suspended' ? 'The agent is paused.' : 'The agent is working on it.';
-  if (view.state === 'completed') return 'The agent has finished. Read the answer before you tick the task off.';
-  return view.state === 'cancelled' ? 'The run was cancelled.' : `The agent did not manage it${view.summary.execution.reason ? ` (${view.summary.execution.reason})` : ''}.`;
-}
-
 function Run({ processId, active, onAgain }: { processId: string; active: boolean; onAgain?: () => void }) {
   const navigate = useNavigate();
-  const [view, setView] = useState<ProcessView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let closed = false;
-    const ask = () => praxisApi.inspect(processId).then(
-      next => { if (!closed) { setView(next); setError(null); } }, reason => { if (!closed) setError(explain(reason)); });
-    void ask();
-    const timer = active ? window.setInterval(() => void ask(), 5000) : undefined;
-    return () => { closed = true; window.clearInterval(timer); };
-  }, [processId, active]);
+  const { view, error } = useRun(processId, active);
   const answer = view?.result?.outcome?.stdout;
   return <div className="space-y-3">
     {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>

@@ -21,7 +21,6 @@ import {
   type MissionResourceBindings,
   type OpaqueCapacityEnvelope,
   type WorkMissionsStateV1,
-  type WorkflowRunState,
 } from './workMissionsModel';
 
 export interface ServerBootstrapPayload {
@@ -71,7 +70,6 @@ export interface ServerBootstrapPayload {
     weekly_hours: number;
     is_hard_commitment: boolean;
   }>;
-  workflow_runs: WorkflowRunState[];
 }
 
 export interface ServerScheduleSolveResult {
@@ -226,49 +224,6 @@ export const workMissionsApi = {
       });
       if (!resp.ok) return null;
       return (await resp.json()) as ServerScheduleSolveResult;
-    } catch {
-      return null;
-    }
-  },
-
-  async dispatchWorkflow(payload: {
-    mission_id: string;
-    task_id?: string;
-    custody_tier: CustodyEnclave;
-    workflow: string;
-    tier: '1' | '2' | '3';
-    prompt: string;
-    resource_bindings?: MissionResourceBindings;
-  }): Promise<WorkflowRunState | null> {
-    try {
-      const resp = await authenticatedRequest('/api/work-missions/workflows/dispatch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!resp.ok) return null;
-      return (await resp.json()) as WorkflowRunState;
-    } catch {
-      return null;
-    }
-  },
-
-  async controlWorkflow(
-    runId: string,
-    action: 'pause' | 'resume' | 'retry_failed_node' | 'abort_and_bundle',
-    nodeId?: string,
-  ): Promise<WorkflowRunState | null> {
-    try {
-      const resp = await authenticatedRequest(
-        `/api/work-missions/workflows/${encodeURIComponent(runId)}/control`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ action, node_id: nodeId }),
-        },
-      );
-      if (!resp.ok) return null;
-      return (await resp.json()) as WorkflowRunState;
     } catch {
       return null;
     }

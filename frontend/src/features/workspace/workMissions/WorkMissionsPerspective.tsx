@@ -44,7 +44,6 @@ import {
   type MissionResourceBindings,
   type ReviewerGateCard,
   type WorkMissionsStateV1,
-  type WorkflowRunState,
 } from './workMissionsModel';
 import {
   autoSlotUnscheduledTasks,
@@ -234,17 +233,10 @@ export function WorkMissionsPerspective({
     [state],
   );
 
-  // Hydrate server RLS bootstrap + Praxis + Inbox + telemetry stream
+  // Hydrate Praxis + Inbox + telemetry stream
   useEffect(() => {
     if (disableLivePolling || initialState) return;
     let cancelled = false;
-
-    void workMissionsApi.bootstrap(state.active_enclave).then((boot) => {
-      if (cancelled || !boot) return;
-      if (boot.workflow_runs?.length) {
-        updateState((prev) => ({ ...prev, workflow_runs: boot.workflow_runs }));
-      }
-    });
 
     void praxisApi
       .pendingApprovals()
@@ -620,12 +612,10 @@ export function WorkMissionsPerspective({
 
   const handleRequestGateRevision = useCallback(
     (gateId: string, feedback: string, lineComments?: LineSteeringComment[]) => {
-      const activeRunId = state.workflow_runs?.[0]?.run_id;
       if (!disableLivePolling) {
         void workMissionsApi.steerGate(gateId, {
           action: 'request_changes',
           rationale: feedback,
-          run_id: activeRunId,
           line_comments: lineComments,
         });
       }
@@ -646,7 +636,7 @@ export function WorkMissionsPerspective({
         `Steering feedback sent on ${gateId} (${lineComments?.length ?? 1} note(s)): "${feedback}"`,
       );
     },
-    [state.workflow_runs, disableLivePolling, updateState],
+    [disableLivePolling, updateState],
   );
 
   const handlePromoteStagedMission = useCallback(
@@ -732,86 +722,6 @@ export function WorkMissionsPerspective({
       }
     },
     [state.active_enclave, commitReversible, disableLivePolling],
-  );
-
-  const handleDispatchWorkflow = useCallback(
-    async (payload: {
-      workflow: string;
-      tier: '1' | '2' | '3';
-      prompt: string;
-      taskId?: string;
-    }) => {
-      const mId = activeMission?.mission_id ?? 'M-14';
-      const bindings = activeMission?.resource_bindings ?? {};
-      let run: WorkflowRunState | null = null;
-      if (!disableLivePolling) {
-        run = await workMissionsApi.dispatchWorkflow({
-          mission_id: mId,
-          task_id: payload.taskId,
-          custody_tier: state.active_enclave,
-          workflow: payload.workflow,
-          tier: payload.tier,
-          prompt: payload.prompt,
-          resource_bindings: bindings,
-        });
-      }
-      if (!run) {
-        const runId = `run-${Math.random().toString(36).slice(2, 8)}`;
-        run = {
-          run_id: runId,
-          mission_id: mId,
-          task_id: payload.taskId,
-          custody_tier: state.active_enclave,
-          workflow: payload.workflow,
-          tier: payload.tier,
-          prompt: payload.prompt,
-          status: 'RUNNING',
-          worktree_branch: bindings.git_branch || `praxis/${mId.toLowerCase()}/${runId}`,
-          resource_bindings: bindings,
-          steps: [
-            { id: 'orient', label: 'Orient', status: 'completed', output_summary: 'Bound context indexed' },
-            { id: 'edit', label: 'Synthesize', status: 'running', output_summary: `Running ${payload.workflow}` },
-            { id: 'antislop_verify', label: 'Anti-Slop', status: 'queued', output_summary: 'Pending edit' },
-          ],
-          updated_at: new Date().toISOString(),
-        };
-      }
-      updateState((prev) => ({
-        ...prev,
-        workflow_runs: [run!, ...(prev.workflow_runs ?? [])].slice(0, 8),
-      }));
-      setGateSignSuccess(`Dispatched ${run.workflow} on ${run.worktree_branch} (${run.run_id})`);
-    },
-    [activeMission, state.active_enclave, disableLivePolling, updateState],
-  );
-
-  const handleControlWorkflowRun = useCallback(
-    async (
-      runId: string,
-      action: 'pause' | 'resume' | 'retry_failed_node' | 'abort_and_bundle',
-    ) => {
-      const serverUpdated = !disableLivePolling
-        ? await workMissionsApi.controlWorkflow(runId, action)
-        : null;
-      updateState((prev) => ({
-        ...prev,
-        workflow_runs: (prev.workflow_runs ?? []).map((r) => {
-          if (r.run_id !== runId) return r;
-          if (serverUpdated) return serverUpdated;
-          if (action === 'pause') return { ...r, status: 'PAUSED' as const };
-          if (action === 'resume') return { ...r, status: 'RUNNING' as const };
-          if (action === 'abort_and_bundle') {
-            return {
-              ...r,
-              status: 'ABORTED_BUNDLED' as const,
-              bundle_path: `.praxis/bundles/${runId}.bundle`,
-            };
-          }
-          return { ...r, status: 'RUNNING' as const };
-        }),
-      }));
-    },
-    [disableLivePolling, updateState],
   );
 
   const handleStartDeepWorkFocus = useCallback(
@@ -1387,10 +1297,7 @@ export function WorkMissionsPerspective({
             activePane={activePane}
             focusedItem={focusedItem}
             clingoVerdict={clingoVerdict}
-            oikosSlice={state.oikos_slice}
-            workflowRuns={(state.workflow_runs ?? []).filter(
-              (r) => r.custody_tier === state.active_enclave,
-            )}
+            enclave={state.active_enclave}
             workflowDrawerOpen={workflowDrawerOpen}
             workflowDrawerExpanded={workflowDrawerExpanded}
             calendarEvents={calendarEvents}
@@ -1458,8 +1365,6 @@ export function WorkMissionsPerspective({
             }}
             onOpenWorkflowDrawer={setWorkflowDrawerOpen}
             onToggleWorkflowExpanded={() => setWorkflowDrawerExpanded((v) => !v)}
-            onDispatchWorkflow={(p) => void handleDispatchWorkflow(p)}
-            onControlWorkflowRun={(runId, action) => void handleControlWorkflowRun(runId, action)}
             onOpenMissionDossier={(missionId) => {
               setSelectedMissionId(missionId);
               setAltitude('mission_dossier');

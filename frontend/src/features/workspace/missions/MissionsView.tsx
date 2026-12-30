@@ -6,9 +6,9 @@ import type { ContextActions } from '../contexts/useFocusContexts';
 import { DEPTHS, missionsApi, readInput, type DepthName, type Mission, type MissionInput } from './missionsApi';
 
 const LONG = 1000;
-const minutes = (seconds: number | null) => (seconds === null ? 'no time limit' : `up to ${Math.round(seconds / 60)} min`);
+export const minutes = (seconds: number | null) => (seconds === null ? 'no time limit' : `up to ${Math.round(seconds / 60)} min`);
 
-function InputField({ id, input, value, onChange }: { id: string; input: MissionInput; value: string; onChange: (value: string) => void }) {
+export function InputField({ id, input, value, onChange }: { id: string; input: MissionInput; value: string; onChange: (value: string) => void }) {
   const common = { id, value, required: input.required };
   return <div className="space-y-1">
     <Label htmlFor={id}>{input.description}{input.required ? '' : ' (optional)'}</Label>
@@ -76,7 +76,7 @@ function MissionForm({ mission, ask, depth: wanted, contexts, onStarted }: {
           return <label key={one} className={cn('flex min-h-14 cursor-pointer items-start gap-2 rounded-lg border p-3', one === depth ? 'border-primary bg-primary/10' : 'border-border')}>
             <input type="radio" name={`depth-${mission.name}`} value={one} checked={one === depth} onChange={() => { setDepth(one); setKey(`mission-${randomId(16)}`); }} className="mt-1" />
             <span><span className="block font-medium">{one}</span><span className="block text-xs text-muted-foreground">
-              {minutes(limits.wall_seconds)}{limits.cost_usd !== null && `, up to $${limits.cost_usd}`}{limits.subagents > 0 && `, ${limits.subagents} helpers`}</span></span>
+              {minutes(limits.wall_seconds)}{limits.output_tokens != null && `, up to ${limits.output_tokens.toLocaleString('en-US')} tokens written`}{limits.subagents > 0 && `, ${limits.subagents} helpers`}</span></span>
           </label>;
         })}</div></fieldset>}
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
@@ -117,7 +117,8 @@ export function MissionsView({ contexts, navigate, query }: { contexts: ContextA
                   <span className="min-w-0 flex-1 text-sm text-muted-foreground">{mission.description}</span>
                   {kit?.missions.includes(mission.name) && <span className="text-xs text-primary">for {kit.title}</span>}
                 </button>
-                {open && <MissionForm key={`${mission.name}:${ask}:${depth}`} mission={mission} ask={ask} depth={depth} contexts={contexts}
+                {open && (mission.missing?.length ?? 0) > 0 && <p className="px-4 text-sm text-muted-foreground">It cannot start here: the worker lacks tools of {mission.missing!.join(', ')}.</p>}
+                {open && !mission.missing?.length && <MissionForm key={`${mission.name}:${ask}:${depth}`} mission={mission} ask={ask} depth={depth} contexts={contexts}
                   onStarted={(process) => navigate(`praxis-tasks?task=${encodeURIComponent(process)}`)} />}
               </li>;
             })}</ul>}

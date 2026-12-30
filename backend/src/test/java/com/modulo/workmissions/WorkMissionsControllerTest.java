@@ -239,54 +239,7 @@ class WorkMissionsControllerTest {
   }
 
   @Test
-  void dispatchesWorkflowSteersGateAndDetects409ArtifactDrift() throws Exception {
-    // Seed mission with resource bindings
-    mockMvc
-        .perform(
-            post("/api/work-missions/missions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    objectMapper.writeValueAsString(
-                        Map.of(
-                            "mission_id", "M-14",
-                            "custody_tier", "internal_eng",
-                            "title", "Basanos Wave A",
-                            "status", "active",
-                            "resource_bindings",
-                                Map.of("repo_path", "KrasForge/Basanos", "git_branch", "feat/cpg-v2")))))
-        .andExpect(status().isOk());
-
-    // Dispatch workflow inherits repo_path & git_branch (UI-INV-07)
-    MvcResult runRes =
-        mockMvc
-            .perform(
-                post("/api/work-missions/workflows/dispatch")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        objectMapper.writeValueAsString(
-                            Map.of(
-                                "mission_id", "M-14",
-                                "custody_tier", "internal_eng",
-                                "workflow", "/implement",
-                                "tier", "2",
-                                "prompt", "Add Souffle missing_sibling_guard rule"))))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("RUNNING"))
-            .andExpect(jsonPath("$.worktree_branch").value("feat/cpg-v2"))
-            .andExpect(jsonPath("$.resource_bindings.repo_path").value("KrasForge/Basanos"))
-            .andReturn();
-
-    String runId = objectMapper.readTree(runRes.getResponse().getContentAsString()).get("run_id").asText();
-
-    // Pause then Request Changes with line-anchored comment resumes run
-    mockMvc
-        .perform(
-            post("/api/work-missions/workflows/" + runId + "/control")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("action", "pause"))))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("PAUSED"));
-
+  void steersGateAndDetects409ArtifactDrift() throws Exception {
     mockMvc
         .perform(
             post("/api/work-missions/gates/GATE-1/steer")
@@ -295,7 +248,6 @@ class WorkMissionsControllerTest {
                     objectMapper.writeValueAsString(
                         Map.of(
                             "action", "request_changes",
-                            "run_id", runId,
                             "line_comments",
                                 List.of(
                                     Map.of(

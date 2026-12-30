@@ -23,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
  *
  * <p>Enforces PostgreSQL RLS + cross-enclave opaque capacity envelopes ({@code UI-INV-04},
  * {@code SAB-UI-02-SERVER}), atomic WIP cap swaps ({@code UI-INV-01}), attested gate immutability
- * ({@code UI-INV-03}), live Logos Clingo + Chora scheduling, Praxis workflow dispatch/control, and
+ * ({@code UI-INV-03}), live Logos Clingo + Chora scheduling, and
  * Ed25519 / line-anchored gate steering.
  */
 @RestController
@@ -125,19 +125,6 @@ public class WorkMissionsController {
       @RequestBody(required = false) ScheduleSolveRequest request) {
     long ownerId = users.requireUserId();
     return service.solveSchedule(ownerId, request);
-  }
-
-  @PostMapping("/workflows/dispatch")
-  public WorkflowRunDto dispatchWorkflow(@RequestBody WorkflowDispatchRequest request) {
-    long ownerId = users.requireUserId();
-    return service.dispatchWorkflow(ownerId, request);
-  }
-
-  @PostMapping("/workflows/{runId}/control")
-  public WorkflowRunDto controlWorkflow(
-      @PathVariable String runId, @RequestBody WorkflowControlRequest request) {
-    long ownerId = users.requireUserId();
-    return service.controlWorkflow(ownerId, runId, request);
   }
 
   @PostMapping("/gates/{gateId}/steer")

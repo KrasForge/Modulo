@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/missions")
 public class MissionController {
   /** What the browser is told. Capabilities, digests and the shape of the result stay here. */
-  private static final List<String> SHOWN = List.of("name", "version", "description", "command", "inputs", "depths");
+  private static final List<String> SHOWN = List.of("name", "version", "description", "command", "inputs", "depths", "missing", "repositories");
 
   private final MissionCatalogue catalogue;
   private final Missions missions;
@@ -45,7 +45,8 @@ public class MissionController {
   public JsonNode start(@RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody JsonNode body) {
     var user = identity.current();
     if (key == null || !PraxisClient.IDEMPOTENCY_KEY.matcher(key).matches()) throw new IllegalArgumentException("idempotency_key_required");
-    return missions.start(user, key, body.path("mission").asText(""), body.path("inputs"), body.path("depth").asText(""));
+    return missions.start(user, key, body.path("mission").asText(""), body.path("inputs"), body.path("depth").asText(""),
+        body.path("repository"), body.path("enclave"));
   }
 
   /** Requests a turn-boundary pause ({@code harness_paused}) for a running mission bound to a parked Context capsule. */
