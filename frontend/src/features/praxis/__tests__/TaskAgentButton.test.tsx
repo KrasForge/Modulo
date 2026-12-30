@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+Element.prototype.scrollIntoView = () => {}; // jsdom has none, and the list of a Select calls it
 const { api } = vi.hoisted(() => ({ api: { status: vi.fn(), list: vi.fn(), submit: vi.fn(), inspect: vi.fn() } }));
 vi.mock('../praxisApi', async importOriginal => ({ ...(await importOriginal<object>()), praxisApi: api }));
 
@@ -63,6 +64,19 @@ describe('TaskAgentButton', () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: /Let an agent/ }));
     expect(screen.getByText(/merge its pull requests when CI is green.*deploy what is on main/)).toBeInTheDocument();
+  });
+
+  it('offers the devices of the user instead of the internet', async () => {
+    api.status.mockResolvedValue({ configured: true, executors: { harness: [] }, taskNetwork: true, taskWrites: true, taskDevices: true });
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: /Let an agent/ }));
+    screen.getByRole('combobox', { name: 'What it can reach' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.click(await screen.findByRole('option', { name: 'My devices, without internet' }));
+    expect(screen.getByText(/your own devices, without the internet/)).toBeInTheDocument();
+    expect(screen.queryByText(/deploy what is on main/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Start agent' }));
+    await waitFor(() => expect(api.submit.mock.calls[0][0]).toMatchObject({ enclave: 'internal_eng', devices: true }));
   });
 
   it('starts nothing twice when an answer was lost', async () => {
