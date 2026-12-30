@@ -36,7 +36,12 @@ class MissionControllerTest {
 
   @BeforeEach void start() throws Exception {
     worker = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-    byte[] catalogue = Files.readAllBytes(Path.of("src/test/resources/techne/catalogue-v1.json"));
+    var entries = (ObjectNode) json.readTree(Path.of("src/test/resources/techne/catalogue-v1.json").toFile());
+    for (var entry : entries.path("playbooks")) {
+      if (entry.path("name").asText().equals("implementer")) ((ObjectNode) entry).putArray("repositories").add("KrasForge/*");
+      if (entry.path("name").asText().equals("security-auditor")) ((ObjectNode) entry).putArray("missing").add("chora");
+    }
+    byte[] catalogue = json.writeValueAsBytes(entries);
     worker.createContext("/v1/playbooks", exchange -> {
       asked.incrementAndGet();
       boolean known = "Bearer catalogue-token".equals(exchange.getRequestHeaders().getFirst("Authorization"));
@@ -103,6 +108,47 @@ class MissionControllerTest {
     assertEquals("deep", sent.at("/metadata/harness/depth").asText());
     assertTrue(sent.path("capabilities").size() > 1);
     assertFalse(sent.path("capabilities").toString().contains("\"*\""));
+  }
+
+  private static String implement(String more) {
+    return "{\"mission\":\"implementer\",\"depth\":\"recon\",\"inputs\":{\"goal\":\"fix it\",\"verify\":\"git diff\"}," + more + "}";
+  }
+
+  @Test void saysWhatAMissionLacksAndWhichCodeItMayHave() throws Exception {
+    mvc.perform(get("/api/missions")).andExpect(jsonPath("$.missions[?(@.command=='/audit')].missing[0]").value("chora"))
+        .andExpect(jsonPath("$.missions[?(@.command=='/implement')].repositories[0]").value("KrasForge/*"));
+  }
+
+  @Test void handsTheRepositoryAndTheEnclaveToTechne() throws Exception {
+    mvc.perform(mission(implement("\"repository\":{\"name\":\"KrasForge/Modulo\",\"ref\":\"main\"},\"enclave\":\"internal_eng\""))).andExpect(status().isOk());
+    mvc.perform(mission(implement("\"repository\":{\"name\":\"KrasForge/Modulo\",\"ref\":\"\"}"))).andExpect(status().isOk());
+    var spec = ArgumentCaptor.forClass(ObjectNode.class);
+    verify(runs, times(2)).start(spec.capture(), anyString(), any(), any());
+    var harness = spec.getAllValues().get(0).path("metadata").path("harness");
+    assertEquals("{\"name\":\"KrasForge/Modulo\",\"ref\":\"main\"}", harness.path("repository").toString());
+    assertEquals("internal_eng", harness.path("enclave").asText());
+    assertEquals("recon", harness.path("depth").asText());
+    harness = spec.getAllValues().get(1).path("metadata").path("harness");
+    assertEquals("{\"name\":\"KrasForge/Modulo\"}", harness.path("repository").toString());
+    assertFalse(harness.has("enclave"));
+  }
+
+  @ParameterizedTest
+  @CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+      "\"repository\":{\"name\":\"Other/Modulo\"} | repository_not_allowed",
+      "\"repository\":{\"name\":\"KrasForge/../x\"} | invalid_repository",
+      "\"repository\":{\"name\":\"KrasForge/Modulo\",\"ref\":\"--upload-pack=x\"} | invalid_repository",
+      "\"repository\":\"KrasForge/Modulo\" | invalid_repository",
+      "\"enclave\":\"moon\" | unknown_enclave"})
+  void refusesOtherCodeAndOtherEnclaves(String more, String code) throws Exception {
+    mvc.perform(mission(implement(more))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(code));
+    verify(runs, never()).start(any(), any(), any(), any());
+  }
+
+  @Test void doesNotStartWhatLacksItsTools() throws Exception {
+    mvc.perform(mission("{\"mission\":\"security-auditor\",\"depth\":\"recon\",\"inputs\":{\"target\":\"x\"}}"))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("mission_unavailable"));
+    verify(runs, never()).start(any(), any(), any(), any());
   }
 
   @Test void aPlaybookWithoutDepthsRunsWithoutOne() throws Exception {

@@ -1,317 +1,186 @@
-import { useState } from 'react';
-import {
-  CheckCircle2,
-  Circle,
-  Loader2,
-  Maximize2,
-  Minimize2,
-  Pause,
-  Play,
-  RotateCcw,
-  Square,
-  Terminal,
-  X,
-} from 'lucide-react';
-import { Button, Input, Textarea, cn } from '@/ui';
-import type {
-  MissionEntityV1,
-  OikosSliceState,
-  WorkflowRunState,
-} from './workMissionsModel';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { Loader2, Maximize2, Minimize2, Pause, Play, Square, Terminal, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Alert, AlertDescription, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
+import { ENCLAVES } from '../../praxis/enclaves';
+import { praxisApi, type ControlOperation, type Submission } from '../../praxis/praxisApi';
+import { explain, lastWord, newRunKey, showNewRun, taskRef, useRun, useTaskRuns } from '../../praxis/taskRuns';
+import { DEPTHS, missionsApi, readInput, type DepthName, type Mission } from '../missions/missionsApi';
+import { InputField, minutes } from '../missions/MissionsView';
+import { readAnswer, repositoryName } from './workflowText';
+import type { CustodyEnclave, MissionEntityV1 } from './workMissionsModel';
 
-const PLAYBOOKS: ReadonlyArray<{ command: string; label: string; defaultTier: '1' | '2' | '3' }> = [
-  { command: '/plan-change', label: 'Plan Change Capsule', defaultTier: '2' },
-  { command: '/implement', label: 'Implement Slice', defaultTier: '2' },
-  { command: '/bugfix', label: 'Bugfix & Regression', defaultTier: '1' },
-  { command: '/review-diff', label: 'Review & Mutant Diff', defaultTier: '2' },
-  { command: '/audit', label: 'Basanos Security Audit', defaultTier: '3' },
-  { command: '/rtl-synth', label: 'RTL Synth & CDC', defaultTier: '2' },
-  { command: '/formal-rtl', label: 'SymbiYosys Formal RTL', defaultTier: '3' },
-  { command: '/hw-cosim', label: 'Verilator Co-Sim', defaultTier: '2' },
-  { command: '/physics-sweep', label: 'Chora Physics Sweep', defaultTier: '2' },
-  { command: '/plan-cycle', label: 'Clingo Cycle Solve', defaultTier: '1' },
-];
+const MOST_RUNS = 8;
 
+function RunCard({ run }: { run: Submission }) {
+  const navigate = useNavigate();
+  const { view, error, askAgain } = useRun(run.processId, run.active === true);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const stdout = view?.result?.outcome?.stdout;
+  const answer = stdout ? readAnswer(stdout) : null;
+  const control = async (operation: ControlOperation) => {
+    if (!view) return;
+    setBusy(true);
+    setRefused(null);
+    try {
+      await praxisApi.control(run.processId, operation, view.attempt_id);
+    } catch (reason) {
+      setRefused(explain(reason));
+    }
+    askAgain();
+    await showNewRun();
+    setBusy(false);
+  };
+  const button = (operation: ControlOperation, label: string, icon: React.ReactNode) => view?.controls[operation]?.available
+    && <Button type="button" size="sm" variant="outline" disabled={busy} className="h-6 gap-1 px-2 text-xxs" onClick={() => void control(operation)}>{icon}{label}</Button>;
+  return (
+    <li data-testid={`workflow-run-${run.processId}`} className="space-y-2 rounded-lg border border-border/80 bg-background p-2.5">
+      <p className="flex items-start gap-1.5 break-words font-medium text-foreground">
+        {run.active && <Loader2 aria-hidden className="mt-0.5 size-3 shrink-0 animate-spin text-primary motion-reduce:animate-none" />}{run.objective}
+      </p>
+      <p role="status" className="text-muted-foreground">{error ?? (view ? lastWord(view) : 'Loading…')}</p>
+      {refused && <p role="alert" className="text-destructive">{refused}</p>}
+      {answer && <pre aria-label="Answer of the agent" tabIndex={0} className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border p-2 font-sans">{answer.text}</pre>}
+      {answer?.patch && <details><summary className="cursor-pointer text-primary">Patch</summary>
+        <pre tabIndex={0} aria-label="Patch" className="mt-1 max-h-72 overflow-auto rounded-md border border-border p-2 font-mono text-xxs">{answer.patch}</pre></details>}
+      <div className="flex flex-wrap gap-1">
+        {button('suspend', 'Pause', <Pause aria-hidden className="size-2.5" />)}
+        {button('resume', 'Resume', <Play aria-hidden className="size-2.5" />)}
+        {button('cancel', 'Stop', <Square aria-hidden className="size-2.5" />)}
+        {answer?.patch && <Button type="button" size="sm" variant="outline" className="h-6 px-2 text-xxs"
+          onClick={() => void navigator.clipboard.writeText(answer.patch!).then(() => setCopied(true), () => setRefused('The browser did not allow copying.'))}>{copied ? 'Copied' : 'Copy patch'}</Button>}
+        <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xxs" onClick={() => navigate(`/app/praxis-tasks?task=${encodeURIComponent(run.processId)}`)}>Open the run</Button>
+      </div>
+    </li>
+  );
+}
+
+function LaunchForm({ workflow, mission, task, enclave }: { workflow: Mission; mission: MissionEntityV1 | null; task?: { id: string; title: string }; enclave: CustodyEnclave }) {
+  const depths = DEPTHS.filter((one) => workflow.depths[one]);
+  const reference = task ? taskRef('work', task.id) : taskRef('mission', mission?.mission_id ?? 'none');
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(workflow.inputs.map((input, n) => [input.name,
+    n === 0 && task ? task.title : input.default !== undefined ? (input.type === 'json' ? JSON.stringify(input.default) : String(input.default))
+      : String(input.choices?.[0] ?? (input.type === 'boolean' ? false : ''))])));
+  const [depth, setDepth] = useState<DepthName | null>(depths[0] ?? null);
+  const [repository, setRepository] = useState(() => repositoryName(mission?.resource_bindings?.repo_path));
+  const [branch, setBranch] = useState(() => mission?.resource_bindings?.git_branch ?? '');
+  const [key, setKey] = useState(() => newRunKey(reference));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const withCode = (workflow.repositories?.length ?? 0) > 0 && enclave === 'internal_eng';
+  // Another request is another run; the same one sent again after a lost answer is not.
+  const changed = <T,>(set: (value: T) => void) => (value: T) => { set(value); setKey(newRunKey(reference)); };
+  const start = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const inputs = Object.fromEntries(workflow.inputs.filter((input) => input.required || values[input.name].trim() !== '')
+        .map((input) => [input.name, readInput(input, values[input.name])]));
+      const name = repository.trim(), ref = branch.trim();
+      await missionsApi.start(workflow.name, depth, inputs, key, { enclave, ...(withCode && name ? { repository: { name, ...(ref ? { ref } : {}) } } : {}) });
+      setKey(newRunKey(reference));
+      await showNewRun();
+    } catch (reason) {
+      setError(explain(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const id = useId();
+  return (
+    <form className="space-y-2.5" onSubmit={(event) => { event.preventDefault(); if (!busy) void start(); }}>
+      <p className="text-muted-foreground">{workflow.description}</p>
+      {workflow.inputs.map((input) => <InputField key={input.name} id={`${id}-${input.name}`} input={input} value={values[input.name]}
+        onChange={changed((value: string) => setValues((now) => ({ ...now, [input.name]: value })))} />)}
+      {withCode && <div className="space-y-1">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1"><Label htmlFor={`${id}-repo`}>Repository</Label>
+            <Input id={`${id}-repo`} value={repository} placeholder={workflow.repositories![0].replace('*', 'name')} onChange={(event) => changed(setRepository)(event.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${id}-branch`}>Branch</Label>
+            <Input id={`${id}-branch`} value={branch} placeholder="the default one" onChange={(event) => changed(setBranch)(event.target.value)} /></div>
+        </div>
+        <p className="text-muted-foreground">The agent gets a copy and answers with a patch; it pushes nothing. Its sandbox has no network, so tests that need installed packages cannot run there.</p>
+      </div>}
+      {depths.length > 0 && <div className="space-y-1"><Label htmlFor={`${id}-depth`}>Depth</Label>
+        <Select value={depth ?? undefined} onValueChange={changed((value: string) => setDepth(value as DepthName))}>
+          <SelectTrigger id={`${id}-depth`}><SelectValue /></SelectTrigger>
+          <SelectContent>{depths.map((one) => <SelectItem key={one} value={one}>{one}, {minutes(workflow.depths[one]!.wall_seconds)}</SelectItem>)}</SelectContent>
+        </Select></div>}
+      <p className="text-muted-foreground">Enclave: {ENCLAVES[enclave]}</p>
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      <Button type="submit" size="sm" data-testid="workflow-launch-btn" className="w-full gap-1.5"
+        disabled={busy || workflow.inputs.some((input) => input.required && !values[input.name].trim())}>
+        <Play className="size-3.5" aria-hidden="true" />{busy ? 'Starting…' : `Run ${workflow.command}`}
+      </Button>
+    </form>
+  );
+}
 export interface WorkflowDispatchDrawerProps {
   mission: MissionEntityV1 | null;
+  /** The task it is opened for; without one the run belongs to the mission. */
+  task?: { id: string; title: string };
+  /** Tasks of the mission, whose runs are listed too. */
+  taskIds: readonly string[];
   defaultWorkflow?: string;
-  defaultPrompt?: string;
-  taskId?: string;
-  oikosSlice: OikosSliceState;
-  activeRuns: readonly WorkflowRunState[];
+  enclave: CustodyEnclave;
   expanded: boolean;
   onToggleExpanded: () => void;
-  onDispatch: (payload: {
-    workflow: string;
-    tier: '1' | '2' | '3';
-    prompt: string;
-    taskId?: string;
-  }) => void;
-  onControlRun: (
-    runId: string,
-    action: 'pause' | 'resume' | 'retry_failed_node' | 'abort_and_bundle',
-  ) => void;
   onClose: () => void;
 }
 
-/**
- * Inline Active Workflow Launcher & Live ProcessGraph Control Drawer (`r`, PR #166 §4.3).
- * Pre-fills bound repo/branch/engagement from active Mission (`UI-INV-07`) and shows Oikos capacity.
- */
-export function WorkflowDispatchDrawer({
-  mission,
-  defaultWorkflow = '/implement',
-  defaultPrompt = '',
-  taskId,
-  oikosSlice,
-  activeRuns,
-  expanded,
-  onToggleExpanded,
-  onDispatch,
-  onControlRun,
-  onClose,
-}: WorkflowDispatchDrawerProps) {
-  const [workflow, setWorkflow] = useState(defaultWorkflow);
-  const [tier, setTier] = useState<'1' | '2' | '3'>('2');
-  const [prompt, setPrompt] = useState(defaultPrompt);
-
-  const bindings = mission?.resource_bindings ?? {};
-  const freeSlots = Math.max(0, oikosSlice.max_worktrees - oikosSlice.active_worktrees);
+/** Starts a playbook of Techne through Praxis for the mission or its focused task, and shows its runs as Praxis reports them. */
+export function WorkflowDispatchDrawer({ mission, task, taskIds, defaultWorkflow = '/implement', enclave, expanded, onToggleExpanded, onClose }: WorkflowDispatchDrawerProps) {
+  const [workflows, setWorkflows] = useState<Mission[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const { all, error: runsError } = useTaskRuns();
+  useEffect(() => {
+    let closed = false;
+    setError(null);
+    missionsApi.list().then((found) => { if (!closed) setWorkflows(found.configured ? (found.missions ?? []).filter((one) => one.command) : []); },
+      (reason) => { if (!closed) setError(explain(reason)); });
+    return () => { closed = true; };
+  }, [attempt]);
+  const ready = useMemo(() => (workflows ?? []).filter((one) => !one.missing?.length), [workflows]);
+  const lacking = useMemo(() => (workflows ?? []).filter((one) => one.missing?.length), [workflows]);
+  const chosen = ready.find((one) => one.command === picked) ?? ready.find((one) => one.command === defaultWorkflow) ?? ready[0];
+  const refs = new Set([taskRef('mission', mission?.mission_id ?? 'none'), ...taskIds.map((id) => taskRef('work', id)), ...(task ? [taskRef('work', task.id)] : [])]);
+  const runs = all.filter((run) => refs.has(run.task!)).slice(0, MOST_RUNS);
+  const wanted = lacking.find((one) => one.command === defaultWorkflow);
 
   return (
-    <section
-      aria-label="Workflow Launcher"
-      data-testid="workflow-dispatch-drawer"
-      className="space-y-3 rounded-xl border border-primary/40 bg-surface/60 p-3.5 text-xs"
-    >
+    <section aria-label="Workflow Launcher" data-testid="workflow-dispatch-drawer" className="space-y-3 rounded-xl border border-primary/40 bg-surface/60 p-3.5 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <Terminal className="size-3.5 text-primary" aria-hidden="true" />
-          <span>Workflow Launcher</span>
-        </div>
+        <h2 className="flex items-center gap-1.5 font-semibold text-foreground"><Terminal className="size-3.5 text-primary" aria-hidden="true" />Workflow Launcher</h2>
         <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            title={expanded ? 'Compact rail' : 'Expand rail to 36rem'}
-            onClick={onToggleExpanded}
-          >
+          <Button type="button" size="icon-sm" variant="ghost" aria-label={expanded ? 'Narrow the launcher' : 'Widen the launcher'} onClick={onToggleExpanded}>
             {expanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
           </Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Close workflow launcher"
-            onClick={onClose}
-          >
-            <X className="size-3.5" />
-          </Button>
+          <Button type="button" size="icon-sm" variant="ghost" aria-label="Close workflow launcher" onClick={onClose}><X className="size-3.5" /></Button>
         </div>
       </div>
-
-      {/* Oikos Capacity Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-1 rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xxs text-muted-foreground">
-        <span>
-          Worktrees: <strong className="text-foreground">{freeSlots}/{oikosSlice.max_worktrees} free</strong>
-        </span>
-        <span>
-          Lock:{' '}
-          <strong className={oikosSlice.solver_lock_state === 'IDLE' ? 'text-success' : 'text-warning'}>
-            {oikosSlice.solver_lock_state}
-          </strong>
-        </span>
-      </div>
-
-      {/* Playbook Form */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onDispatch({ workflow, tier, prompt: prompt.trim(), taskId });
-          setPrompt('');
-        }}
-        className="space-y-2.5"
-      >
-        <div className="flex flex-wrap gap-1">
-          {PLAYBOOKS.map((pb) => (
-            <button
-              key={pb.command}
-              type="button"
-              onClick={() => {
-                setWorkflow(pb.command);
-                setTier(pb.defaultTier);
-              }}
-              className={cn(
-                'rounded-md px-2 py-0.5 font-mono text-xxs transition-colors',
-                workflow === pb.command
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-surface-2 text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {pb.command}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Input
-            readOnly
-            value={
-              bindings.repo_path
-                ? `${bindings.repo_path}${bindings.git_branch ? ` @ ${bindings.git_branch}` : ''}`
-                : mission?.mission_id ?? 'No repo bound'
-            }
-            aria-label="Bound target context"
-            className="h-7 bg-background font-mono text-xxs text-muted-foreground"
-          />
-          <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
-            {(['1', '2', '3'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTier(t)}
-                className={cn(
-                  'rounded px-2 py-0.5 text-xxs font-medium',
-                  tier === t ? 'bg-primary/15 text-primary' : 'text-muted-foreground',
-                )}
-              >
-                T{t}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <Textarea
-          rows={2}
-          data-testid="workflow-prompt-input"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder={`Instructions for ${workflow} (inherits ${mission?.mission_id ?? 'Mission'} bindings)…`}
-          className="resize-none bg-background text-xs"
-        />
-
-        <Button type="submit" size="sm" data-testid="workflow-launch-btn" className="h-8 w-full gap-1.5 text-xs">
-          <Play className="size-3.5" aria-hidden="true" />
-          <span>Run {workflow} (Tier {tier})</span>
-        </Button>
-      </form>
-
-      {/* Active Runs & ProcessGraph Step Chips */}
-      {activeRuns.length > 0 && (
-        <div className="space-y-2 border-t border-border/70 pt-2.5">
-          <div className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
-            Active Runs ({activeRuns.length})
-          </div>
-          {activeRuns.map((run) => (
-            <div
-              key={run.run_id}
-              data-testid={`workflow-run-${run.run_id}`}
-              className="space-y-2 rounded-lg border border-border/80 bg-background p-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xxs font-semibold text-foreground">
-                  {run.workflow} · {run.worktree_branch}
-                </span>
-                <span
-                  className={cn(
-                    'rounded-full px-2 py-px text-xxs font-medium',
-                    run.status === 'RUNNING'
-                      ? 'bg-primary/15 text-primary'
-                      : run.status === 'PAUSED'
-                        ? 'bg-warning/15 text-warning'
-                        : 'bg-surface-2 text-muted-foreground',
-                  )}
-                >
-                  {run.status}
-                </span>
+      {error ? <Alert variant="destructive"><AlertDescription>{error} <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try again</Button></AlertDescription></Alert>
+        : !workflows ? <p role="status" className="text-muted-foreground">Loading…</p>
+          : !chosen ? <p className="text-muted-foreground">{workflows.length ? 'The worker lacks the tools for every workflow.' : 'This server is not connected to Praxis and Techne.'}</p>
+            : <>
+              <p className="text-muted-foreground">For {task ? `the task “${task.title}”` : mission ? `the mission “${mission.title}”` : 'no mission'}</p>
+              {wanted && <p className="text-warning">{wanted.command} cannot start here: the worker has no connection to {wanted.missing!.join(', ')}.</p>}
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Workflow">
+                {ready.map((one) => <Button key={one.name} type="button" size="sm" variant={one === chosen ? 'primary' : 'outline'} aria-pressed={one === chosen}
+                  className="h-6 px-2 font-mono text-xxs" onClick={() => setPicked(one.command)}>{one.command}</Button>)}
               </div>
-
-              {/* ProcessGraph Step Chips */}
-              <div className="flex flex-wrap items-center gap-1">
-                {run.steps.map((step) => (
-                  <span
-                    key={step.id}
-                    title={step.output_summary}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xxs',
-                      step.status === 'completed'
-                        ? 'bg-success/15 text-success'
-                        : step.status === 'running'
-                          ? 'bg-primary/15 text-primary'
-                          : 'bg-surface-2 text-muted-foreground',
-                    )}
-                  >
-                    {step.status === 'completed' ? (
-                      <CheckCircle2 className="size-2.5" />
-                    ) : step.status === 'running' ? (
-                      <Loader2 className="size-2.5 animate-spin" />
-                    ) : (
-                      <Circle className="size-2.5" />
-                    )}
-                    <span>{step.id}</span>
-                  </span>
-                ))}
-              </div>
-
-              {run.bundle_path && (
-                <div className="font-mono text-xxs text-muted-foreground">
-                  Saved bundle: {run.bundle_path}
-                </div>
-              )}
-
-              {/* Run Controls */}
-              <div className="flex flex-wrap gap-1 pt-0.5">
-                {run.status === 'RUNNING' ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onControlRun(run.run_id, 'pause')}
-                    className="h-6 gap-1 px-2 text-xxs"
-                  >
-                    <Pause className="size-2.5" />
-                    <span>Pause</span>
-                  </Button>
-                ) : run.status === 'PAUSED' ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onControlRun(run.run_id, 'resume')}
-                    className="h-6 gap-1 px-2 text-xxs"
-                  >
-                    <Play className="size-2.5" />
-                    <span>Resume</span>
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onControlRun(run.run_id, 'retry_failed_node')}
-                  className="h-6 gap-1 px-2 text-xxs"
-                >
-                  <RotateCcw className="size-2.5" />
-                  <span>Retry step</span>
-                </Button>
-                {run.status !== 'ABORTED_BUNDLED' && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onControlRun(run.run_id, 'abort_and_bundle')}
-                    className="h-6 gap-1 px-2 text-xxs text-destructive hover:text-destructive"
-                  >
-                    <Square className="size-2.5" />
-                    <span>Abort &amp; bundle</span>
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+              <LaunchForm key={`${chosen.name}:${mission?.mission_id}:${task?.id}`} workflow={chosen} mission={mission} task={task} enclave={enclave} />
+            </>}
+      {lacking.length > 0 && <details className="text-muted-foreground"><summary className="cursor-pointer">{lacking.length} more need tools that the worker does not have</summary>
+        <ul className="mt-1 space-y-0.5">{lacking.map((one) => <li key={one.name}><span className="font-mono">{one.command}</span>: {one.missing!.join(', ')}</li>)}</ul></details>}
+      {(runs.length > 0 || runsError) && <div className="space-y-2 border-t border-border/70 pt-2.5">
+        <h3 className="font-semibold text-muted-foreground">Runs</h3>
+        {runsError && <p role="alert" className="text-destructive">{runsError}</p>}
+        <ul className="space-y-2">{runs.map((run) => <RunCard key={run.processId} run={run} />)}</ul>
+      </div>}
     </section>
   );
 }

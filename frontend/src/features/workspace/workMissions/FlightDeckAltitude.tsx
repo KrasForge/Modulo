@@ -40,12 +40,10 @@ import {
   type LineSteeringComment,
   type MissionEntityV1,
   type MissionResourceBindings,
-  type OikosSliceState,
   type OpaqueCapacityEnvelope,
   type ProjectedWipSlot,
   type ReviewerGateCard,
   type SystemGateNode,
-  type WorkflowRunState,
 } from './workMissionsModel';
 import { friendlyEnclaveName } from './WorkHubSidebar';
 import { QuickAddTaskBar } from './QuickAddTaskBar';
@@ -78,8 +76,7 @@ export interface FlightDeckAltitudeProps {
   activePane: ActivePaneId;
   focusedItem: FocusedSelection | null;
   clingoVerdict: ClingoCycleVerdict;
-  oikosSlice: OikosSliceState;
-  workflowRuns: WorkflowRunState[];
+  enclave: CustodyEnclave;
   workflowDrawerOpen: boolean;
   workflowDrawerExpanded: boolean;
   calendarEvents: PlannerEvent[];
@@ -117,16 +114,6 @@ export interface FlightDeckAltitudeProps {
   onTogglePinTool: (missionId: string, pluginId: string) => void;
   onOpenWorkflowDrawer: (open: boolean) => void;
   onToggleWorkflowExpanded: () => void;
-  onDispatchWorkflow: (payload: {
-    workflow: string;
-    tier: '1' | '2' | '3';
-    prompt: string;
-    taskId?: string;
-  }) => void;
-  onControlWorkflowRun: (
-    runId: string,
-    action: 'pause' | 'resume' | 'retry_failed_node' | 'abort_and_bundle',
-  ) => void;
   onOpenMissionDossier: (missionId: string) => void;
   onStartDeepWorkFocus: (taskId: string) => void;
   onRequestSwitchEnclave: (target: CustodyEnclave) => void;
@@ -146,8 +133,7 @@ export function FlightDeckAltitude({
   lensTab,
   focusedItem,
   clingoVerdict,
-  oikosSlice,
-  workflowRuns,
+  enclave,
   workflowDrawerOpen,
   workflowDrawerExpanded,
   calendarEvents,
@@ -181,8 +167,6 @@ export function FlightDeckAltitude({
   onTogglePinTool,
   onOpenWorkflowDrawer,
   onToggleWorkflowExpanded,
-  onDispatchWorkflow,
-  onControlWorkflowRun,
   onOpenMissionDossier,
   onStartDeepWorkFocus,
   onRequestSwitchEnclave,
@@ -210,6 +194,10 @@ export function FlightDeckAltitude({
       null,
     [projected.visibleActiveMissions, selectedMissionId],
   );
+  const focusedTask =
+    focusedItem?.kind === 'human_task'
+      ? projected.humanTasks.find((t) => t.id === focusedItem.id)
+      : undefined;
 
   const missionHumanTasks = useMemo(
     () =>
@@ -618,19 +606,14 @@ export function FlightDeckAltitude({
           {workflowDrawerOpen && (
             <WorkflowDispatchDrawer
               mission={activeMission}
-              defaultWorkflow={
-                focusedItem?.kind === 'human_task'
-                  ? projected.humanTasks.find((t) => t.id === focusedItem.id)?.workflow_hint ??
-                    '/implement'
-                  : '/implement'
-              }
-              taskId={focusedItem?.kind === 'human_task' ? focusedItem.id : undefined}
-              oikosSlice={oikosSlice}
-              activeRuns={workflowRuns}
+              defaultWorkflow={focusedTask?.workflow_hint}
+              task={focusedTask}
+              taskIds={projected.humanTasks
+                .filter((t) => t.mission_id === activeMission?.mission_id)
+                .map((t) => t.id)}
+              enclave={enclave}
               expanded={workflowDrawerExpanded}
               onToggleExpanded={onToggleWorkflowExpanded}
-              onDispatch={onDispatchWorkflow}
-              onControlRun={onControlWorkflowRun}
               onClose={() => onOpenWorkflowDrawer(false)}
             />
           )}

@@ -16,13 +16,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,8 +54,6 @@ public class WorkMissionsService {
   private final AuditDecisionLedgerService ledgerService;
   private final String hmacSalt;
 
-  /** Active Praxis-mirrored workflow runs scoped by ownerId -> runId -> WorkflowRunDto. */
-  private final Map<Long, Map<String, WorkflowRunDto>> workflowRunsByOwner = new ConcurrentHashMap<>();
 
   public WorkMissionsService(
       WorkMissionRepository missionRepository,
@@ -114,22 +110,13 @@ public class WorkMissionsService {
 
     List<OpaqueEnvelopeDto> opaqueEnvelopes = loadOpaqueForeignEnvelopes(ownerId, activeEnclave, start, end);
 
-    List<WorkflowRunDto> runs =
-        workflowRunsByOwner
-            .getOrDefault(ownerId, Map.of())
-            .values()
-            .stream()
-            .filter(r -> activeEnclave.equals(r.custodyTier()))
-            .toList();
-
     return new BootstrapResponse(
         activeEnclave,
         DEFAULT_MAX_CONCURRENT_EPICS,
         missions,
         tasks,
         epistemicItems,
-        opaqueEnvelopes,
-        runs);
+        opaqueEnvelopes);
   }
 
   // ---------------------------------------------------------------------------
@@ -580,113 +567,6 @@ public class WorkMissionsService {
   }
 
   // ---------------------------------------------------------------------------
-  // 5. Active Praxis Workflow Dispatch & Control (PR #166)
-  // ---------------------------------------------------------------------------
-
-  @Transactional(readOnly = true)
-  public WorkflowRunDto dispatchWorkflow(long ownerId, WorkflowDispatchRequest req) {
-    if (req == null || req.workflow() == null || req.workflow().isBlank()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Workflow command is required");
-    }
-    String enclave = validateEnclave(req.custodyTier() != null ? req.custodyTier() : "internal_eng");
-    String missionId = req.missionId() != null && !req.missionId().isBlank() ? req.missionId().trim() : "M-14";
-
-    // Merge mission's persisted resourceBindings with request overrides (UI-INV-07)
-    Map<String, Object> bindings = new LinkedHashMap<>();
-    missionRepository
-        .findByOwnerIdAndMissionId(ownerId, missionId)
-        .filter(m -> enclave.equals(m.getCustodyTier()))
-        .ifPresent(m -> bindings.putAll(readJsonMap(m.getResourceBindings())));
-    if (req.resourceBindings() != null) {
-      bindings.putAll(req.resourceBindings());
-    }
-
-    String runId = "run-" + UUID.randomUUID().toString().substring(0, 8);
-    String branch =
-        bindings.get("git_branch") instanceof String s && !s.isBlank()
-            ? s
-            : "praxis/" + missionId.toLowerCase(Locale.ROOT) + "/" + runId;
-    String tier = req.tier() != null && !req.tier().isBlank() ? req.tier().trim() : "2";
-
-    List<ProcessNodeStepDto> steps =
-        List.of(
-            new ProcessNodeStepDto("orient", "Orient & CPG slice", "completed", "Indexed bound context (< 2 KiB)"),
-            new ProcessNodeStepDto("edit", "Worktree synthesis", "running", "Executing " + req.workflow().trim() + " on " + branch),
-            new ProcessNodeStepDto("antislop_verify", "Anti-slop & diff mutants", "queued", "Pending worktree completion"),
-            new ProcessNodeStepDto("signoff", "Human review gate", "queued", "Awaiting verification receipt"));
-
-    WorkflowRunDto run =
-        new WorkflowRunDto(
-            runId,
-            missionId,
-            req.taskId(),
-            enclave,
-            req.workflow().trim(),
-            tier,
-            req.prompt() != null ? req.prompt().trim() : "",
-            "RUNNING",
-            branch,
-            bindings,
-            steps,
-            null,
-            Instant.now());
-
-    workflowRunsByOwner.computeIfAbsent(ownerId, k -> new ConcurrentHashMap<>()).put(runId, run);
-    return run;
-  }
-
-  public WorkflowRunDto controlWorkflow(long ownerId, String runId, WorkflowControlRequest req) {
-    Map<String, WorkflowRunDto> ownerRuns = workflowRunsByOwner.getOrDefault(ownerId, Map.of());
-    WorkflowRunDto current = ownerRuns.get(runId);
-    if (current == null) {
-      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workflow run not found: " + runId);
-    }
-    String action = req != null && req.action() != null ? req.action().trim().toLowerCase(Locale.ROOT) : "";
-    String nextStatus;
-    String bundlePath = current.bundlePath();
-    List<ProcessNodeStepDto> nextSteps = new ArrayList<>(current.steps());
-
-    switch (action) {
-      case "pause" -> nextStatus = "PAUSED";
-      case "resume" -> nextStatus = "RUNNING";
-      case "retry_failed_node" -> {
-        nextStatus = "RUNNING";
-        nextSteps =
-            current.steps().stream()
-                .map(
-                    s ->
-                        ("failed".equals(s.status()) || (req != null && s.id().equals(req.nodeId())))
-                            ? new ProcessNodeStepDto(s.id(), s.label(), "running", "Retrying node cleanly")
-                            : s)
-                .toList();
-      }
-      case "abort_and_bundle" -> {
-        nextStatus = "ABORTED_BUNDLED";
-        bundlePath = ".praxis/bundles/" + runId + ".bundle";
-      }
-      default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported workflow control action: " + action);
-    }
-
-    WorkflowRunDto updated =
-        new WorkflowRunDto(
-            current.runId(),
-            current.missionId(),
-            current.taskId(),
-            current.custodyTier(),
-            current.workflow(),
-            current.tier(),
-            current.prompt(),
-            nextStatus,
-            current.worktreeBranch(),
-            current.resourceBindings(),
-            nextSteps,
-            bundlePath,
-            Instant.now());
-    workflowRunsByOwner.computeIfAbsent(ownerId, k -> new ConcurrentHashMap<>()).put(runId, updated);
-    return updated;
-  }
-
-  // ---------------------------------------------------------------------------
   // 6. Steerable Gate Sign-Off (Ed25519 + 409 ArtifactDrift) & Request Changes
   // ---------------------------------------------------------------------------
 
@@ -734,48 +614,15 @@ public class WorkMissionsService {
             HttpStatus.BAD_REQUEST, "Provide at least one line comment or rationale to request changes");
       }
 
-      String resumedRunId = req.runId();
-      if (resumedRunId != null && !resumedRunId.isBlank()) {
-        Map<String, WorkflowRunDto> ownerRuns = workflowRunsByOwner.get(ownerId);
-        if (ownerRuns != null && ownerRuns.containsKey(resumedRunId)) {
-          WorkflowRunDto cur = ownerRuns.get(resumedRunId);
-          List<ProcessNodeStepDto> updatedSteps = new ArrayList<>(cur.steps());
-          updatedSteps.add(
-              new ProcessNodeStepDto(
-                  "steer-" + Instant.now().toEpochMilli(),
-                  "Revision steering (" + comments.size() + " notes)",
-                  "running",
-                  req.rationale() != null && !req.rationale().isBlank()
-                      ? req.rationale()
-                      : comments.get(0).file() + ":L" + comments.get(0).line() + " " + comments.get(0).comment()));
-          ownerRuns.put(
-              resumedRunId,
-              new WorkflowRunDto(
-                  cur.runId(),
-                  cur.missionId(),
-                  cur.taskId(),
-                  cur.custodyTier(),
-                  cur.workflow(),
-                  cur.tier(),
-                  cur.prompt(),
-                  "RUNNING",
-                  cur.worktreeBranch(),
-                  cur.resourceBindings(),
-                  updatedSteps,
-                  cur.bundlePath(),
-                  Instant.now()));
-        }
-      }
-
       return new GateSteerResponse(
           gateId,
           "request_changes",
           "REVISION_REQUESTED",
           null,
           null,
-          resumedRunId,
+          req.runId(),
           comments.size(),
-          "Dispatched " + comments.size() + " line-anchored revision comment(s) to Praxis worktree");
+          "Changes requested with " + comments.size() + " comment(s)");
     }
 
     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported gate steering action: " + action);

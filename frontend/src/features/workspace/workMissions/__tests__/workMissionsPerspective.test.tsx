@@ -312,8 +312,8 @@ describe('Work & Missions Workspace Perspective Specification v1.0 (SAB-UI-01..0
     expect(screen.getByTestId('mission-tool-dock')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'r' });
     expect(screen.getByTestId('workflow-dispatch-drawer')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('workflow-launch-btn'));
-    expect(screen.getByTestId('gate-sign-success-banner')).toHaveTextContent('Dispatched /implement');
+    // Without an answer of the server there is nothing to start, and no run is made up (WorkflowDispatchDrawer.test.tsx)
+    expect(screen.queryByTestId('workflow-launch-btn')).not.toBeInTheDocument();
 
     // Cycle Center Canvas lenses via Tab (Today -> Interactive SVG DAG -> 5-Lane Board)
     expect(screen.getByTestId('dual-track-timeline')).toBeInTheDocument();

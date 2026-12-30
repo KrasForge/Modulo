@@ -1,9 +1,9 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { randomId } from '../../lib/randomId';
-import { praxisApi, PRAXIS_MESSAGES, PraxisError, type Submission } from './praxisApi';
+import { praxisApi, PRAXIS_MESSAGES, PraxisError, type ProcessView, type Submission } from './praxisApi';
 
 /** The lists that hold tasks. The identifier of a task is unique only within its list. */
-export type TaskSource = 'todo' | 'para' | 'work';
+export type TaskSource = 'todo' | 'para' | 'work' | 'mission';
 
 export const AGENT_EXECUTOR = 'harness';
 export const MOST_INSTRUCTIONS = 2000;
@@ -18,9 +18,11 @@ export interface TaskRuns {
   /** The newest run of each task, by reference. */
   runs: ReadonlyMap<string, Submission>;
   error: string | null;
+  /** Every run that was started for a task or a mission, the newest first. */
+  all: readonly Submission[];
 }
 
-const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null };
+const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null, all: [] };
 let current = NOTHING;
 let asking: Promise<void> | null = null;
 let timer: number | undefined;
@@ -47,8 +49,9 @@ export function refreshTaskRuns(): Promise<void> {
       const status = await praxisApi.status();
       const ready = status.configured && AGENT_EXECUTOR in status.executors;
       const runs = new Map<string, Submission>();
-      if (ready) for (const run of await praxisApi.list()) if (run.task && !runs.has(run.task)) runs.set(run.task, run); // newest first
-      publish({ ready, runs, error: null });
+      const all = ready ? (await praxisApi.list()).filter(run => run.task) : []; // newest first
+      for (const run of all) if (!runs.has(run.task!)) runs.set(run.task!, run);
+      publish({ ready, runs, error: null, all });
     } catch (reason) {
       publish({ ...current, error: explain(reason) });
     } finally {
@@ -78,9 +81,37 @@ export const newRunKey = (ref: string) => `task:${ref}:${randomId(16)}`;
 export async function startAgent(key: string, instructions: string, enclave: Parameters<typeof praxisApi.submit>[0]['enclave']) {
   const receipt = await praxisApi.submit({ objective: instructions.trim(), executor: AGENT_EXECUTOR, publish: false, requiredOutputs: [],
     enclave, inputs: { answer: ANSWER } }, key);
+  await showNewRun();
+  return receipt;
+}
+
+export async function showNewRun() {
   await asking; // an answer from before the start would not have the run
   await refreshTaskRuns();
-  return receipt;
+}
+
+/** One run as Praxis sees it now, asked again while it works. */
+export function useRun(processId: string, active: boolean) {
+  const [view, setView] = useState<ProcessView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    let closed = false;
+    const ask = () => praxisApi.inspect(processId).then(
+      next => { if (!closed) { setView(next); setError(null); } }, reason => { if (!closed) setError(explain(reason)); });
+    void ask();
+    const timer = active ? window.setInterval(() => void ask(), 5000) : undefined;
+    return () => { closed = true; window.clearInterval(timer); };
+  }, [processId, active, asked]);
+  return { view, error, askAgain: () => setAsked(n => n + 1) };
+}
+
+export function lastWord(view: ProcessView): string {
+  if (view.quota) return 'The agent waits until a subscription has quota again.';
+  if (!view.summary.finished) return view.state === 'suspended' ? 'The agent is paused.' : 'The agent is working on it.';
+  if (view.state === 'completed') return 'The agent has finished. Read the answer before you tick the task off.';
+  if (view.summary.execution.reason === 'harness_repository_unavailable') return 'The repository or its branch could not be fetched.';
+  return view.state === 'cancelled' ? 'The run was cancelled.' : `The agent did not manage it${view.summary.execution.reason ? ` (${view.summary.execution.reason})` : ''}.`;
 }
 
 export function explain(reason: unknown): string {

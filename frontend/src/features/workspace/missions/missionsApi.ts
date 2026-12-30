@@ -1,4 +1,5 @@
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
+import type { TaskEnclave } from '../../praxis/praxisApi';
 
 export type DepthName = 'recon' | 'deep' | 'campaign';
 export const DEPTHS: readonly DepthName[] = ['recon', 'deep', 'campaign'];
@@ -7,7 +8,14 @@ export interface MissionInput {
   name: string; type: 'string' | 'integer' | 'number' | 'boolean' | 'json'; description: string; required: boolean;
   default?: unknown; choices?: unknown[]; max_length?: number;
 }
-export interface Mission { name: string; version: string; description: string; command: string | null; inputs: MissionInput[]; depths: Partial<Record<DepthName, Depth>> }
+export interface Mission { name: string; version: string; description: string; command: string | null; inputs: MissionInput[]; depths: Partial<Record<DepthName, Depth>>;
+  /** Tool servers that it needs and that the worker does not have. With any, it cannot start. */
+  missing?: string[];
+  /** Patterns such as `Owner/*`: the repositories that it may work on. */
+  repositories?: string[];
+}
+/** Where a mission runs, and on which code. */
+export interface MissionScope { repository?: { name: string; ref?: string }; enclave?: TaskEnclave }
 export interface MissionPauseResult { process_id: string; attempt_id?: string; state: string; status: string; paused: boolean }
 export interface MissionResumeResult { process_id: string; attempt_id?: string; state: string; status: string; resumed: boolean }
 
@@ -17,6 +25,9 @@ const MESSAGES: Record<string, string> = {
   praxis_not_configured: 'This server is not connected to Praxis.',
   praxis_unavailable: 'Praxis cannot be reached right now. Try again shortly.',
   unknown_mission: 'That mission is not installed any more.',
+  mission_unavailable: 'The worker lacks tools that this mission needs.',
+  invalid_repository: 'Name the repository as owner/name, and a branch or tag that exists.',
+  repository_not_allowed: 'Agents on this server may not work on that repository.',
   missing_input: 'A required field is empty.',
   invalid_process_spec: 'Praxis refused the mission.',
   invalid_run_id: 'That mission run identifier is not valid.',
@@ -32,9 +43,9 @@ async function call<T>(init?: RequestInit, suffix = ''): Promise<T> {
 export const missionsApi = {
   list: () => call<{ configured?: boolean; missions?: Mission[] }>(),
   /** The key names one form, so that sending it again after a lost answer starts nothing twice. */
-  start: (mission: string, depth: DepthName | null, inputs: Record<string, unknown>, key: string) => call<{ process_id: string }>({
+  start: (mission: string, depth: DepthName | null, inputs: Record<string, unknown>, key: string, scope: MissionScope = {}) => call<{ process_id: string }>({
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
-    body: JSON.stringify({ mission, ...(depth ? { depth } : {}), inputs }),
+    body: JSON.stringify({ mission, ...(depth ? { depth } : {}), inputs, ...scope }),
   }),
   /** Requests a turn-boundary pause (`harness_paused`) when the owning Context capsule is parked. */
   pause: (runId: string) => call<MissionPauseResult>({

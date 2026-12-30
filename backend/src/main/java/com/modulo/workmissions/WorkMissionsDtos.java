@@ -83,35 +83,13 @@ public final class WorkMissionsDtos {
       @JsonProperty("weekly_hours") BigDecimal weeklyHours,
       @JsonProperty("is_hard_commitment") boolean isHardCommitment) {}
 
-  public record ProcessNodeStepDto(
-      String id,
-      String label,
-      String status,
-      @JsonProperty("output_summary") String outputSummary) {}
-
-  public record WorkflowRunDto(
-      @JsonProperty("run_id") String runId,
-      @JsonProperty("mission_id") String missionId,
-      @JsonProperty("task_id") String taskId,
-      @JsonProperty("custody_tier") String custodyTier,
-      String workflow,
-      String tier,
-      String prompt,
-      String status,
-      @JsonProperty("worktree_branch") String worktreeBranch,
-      @JsonProperty("resource_bindings") Map<String, Object> resourceBindings,
-      List<ProcessNodeStepDto> steps,
-      @JsonProperty("bundle_path") String bundlePath,
-      @JsonProperty("updated_at") Instant updatedAt) {}
-
   public record BootstrapResponse(
       @JsonProperty("active_enclave") String activeEnclave,
       @JsonProperty("max_concurrent_epics") int maxConcurrentEpics,
       List<MissionDto> missions,
       List<MissionTaskDto> tasks,
       @JsonProperty("epistemic_items") List<EpistemicItemDto> epistemicItems,
-      @JsonProperty("opaque_envelopes") List<OpaqueEnvelopeDto> opaqueEnvelopes,
-      @JsonProperty("workflow_runs") List<WorkflowRunDto> workflowRuns) {}
+      @JsonProperty("opaque_envelopes") List<OpaqueEnvelopeDto> opaqueEnvelopes) {}
 
   public record UpsertMissionRequest(
       @JsonProperty("mission_id") @JsonAlias("missionId") String missionId,
@@ -205,20 +183,6 @@ public final class WorkMissionsDtos {
       @JsonProperty("ranked_blocker_ids") List<String> rankedBlockerIds,
       @JsonProperty("chora_forecast") ChoraForecastDto choraForecast,
       @JsonProperty("solver_engine") String solverEngine) {}
-
-  public record WorkflowDispatchRequest(
-      @JsonProperty("mission_id") @JsonAlias("missionId") String missionId,
-      @JsonProperty("task_id") @JsonAlias("taskId") String taskId,
-      @JsonProperty("custody_tier") @JsonAlias("custodyTier") String custodyTier,
-      String workflow,
-      String tier,
-      String prompt,
-      @JsonProperty("resource_bindings") @JsonAlias("resourceBindings") Map<String, Object> resourceBindings) {}
-
-  public record WorkflowControlRequest(
-      String action,
-      @JsonProperty("node_id") @JsonAlias("nodeId") String nodeId,
-      String reason) {}
 
   public record LineCommentDto(
       String file,

@@ -6,9 +6,9 @@ import type { ContextActions } from '../contexts/useFocusContexts';
 import { DEPTHS, missionsApi, readInput, type DepthName, type Mission, type MissionInput } from './missionsApi';
 
 const LONG = 1000;
-const minutes = (seconds: number | null) => (seconds === null ? 'no time limit' : `up to ${Math.round(seconds / 60)} min`);
+export const minutes = (seconds: number | null) => (seconds === null ? 'no time limit' : `up to ${Math.round(seconds / 60)} min`);
 
-function InputField({ id, input, value, onChange }: { id: string; input: MissionInput; value: string; onChange: (value: string) => void }) {
+export function InputField({ id, input, value, onChange }: { id: string; input: MissionInput; value: string; onChange: (value: string) => void }) {
   const common = { id, value, required: input.required };
   return <div className="space-y-1">
     <Label htmlFor={id}>{input.description}{input.required ? '' : ' (optional)'}</Label>
@@ -117,7 +117,8 @@ export function MissionsView({ contexts, navigate, query }: { contexts: ContextA
                   <span className="min-w-0 flex-1 text-sm text-muted-foreground">{mission.description}</span>
                   {kit?.missions.includes(mission.name) && <span className="text-xs text-primary">for {kit.title}</span>}
                 </button>
-                {open && <MissionForm key={`${mission.name}:${ask}:${depth}`} mission={mission} ask={ask} depth={depth} contexts={contexts}
+                {open && (mission.missing?.length ?? 0) > 0 && <p className="px-4 text-sm text-muted-foreground">It cannot start here: the worker has no connection to {mission.missing!.join(', ')}.</p>}
+                {open && !mission.missing?.length && <MissionForm key={`${mission.name}:${ask}:${depth}`} mission={mission} ask={ask} depth={depth} contexts={contexts}
                   onStarted={(process) => navigate(`praxis-tasks?task=${encodeURIComponent(process)}`)} />}
               </li>;
             })}</ul>}

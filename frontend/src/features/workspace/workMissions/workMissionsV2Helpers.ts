@@ -199,7 +199,7 @@ export const MISSION_BLUEPRINTS: readonly MissionBlueprintSpec[] = [
         title: 'Draft Formal Model & Bindings',
         duration_min: 90,
         energy: 'Deep',
-        workflow_hint: '/plan-change',
+        workflow_hint: '/implement',
       },
     ],
     defaultPremortem: {
