@@ -115,6 +115,9 @@ export function lastWord(view: ProcessView): string {
   if (!view.summary.finished) return view.state === 'suspended' ? 'The agent is paused.' : 'The agent is working on it.';
   if (view.state === 'completed') return 'The agent has finished. Read the answer before you tick the task off.';
   if (view.summary.execution.reason === 'harness_repository_unavailable') return 'The repository or its branch could not be fetched.';
+  if (view.summary.execution.reason === 'harness_turn_limit' || view.summary.execution.reason === 'harness_budget_exhausted') {
+    return 'The agent reached the limit of a run before it had an answer. Start it again with a smaller part of the task.';
+  }
   return view.state === 'cancelled' ? 'The run was cancelled.' : `The agent did not manage it${view.summary.execution.reason ? ` (${view.summary.execution.reason})` : ''}.`;
 }
 
