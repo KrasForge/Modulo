@@ -79,7 +79,7 @@ public class WorkMissionsController {
             request.pinnedToolIds(),
             request.choraForecast(),
             request.charterMarkdown());
-    return service.upsertMission(ownerId, merged, ifMatch);
+    return service.patchMission(ownerId, merged, ifMatch);
   }
 
   @PostMapping("/tasks")
@@ -111,7 +111,7 @@ public class WorkMissionsController {
             request.paraTaskId(),
             request.loggedMinutes(),
             request.payload());
-    return service.upsertTask(ownerId, merged);
+    return service.patchTask(ownerId, merged);
   }
 
   @PostMapping("/epistemic")
