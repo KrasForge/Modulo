@@ -3,7 +3,6 @@ import type {
   BoundaryItem,
   BoundaryItemStatus,
   BoundaryStreamKind,
-  CaptureRouteTarget,
   CustodyEnclave,
   ExtractedEntities,
   GateVerdict,
@@ -104,9 +103,11 @@ export interface UpdateBoundaryItemPayload {
   scrubMetadata?: boolean;
 }
 
+export type BackendRouteTarget = 'task' | 'note' | 'mission' | 'voucher' | 'fsrs';
+
 export interface RouteCaptureResponse {
   item: BoundaryItem;
-  target: CaptureRouteTarget;
+  target: BackendRouteTarget;
   destinationRef: string;
 }
 
@@ -249,7 +250,7 @@ export function updateItem(
 
 export function routeCapture(
   itemId: string,
-  target: CaptureRouteTarget,
+  target: BackendRouteTarget,
   destinationRef: string,
 ): Promise<RouteCaptureResponse> {
   return requestJson<RouteCaptureResponse>(

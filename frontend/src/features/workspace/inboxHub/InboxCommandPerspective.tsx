@@ -1,65 +1,76 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Archive,
   BellOff,
+  BookOpen,
+  Bot,
   Check,
+  CheckSquare,
   ChevronDown,
   Clock,
+  FileText,
+  FileUp,
   Inbox,
-  KeyRound,
+  Keyboard,
+  Layers,
+  Link2,
   Lock,
+  Mic,
+  Paperclip,
   Plus,
-  RotateCcw,
+  RefreshCw,
+  Search,
+  Send,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Undo2,
   X,
 } from 'lucide-react';
-import { Button, Checkbox, Input, cn } from '@/ui';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  buttonVariants,
+  cn,
+} from '@/ui';
 import type { Lens, ModeInfo } from '../plugins/modes';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 import { usePhoneScreen } from '../mobile/phoneScreen';
 import {
   ENCLAVE_LIST,
   enclaveMetaFor,
-  extractLocalEntities,
+  formatRelativeTime,
   gateDescriptorFor,
+  isAirgapEnclave,
   isOpsecAirlockGreen,
-  newInboxId,
+  scopeLabelFor,
   scrubOpsecPayload,
   type BoundaryItem,
   type CaptureRouteTarget,
-  type CommsMessageItem,
-  type CrmContact,
+  type InboxScope,
   type InboxSectionId,
-  type RadarSignalItem,
   type TriageFilterChip,
+  type TriageSortOrder,
 } from './inboxHubModel';
 import { InboxHubApiError } from './inboxHubApi';
-import { useInboxHubStore, type CreateQuickCaptureInput } from './useInboxHubStore';
+import { useInboxHubStore, type RouteCaptureOptions } from './useInboxHubStore';
+import { useSystemDecisions, type SystemDecisionItem } from './useSystemDecisions';
 import { InboxHubSidebar } from './InboxHubSidebar';
 import { CalmBoundaryZeroCard } from './CalmBoundaryZeroCard';
 import { CaptureRouterView } from './CaptureRouterView';
-import {
-  ApprovalsOutboundView,
-  type OutboundStageDraft,
-} from './OutboundOpsecAirlock';
+import { CaptureRoutePanel } from './CaptureRoutePanel';
+import { OutboundAirlockView, type OutboundStageDraft } from './OutboundOpsecAirlock';
 import {
   ReviewerGateInspectorDeck,
   type ArtifactDriftError,
   type GateDecisionRequest,
 } from './ReviewerGateInspectorDeck';
-import { DecisionLedgerView } from './DecisionLedgerView';
-import {
-  CommsChannelView,
-  type CreateWaitingClockInput,
-  type StageOutboundPayload as CommsStageOutboundPayload,
-} from './CommsMailMatrixViews';
-import { PeopleCrmView } from './PeopleCrmViews';
+import { SystemDecisionDetail } from './SystemDecisionDetail';
 import { WaitingClocksView, type AddWaitingClockPayload } from './WaitingClocksView';
-import { ApprovalInbox } from '../../approvals/ApprovalInbox';
-import { SignalRadarView } from './SignalRadarViews';
-import { RoutingQuietRulesView } from './RoutingQuietRulesView';
+import { HistoryLedgerView } from './HistoryLedgerView';
 
 export interface InboxCommandPerspectiveProps {
   mode: ModeInfo;
@@ -70,11 +81,31 @@ export interface InboxCommandPerspectiveProps {
   onSelectTab: (viewId: string) => void;
 }
 
-const TLP_PILL: Record<string, string> = {
-  'TLP:RED': 'bg-destructive/15 text-destructive',
-  'TLP:AMBER': 'bg-warning/15 text-warning',
-  'TLP:CLEAR': 'bg-success/15 text-success',
-};
+type UnifiedRow =
+  | {
+      rowId: string;
+      kind: 'system_decision';
+      category: 'decisions';
+      title: string;
+      summary: string;
+      sourceLabel: string;
+      at: string;
+      priorityScore: number;
+      dueMs: number;
+      decision: SystemDecisionItem;
+    }
+  | {
+      rowId: string;
+      kind: 'boundary';
+      category: 'decisions' | 'captures' | 'outbound';
+      title: string;
+      summary: string;
+      sourceLabel: string;
+      at: string;
+      priorityScore: number;
+      dueMs: number;
+      item: BoundaryItem;
+    };
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -85,9 +116,26 @@ function isEditableElement(target: EventTarget | null): boolean {
 }
 
 function initialSectionForTab(tabId: string): InboxSectionId {
-  if (tabId === 'approvals') return 'approvals_outbound';
-  if (tabId === 'para-capture') return 'captures_drops';
-  return 'unified_triage';
+  if (tabId === 'approvals') return 'decisions';
+  if (tabId === 'para-capture' || tabId === 'universal-inbox') return 'captures';
+  return 'triage';
+}
+
+function sectionTitle(section: InboxSectionId): string {
+  switch (section) {
+    case 'triage':
+      return 'Inbox';
+    case 'captures':
+      return 'Captures';
+    case 'decisions':
+      return 'Decisions';
+    case 'outbound':
+      return 'Outbound Airlock';
+    case 'waiting':
+      return 'Waiting & Snoozed';
+    case 'history':
+      return 'History & Ledger';
+  }
 }
 
 export function InboxCommandPerspective({
@@ -99,17 +147,27 @@ export function InboxCommandPerspective({
   const [activeSection, setActiveSection] = useState<InboxSectionId>(() =>
     initialSectionForTab(activeTab.id),
   );
-  const [mobileTab, setMobileTab] = useState<'triage' | 'capture' | 'waiting'>('triage');
+  const [historyInitialTab, setHistoryInitialTab] = useState<'completed' | 'ledger'>('completed');
+  const [mobileTab, setMobileTab] = useState<'triage' | 'captures' | 'waiting'>('triage');
+
+  // Search, filter & sort
+  const [searchQuery, setSearchQuery] = useState('');
   const [triageFilter, setTriageFilter] = useState<TriageFilterChip>('all');
-  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
-  const [focusedPane, setFocusedPane] = useState<'stream' | 'inspector'>('stream');
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [enclaveMenuOpen, setEnclaveMenuOpen] = useState(false);
+  const [decisionSourceFilter, setDecisionSourceFilter] = useState<string>('all');
+  const [sortOrder, setSortOrder] = useState<TriageSortOrder>('priority');
+
+  // Selection & contextual detail drawer (closed by default until an item is clicked)
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [checkedBoundaryIds, setCheckedBoundaryIds] = useState<Set<string>>(() => new Set());
+
+  // Popovers & inline quick capture
+  const [scopeMenuOpen, setScopeMenuOpen] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [qcTitle, setQcTitle] = useState('');
   const [qcBody, setQcBody] = useState('');
-  const [qcKind, setQcKind] = useState<CreateQuickCaptureInput['captureKind']>('text');
-  const [crmFocusContactId, setCrmFocusContactId] = useState<string | undefined>(undefined);
+  const [qcBusy, setQcBusy] = useState(false);
+
+  // Gate / OPSEC states
   const [driftErrorByItemId, setDriftErrorByItemId] = useState<
     Record<string, ArtifactDriftError | undefined>
   >({});
@@ -119,29 +177,29 @@ export function InboxCommandPerspective({
   const [steerOpenTrigger, setSteerOpenTrigger] = useState(0);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const qcInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync section if user explicitly navigated to /app/approvals or /app/para-capture
+  // Sync section when user explicitly routes to /app/approvals or /app/para-capture
   useEffect(() => {
-    if (activeTab.id === 'approvals') setActiveSection('approvals_outbound');
-    else if (activeTab.id === 'para-capture') setActiveSection('captures_drops');
+    if (activeTab.id === 'approvals') setActiveSection('decisions');
+    else if (activeTab.id === 'para-capture' || activeTab.id === 'universal-inbox') {
+      setActiveSection('captures');
+    }
   }, [activeTab.id]);
 
-  // If lens flips to off-hours while viewing Signal Radar, step back to Unified Triage
-  useEffect(() => {
-    if (
-      lens === 'off-hours' &&
-      (activeSection === 'feeds_forums' || activeSection === 'bounty_cves')
-    ) {
-      setActiveSection('unified_triage');
-    }
-  }, [lens, activeSection]);
-
   const handleCreateVaultNote = useCallback(
-    async (title: string, content: string): Promise<number | undefined> => {
-      const created = await viewProps.data.createNote();
+    async (title: string, content: string, tags?: string[]): Promise<number | undefined> => {
+      const created = await viewProps.data.createNote(title, content);
       if (!created) return undefined;
-      await viewProps.data.updateNote(created.id, { title, content });
+      if (!created.title || created.title === 'Untitled') {
+        await viewProps.data.updateNote(created.id, { title, content });
+      }
+      if (tags && tags.length > 0 && typeof viewProps.data.addTag === 'function') {
+        for (const tag of tags) {
+          await viewProps.data.addTag(created.id, tag);
+        }
+      }
       return created.id;
     },
     [viewProps.data],
@@ -149,38 +207,44 @@ export function InboxCommandPerspective({
 
   const store = useInboxHubStore({
     lens,
+    initialScope: 'workspace',
     onCreateVaultNote: handleCreateVaultNote,
   });
 
-  const activeBloomTokens = useMemo(
-    () =>
-      store.workspaceData.rules
-        .filter((r) => r.category === 'bloom_token' && r.enabled)
-        .map((r) => r.pattern)
-        .filter(Boolean),
-    [store.workspaceData.rules],
-  );
+  // Live /api/inbox/* cards, agent proposals, Praxis & workflow approvals (hidden inside airgap enclaves)
+  const showSystemDecisions = !isAirgapEnclave(store.scope) && lens !== 'off-hours';
+  const systemDecisions = useSystemDecisions(showSystemDecisions);
 
-  // Active triage stream filtered by top segmented chips
-  const activeTriageItems = useMemo(
+  const flashNotice = useCallback((msg: string) => {
+    setActionNotice(msg);
+    window.setTimeout(() => {
+      setActionNotice((cur) => (cur === msg ? null : cur));
+    }, 4000);
+  }, []);
+
+  // --- Derived collections ---
+
+  const activeBoundaryTriage = useMemo(
     () => store.items.filter((i) => i.status === 'triage'),
     [store.items],
   );
 
-  const gateAndOutboundItems = useMemo(
-    () =>
-      activeTriageItems.filter(
-        (i) => i.streamKind === 'reviewer_gate' || i.streamKind === 'outbound_quarantine',
-      ),
-    [activeTriageItems],
-  );
-
   const captureItems = useMemo(
-    () => activeTriageItems.filter((i) => i.streamKind === 'raw_capture'),
-    [activeTriageItems],
+    () => activeBoundaryTriage.filter((i) => i.streamKind === 'raw_capture'),
+    [activeBoundaryTriage],
   );
 
-  const waitingClockItems = useMemo(
+  const boundaryGates = useMemo(
+    () => activeBoundaryTriage.filter((i) => i.streamKind === 'reviewer_gate'),
+    [activeBoundaryTriage],
+  );
+
+  const outboundItems = useMemo(
+    () => activeBoundaryTriage.filter((i) => i.streamKind === 'outbound_quarantine'),
+    [activeBoundaryTriage],
+  );
+
+  const waitingItems = useMemo(
     () =>
       store.items.filter(
         (i) =>
@@ -194,55 +258,137 @@ export function InboxCommandPerspective({
     [store.items],
   );
 
-  const filteredTriageItems = useMemo(() => {
-    if (triageFilter === 'gates') {
-      return activeTriageItems.filter((i) => i.streamKind === 'reviewer_gate');
-    }
-    if (triageFilter === 'outbound') {
-      return activeTriageItems.filter((i) => i.streamKind === 'outbound_quarantine');
-    }
-    if (triageFilter === 'captures') {
-      return activeTriageItems.filter((i) => i.streamKind === 'raw_capture');
-    }
-    return activeTriageItems;
-  }, [activeTriageItems, triageFilter]);
-
-  const triageGateCount = useMemo(
-    () => activeTriageItems.filter((i) => i.streamKind === 'reviewer_gate').length,
-    [activeTriageItems],
-  );
-  const triageOutboundCount = useMemo(
-    () => activeTriageItems.filter((i) => i.streamKind === 'outbound_quarantine').length,
-    [activeTriageItems],
+  const liveSystemDecisionItems = useMemo(
+    () => (showSystemDecisions ? systemDecisions.items : []),
+    [showSystemDecisions, systemDecisions.items],
   );
 
-  // Resolve focused item cleanly
-  const focusedItem: BoundaryItem | null = useMemo(() => {
-    const pool =
-      activeSection === 'approvals_outbound' ? gateAndOutboundItems : filteredTriageItems;
-    if (focusedItemId) {
-      const hit = pool.find((i) => i.itemId === focusedItemId);
-      if (hit) return hit;
-    }
-    return pool[0] ?? null;
-  }, [activeSection, filteredTriageItems, focusedItemId, gateAndOutboundItems]);
+  // Unified rows for Triage & Decisions
+  const allUnifiedRows = useMemo<UnifiedRow[]>(() => {
+    const decisionRows: UnifiedRow[] = liveSystemDecisionItems.map((decision) => ({
+      rowId: decision.id,
+      kind: 'system_decision',
+      category: 'decisions',
+      title: decision.title,
+      summary: decision.summary,
+      sourceLabel: `${decision.sourceLabel} · ${decision.kindLabel}`,
+      at: decision.at,
+      priorityScore: decision.sourceKind === 'praxis' ? 10 : 20,
+      dueMs: Number.MAX_SAFE_INTEGER,
+      decision,
+    }));
 
-  const matchedContact: CrmContact | null = useMemo(() => {
-    if (!focusedItem) return null;
-    if (focusedItem.contactId) {
-      const byId = store.workspaceData.contacts.find((c) => c.id === focusedItem.contactId);
-      if (byId) return byId;
-    }
-    const recipient = String(focusedItem.gatePayload?.recipient ?? '').toLowerCase();
-    if (recipient) {
+    const boundaryRows: UnifiedRow[] = activeBoundaryTriage.map((item) => {
+      const category: UnifiedRow['category'] =
+        item.streamKind === 'outbound_quarantine'
+          ? 'outbound'
+          : item.streamKind === 'reviewer_gate'
+            ? 'decisions'
+            : 'captures';
+      const sourceLabel =
+        item.streamKind === 'outbound_quarantine'
+          ? 'Outbound Airlock'
+          : item.streamKind === 'reviewer_gate'
+            ? gateDescriptorFor(item.sourcePluginId).shortLabel
+            : item.extractedEntities.captureKind === 'voice'
+              ? 'Voice memo'
+              : item.extractedEntities.fileName
+                ? 'File capture'
+                : 'Capture';
+      const dueMs = item.slaDueAt ? Date.parse(item.slaDueAt) || Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER;
+      const priorityScore =
+        item.praxisBlockerCount > 0
+          ? 0
+          : item.streamKind === 'outbound_quarantine'
+            ? 15
+            : item.streamKind === 'reviewer_gate'
+              ? 25
+              : 50 + Math.min(40, Math.round(item.clingoPriorityRank / 25));
+
+      return {
+        rowId: item.itemId,
+        kind: 'boundary',
+        category,
+        title: item.title,
+        summary: item.summaryPreview,
+        sourceLabel,
+        at: item.createdAt,
+        priorityScore,
+        dueMs,
+        item,
+      };
+    });
+
+    return [...decisionRows, ...boundaryRows];
+  }, [activeBoundaryTriage, liveSystemDecisionItems]);
+
+  const sortRows = useCallback(
+    (rows: UnifiedRow[]) => {
+      const copy = [...rows];
+      if (sortOrder === 'newest') {
+        copy.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+      } else if (sortOrder === 'due_soon') {
+        copy.sort(
+          (a, b) =>
+            a.dueMs - b.dueMs || (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0),
+        );
+      } else {
+        copy.sort(
+          (a, b) =>
+            a.priorityScore - b.priorityScore ||
+            (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0),
+        );
+      }
+      return copy;
+    },
+    [sortOrder],
+  );
+
+  const filteredTriageRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = allUnifiedRows.filter((row) => {
+      if (triageFilter !== 'all' && row.category !== triageFilter) return false;
+      if (!q) return true;
       return (
-        store.workspaceData.contacts.find(
-          (c) => c.email && c.email.toLowerCase() === recipient,
-        ) ?? null
+        row.title.toLowerCase().includes(q) ||
+        row.summary.toLowerCase().includes(q) ||
+        row.sourceLabel.toLowerCase().includes(q)
       );
-    }
-    return null;
-  }, [focusedItem, store.workspaceData.contacts]);
+    });
+    return sortRows(filtered);
+  }, [allUnifiedRows, searchQuery, sortRows, triageFilter]);
+
+  const filteredDecisionRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = allUnifiedRows.filter((row) => {
+      if (row.category !== 'decisions') return false;
+      if (decisionSourceFilter === 'agent') {
+        if (row.kind !== 'system_decision' || row.decision.sourceKind !== 'agent_proposal') {
+          return false;
+        }
+      } else if (decisionSourceFilter === 'system') {
+        if (row.kind !== 'system_decision' || row.decision.sourceKind === 'agent_proposal') {
+          return false;
+        }
+      } else if (decisionSourceFilter === 'gates') {
+        if (row.kind !== 'boundary') return false;
+      }
+      if (!q) return true;
+      return (
+        row.title.toLowerCase().includes(q) ||
+        row.summary.toLowerCase().includes(q) ||
+        row.sourceLabel.toLowerCase().includes(q)
+      );
+    });
+    return sortRows(filtered);
+  }, [allUnifiedRows, decisionSourceFilter, searchQuery, sortRows]);
+
+  // Resolve currently selected item for the contextual detail drawer
+  const selectedRow: UnifiedRow | null = useMemo(() => {
+    if (!selectedRowId) return null;
+    const hit = allUnifiedRows.find((r) => r.rowId === selectedRowId);
+    return hit ?? null;
+  }, [allUnifiedRows, selectedRowId]);
 
   const totalForeignPending = useMemo(
     () =>
@@ -253,14 +399,25 @@ export function InboxCommandPerspective({
     [store.opaqueForeignCounts],
   );
 
-  // --- Handlers ---
+  const sidebarCounts = useMemo(
+    () => ({
+      triage: allUnifiedRows.length,
+      captures: captureItems.length,
+      decisions: liveSystemDecisionItems.length + boundaryGates.length,
+      outbound: outboundItems.length,
+      waiting: waitingItems.length,
+    }),
+    [
+      allUnifiedRows.length,
+      boundaryGates.length,
+      captureItems.length,
+      liveSystemDecisionItems.length,
+      outboundItems.length,
+      waitingItems.length,
+    ],
+  );
 
-  const flashNotice = useCallback((msg: string) => {
-    setActionNotice(msg);
-    window.setTimeout(() => {
-      setActionNotice((cur) => (cur === msg ? null : cur));
-    }, 4500);
-  }, []);
+  // --- Action handlers ---
 
   const handleStageOutboundDraft = useCallback(
     async (draft: OutboundStageDraft): Promise<BoundaryItem> => {
@@ -273,7 +430,7 @@ export function InboxCommandPerspective({
           recipient: draft.recipient,
           body: draft.body,
           sourcePluginId: draft.sourcePluginId,
-          bloomTokens: activeBloomTokens,
+          bloomTokens: store.bloomTokens,
           opsecPreflight: draft.opsecPreflight,
           gatePayload: {
             kind: draft.kind,
@@ -281,40 +438,14 @@ export function InboxCommandPerspective({
             body: draft.body,
           },
         });
-        setFocusedItemId(created.itemId);
-        flashNotice(`Staged "${created.title}" into #052 Outbound Airlock`);
+        setSelectedRowId(created.itemId);
+        flashNotice(`Staged "${created.title}" in Outbound Airlock`);
         return created;
       } finally {
         setStagingOutbound(false);
       }
     },
-    [activeBloomTokens, flashNotice, store],
-  );
-
-  const handleCommsStageOutbound = useCallback(
-    async (payload: CommsStageOutboundPayload) => {
-      await store.stageOutbound({
-        custodyTier: store.activeEnclave,
-        tlp: payload.tlp,
-        title: payload.title,
-        recipient: payload.recipient,
-        body: payload.body,
-        channel: payload.channel,
-        contactId: payload.contactId,
-        missionId: payload.missionRef,
-        bloomTokens: activeBloomTokens,
-        gatePayload: {
-          kind: payload.channel === 'posse' ? 'posse_post' : 'email',
-          recipient: payload.recipient,
-          body: payload.body,
-          pgpFingerprint: payload.pgpFingerprint,
-          sourceMessageId: payload.sourceMessageId,
-        },
-      });
-      flashNotice(`Staged "${payload.title}" into #052 Outbound Airlock`);
-      setActiveSection('approvals_outbound');
-    },
-    [activeBloomTokens, flashNotice, store],
+    [flashNotice, store],
   );
 
   const handleDecideGate = useCallback(
@@ -338,12 +469,13 @@ export function InboxCommandPerspective({
           },
         });
         setDriftErrorByItemId((prev) => ({ ...prev, [targetId]: undefined }));
+        setSelectedRowId((cur) => (cur === targetId ? null : cur));
         flashNotice(
           req.verdict === 'approved_signed' || req.verdict === 'waived_signed'
-            ? 'Signed Ed25519 receipt appended to #054 Decision Ledger'
+            ? 'Signed receipt recorded in Decision Ledger'
             : req.verdict === 'changes_requested'
-              ? 'Changes requested — steering note attached'
-              : 'Gate / outbound hold aborted',
+              ? 'Changes requested'
+              : 'Item held / aborted',
         );
       } catch (err) {
         if (err instanceof InboxHubApiError && err.status === 409) {
@@ -384,7 +516,7 @@ export function InboxCommandPerspective({
             checkedAt: new Date().toISOString(),
           },
         });
-        flashNotice('Metadata scrubbed (#082) and OPSEC airlock re-verified');
+        flashNotice('Metadata scrubbed and OPSEC pre-flight re-checked');
       } finally {
         setScrubbingItemId(null);
       }
@@ -392,115 +524,96 @@ export function InboxCommandPerspective({
     [flashNotice, store],
   );
 
-  const handleCreateWaitingClock = useCallback(
-    async (input: CreateWaitingClockInput | AddWaitingClockPayload) => {
-      const isAddPayload = 'kind' in input;
-      await store.createItem({
-        custodyTier: store.activeEnclave,
-        tlp: enclaveMetaFor(store.activeEnclave).defaultTlp,
-        streamKind: 'waiting_clock',
-        sourcePluginId: input.sourcePluginId || 'tasks.delegation_waiting_for',
-        status: 'waiting_external',
-        title: input.title,
-        summaryPreview: input.summaryPreview,
-        contactId: input.contactId,
-        missionId: 'missionId' in input ? input.missionId : undefined,
-        slaDueAt: input.slaDueAt,
-        gatePayload: {
-          ...(input.gatePayload ?? {}),
-          startedAt: new Date().toISOString(),
-          ...(isAddPayload
-            ? {
-                counterparty: input.counterparty,
-                clockKind: input.kind,
-                threadRef: input.threadRef,
-              }
-            : {}),
-        },
-      });
-      flashNotice(`Logged waiting clock: "${input.title}"`);
+  const handleRouteCapture = useCallback(
+    async (item: BoundaryItem, target: CaptureRouteTarget, opts?: RouteCaptureOptions) => {
+      const ref = await store.routeCaptureItem(item, target, opts);
+      setSelectedRowId((cur) => (cur === item.itemId ? null : cur));
+      if (ref) flashNotice(`Moved to ${ref}`);
+      return ref;
     },
     [flashNotice, store],
   );
 
-  const handleQuickCaptureSubmit = async () => {
-    const title = qcTitle.trim();
-    if (!title) return;
-    await store.createCapture({
-      title,
-      body: qcBody.trim() || undefined,
-      captureKind: qcKind,
-    });
-    setQcTitle('');
-    setQcBody('');
-    setQuickCaptureOpen(false);
-    flashNotice(`Captured "${title}" into ${enclaveMetaFor(store.activeEnclave).shortLabel}`);
-  };
-
-  // --- Signal Radar pull-only actions (INBOX-INV-04: zero push toasts) ---
-
-  const handleClipToNoesis = useCallback(
-    async (sig: RadarSignalItem) => {
-      await handleCreateVaultNote(
-        `Noesis Clip — ${sig.title}`,
-        `# ${sig.title}\n\n- Source: ${sig.source}\n- Score: ${sig.score}\n${sig.url ? `- URL: ${sig.url}\n` : ''}\n${sig.summary}\n`,
-      );
-      store.setWorkspaceData((prev) => ({
-        ...prev,
-        radarItems: prev.radarItems.map((r) =>
-          r.id === sig.id ? { ...r, clippedToNoesis: true } : r,
-        ),
-      }));
-    },
-    [handleCreateVaultNote, store],
-  );
-
-  const handleSpawnBasanos = useCallback(
-    async (sig: RadarSignalItem) => {
+  const handleAddClock = useCallback(
+    async (input: AddWaitingClockPayload) => {
       await store.createItem({
         custodyTier: store.activeEnclave,
-        tlp: 'TLP:AMBER',
-        streamKind: 'reviewer_gate',
-        sourcePluginId: 'inbox.basanos_severity_judge',
-        status: 'triage',
-        title: `Basanos p0 Intake: ${sig.title}`,
-        summaryPreview: `${sig.source} · Score ${sig.score} — ${sig.summary}`,
-        praxisBlockerCount: 1,
-        clingoPriorityRank: 50,
+        tlp: enclaveMetaFor(store.activeEnclave).defaultTlp,
+        streamKind: 'waiting_clock',
+        sourcePluginId: input.sourcePluginId,
+        status: 'waiting_external',
+        title: input.title,
+        summaryPreview: input.summaryPreview,
+        slaDueAt: input.slaDueAt,
         gatePayload: {
-          cvssScore: sig.severity === 'critical' ? 9.4 : 7.8,
-          cvssVector: 'CVSS:4.0/AV:N/AC:L/PR:N/UI:N',
-          pocStatus: 'pending_repro',
-          sourceUrl: sig.url,
+          ...input.gatePayload,
+          startedAt: new Date().toISOString(),
         },
       });
-      store.setWorkspaceData((prev) => ({
-        ...prev,
-        radarItems: prev.radarItems.map((r) =>
-          r.id === sig.id ? { ...r, spawnedBasanos: true } : r,
-        ),
-      }));
+      flashNotice(`Tracking "${input.title}"`);
     },
-    [store],
+    [flashNotice, store],
   );
 
-  // --- Keyboard Ergonomics Engine (Section 5; NEVER intercepts Alt+1..Alt+6!) ---
+  const handleQuickCaptureSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = qcTitle.trim();
+    if (!title || qcBusy) return;
+    setQcBusy(true);
+    try {
+      const isUrl = /^https?:\/\//i.test(qcBody.trim()) || /^https?:\/\//i.test(title);
+      await store.createCapture({
+        title,
+        body: qcBody.trim() || undefined,
+        captureKind: isUrl ? 'clip' : 'text',
+      });
+      setQcTitle('');
+      setQcBody('');
+      setQuickCaptureOpen(false);
+      flashNotice(`Captured "${title}"`);
+    } finally {
+      setQcBusy(false);
+    }
+  };
+
+  const handleQuickFileUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setQcBusy(true);
+    try {
+      const { item, attachmentWarning } = await store.createFileCapture(file, qcTitle.trim() || undefined, qcBody.trim() || undefined);
+      setQcTitle('');
+      setQcBody('');
+      setQuickCaptureOpen(false);
+      setSelectedRowId(item.itemId);
+      flashNotice(attachmentWarning ? `Captured "${item.title}" (${attachmentWarning})` : `Captured "${item.title}"`);
+    } catch (err) {
+      flashNotice(err instanceof Error ? err.message : 'File capture failed');
+    } finally {
+      setQcBusy(false);
+    }
+  };
+
+  // --- Keyboard navigation (never intercepts Alt+1..6) ---
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      // UI-INV-06 / Global Hub Switcher: NEVER intercept Alt+1..Alt+6
       if (e.altKey && /^[1-6]$/.test(e.key)) return;
 
-      // Ctrl/Cmd+Shift+E -> Explicit Custody Enclave Switcher
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
         e.preventDefault();
-        setEnclaveMenuOpen((v) => !v);
+        setScopeMenuOpen((v) => !v);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (scopeMenuOpen) setScopeMenuOpen(false);
+        else if (quickCaptureOpen) setQuickCaptureOpen(false);
+        else if (selectedRowId) setSelectedRowId(null);
         return;
       }
 
       if (isEditableElement(e.target)) return;
 
-      // Ctrl/Cmd+Z -> Undo last archive/snooze/route
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         if (store.canUndo) {
           e.preventDefault();
@@ -511,29 +624,28 @@ export function InboxCommandPerspective({
 
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      // 1-4 Primary view switchers
-      if (e.key === '1') {
+      if (e.key === '/') {
         e.preventDefault();
-        setActiveSection('unified_triage');
-        return;
-      }
-      if (e.key === '2') {
-        e.preventDefault();
-        setActiveSection('captures_drops');
-        return;
-      }
-      if (e.key === '3') {
-        e.preventDefault();
-        setActiveSection('approvals_outbound');
-        return;
-      }
-      if (e.key === '4') {
-        e.preventDefault();
-        setActiveSection('waiting_clocks');
+        searchInputRef.current?.focus();
         return;
       }
 
-      // c -> Quick Capture
+      const sectionKeys: Record<string, InboxSectionId> = {
+        '1': 'triage',
+        '2': 'captures',
+        '3': 'decisions',
+        '4': 'outbound',
+        '5': 'waiting',
+        '6': 'history',
+      };
+      if (sectionKeys[e.key]) {
+        e.preventDefault();
+        setActiveSection(sectionKeys[e.key]);
+        setSelectedRowId(null);
+        setCheckedBoundaryIds(new Set());
+        return;
+      }
+
       if (e.key === 'c') {
         e.preventDefault();
         setQuickCaptureOpen(true);
@@ -541,95 +653,56 @@ export function InboxCommandPerspective({
         return;
       }
 
-      // Stream navigation & triage actions on Unified Triage / Approvals
-      if (activeSection !== 'unified_triage' && activeSection !== 'approvals_outbound') return;
+      const activeList =
+        activeSection === 'triage'
+          ? filteredTriageRows
+          : activeSection === 'decisions'
+            ? filteredDecisionRows
+            : [];
 
-      const list =
-        activeSection === 'approvals_outbound' ? gateAndOutboundItems : filteredTriageItems;
-      if (list.length === 0) return;
-
-      const curIdx = focusedItem ? list.findIndex((i) => i.itemId === focusedItem.itemId) : 0;
+      if (activeList.length === 0) return;
+      const curIdx = selectedRowId
+        ? activeList.findIndex((r) => r.rowId === selectedRowId)
+        : -1;
 
       if (e.key === 'j') {
         e.preventDefault();
-        const next = list[(curIdx + 1) % list.length];
-        if (next) setFocusedItemId(next.itemId);
+        const next = activeList[(curIdx + 1) % activeList.length];
+        if (next) setSelectedRowId(next.rowId);
         return;
       }
       if (e.key === 'k') {
         e.preventDefault();
-        const prev = list[(curIdx - 1 + list.length) % list.length];
-        if (prev) setFocusedItemId(prev.itemId);
-        return;
-      }
-      if (e.key === 'h') {
-        e.preventDefault();
-        setFocusedPane('stream');
-        return;
-      }
-      if (e.key === 'l') {
-        e.preventDefault();
-        setFocusedPane('inspector');
-        return;
-      }
-      if (e.key === ' ' && focusedItem) {
-        e.preventDefault();
-        setSelectedIds((prev) => {
-          const next = new Set(prev);
-          if (next.has(focusedItem.itemId)) next.delete(focusedItem.itemId);
-          else next.add(focusedItem.itemId);
-          return next;
-        });
-        return;
-      }
-      if (e.key === 'e' && focusedItem) {
-        e.preventDefault();
-        void store.archiveItem(focusedItem);
-        return;
-      }
-      if (e.key === 's' && focusedItem) {
-        if (
-          focusedItem.streamKind === 'reviewer_gate' ||
-          focusedItem.streamKind === 'outbound_quarantine'
-        ) {
-          e.preventDefault();
-          if (
-            focusedItem.streamKind === 'outbound_quarantine' &&
-            !isOpsecAirlockGreen(focusedItem.opsecPreflight)
-          ) {
-            flashNotice('Blocked by #052 OPSEC Airlock — resolve pre-flight checks before signing');
-            return;
-          }
-          if (driftErrorByItemId[focusedItem.itemId]) return;
-          void handleDecideGate({
-            item: focusedItem,
-            verdict: 'approved_signed',
-          });
-        }
-        return;
-      }
-      if (e.key === 'R' && e.shiftKey && focusedItem) {
-        e.preventDefault();
-        setSteerOpenTrigger((n) => n + 1);
+        const prev = activeList[(curIdx - 1 + activeList.length) % activeList.length];
+        if (prev) setSelectedRowId(prev.rowId);
         return;
       }
 
-      // One-key GTD capture routing (t/n/m/b/f) when a capture is focused
-      if (focusedItem && focusedItem.streamKind === 'raw_capture') {
-        const keyMap: Record<string, CaptureRouteTarget> = {
-          t: 'task',
-          n: 'note',
-          m: 'mission',
-          b: 'voucher',
-          f: 'fsrs',
-        };
-        const target = keyMap[e.key];
-        if (target) {
-          e.preventDefault();
-          void store.routeCaptureItem(focusedItem, target).then((msg) => {
-            if (msg) flashNotice(msg);
-          });
+      if (!selectedRow || selectedRow.kind !== 'boundary') return;
+      const item = selectedRow.item;
+
+      if (e.key === 'e') {
+        e.preventDefault();
+        void store.archiveItem(item);
+        setSelectedRowId(null);
+        return;
+      }
+      if (
+        e.key === 's' &&
+        (item.streamKind === 'reviewer_gate' || item.streamKind === 'outbound_quarantine')
+      ) {
+        e.preventDefault();
+        if (item.streamKind === 'outbound_quarantine' && !isOpsecAirlockGreen(item.opsecPreflight)) {
+          flashNotice('Blocked by OPSEC pre-flight — resolve issues before releasing');
+          return;
         }
+        if (driftErrorByItemId[item.itemId]) return;
+        void handleDecideGate({ item, verdict: 'approved_signed' });
+        return;
+      }
+      if (e.key === 'R' && e.shiftKey) {
+        e.preventDefault();
+        setSteerOpenTrigger((n) => n + 1);
       }
     };
 
@@ -638,149 +711,177 @@ export function InboxCommandPerspective({
   }, [
     activeSection,
     driftErrorByItemId,
-    filteredTriageItems,
+    filteredDecisionRows,
+    filteredTriageRows,
     flashNotice,
-    focusedItem,
-    gateAndOutboundItems,
     handleDecideGate,
+    quickCaptureOpen,
+    scopeMenuOpen,
+    selectedRow,
+    selectedRowId,
     store,
   ]);
 
-  const activeEnclaveMeta = enclaveMetaFor(store.activeEnclave);
-  const qcEntities = useMemo(
-    () => extractLocalEntities(`${qcTitle} ${qcBody}`),
-    [qcTitle, qcBody],
+  const checkedBoundaryItems = useMemo(
+    () => activeBoundaryTriage.filter((i) => checkedBoundaryIds.has(i.itemId)),
+    [activeBoundaryTriage, checkedBoundaryIds],
   );
 
-  // --- Mobile (< 768px) 3-Tab Thumb-Zone Companion ---
+  const openDetailDrawer = Boolean(selectedRow);
+
+  const renderDrawerBody = () => {
+    if (!selectedRow) return null;
+
+    if (selectedRow.kind === 'system_decision') {
+      return (
+        <SystemDecisionDetail
+          item={selectedRow.decision}
+          onDecided={(text, conflict) => {
+            systemDecisions.recordDecisionOutcome(text, conflict);
+            flashNotice(text);
+            if (!conflict) setSelectedRowId(null);
+          }}
+        />
+      );
+    }
+
+    const item = selectedRow.item;
+    if (item.streamKind === 'raw_capture') {
+      return (
+        <CaptureRoutePanel
+          item={item}
+          projects={store.para.projects}
+          areas={store.para.areas}
+          onRoute={handleRouteCapture}
+          onUpdate={(id, patch) => store.updateItem(id, patch)}
+          onSnooze={async (target, preset) => {
+            await store.snoozeItem(target, preset);
+            setSelectedRowId(null);
+            flashNotice(`Snoozed "${target.title}"`);
+          }}
+          onArchive={async (target) => {
+            await store.archiveItem(target);
+            setSelectedRowId(null);
+            flashNotice(`Archived "${target.title}"`);
+          }}
+          onOpenNote={viewProps.onOpenNote}
+        />
+      );
+    }
+
+    return (
+      <ReviewerGateInspectorDeck
+        item={item}
+        driftError={driftErrorByItemId[item.itemId] ?? null}
+        onDecide={handleDecideGate}
+        onScrubMetadata={handleScrubOutboundItem}
+        onRefreshItem={async () => {
+          await store.refresh();
+        }}
+        onDismissDrift={(id) =>
+          setDriftErrorByItemId((prev) => ({ ...prev, [id]: undefined }))
+        }
+        deciding={decidingItemId === item.itemId}
+        scrubbing={scrubbingItemId === item.itemId}
+        steerOpenTrigger={steerOpenTrigger}
+      />
+    );
+  };
+
+  // --- Mobile (< 768px) Companion ---
   if (phone) {
     return (
       <div
         data-testid="inbox-mobile-companion"
         className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface/40 px-3">
-          <div className="flex items-center gap-2 text-xs font-semibold">
-            <Inbox className="size-4 text-primary" />
-            <span>Inbox · {activeEnclaveMeta.shortLabel}</span>
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-surface/40 px-3">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Inbox className="size-4 text-muted-foreground" />
+            <span>Inbox</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              {scopeLabelFor(store.scope)}
+            </span>
           </div>
           <Button
             size="sm"
             variant={store.quietMode ? 'secondary' : 'ghost'}
-            className="h-7 gap-1 px-2 text-xxs"
+            className="h-7 gap-1 px-2 text-xs"
             onClick={store.toggleQuietMode}
           >
-            <BellOff className="size-3" />
-            <span>{store.quietMode ? 'Quiet' : 'Live'}</span>
+            <BellOff className="size-3.5" />
+            {store.quietMode ? 'Quiet' : 'Live'}
           </Button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          {mobileTab === 'triage' && (
-            <div className="space-y-3">
-              <ApprovalInbox />
-              {activeTriageItems.length === 0 ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {selectedRow ? (
+            <div className="p-4 space-y-3">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelectedRowId(null)}
+                className="h-7 px-2 text-xs text-muted-foreground"
+              >
+                ← Back
+              </Button>
+              {renderDrawerBody()}
+            </div>
+          ) : mobileTab === 'triage' ? (
+            <div className="p-3">
+              {filteredTriageRows.length === 0 ? (
                 <CalmBoundaryZeroCard
-                  activeEnclave={store.activeEnclave}
+                  scope={store.scope}
                   quietMode={store.quietMode}
                   quietBufferedCount={store.quietBufferedCount}
                   quietBufferedItems={store.quietBufferedItems}
                   expiringClocks={store.expiringClocks}
                   todaySignedReceiptsCount={store.todaySignedReceiptsCount}
                   ledgerStatus={store.ledgerStatus}
-                  latestMerkleRoot={store.latestMerkleRoot}
                   onBringToTriage={store.bringFromQuietDigest}
                   onOpenWorkMissions={() => viewProps.navigateView('workspaces')}
                 />
               ) : (
-                activeTriageItems.map((item) => (
-                  <div
-                    key={item.itemId}
-                    className="space-y-2 rounded-xl border border-border bg-surface/40 p-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-semibold text-foreground">{item.title}</span>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded px-1.5 py-px font-mono text-[10px]',
-                          TLP_PILL[item.tlp] ?? 'bg-surface-2 text-muted-foreground',
-                        )}
-                      >
-                        {item.tlp}
+                <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                  {filteredTriageRows.map((row) => (
+                    <button
+                      key={row.rowId}
+                      type="button"
+                      onClick={() => setSelectedRowId(row.rowId)}
+                      className="flex w-full items-start justify-between gap-2 px-3 py-2.5 text-left"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium text-foreground">{row.title}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{row.sourceLabel}</p>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {formatRelativeTime(row.at)}
                       </span>
-                    </div>
-                    {item.summaryPreview && (
-                      <p className="text-muted-foreground">{item.summaryPreview}</p>
-                    )}
-                    <div className="flex flex-wrap gap-1.5">
-                      {(item.streamKind === 'reviewer_gate' ||
-                        item.streamKind === 'outbound_quarantine') && (
-                        <Button
-                          size="sm"
-                          className="h-7 gap-1 text-xs"
-                          disabled={
-                            item.streamKind === 'outbound_quarantine' &&
-                            !isOpsecAirlockGreen(item.opsecPreflight)
-                          }
-                          onClick={() =>
-                            void handleDecideGate({
-                              item,
-                              verdict: 'approved_signed',
-                            })
-                          }
-                        >
-                          <KeyRound className="size-3" />
-                          <span>Sign</span>
-                        </Button>
-                      )}
-                      {item.streamKind === 'raw_capture' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
-                          onClick={() => void store.routeCaptureItem(item, 'task')}
-                        >
-                          Task
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-xs"
-                        onClick={() => void store.archiveItem(item)}
-                      >
-                        Done
-                      </Button>
-                    </div>
-                  </div>
-                ))
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-          )}
-
-          {mobileTab === 'capture' && (
+          ) : mobileTab === 'captures' ? (
             <CaptureRouterView
-              activeEnclave={store.activeEnclave}
               items={captureItems}
+              selectedItemId={selectedRowId}
+              onSelectItem={setSelectedRowId}
               onCreateCapture={store.createCapture}
-              onRouteCapture={store.routeCaptureItem}
+              onCreateFileCapture={store.createFileCapture}
+              onRouteCapture={handleRouteCapture}
               onSnoozeItem={(item, preset) => store.snoozeItem(item, preset)}
               onArchiveItem={(item) => store.archiveItem(item)}
-              lastUndoLabel={store.lastUndoLabel}
-              onUndo={store.undoLast}
-              onDismissUndo={store.dismissUndo}
+              onNotice={flashNotice}
             />
-          )}
-
-          {mobileTab === 'waiting' && (
+          ) : (
             <WaitingClocksView
-              activeEnclave={store.activeEnclave}
-              items={waitingClockItems}
-              contacts={store.workspaceData.contacts}
-              onAddClock={handleCreateWaitingClock}
-              onSnoozeItem={(id, until) => {
+              items={waitingItems}
+              onAddClock={handleAddClock}
+              onSnoozeItem={async (id, until) => {
                 const target = store.items.find((i) => i.itemId === id);
-                if (target) return store.snoozeItem(target, until);
+                if (target) await store.snoozeItem(target, until);
               }}
               onReturnToTriage={store.bringFromQuietDigest}
               onResolveItem={async (id) => {
@@ -797,15 +898,18 @@ export function InboxCommandPerspective({
         >
           {(
             [
-              { id: 'triage', label: `Triage (${store.counts.unifiedTriage})` },
-              { id: 'capture', label: `Capture (${store.counts.capturesDrops})` },
-              { id: 'waiting', label: `Waiting (${store.counts.waitingClocks})` },
+              { id: 'triage', label: `Inbox (${sidebarCounts.triage})` },
+              { id: 'captures', label: `Captures (${sidebarCounts.captures})` },
+              { id: 'waiting', label: `Waiting (${sidebarCounts.waiting})` },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => setMobileTab(t.id)}
+              onClick={() => {
+                setMobileTab(t.id);
+                setSelectedRowId(null);
+              }}
               className={cn(
                 'h-11 font-medium transition-colors',
                 mobileTab === t.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground',
@@ -819,79 +923,66 @@ export function InboxCommandPerspective({
     );
   }
 
-  // --- Desktop Full-Bleed Inbox Command Shell ---
-
-  const selectedList = filteredTriageItems.filter((i) => selectedIds.has(i.itemId));
+  // --- Desktop Calm 2-Pane Shell + Contextual Detail Drawer ---
 
   return (
     <div
       data-testid="inbox-command-perspective"
       data-enclave={store.activeEnclave}
+      data-scope={store.scope}
       className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
     >
-      {/* Persistent w-52 Sidebar */}
+      {/* Lean w-52 Sidebar */}
       <InboxHubSidebar
         activeSection={activeSection}
         onSelectSection={(sec) => {
           setActiveSection(sec);
-          setSelectedIds(new Set());
+          setSelectedRowId(null);
+          setCheckedBoundaryIds(new Set());
         }}
-        counts={store.counts}
-        lens={lens}
+        counts={sidebarCounts}
       />
 
       {/* Main Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Calm h-12 Toolbar */}
+        {/* Clean h-12 Toolbar */}
         <header
           data-testid="inbox-command-toolbar"
-          className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/40 px-4"
+          className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/40 px-4"
         >
-          <div className="flex min-w-0 items-center gap-2">
-            {activeSection === 'unified_triage' ? (
-              <div
-                role="tablist"
-                aria-label="Unified Triage stream filter"
-                className="inline-flex items-center rounded-lg border border-border/80 bg-surface/60 p-0.5"
-              >
-                {(
-                  [
-                    { id: 'all', label: `All (${activeTriageItems.length})` },
-                    { id: 'gates', label: `Gates (${triageGateCount})` },
-                    { id: 'outbound', label: `Outbound (${triageOutboundCount})` },
-                    { id: 'captures', label: `Captures (${captureItems.length})` },
-                  ] as const
-                ).map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={triageFilter === chip.id}
-                    data-testid={`triage-filter-${chip.id}`}
-                    onClick={() => setTriageFilter(chip.id)}
-                    className={cn(
-                      'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
-                      triageFilter === chip.id
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <span className="truncate text-sm font-semibold text-foreground">
-                {sectionHeading(activeSection)}
-              </span>
-            )}
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <h1 className="shrink-0 text-sm font-semibold text-foreground">
+              {sectionTitle(activeSection)}
+            </h1>
+
+            <div className="relative max-w-xs flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-2 size-3.5 text-muted-foreground" />
+              <Input
+                ref={searchInputRef}
+                aria-label="Search inbox"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search… (/)"
+                className="h-7 bg-background pl-8 pr-7 text-xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
 
             {actionNotice && (
               <span
                 role="status"
-                className="hidden items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary lg:inline-flex"
+                className="hidden items-center gap-1.5 text-xs text-muted-foreground xl:inline-flex"
               >
-                <Check className="size-3" />
+                <Check className="size-3.5 text-success" />
                 <span className="max-w-xs truncate">{actionNotice}</span>
               </span>
             )}
@@ -908,7 +999,7 @@ export function InboxCommandPerspective({
                 className="h-7 gap-1 px-2 text-xs"
               >
                 <Undo2 className="size-3" />
-                <span className="hidden md:inline">Undo</span>
+                Undo
               </Button>
             )}
 
@@ -921,47 +1012,76 @@ export function InboxCommandPerspective({
                 setQuickCaptureOpen((v) => !v);
                 window.setTimeout(() => qcInputRef.current?.focus(), 0);
               }}
-              className="h-7 gap-1 px-2 text-xs"
+              className="h-7 gap-1 px-2.5 text-xs"
               title="Quick Capture (c)"
             >
               <Plus className="size-3.5" />
-              <span className="hidden sm:inline">Capture</span>
+              Capture
             </Button>
 
-            {/* Enclave Switcher Pill (INBOX-INV-02: strictly opaque foreign counts) */}
+            {/* Scope / Enclave Switcher (strictly opaque counts for isolated airgap enclaves) */}
             <div className="relative">
               <button
                 type="button"
                 data-testid="inbox-enclave-pill"
-                aria-expanded={enclaveMenuOpen}
-                onClick={() => setEnclaveMenuOpen((v) => !v)}
-                title="Switch Custody Enclave (Ctrl/Cmd+Shift+E)"
-                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40"
+                aria-expanded={scopeMenuOpen}
+                onClick={() => setScopeMenuOpen((v) => !v)}
+                title="Switch Scope / Enclave (Ctrl+Shift+E)"
+                className={cn(
+                  'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                  isAirgapEnclave(store.scope)
+                    ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                    : 'border-border bg-background text-foreground hover:bg-muted/50',
+                )}
               >
-                <Lock className="size-3 text-primary" />
-                <span>{activeEnclaveMeta.shortLabel}</span>
+                {isAirgapEnclave(store.scope) ? (
+                  <Lock className="size-3" />
+                ) : (
+                  <Layers className="size-3 text-muted-foreground" />
+                )}
+                <span>{scopeLabelFor(store.scope)}</span>
                 {totalForeignPending > 0 && (
                   <span
                     data-testid="inbox-foreign-opaque-dot"
-                    className="inline-flex items-center gap-0.5 rounded-full bg-warning/15 px-1.5 py-px font-mono text-[10px] font-semibold text-warning"
+                    className="font-mono text-[11px] font-semibold text-warning"
                   >
                     •{totalForeignPending}
                   </span>
                 )}
-                <ChevronDown className="size-3 opacity-70" />
+                <ChevronDown className="size-3 opacity-60" />
               </button>
 
-              {enclaveMenuOpen && (
+              {scopeMenuOpen && (
                 <div
                   data-testid="inbox-enclave-menu"
-                  className="absolute right-0 z-30 mt-1.5 w-72 rounded-xl border border-border bg-background p-1.5 shadow-lg"
+                  className="absolute right-0 z-30 mt-1.5 w-72 rounded-lg border border-border bg-background p-1.5 shadow-md"
                 >
-                  <div className="flex items-center justify-between px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    <span>Custody Enclave</span>
-                    <span className="font-mono">Ctrl+Shift+E</span>
-                  </div>
+                  <button
+                    type="button"
+                    data-testid="enclave-option-workspace"
+                    onClick={() => {
+                      store.setScope('workspace');
+                      setSelectedRowId(null);
+                      setCheckedBoundaryIds(new Set());
+                      setScopeMenuOpen(false);
+                    }}
+                    className={cn(
+                      'flex w-full items-start justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
+                      store.scope === 'workspace' ? 'bg-primary/10 text-foreground' : 'hover:bg-muted',
+                    )}
+                  >
+                    <div>
+                      <div className="font-medium">Workspace (Default)</div>
+                      <div className="mt-0.5 text-[11px] text-muted-foreground">
+                        Personal, Engineering, and live system decisions. Airgap stays isolated.
+                      </div>
+                    </div>
+                  </button>
+
+                  <div className="my-1 border-t border-border" />
+
                   {ENCLAVE_LIST.map((enc) => {
-                    const active = enc.id === store.activeEnclave;
+                    const active = store.scope === enc.id;
                     const opaque = store.opaqueForeignCounts.find(
                       (c) => c.custodyTier === enc.id,
                     );
@@ -971,32 +1091,32 @@ export function InboxCommandPerspective({
                         type="button"
                         data-testid={`enclave-option-${enc.id}`}
                         onClick={() => {
-                          store.setActiveEnclave(enc.id);
-                          setFocusedItemId(null);
-                          setSelectedIds(new Set());
-                          setEnclaveMenuOpen(false);
+                          store.setScope(enc.id as InboxScope);
+                          setSelectedRowId(null);
+                          setCheckedBoundaryIds(new Set());
+                          setScopeMenuOpen(false);
                         }}
                         className={cn(
-                          'flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors',
-                          active ? 'bg-primary/10 text-foreground' : 'hover:bg-surface',
+                          'flex w-full items-start justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
+                          active ? 'bg-primary/10 text-foreground' : 'hover:bg-muted',
                         )}
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 font-medium">
+                            {enc.airgapped && <Lock className="size-3 text-destructive" />}
                             <span>{enc.label}</span>
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              {enc.defaultTlp}
-                            </span>
                           </div>
                           <div className="mt-0.5 text-[11px] text-muted-foreground">
                             {enc.description}
                           </div>
                         </div>
-                        {!active && opaque && (opaque.pendingGatesCount > 0 || opaque.urgentSlaCount > 0) && (
-                          <span className="shrink-0 rounded bg-warning/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-warning">
-                            {opaque.pendingGatesCount}g · {opaque.urgentSlaCount}u
-                          </span>
-                        )}
+                        {!active &&
+                          opaque &&
+                          (opaque.pendingGatesCount > 0 || opaque.urgentSlaCount > 0) && (
+                            <span className="shrink-0 font-mono text-[11px] font-medium text-warning">
+                              {opaque.pendingGatesCount}g · {opaque.urgentSlaCount}u
+                            </span>
+                          )}
                       </button>
                     );
                   })}
@@ -1004,15 +1124,15 @@ export function InboxCommandPerspective({
               )}
             </div>
 
-            {/* Quiet Digest Toggle (INBOX-INV-05) */}
+            {/* Quiet Mode Toggle */}
             <button
               type="button"
               data-testid="inbox-quiet-toggle"
               aria-pressed={store.quietMode}
               onClick={store.toggleQuietMode}
-              title="Buffer non-critical items into #095 Quiet Digest"
+              title="Buffer low-priority items into Quiet Digest"
               className={cn(
-                'inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
                 store.quietMode
                   ? 'border-primary/40 bg-primary/10 text-primary'
                   : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -1021,55 +1141,93 @@ export function InboxCommandPerspective({
               <BellOff className="size-3" />
               <span>Quiet</span>
               {store.quietBufferedCount > 0 && (
-                <span className="rounded bg-surface-2 px-1 font-mono text-[10px] tabular-nums">
+                <span className="font-mono text-[11px] tabular-nums">
                   {store.quietBufferedCount}
                 </span>
               )}
             </button>
+
+            {/* Keyboard shortcuts help popover */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="Keyboard shortcuts"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                >
+                  <Keyboard className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-56 p-3 text-xs">
+                <div className="mb-2 font-medium text-foreground">Shortcuts</div>
+                <dl className="space-y-1.5 text-muted-foreground">
+                  {[
+                    ['1 – 6', 'Switch view'],
+                    ['j / k', 'Next / previous item'],
+                    ['/', 'Search'],
+                    ['c', 'Quick capture'],
+                    ['e', 'Archive selected'],
+                    ['s', 'Sign & release gate'],
+                    ['Esc', 'Close drawer'],
+                    ['Ctrl+Z', 'Undo'],
+                  ].map(([k, desc]) => (
+                    <div key={k} className="flex items-center justify-between gap-2">
+                      <span>{desc}</span>
+                      <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                        {k}
+                      </kbd>
+                    </div>
+                  ))}
+                </dl>
+              </PopoverContent>
+            </Popover>
           </div>
         </header>
 
-        {/* Inline Enclave-Scoped Quick Capture Strip (triggered via `c` or toolbar button) */}
+        {/* Inline Quick Capture Bar */}
         {quickCaptureOpen && (
           <form
             data-testid="inline-quick-capture-bar"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleQuickCaptureSubmit();
-            }}
-            className="shrink-0 border-b border-primary/30 bg-surface/60 px-4 py-2.5"
+            onSubmit={(e) => void handleQuickCaptureSubmit(e)}
+            className="shrink-0 border-b border-border bg-surface/60 px-4 py-2.5"
           >
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
-              <select
-                aria-label="Quick capture kind"
-                value={qcKind}
-                onChange={(e) =>
-                  setQcKind(e.target.value as CreateQuickCaptureInput['captureKind'])
-                }
-                className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
-              >
-                <option value="text">Text / Thought</option>
-                <option value="voice">Voice Memo (#154)</option>
-                <option value="receipt">Receipt OCR (#117)</option>
-                <option value="encrypted_drop">Encrypted Drop (#156)</option>
-              </select>
+            <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
               <Input
                 ref={qcInputRef}
                 aria-label="Quick capture title"
                 value={qcTitle}
                 onChange={(e) => setQcTitle(e.target.value)}
-                placeholder={`Capture into ${activeEnclaveMeta.label} (supports [[wikilinks]], ~45m, €184.20, 2026-12-31)…`}
+                placeholder="Quick capture… (supports [[wikilinks]], ~30m, 2026-12-31)"
                 className="h-8 min-w-56 flex-1 bg-background text-xs"
               />
               <Input
                 aria-label="Quick capture details"
                 value={qcBody}
                 onChange={(e) => setQcBody(e.target.value)}
-                placeholder="Optional note / URL / IBAN…"
-                className="h-8 w-56 bg-background text-xs"
+                placeholder="Optional note or URL…"
+                className="h-8 w-52 bg-background text-xs"
               />
-              <Button type="submit" size="sm" className="h-8 px-3 text-xs" disabled={!qcTitle.trim()}>
-                Capture
+              <label
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'h-8 cursor-pointer gap-1 px-2 text-xs',
+                )}
+              >
+                <FileUp className="size-3.5" />
+                File
+                <input
+                  type="file"
+                  className="sr-only"
+                  onChange={(e) => {
+                    void handleQuickFileUpload(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              <Button type="submit" size="sm" className="h-8 px-3 text-xs" disabled={!qcTitle.trim() || qcBusy}>
+                Add
               </Button>
               <Button
                 type="button"
@@ -1081,579 +1239,356 @@ export function InboxCommandPerspective({
                 <X className="size-3.5" />
               </Button>
             </div>
-            {(qcEntities.wikilinks.length > 0 ||
-              qcEntities.amounts.length > 0 ||
-              qcEntities.durationMinutes !== undefined) && (
-              <div className="mx-auto mt-1.5 flex max-w-6xl flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-                <Sparkles className="size-3 text-primary" />
-                {qcEntities.wikilinks.map((w) => (
-                  <span key={w} className="rounded bg-primary/10 px-1.5 py-px font-mono text-primary">
-                    [[{w}]]
-                  </span>
-                ))}
-                {qcEntities.durationMinutes !== undefined && (
-                  <span className="rounded bg-surface-2 px-1.5 py-px font-mono">
-                    ~{qcEntities.durationMinutes}m
-                  </span>
-                )}
-                {qcEntities.amounts.map((a) => (
-                  <span key={a} className="rounded bg-success/10 px-1.5 py-px font-mono text-success">
-                    {a}
-                  </span>
-                ))}
-              </div>
-            )}
           </form>
         )}
 
-        {/* Active Section Body */}
+        {/* Main Content + Contextual Right Drawer */}
         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-          {activeSection === 'unified_triage' && (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto grid w-full max-w-6xl gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-                  {/* LEFT STREAM */}
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+            {activeSection === 'triage' && (
+              <div className="mx-auto w-full max-w-4xl space-y-4 p-5">
+                {/* Inline Filter & Sort Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
                   <div
-                    data-testid="unified-triage-stream"
-                    className={cn(
-                      'min-w-0 space-y-4',
-                      focusedPane === 'stream' && 'outline-none',
-                    )}
+                    role="tablist"
+                    aria-label="Filter inbox"
+                    className="flex flex-wrap items-center gap-1"
                   >
-                    {selectedList.length > 0 && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2 text-xs">
-                        <span className="font-medium text-foreground">
-                          {selectedList.length} selected
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => {
-                              void store.batchSnooze(selectedList, 'after_focus');
-                              setSelectedIds(new Set());
-                            }}
-                          >
-                            Snooze
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => {
-                              void store.batchArchive(selectedList);
-                              setSelectedIds(new Set());
-                            }}
-                          >
-                            Archive ({selectedList.length})
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => setSelectedIds(new Set())}
-                          >
-                            Clear
-                          </Button>
-                        </div>
-                      </div>
-                    )}
+                    {(
+                      [
+                        { id: 'all', label: `All (${allUnifiedRows.length})` },
+                        { id: 'decisions', label: `Decisions (${sidebarCounts.decisions})` },
+                        { id: 'captures', label: `Captures (${sidebarCounts.captures})` },
+                        { id: 'outbound', label: `Outbound (${sidebarCounts.outbound})` },
+                      ] as const
+                    ).map((chip) => (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={triageFilter === chip.id}
+                        data-testid={`triage-filter-${chip.id}`}
+                        onClick={() => setTriageFilter(chip.id)}
+                        className={cn(
+                          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                          triageFilter === chip.id
+                            ? 'bg-primary/10 text-foreground'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
 
-                    {filteredTriageItems.length === 0 ? (
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Sort inbox"
+                      value={sortOrder}
+                      onChange={(e) => setSortOrder(e.target.value as TriageSortOrder)}
+                      className="h-7 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground"
+                    >
+                      <option value="priority">Priority</option>
+                      <option value="newest">Newest</option>
+                      <option value="due_soon">Due soon</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Bulk bar */}
+                {checkedBoundaryItems.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs">
+                    <span className="font-medium text-foreground">
+                      {checkedBoundaryItems.length} selected
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2.5 text-xs"
+                        onClick={() => {
+                          void store.batchSnooze(checkedBoundaryItems, 'after_focus');
+                          setCheckedBoundaryIds(new Set());
+                        }}
+                      >
+                        Snooze
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2.5 text-xs"
+                        onClick={() => {
+                          void store.batchArchive(checkedBoundaryItems);
+                          setCheckedBoundaryIds(new Set());
+                        }}
+                      >
+                        Archive ({checkedBoundaryItems.length})
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => setCheckedBoundaryIds(new Set())}
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Unified Stream */}
+                <div data-testid="unified-triage-stream">
+                  {filteredTriageRows.length === 0 ? (
+                    searchQuery || triageFilter !== 'all' ? (
+                      <div className="rounded-lg border border-dashed border-border py-12 text-center">
+                        <p className="text-sm font-medium text-foreground">No matching items</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Adjust your search or filter to see other items.
+                        </p>
+                      </div>
+                    ) : (
                       <CalmBoundaryZeroCard
-                        activeEnclave={store.activeEnclave}
+                        scope={store.scope}
                         quietMode={store.quietMode}
                         quietBufferedCount={store.quietBufferedCount}
                         quietBufferedItems={store.quietBufferedItems}
                         expiringClocks={store.expiringClocks}
                         todaySignedReceiptsCount={store.todaySignedReceiptsCount}
                         ledgerStatus={store.ledgerStatus}
-                        latestMerkleRoot={store.latestMerkleRoot}
                         onBringToTriage={store.bringFromQuietDigest}
                         onOpenWorkMissions={() => viewProps.navigateView('workspaces')}
-                        onOpenWaitingClocks={() => setActiveSection('waiting_clocks')}
-                        onOpenLedger={() => setActiveSection('decision_ledger')}
+                        onOpenWaitingClocks={() => setActiveSection('waiting')}
+                        onOpenLedger={() => {
+                          setHistoryInitialTab('ledger');
+                          setActiveSection('history');
+                        }}
                       />
-                    ) : (
-                      <>
-                        {/* Group 1: Governance Gates & Outbound Airlock */}
-                        {filteredTriageItems.some(
-                          (i) =>
-                            i.streamKind === 'reviewer_gate' ||
-                            i.streamKind === 'outbound_quarantine',
-                        ) && (
-                          <section className="space-y-2">
-                            <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              <ShieldCheck className="size-3.5 text-primary" />
-                              <span>
-                                Governance Gates &amp; Outbound Airlock (
-                                {
-                                  filteredTriageItems.filter(
-                                    (i) =>
-                                      i.streamKind === 'reviewer_gate' ||
-                                      i.streamKind === 'outbound_quarantine',
-                                  ).length
+                    )
+                  ) : (
+                    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                      {filteredTriageRows.map((row) => (
+                        <InboxListRow
+                          key={row.rowId}
+                          row={row}
+                          selected={selectedRowId === row.rowId}
+                          checked={row.kind === 'boundary' && checkedBoundaryIds.has(row.item.itemId)}
+                          onSelect={() => setSelectedRowId(row.rowId)}
+                          onToggleCheck={
+                            row.kind === 'boundary'
+                              ? () =>
+                                  setCheckedBoundaryIds((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(row.item.itemId)) next.delete(row.item.itemId);
+                                    else next.add(row.item.itemId);
+                                    return next;
+                                  })
+                              : undefined
+                          }
+                          onQuickTask={
+                            row.kind === 'boundary' && row.item.streamKind === 'raw_capture'
+                              ? () => void handleRouteCapture(row.item, 'task')
+                              : undefined
+                          }
+                          onQuickNote={
+                            row.kind === 'boundary' && row.item.streamKind === 'raw_capture'
+                              ? () => void handleRouteCapture(row.item, 'note')
+                              : undefined
+                          }
+                          onQuickSnooze={
+                            row.kind === 'boundary'
+                              ? () => {
+                                  void store.snoozeItem(row.item, 'after_focus');
+                                  if (selectedRowId === row.rowId) setSelectedRowId(null);
                                 }
-                                )
-                              </span>
-                            </h2>
-                            <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
-                              {filteredTriageItems
-                                .filter(
-                                  (i) =>
-                                    i.streamKind === 'reviewer_gate' ||
-                                    i.streamKind === 'outbound_quarantine',
-                                )
-                                .map((item) => (
-                                  <TriageRow
-                                    key={item.itemId}
-                                    item={item}
-                                    focused={focusedItem?.itemId === item.itemId}
-                                    checked={selectedIds.has(item.itemId)}
-                                    onFocus={() => setFocusedItemId(item.itemId)}
-                                    onToggleCheck={() =>
-                                      setSelectedIds((prev) => {
-                                        const next = new Set(prev);
-                                        if (next.has(item.itemId)) next.delete(item.itemId);
-                                        else next.add(item.itemId);
-                                        return next;
-                                      })
-                                    }
-                                  />
-                                ))}
-                            </div>
-                          </section>
-                        )}
-
-                        {/* Group 2: Staged Captures & Intake Drops */}
-                        {filteredTriageItems.some((i) => i.streamKind === 'raw_capture') && (
-                          <section className="space-y-2">
-                            <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              <Inbox className="size-3.5 text-primary" />
-                              <span>
-                                Staged Captures &amp; Intake Drops (
-                                {
-                                  filteredTriageItems.filter((i) => i.streamKind === 'raw_capture')
-                                    .length
+                              : undefined
+                          }
+                          onQuickArchive={
+                            row.kind === 'boundary'
+                              ? () => {
+                                  void store.archiveItem(row.item);
+                                  if (selectedRowId === row.rowId) setSelectedRowId(null);
                                 }
-                                )
-                              </span>
-                            </h2>
-                            <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
-                              {filteredTriageItems
-                                .filter((i) => i.streamKind === 'raw_capture')
-                                .map((item) => (
-                                  <TriageRow
-                                    key={item.itemId}
-                                    item={item}
-                                    focused={focusedItem?.itemId === item.itemId}
-                                    checked={selectedIds.has(item.itemId)}
-                                    onFocus={() => setFocusedItemId(item.itemId)}
-                                    onToggleCheck={() =>
-                                      setSelectedIds((prev) => {
-                                        const next = new Set(prev);
-                                        if (next.has(item.itemId)) next.delete(item.itemId);
-                                        else next.add(item.itemId);
-                                        return next;
-                                      })
-                                    }
-                                  />
-                                ))}
-                            </div>
-                          </section>
-                        )}
-
-                        {/* Group 3: Comms / Waiting in Triage */}
-                        {filteredTriageItems.some(
-                          (i) =>
-                            i.streamKind === 'comms_message' || i.streamKind === 'waiting_clock',
-                        ) && (
-                          <section className="space-y-2">
-                            <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              <Clock className="size-3.5 text-primary" />
-                              <span>Messages &amp; Boundary Clocks</span>
-                            </h2>
-                            <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
-                              {filteredTriageItems
-                                .filter(
-                                  (i) =>
-                                    i.streamKind === 'comms_message' ||
-                                    i.streamKind === 'waiting_clock',
-                                )
-                                .map((item) => (
-                                  <TriageRow
-                                    key={item.itemId}
-                                    item={item}
-                                    focused={focusedItem?.itemId === item.itemId}
-                                    checked={selectedIds.has(item.itemId)}
-                                    onFocus={() => setFocusedItemId(item.itemId)}
-                                    onToggleCheck={() =>
-                                      setSelectedIds((prev) => {
-                                        const next = new Set(prev);
-                                        if (next.has(item.itemId)) next.delete(item.itemId);
-                                        else next.add(item.itemId);
-                                        return next;
-                                      })
-                                    }
-                                  />
-                                ))}
-                            </div>
-                          </section>
-                        )}
-                      </>
-                    )}
-
-                    {/* Keyboard Ergonomics Legend Strip */}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border/60 bg-surface/30 px-3 py-2 text-[11px] text-muted-foreground">
-                      <span>
-                        <kbd className="font-mono text-foreground">t</kbd> Task
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">n</kbd> Note
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">m</kbd> Mission
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">b</kbd> Voucher
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">f</kbd> FSRS
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">s</kbd> Sign
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">Shift+R</kbd> Steer
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">e</kbd> Done
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">Space</kbd> Pick
-                      </span>
-                      <span>
-                        <kbd className="font-mono text-foreground">c</kbd> Capture
-                      </span>
+                              : undefined
+                          }
+                        />
+                      ))}
                     </div>
-                  </div>
-
-                  {/* RIGHT 24rem INSPECTOR DECK */}
-                  <div
-                    className={cn(
-                      'min-w-0 space-y-3',
-                      focusedPane === 'inspector' && 'ring-1 ring-primary/30 rounded-xl',
-                    )}
-                  >
-                    <ReviewerGateInspectorDeck
-                      item={focusedItem}
-                      contact={matchedContact}
-                      driftError={
-                        focusedItem ? (driftErrorByItemId[focusedItem.itemId] ?? null) : null
-                      }
-                      onDecide={handleDecideGate}
-                      onScrubMetadata={handleScrubOutboundItem}
-                      onRefreshItem={async () => {
-                        await store.refresh();
-                      }}
-                      onDismissDrift={(id) =>
-                        setDriftErrorByItemId((prev) => ({ ...prev, [id]: undefined }))
-                      }
-                      deciding={Boolean(focusedItem && decidingItemId === focusedItem.itemId)}
-                      scrubbing={Boolean(focusedItem && scrubbingItemId === focusedItem.itemId)}
-                      steerOpenTrigger={steerOpenTrigger}
-                    />
-
-                    {/* One-click capture route bar when a raw capture is focused in Unified Triage */}
-                    {focusedItem && focusedItem.streamKind === 'raw_capture' && (
-                      <div className="space-y-2 rounded-xl border border-border bg-surface/40 p-3 text-xs">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Route Capture (GTD)
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(
-                            [
-                              { target: 'task', label: '[t] Task' },
-                              { target: 'note', label: '[n] Note' },
-                              { target: 'mission', label: '[m] Mission' },
-                              { target: 'voucher', label: '[b] Voucher' },
-                              { target: 'fsrs', label: '[f] FSRS' },
-                            ] as const
-                          ).map((btn) => (
-                            <Button
-                              key={btn.target}
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-xs"
-                              onClick={() =>
-                                void store.routeCaptureItem(focusedItem, btn.target).then((m) => {
-                                  if (m) flashNotice(m);
-                                })
-                              }
-                            >
-                              {btn.label}
-                            </Button>
-                          ))}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => void store.snoozeItem(focusedItem, 'after_focus')}
-                          >
-                            Snooze
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => void store.archiveItem(focusedItem)}
-                          >
-                            [e] Done
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeSection === 'captures_drops' && (
-            <CaptureRouterView
-              activeEnclave={store.activeEnclave}
-              items={captureItems}
-              onCreateCapture={store.createCapture}
-              onRouteCapture={store.routeCaptureItem}
-              onSnoozeItem={(item, preset) => store.snoozeItem(item, preset)}
-              onArchiveItem={(item) => store.archiveItem(item)}
-              onBatchRoute={store.batchRoute}
-              onBatchSnooze={store.batchSnooze}
-              onBatchArchive={store.batchArchive}
-              lastUndoLabel={store.lastUndoLabel}
-              onUndo={store.undoLast}
-              onDismissUndo={store.dismissUndo}
-            />
-          )}
+            {activeSection === 'captures' && (
+              <CaptureRouterView
+                items={captureItems}
+                selectedItemId={selectedRowId}
+                searchQuery={searchQuery}
+                onSelectItem={setSelectedRowId}
+                onCreateCapture={store.createCapture}
+                onCreateFileCapture={store.createFileCapture}
+                onRouteCapture={handleRouteCapture}
+                onSnoozeItem={(item, preset) => store.snoozeItem(item, preset)}
+                onArchiveItem={(item) => store.archiveItem(item)}
+                onBatchRoute={store.batchRoute}
+                onBatchSnooze={store.batchSnooze}
+                onBatchArchive={store.batchArchive}
+                onNotice={flashNotice}
+              />
+            )}
 
-          {activeSection === 'approvals_outbound' && (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              {/* The decisions the server keeps and signs: Praxis effects, workflow gates, job applications. */}
-              <ApprovalInbox />
-              <div className="flex min-h-[32rem] shrink-0 flex-col border-t border-border">
-                <ApprovalsOutboundView
-                  activeEnclave={store.activeEnclave}
-                  items={gateAndOutboundItems}
-                  selectedItemId={focusedItem?.itemId ?? null}
-                  onSelectItem={setFocusedItemId}
-                  contacts={store.workspaceData.contacts}
-                  bloomTokens={activeBloomTokens}
-                  onStageOutbound={handleStageOutboundDraft}
-                  onDecide={handleDecideGate}
-                  onScrubOutboundItem={handleScrubOutboundItem}
-                  driftErrorByItemId={driftErrorByItemId}
-                  onDismissDrift={(id) =>
-                    setDriftErrorByItemId((prev) => ({ ...prev, [id]: undefined }))
-                  }
-                  onRefreshItem={async () => {
-                    await store.refresh();
-                  }}
-                  decidingItemId={decidingItemId}
-                  scrubbingItemId={scrubbingItemId}
-                  stagingOutbound={stagingOutbound}
-                  steerOpenTrigger={steerOpenTrigger}
-                />
+            {activeSection === 'decisions' && (
+              <div data-testid="decisions-view" className="mx-auto w-full max-w-4xl space-y-4 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+                  <div role="tablist" aria-label="Filter decisions" className="flex flex-wrap items-center gap-1">
+                    {(
+                      [
+                        { id: 'all', label: `All (${sidebarCounts.decisions})` },
+                        { id: 'system', label: 'System cards' },
+                        { id: 'agent', label: 'Agent proposals' },
+                        { id: 'gates', label: 'Boundary gates' },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={decisionSourceFilter === tab.id}
+                        onClick={() => setDecisionSourceFilter(tab.id)}
+                        className={cn(
+                          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                          decisionSourceFilter === tab.id
+                            ? 'bg-primary/10 text-foreground'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      systemDecisions.refresh();
+                      void store.refresh();
+                    }}
+                    className="h-7 gap-1.5 text-xs text-muted-foreground"
+                  >
+                    <RefreshCw className={cn('size-3.5', (systemDecisions.loading || store.loading) && 'animate-spin')} />
+                    Refresh
+                  </Button>
+                </div>
+
+                {systemDecisions.notices.map((notice) => (
+                  <p key={notice} role="status" className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
+                    {notice}
+                  </p>
+                ))}
+
+                {filteredDecisionRows.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border py-12 text-center">
+                    <ShieldCheck className="mx-auto size-5 text-muted-foreground" />
+                    <p className="mt-2 text-sm font-medium text-foreground">No pending decisions</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Reviewer cards, agent proposals, Praxis approvals, and governance gates appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                    {filteredDecisionRows.map((row) => (
+                      <InboxListRow
+                        key={row.rowId}
+                        row={row}
+                        selected={selectedRowId === row.rowId}
+                        checked={false}
+                        onSelect={() => setSelectedRowId(row.rowId)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            )}
 
-          {activeSection === 'waiting_clocks' && (
-            <WaitingClocksView
-              activeEnclave={store.activeEnclave}
-              items={waitingClockItems}
-              contacts={store.workspaceData.contacts}
-              onAddClock={handleCreateWaitingClock}
-              onSnoozeItem={async (id, until) => {
-                const target = store.items.find((i) => i.itemId === id);
-                if (target) await store.snoozeItem(target, until);
-              }}
-              onReturnToTriage={store.bringFromQuietDigest}
-              onResolveItem={async (id) => {
-                const target = store.items.find((i) => i.itemId === id);
-                if (target) await store.archiveItem(target);
-              }}
-            />
-          )}
+            {activeSection === 'outbound' && (
+              <OutboundAirlockView
+                activeEnclave={store.activeEnclave}
+                items={outboundItems}
+                selectedItemId={selectedRowId}
+                searchQuery={searchQuery}
+                onSelectItem={setSelectedRowId}
+                bloomTokens={store.bloomTokens}
+                onAddBloomToken={store.addBloomToken}
+                onRemoveBloomToken={store.removeBloomToken}
+                onStageOutbound={handleStageOutboundDraft}
+                stagingOutbound={stagingOutbound}
+              />
+            )}
 
-          {(activeSection === 'mail_letters' ||
-            activeSection === 'matrix_drops' ||
-            activeSection === 'posse_briefings') && (
-            <CommsChannelView
-              mode={activeSection}
-              activeEnclave={store.activeEnclave}
-              messages={store.workspaceData.messages.filter(
-                (m) => m.custodyTier === store.activeEnclave,
-              )}
-              contacts={store.workspaceData.contacts}
-              onAddMessage={(msg: CommsMessageItem) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  messages: [msg, ...prev.messages],
-                }))
-              }
-              onUpdateMessage={(id, patch) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  messages: prev.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-                }))
-              }
-              onArchiveMessage={(id) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  messages: prev.messages.map((m) =>
-                    m.id === id ? { ...m, archived: true } : m,
-                  ),
-                }))
-              }
-              onStageOutbound={handleCommsStageOutbound}
-              onCreateWaitingClock={handleCreateWaitingClock}
-              onUpsertContact={(contact) =>
-                store.setWorkspaceData((prev) => {
-                  const exists = prev.contacts.some((c) => c.id === contact.id);
-                  return {
-                    ...prev,
-                    contacts: exists
-                      ? prev.contacts.map((c) => (c.id === contact.id ? contact : c))
-                      : [contact, ...prev.contacts],
-                  };
-                })
-              }
-              onOpenPeopleCrm={(contactId) => {
-                setCrmFocusContactId(contactId);
-                setActiveSection('people_crm');
-              }}
-            />
-          )}
+            {activeSection === 'waiting' && (
+              <WaitingClocksView
+                items={waitingItems}
+                searchQuery={searchQuery}
+                onAddClock={handleAddClock}
+                onSnoozeItem={async (id, until) => {
+                  const target = store.items.find((i) => i.itemId === id);
+                  if (target) await store.snoozeItem(target, until);
+                }}
+                onReturnToTriage={store.bringFromQuietDigest}
+                onResolveItem={async (id) => {
+                  const target = store.items.find((i) => i.itemId === id);
+                  if (target) await store.archiveItem(target);
+                }}
+              />
+            )}
 
-          {activeSection === 'people_crm' && (
-            <PeopleCrmView
-              contacts={store.workspaceData.contacts}
-              availabilityLinks={store.workspaceData.availabilityLinks}
-              initialSelectedContactId={crmFocusContactId}
-              onAddContact={(contact) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  contacts: [contact, ...prev.contacts],
-                }))
-              }
-              onUpdateContact={(id, patch) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  contacts: prev.contacts.map((c) => (c.id === id ? { ...c, ...patch } : c)),
-                }))
-              }
-              onDeleteContact={(id) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  contacts: prev.contacts.filter((c) => c.id !== id),
-                }))
-              }
-              onMergeContacts={(primaryId, duplicateIds, merged) => {
-                const dupSet = new Set(duplicateIds);
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  contacts: prev.contacts
-                    .filter((c) => !dupSet.has(c.id))
-                    .map((c) => (c.id === primaryId ? merged : c)),
-                }));
-              }}
-              onAddAvailabilityLink={(link) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  availabilityLinks: [link, ...prev.availabilityLinks],
-                }))
-              }
-              onUpdateAvailabilityLink={(id, patch) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  availabilityLinks: prev.availabilityLinks.map((l) =>
-                    l.id === id ? { ...l, ...patch } : l,
-                  ),
-                }))
-              }
-              onDeleteAvailabilityLink={(id) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  availabilityLinks: prev.availabilityLinks.filter((l) => l.id !== id),
-                }))
-              }
-            />
-          )}
+            {activeSection === 'history' && (
+              <HistoryLedgerView
+                activeEnclave={store.activeEnclave}
+                completedItems={store.completedItems}
+                recentDecisions={systemDecisions.recentDecisions}
+                verification={store.ledgerVerifyResult}
+                searchQuery={searchQuery}
+                initialTab={historyInitialTab}
+                onRestoreItem={async (item) => {
+                  await store.restoreItem(item);
+                  flashNotice(`Restored "${item.title}" to Inbox`);
+                }}
+                onReverifyLedger={async () => {
+                  await store.refreshLedger();
+                }}
+              />
+            )}
+          </div>
 
-          {(activeSection === 'feeds_forums' || activeSection === 'bounty_cves') && (
-            <SignalRadarView
-              mode={activeSection}
-              items={store.workspaceData.radarItems}
-              onAddSignal={(signal) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  radarItems: [signal, ...prev.radarItems],
-                }))
-              }
-              onArchiveSignals={(ids) => {
-                const idSet = new Set(ids);
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  radarItems: prev.radarItems.map((r) =>
-                    idSet.has(r.id) ? { ...r, archived: true } : r,
-                  ),
-                }));
-              }}
-              onClipToNoesis={handleClipToNoesis}
-              onSpawnBasanos={handleSpawnBasanos}
-            />
-          )}
-
-          {activeSection === 'decision_ledger' && (
-            <DecisionLedgerView
-              activeEnclave={store.activeEnclave}
-              verification={store.ledgerVerifyResult}
-              onReverify={async () => {
-                await store.refreshLedger();
-              }}
-            />
-          )}
-
-          {activeSection === 'routing_rules' && (
-            <RoutingQuietRulesView
-              activeEnclave={store.activeEnclave}
-              quietMode={store.quietMode}
-              quietBufferedCount={store.quietBufferedCount}
-              rules={store.workspaceData.rules}
-              onAddRule={(rule) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  rules: [{ ...rule, id: rule.id || newInboxId('rule') }, ...prev.rules],
-                }))
-              }
-              onUpdateRule={(id, patch) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  rules: prev.rules.map((r) => (r.id === id ? { ...r, ...patch } : r)),
-                }))
-              }
-              onDeleteRule={(id) =>
-                store.setWorkspaceData((prev) => ({
-                  ...prev,
-                  rules: prev.rules.filter((r) => r.id !== id),
-                }))
-              }
-              onToggleQuietMode={(enabled) => store.setQuietMode(enabled)}
-            />
+          {/* Contextual Detail Drawer (opens only when an item is selected) */}
+          {openDetailDrawer && selectedRow && (
+            <aside
+              data-testid="inbox-detail-drawer"
+              aria-label="Item details"
+              className="flex w-[28rem] shrink-0 flex-col border-l border-border bg-background xl:w-[32rem]"
+            >
+              <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
+                <span className="truncate text-xs font-medium text-muted-foreground">
+                  {selectedRow.sourceLabel}
+                </span>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  data-testid="close-detail-drawer-btn"
+                  aria-label="Close detail panel"
+                  onClick={() => setSelectedRowId(null)}
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">{renderDrawerBody()}</div>
+            </aside>
           )}
         </div>
       </div>
@@ -1661,128 +1596,191 @@ export function InboxCommandPerspective({
   );
 }
 
-function TriageRow({
-  item,
-  focused,
+function InboxListRow({
+  row,
+  selected,
   checked,
-  onFocus,
+  onSelect,
   onToggleCheck,
+  onQuickTask,
+  onQuickNote,
+  onQuickSnooze,
+  onQuickArchive,
 }: {
-  item: BoundaryItem;
-  focused: boolean;
+  row: UnifiedRow;
+  selected: boolean;
   checked: boolean;
-  onFocus: () => void;
-  onToggleCheck: () => void;
+  onSelect: () => void;
+  onToggleCheck?: () => void;
+  onQuickTask?: () => void;
+  onQuickNote?: () => void;
+  onQuickSnooze?: () => void;
+  onQuickArchive?: () => void;
 }) {
-  const isGate =
-    item.streamKind === 'reviewer_gate' || item.streamKind === 'outbound_quarantine';
-  const desc = isGate ? gateDescriptorFor(item.sourcePluginId) : null;
+  const isBoundary = row.kind === 'boundary';
   const opsecBlocked =
-    item.streamKind === 'outbound_quarantine' && !isOpsecAirlockGreen(item.opsecPreflight);
+    isBoundary &&
+    row.item.streamKind === 'outbound_quarantine' &&
+    !isOpsecAirlockGreen(row.item.opsecPreflight);
+
+  const showTlp = isBoundary && row.item.tlp !== 'TLP:CLEAR';
+
+  const Icon =
+    row.kind === 'system_decision'
+      ? row.decision.sourceKind === 'agent_proposal'
+        ? Bot
+        : ShieldCheck
+      : row.item.streamKind === 'outbound_quarantine'
+        ? opsecBlocked
+          ? ShieldAlert
+          : Send
+        : row.item.streamKind === 'reviewer_gate'
+          ? ShieldCheck
+          : row.item.extractedEntities.captureKind === 'voice'
+            ? Mic
+            : row.item.extractedEntities.captureKind === 'clip'
+              ? Link2
+              : row.item.extractedEntities.fileName
+                ? Paperclip
+                : FileText;
+
+  const hasQuickActions = Boolean(onQuickTask || onQuickNote || onQuickSnooze || onQuickArchive);
 
   return (
     <div
-      data-testid={`triage-row-${item.itemId}`}
-      onClick={onFocus}
+      data-testid={`triage-row-${row.rowId}`}
+      onClick={onSelect}
       className={cn(
-        'flex cursor-pointer items-start gap-2.5 px-3.5 py-2.5 text-xs transition-colors',
-        focused ? 'bg-primary/10' : 'hover:bg-surface/60',
+        'group flex cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm transition-colors',
+        selected ? 'bg-primary/10' : 'hover:bg-muted/40',
       )}
     >
-      <div
-        className="pt-0.5"
-        onClick={(e) => {
-          e.stopPropagation();
-        }}
-      >
-        <Checkbox
-          checked={checked}
-          aria-label={`Select ${item.title}`}
-          onCheckedChange={onToggleCheck}
-        />
-      </div>
-
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {desc && (
-            <span className="rounded bg-surface-2 px-1.5 py-px font-mono text-[10px] font-semibold text-foreground">
-              {desc.pluginNumber}
-            </span>
+      {onToggleCheck ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={cn(
+            'flex items-center transition-opacity',
+            checked ? 'opacity-100' : 'opacity-35 group-hover:opacity-100',
           )}
-          <span className="truncate font-medium text-foreground">{item.title}</span>
-          <span
-            className={cn(
-              'ml-auto shrink-0 rounded px-1.5 py-px font-mono text-[10px]',
-              TLP_PILL[item.tlp] ?? 'bg-surface-2 text-muted-foreground',
-            )}
-          >
-            {item.tlp}
-          </span>
+        >
+          <Checkbox checked={checked} aria-label={`Select ${row.title}`} onCheckedChange={onToggleCheck} />
         </div>
+      ) : (
+        <div className="w-4 shrink-0" />
+      )}
 
-        {item.summaryPreview && (
-          <p className="line-clamp-1 text-[11px] text-muted-foreground">{item.summaryPreview}</p>
+      <Icon
+        className={cn(
+          'size-4 shrink-0',
+          opsecBlocked
+            ? 'text-destructive'
+            : row.category === 'decisions'
+              ? 'text-primary'
+              : 'text-muted-foreground',
         )}
+        aria-hidden="true"
+      />
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-          {item.praxisBlockerCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 rounded bg-warning/15 px-1.5 py-px font-medium text-warning">
-              <RotateCcw className="size-2.5" />
-              Unblocks {item.praxisBlockerCount}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-[13px] font-medium text-foreground">{row.title}</span>
+          {isBoundary && row.item.praxisBlockerCount > 0 && (
+            <span className="shrink-0 text-[11px] font-medium text-warning">
+              Unblocks {row.item.praxisBlockerCount}
             </span>
           )}
           {opsecBlocked && (
-            <span className="inline-flex items-center gap-0.5 rounded bg-destructive/15 px-1.5 py-px font-medium text-destructive">
-              <ShieldAlert className="size-2.5" />
+            <span className="shrink-0 text-[11px] font-medium text-destructive">
               OPSEC blocked
             </span>
           )}
-          {item.extractedEntities.wikilinks.map((w) => (
-            <span key={w} className="rounded bg-primary/10 px-1.5 py-px font-mono text-primary">
-              [[{w}]]
-            </span>
-          ))}
-          {item.extractedEntities.durationMinutes !== undefined && (
-            <span className="rounded bg-surface-2 px-1.5 py-px font-mono">
-              ~{item.extractedEntities.durationMinutes}m
-            </span>
-          )}
-          {item.extractedEntities.amounts.map((a) => (
-            <span key={a} className="rounded bg-success/10 px-1.5 py-px font-mono text-success">
-              {a}
-            </span>
-          ))}
         </div>
+        {row.summary && (
+          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{row.summary}</p>
+        )}
+      </div>
+
+      {/* Hover quick actions */}
+      {hasQuickActions && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="hidden shrink-0 items-center gap-1 group-hover:flex"
+        >
+          {onQuickTask && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              title="Move to Task"
+              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              onClick={onQuickTask}
+            >
+              <CheckSquare className="size-3.5" />
+              Task
+            </Button>
+          )}
+          {onQuickNote && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              title="Save as Note"
+              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              onClick={onQuickNote}
+            >
+              <BookOpen className="size-3.5" />
+              Note
+            </Button>
+          )}
+          {onQuickSnooze && (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              title="Snooze"
+              aria-label={`Snooze ${row.title}`}
+              onClick={onQuickSnooze}
+            >
+              <Clock className="size-3.5 text-muted-foreground" />
+            </Button>
+          )}
+          {onQuickArchive && (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              title="Archive"
+              aria-label={`Archive ${row.title}`}
+              onClick={onQuickArchive}
+            >
+              <Archive className="size-3.5 text-muted-foreground" />
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Right metadata (hides on hover if quick actions exist so row stays uncluttered) */}
+      <div
+        className={cn(
+          'flex shrink-0 items-center gap-2.5 text-xs',
+          hasQuickActions && 'group-hover:hidden',
+        )}
+      >
+        <span className="hidden text-muted-foreground md:inline">{row.sourceLabel}</span>
+        {showTlp && isBoundary && (
+          <span
+            className={cn(
+              'font-mono text-[11px]',
+              row.item.tlp === 'TLP:RED' ? 'text-destructive' : 'text-warning',
+            )}
+          >
+            {row.item.tlp}
+          </span>
+        )}
+        <span className="w-14 text-right tabular-nums text-muted-foreground">
+          {formatRelativeTime(row.at)}
+        </span>
       </div>
     </div>
   );
-}
-
-function sectionHeading(section: InboxSectionId): string {
-  switch (section) {
-    case 'unified_triage':
-      return 'Unified Triage';
-    case 'captures_drops':
-      return 'Captures & Drops';
-    case 'approvals_outbound':
-      return 'Approvals & Outbound Airlock';
-    case 'waiting_clocks':
-      return 'Waiting & Clocks';
-    case 'mail_letters':
-      return 'Mail & Letters';
-    case 'matrix_drops':
-      return 'Matrix & Intake Drops';
-    case 'people_crm':
-      return 'People & CRM';
-    case 'posse_briefings':
-      return 'POSSE & Briefings';
-    case 'feeds_forums':
-      return 'Feeds & Forums (Pull-Only Radar)';
-    case 'bounty_cves':
-      return 'Bounty & CVE Radar (Pull-Only)';
-    case 'decision_ledger':
-      return 'Decision Ledger (#054)';
-    case 'routing_rules':
-      return 'Routing & Quiet Rules';
-  }
 }

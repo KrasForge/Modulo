@@ -1,23 +1,7 @@
 import { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Hourglass,
-  Moon,
-  Plus,
-  RotateCcw,
-  Scale,
-  ShieldAlert,
-} from 'lucide-react';
-import { Badge, Button, Input, Progress, cn } from '@/ui';
-import {
-  computeSnoozeIso,
-  enclaveMetaFor,
-  type BoundaryItem,
-  type CrmContact,
-  type CustodyEnclave,
-} from './inboxHubModel';
+import { Check, Clock, Hourglass, Plus, RotateCcw, X } from 'lucide-react';
+import { Button, Input, Label, Progress, cn } from '@/ui';
+import type { BoundaryItem } from './inboxHubModel';
 
 export type WaitingClockKind = 'waiting_for' | 'cvd_embargo' | 'legal_deadline';
 
@@ -29,38 +13,24 @@ export interface AddWaitingClockPayload {
   slaDueAt: string;
   counterparty?: string;
   threadRef?: string;
-  contactId?: string;
   gatePayload: Record<string, unknown>;
 }
 
 export interface WaitingClocksViewProps {
-  activeEnclave: CustodyEnclave;
   items: BoundaryItem[];
-  contacts: CrmContact[];
+  searchQuery?: string;
   onAddClock: (payload: AddWaitingClockPayload) => void | Promise<void>;
   onSnoozeItem: (itemId: string, snoozedUntilIso: string) => void | Promise<void>;
   onReturnToTriage: (itemId: string) => void | Promise<void>;
   onResolveItem: (itemId: string) => void | Promise<void>;
 }
 
-type ClockFilter = 'all' | 'expiring_72h' | 'cvd' | 'waiting' | 'legal' | 'snoozed';
+type ClockFilter = 'all' | 'due_soon' | 'waiting' | 'cvd' | 'legal' | 'snoozed';
 
-const KIND_TO_PLUGIN: Record<WaitingClockKind, { pluginId: string; label: string; shortTag: string }> = {
-  waiting_for: {
-    pluginId: 'tasks.delegation_waiting_for',
-    label: 'Waiting-For (#042)',
-    shortTag: '#042 Waiting-For',
-  },
-  cvd_embargo: {
-    pluginId: 'security.disclosure_coordinator',
-    label: '90-day CVD Embargo (#078)',
-    shortTag: '#078 CVD Embargo',
-  },
-  legal_deadline: {
-    pluginId: 'comms.correspondence_archive',
-    label: 'Legal Deadline (#158)',
-    shortTag: '#158 Legal Deadline',
-  },
+const KIND_META: Record<WaitingClockKind, { pluginId: string; label: string }> = {
+  waiting_for: { pluginId: 'tasks.delegation_waiting_for', label: 'Waiting-for' },
+  cvd_embargo: { pluginId: 'security.disclosure_coordinator', label: '90-day CVD embargo' },
+  legal_deadline: { pluginId: 'comms.correspondence_archive', label: 'Legal deadline' },
 };
 
 const HOUR_MS = 3_600_000;
@@ -70,14 +40,10 @@ const SEVENTY_TWO_HOURS_MS = 72 * HOUR_MS;
 function classifyClock(item: BoundaryItem): WaitingClockKind | 'snoozed' {
   if (item.status === 'snoozed') return 'snoozed';
   const payloadKind = item.gatePayload?.clockKind;
-  if (payloadKind === 'cvd_embargo' || item.sourcePluginId.includes('disclosure') || item.sourcePluginId.includes('078')) {
+  if (payloadKind === 'cvd_embargo' || item.sourcePluginId.includes('disclosure')) {
     return 'cvd_embargo';
   }
-  if (
-    payloadKind === 'legal_deadline' ||
-    item.sourcePluginId.includes('correspondence') ||
-    item.sourcePluginId.includes('158')
-  ) {
+  if (payloadKind === 'legal_deadline' || item.sourcePluginId.includes('correspondence')) {
     return 'legal_deadline';
   }
   return 'waiting_for';
@@ -95,7 +61,7 @@ function formatCountdown(targetIso?: string): {
   msRemaining: number;
 } {
   if (!targetIso) {
-    return { label: 'No deadline set', overdue: false, within72h: false, msRemaining: Number.MAX_SAFE_INTEGER };
+    return { label: 'No date', overdue: false, within72h: false, msRemaining: Number.MAX_SAFE_INTEGER };
   }
   const targetMs = new Date(targetIso).getTime();
   if (Number.isNaN(targetMs)) {
@@ -108,17 +74,9 @@ function formatCountdown(targetIso?: string): {
   const hours = Math.floor((abs % DAY_MS) / HOUR_MS);
   const mins = Math.floor((abs % HOUR_MS) / 60_000);
 
-  let span: string;
-  if (days > 0) {
-    span = `${days}d ${hours}h`;
-  } else if (hours > 0) {
-    span = `${hours}h ${mins}m`;
-  } else {
-    span = `${Math.max(1, mins)}m`;
-  }
-
+  const span = days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${mins}m` : `${Math.max(1, mins)}m`;
   return {
-    label: overdue ? `Overdue by ${span}` : `${span} remaining`,
+    label: overdue ? `Overdue ${span}` : `in ${span}`,
     overdue,
     within72h: diff <= SEVENTY_TWO_HOURS_MS,
     msRemaining: diff,
@@ -129,7 +87,6 @@ function computeCvdDayProgress(item: BoundaryItem): { day: number; totalDays: nu
   const totalDays = 90;
   const startRaw =
     typeof item.gatePayload?.embargoStartAt === 'string' ? item.gatePayload.embargoStartAt : undefined;
-
   let startMs: number;
   if (startRaw && !Number.isNaN(new Date(startRaw).getTime())) {
     startMs = new Date(startRaw).getTime();
@@ -138,11 +95,8 @@ function computeCvdDayProgress(item: BoundaryItem): { day: number; totalDays: nu
   } else {
     startMs = new Date(item.createdAt).getTime();
   }
-
-  const elapsedDays = Math.floor((Date.now() - startMs) / DAY_MS) + 1;
-  const day = Math.max(1, Math.min(totalDays, elapsedDays));
-  const percent = Math.round((day / totalDays) * 100);
-  return { day, totalDays, percent };
+  const day = Math.max(1, Math.min(totalDays, Math.floor((Date.now() - startMs) / DAY_MS) + 1));
+  return { day, totalDays, percent: Math.round((day / totalDays) * 100) };
 }
 
 function defaultDueDateForKind(kind: WaitingClockKind): string {
@@ -151,472 +105,304 @@ function defaultDueDateForKind(kind: WaitingClockKind): string {
 }
 
 export function WaitingClocksView({
-  activeEnclave,
   items,
-  contacts,
+  searchQuery = '',
   onAddClock,
   onSnoozeItem,
   onReturnToTriage,
   onResolveItem,
 }: WaitingClocksViewProps) {
-  const enclaveMeta = enclaveMetaFor(activeEnclave);
   const [filter, setFilter] = useState<ClockFilter>('all');
-
-  // Inline + Add Waiting / CVD Clock bar state
+  const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<WaitingClockKind>('waiting_for');
   const [dueDate, setDueDate] = useState(() => defaultDueDateForKind('waiting_for'));
   const [counterparty, setCounterparty] = useState('');
-  const [threadRef, setThreadRef] = useState('');
 
   const clockItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return items
       .filter((item) => {
         if (item.status === 'archived' || item.status === 'routed' || item.status === 'signed_released') {
           return false;
         }
-        return (
+        const isClock =
           item.streamKind === 'waiting_clock' ||
           item.status === 'waiting_external' ||
-          item.status === 'snoozed'
+          item.status === 'snoozed';
+        if (!isClock) return false;
+        if (!q) return true;
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.summaryPreview.toLowerCase().includes(q) ||
+          String(item.gatePayload?.counterparty ?? '')
+            .toLowerCase()
+            .includes(q)
         );
       })
-      .sort((a, b) => {
-        const ma = formatCountdown(effectiveTargetIso(a)).msRemaining;
-        const mb = formatCountdown(effectiveTargetIso(b)).msRemaining;
-        return ma - mb;
-      });
-  }, [items]);
-
-  const kpis = useMemo(() => {
-    let expiring72h = 0;
-    let cvdClocks = 0;
-    let waitingExternal = 0;
-    let snoozed = 0;
-
-    for (const item of clockItems) {
-      const cat = classifyClock(item);
-      const cd = formatCountdown(effectiveTargetIso(item));
-      if (cd.within72h) expiring72h += 1;
-      if (cat === 'cvd_embargo') cvdClocks += 1;
-      if (cat === 'snoozed') {
-        snoozed += 1;
-      } else {
-        waitingExternal += 1;
-      }
-    }
-    return { expiring72h, cvdClocks, waitingExternal, snoozed };
-  }, [clockItems]);
+      .sort(
+        (a, b) =>
+          formatCountdown(effectiveTargetIso(a)).msRemaining -
+          formatCountdown(effectiveTargetIso(b)).msRemaining,
+      );
+  }, [items, searchQuery]);
 
   const visibleItems = useMemo(() => {
     return clockItems.filter((item) => {
       if (filter === 'all') return true;
       const cat = classifyClock(item);
-      if (filter === 'expiring_72h') return formatCountdown(effectiveTargetIso(item)).within72h;
-      if (filter === 'cvd') return cat === 'cvd_embargo';
+      if (filter === 'due_soon') return formatCountdown(effectiveTargetIso(item)).within72h;
       if (filter === 'waiting') return cat === 'waiting_for';
+      if (filter === 'cvd') return cat === 'cvd_embargo';
       if (filter === 'legal') return cat === 'legal_deadline';
       if (filter === 'snoozed') return cat === 'snoozed';
       return true;
     });
   }, [clockItems, filter]);
 
-  const handleKindChange = (nextKind: WaitingClockKind) => {
-    setKind(nextKind);
-    setDueDate(defaultDueDateForKind(nextKind));
-  };
-
-  const handleSubmitClock = async () => {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
     if (!title.trim() || !dueDate) return;
-    const meta = KIND_TO_PLUGIN[kind];
-    const matchedContact = counterparty.trim()
-      ? contacts.find(
-          (c) =>
-            c.name.toLowerCase().includes(counterparty.trim().toLowerCase()) ||
-            (c.email ?? '').toLowerCase() === counterparty.trim().toLowerCase(),
-        )
-      : undefined;
-
-    const slaDueAt = new Date(`${dueDate}T17:00:00Z`).toISOString();
-    const nowIso = new Date().toISOString();
-
+    const meta = KIND_META[kind];
     await onAddClock({
       title: title.trim(),
-      summaryPreview: [
-        counterparty.trim() ? `Counterparty: ${counterparty.trim()}` : null,
-        threadRef.trim() ? `Ref: ${threadRef.trim()}` : null,
-      ]
-        .filter(Boolean)
-        .join(' · ') || meta.label,
+      summaryPreview: counterparty.trim() ? `Waiting on ${counterparty.trim()}` : meta.label,
       kind,
       sourcePluginId: meta.pluginId,
-      slaDueAt,
+      slaDueAt: new Date(`${dueDate}T17:00:00Z`).toISOString(),
       counterparty: counterparty.trim() || undefined,
-      threadRef: threadRef.trim() || undefined,
-      contactId: matchedContact?.id,
       gatePayload: {
         clockKind: kind,
         counterparty: counterparty.trim() || undefined,
-        threadRef: threadRef.trim() || undefined,
-        embargoStartAt: kind === 'cvd_embargo' ? nowIso : undefined,
+        embargoStartAt: kind === 'cvd_embargo' ? new Date().toISOString() : undefined,
       },
     });
-
     setTitle('');
     setCounterparty('');
-    setThreadRef('');
-  };
+    setAdding(false);
+  }
 
   return (
-    <div
-      data-testid="inbox-waiting-clocks"
-      className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto bg-background p-5"
-    >
-      <div className="mx-auto w-full max-w-5xl space-y-5">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Hourglass className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">Waiting &amp; Clocks</h2>
-              <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                #042 · #078 · #158 · #095
-              </span>
-              <span className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-subtle-foreground">
-                {enclaveMeta.shortLabel}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Delegation follow-ups, 90-day Coordinated Vulnerability Disclosure embargoes, statutory deadlines,
-              and snoozed boundary items.
-            </p>
-          </div>
-        </div>
-
-        {/* KPI Strip */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-border bg-surface/45 p-3">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Expiring &le; 72h</span>
-              <AlertTriangle
-                className={cn('size-3.5', kpis.expiring72h > 0 ? 'text-warning' : 'text-muted-foreground')}
-              />
-            </div>
-            <p
-              className={cn(
-                'mt-1 font-mono text-xl font-semibold tabular-nums',
-                kpis.expiring72h > 0 ? 'text-warning' : 'text-foreground',
-              )}
-            >
-              {kpis.expiring72h}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-border bg-surface/45 p-3">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Active CVD Clocks</span>
-              <ShieldAlert className="size-3.5 text-info" />
-            </div>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
-              {kpis.cvdClocks}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-border bg-surface/45 p-3">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Waiting External</span>
-              <Clock className="size-3.5 text-primary" />
-            </div>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
-              {kpis.waitingExternal}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-border bg-surface/45 p-3">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Snoozed (#095)</span>
-              <Moon className="size-3.5 text-muted-foreground" />
-            </div>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
-              {kpis.snoozed}
-            </p>
-          </div>
-        </div>
-
-        {/* Inline + Add Waiting / CVD Clock Bar */}
-        <div className="rounded-lg border border-border bg-surface/40 p-3.5">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <Plus className="size-3.5 text-primary" />
-            Add Waiting / CVD Clock
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  void handleSubmitClock();
-                }
-              }}
-              placeholder="Clock title (e.g. CVD-2026-04 vendor patch)"
-              className="h-8 bg-background text-xs lg:col-span-2"
-            />
-            <select
-              value={kind}
-              onChange={(e) => handleKindChange(e.target.value as WaitingClockKind)}
-              aria-label="Clock kind"
-              className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
-            >
-              <option value="waiting_for">Waiting-For (#042)</option>
-              <option value="cvd_embargo">90-day CVD Embargo (#078)</option>
-              <option value="legal_deadline">Legal Deadline (#158)</option>
-            </select>
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              aria-label="Due date"
-              className="h-8 bg-background font-mono text-xs"
-            />
-            <Input
-              value={counterparty}
-              onChange={(e) => setCounterparty(e.target.value)}
-              placeholder="Counterparty / PSIRT"
-              className="h-8 bg-background text-xs"
-            />
-            <Button
-              size="sm"
-              className="h-8 gap-1 text-xs"
-              disabled={!title.trim() || !dueDate}
-              onClick={() => void handleSubmitClock()}
-            >
-              <Plus className="size-3.5" />
-              Add Clock
-            </Button>
-          </div>
-          <div className="mt-2">
-            <Input
-              value={threadRef}
-              onChange={(e) => setThreadRef(e.target.value)}
-              placeholder="Optional PGP fingerprint / thread ref / registered mail docket ID…"
-              className="h-7 bg-background font-mono text-[11px]"
-            />
-          </div>
-        </div>
-
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
+    <div data-testid="inbox-waiting-clocks" className="mx-auto w-full max-w-4xl space-y-4 p-5">
+      {/* Filter tabs + Add button */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+        <div role="tablist" aria-label="Filter waiting items" className="flex flex-wrap items-center gap-1">
           {(
             [
               { id: 'all', label: `All (${clockItems.length})` },
-              { id: 'expiring_72h', label: `Expiring <= 72h (${kpis.expiring72h})` },
-              { id: 'cvd', label: `CVD Embargo #078 (${kpis.cvdClocks})` },
-              { id: 'waiting', label: 'Waiting-For #042' },
-              { id: 'legal', label: 'Legal #158' },
-              { id: 'snoozed', label: `Snoozed #095 (${kpis.snoozed})` },
+              { id: 'due_soon', label: 'Due soon' },
+              { id: 'waiting', label: 'Waiting-for' },
+              { id: 'cvd', label: 'CVD embargo' },
+              { id: 'legal', label: 'Legal' },
+              { id: 'snoozed', label: 'Snoozed' },
             ] as const
-          ).map((pill) => (
+          ).map((tab) => (
             <button
-              key={pill.id}
+              key={tab.id}
               type="button"
-              onClick={() => setFilter(pill.id)}
+              role="tab"
+              aria-selected={filter === tab.id}
+              onClick={() => setFilter(tab.id)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                filter === pill.id
-                  ? 'bg-primary/15 text-primary'
-                  : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
+                filter === tab.id
+                  ? 'bg-primary/10 text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
-              {pill.label}
+              {tab.label}
             </button>
           ))}
         </div>
 
-        {/* Countdown Cards */}
-        {visibleItems.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-surface/25 px-6 py-12 text-center">
-            <Clock className="mx-auto mb-2 size-6 text-muted-foreground/60" />
-            <p className="text-sm font-medium text-foreground">No active clocks in this filter</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add a Waiting-For SLA, 90-day CVD embargo, or statutory deadline above, or log one via{' '}
-              <span className="font-mono text-foreground">[w]</span> from any Comms thread.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {visibleItems.map((item) => {
-              const cat = classifyClock(item);
-              const targetIso = effectiveTargetIso(item);
-              const countdown = formatCountdown(targetIso);
-              const isCvd = cat === 'cvd_embargo';
-              const cvdProgress = isCvd ? computeCvdDayProgress(item) : null;
-              const counterpartyLabel =
-                typeof item.gatePayload?.counterparty === 'string'
-                  ? item.gatePayload.counterparty
-                  : undefined;
-              const refLabel =
-                typeof item.gatePayload?.threadRef === 'string'
-                  ? item.gatePayload.threadRef
-                  : typeof item.gatePayload?.pgpFingerprint === 'string'
-                    ? item.gatePayload.pgpFingerprint
-                    : undefined;
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setAdding((v) => !v)}
+          className="h-7 gap-1.5 text-xs"
+        >
+          <Plus className="size-3.5" />
+          Track waiting item
+        </Button>
+      </div>
 
-              return (
-                <div
-                  key={item.itemId}
+      {/* Collapsible add form */}
+      {adding && (
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="space-y-3 rounded-lg border border-border bg-card p-3.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-foreground">New waiting item or deadline</span>
+            <Button type="button" size="icon-sm" variant="ghost" onClick={() => setAdding(false)}>
+              <X className="size-3.5" />
+            </Button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div className="sm:col-span-2 space-y-1">
+              <Label htmlFor="clock-title" className="text-xs text-muted-foreground">
+                Title
+              </Label>
+              <Input
+                id="clock-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Vendor patch confirmation"
+                className="h-8 text-xs"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="clock-kind" className="text-xs text-muted-foreground">
+                Type
+              </Label>
+              <select
+                id="clock-kind"
+                value={kind}
+                onChange={(e) => {
+                  const next = e.target.value as WaitingClockKind;
+                  setKind(next);
+                  setDueDate(defaultDueDateForKind(next));
+                }}
+                className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+              >
+                <option value="waiting_for">Waiting-for</option>
+                <option value="cvd_embargo">90-day CVD embargo</option>
+                <option value="legal_deadline">Legal deadline</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="clock-due" className="text-xs text-muted-foreground">
+                Target date
+              </Label>
+              <Input
+                id="clock-due"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="h-8 text-xs"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Input
+              value={counterparty}
+              onChange={(e) => setCounterparty(e.target.value)}
+              placeholder="Counterparty (optional)"
+              className="h-8 max-w-xs text-xs"
+            />
+            <Button type="submit" size="sm" disabled={!title.trim() || !dueDate} className="h-8 text-xs">
+              Save
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {/* List */}
+      {visibleItems.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border py-12 text-center">
+          <Hourglass className="mx-auto size-5 text-muted-foreground" />
+          <p className="mt-2 text-sm font-medium text-foreground">Nothing waiting</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Snoozed items, delegated follow-ups, and disclosure clocks appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+          {visibleItems.map((item) => {
+            const cat = classifyClock(item);
+            const cd = formatCountdown(effectiveTargetIso(item));
+            const cvd = cat === 'cvd_embargo' ? computeCvdDayProgress(item) : null;
+            const label =
+              cat === 'snoozed'
+                ? 'Snoozed'
+                : KIND_META[cat].label;
+
+            return (
+              <div
+                key={item.itemId}
+                className="group flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-sm hover:bg-muted/30"
+              >
+                <Clock
                   className={cn(
-                    'rounded-lg border bg-surface/45 p-4 transition-colors',
-                    countdown.overdue
-                      ? 'border-destructive/45'
-                      : countdown.within72h
-                        ? 'border-warning/40'
-                        : 'border-border',
+                    'size-4 shrink-0',
+                    cd.overdue ? 'text-destructive' : cd.within72h ? 'text-warning' : 'text-muted-foreground',
+                  )}
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-[13px] font-medium text-foreground">{item.title}</span>
+                    <span className="text-xs text-muted-foreground">{label}</span>
+                  </div>
+                  {item.summaryPreview && (
+                    <p className="line-clamp-1 text-xs text-muted-foreground">{item.summaryPreview}</p>
+                  )}
+                  {cvd && (
+                    <div className="flex max-w-xs items-center gap-2 pt-0.5">
+                      <Progress value={cvd.percent} className="h-1.5" />
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                        Day {cvd.day}/{cvd.totalDays}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <span
+                  className={cn(
+                    'shrink-0 font-mono text-xs tabular-nums',
+                    cd.overdue
+                      ? 'font-medium text-destructive'
+                      : cd.within72h
+                        ? 'text-warning'
+                        : 'text-muted-foreground',
                   )}
                 >
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {cat === 'snoozed' ? (
-                          <Badge variant="outline" className="gap-1 font-mono text-[10px] text-muted-foreground">
-                            <Moon className="size-3" />
-                            #095 Snoozed
-                          </Badge>
-                        ) : cat === 'cvd_embargo' ? (
-                          <Badge
-                            variant="outline"
-                            className="gap-1 border-info/40 bg-info/10 font-mono text-[10px] text-info"
-                          >
-                            <ShieldAlert className="size-3" />
-                            #078 CVD Embargo
-                          </Badge>
-                        ) : cat === 'legal_deadline' ? (
-                          <Badge
-                            variant="outline"
-                            className="gap-1 border-warning/40 bg-warning/10 font-mono text-[10px] text-warning"
-                          >
-                            <Scale className="size-3" />
-                            #158 Legal Deadline
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="gap-1 border-primary/35 bg-primary/10 font-mono text-[10px] text-primary"
-                          >
-                            <Clock className="size-3" />
-                            #042 Waiting-For
-                          </Badge>
-                        )}
-                        <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                          {item.tlp}
-                        </span>
-                        {counterpartyLabel && (
-                          <span className="text-xs font-medium text-subtle-foreground">
-                            {counterpartyLabel}
-                          </span>
-                        )}
-                        {refLabel && (
-                          <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            {refLabel}
-                          </span>
-                        )}
-                      </div>
+                  {cd.label}
+                </span>
 
-                      <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
-                      {item.summaryPreview && (
-                        <p className="text-xs text-muted-foreground">{item.summaryPreview}</p>
-                      )}
-
-                      {cvdProgress && (
-                        <div className="max-w-md space-y-1 pt-1">
-                          <div className="flex items-center justify-between font-mono text-[10px] text-subtle-foreground">
-                            <span>90-Day Disclosure Embargo Window</span>
-                            <span>
-                              Day {cvdProgress.day}/{cvdProgress.totalDays} ({cvdProgress.percent}%)
-                            </span>
-                          </div>
-                          <Progress value={cvdProgress.percent} className="h-1.5" />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right: Exact Countdown & Actions */}
-                    <div className="flex shrink-0 flex-col items-start gap-2 lg:items-end">
-                      <div className="text-left lg:text-right">
-                        <p
-                          className={cn(
-                            'font-mono text-sm font-semibold tabular-nums',
-                            countdown.overdue
-                              ? 'text-destructive'
-                              : countdown.within72h
-                                ? 'text-warning'
-                                : 'text-primary',
-                          )}
-                        >
-                          {countdown.label}
-                        </p>
-                        {targetIso && (
-                          <p className="font-mono text-[10px] text-muted-foreground">
-                            Due {new Date(targetIso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Quick Snooze Presets */}
-                      <div className="flex flex-wrap items-center gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-                          onClick={() => void onSnoozeItem(item.itemId, computeSnoozeIso('after_focus'))}
-                        >
-                          After Focus
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-                          onClick={() => void onSnoozeItem(item.itemId, computeSnoozeIso('tomorrow_0900'))}
-                        >
-                          Tomorrow 09:00
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-                          onClick={() => void onSnoozeItem(item.itemId, computeSnoozeIso('next_monday'))}
-                        >
-                          Next Monday
-                        </Button>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 gap-1 px-2.5 text-xs"
-                          onClick={() => void onReturnToTriage(item.itemId)}
-                        >
-                          <RotateCcw className="size-3" />
-                          Return to Triage
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="h-7 gap-1 px-2.5 text-xs"
-                          onClick={() => void onResolveItem(item.itemId)}
-                        >
-                          <CheckCircle2 className="size-3" />
-                          Mark Resolved
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    title="Return to inbox"
+                    className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => void onReturnToTriage(item.itemId)}
+                  >
+                    <RotateCcw className="size-3" />
+                    Return
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    title="Extend 7 days"
+                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() =>
+                      void onSnoozeItem(
+                        item.itemId,
+                        new Date(Date.now() + 7 * DAY_MS).toISOString(),
+                      )
+                    }
+                  >
+                    +7d
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    title="Mark done"
+                    aria-label={`Resolve ${item.title}`}
+                    onClick={() => void onResolveItem(item.itemId)}
+                  >
+                    <Check className="size-3.5 text-muted-foreground hover:text-foreground" />
+                  </Button>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,14 +1,11 @@
 /**
- * Canonical TypeScript model & deterministic local helpers for Modulo Inbox Hub
- * & Boundary Command Specification (v1.0 — Hub #2).
+ * Canonical TypeScript model & deterministic local helpers for Modulo Inbox Hub.
  *
- * Strictly adheres to:
- * - INBOX-INV-01: Zero new plugins (composes ADR-0020 #001-#200 only)
- * - INBOX-INV-02: Enclave isolation & opaque foreign-enclave urgency counters
- * - INBOX-INV-03: Mandatory 3-stage OPSEC pre-flight airlock before outbound release
- * - INBOX-INV-04: Pull-only Signal Radar (zero push toasts, zero badge inflation)
- * - INBOX-INV-05: Focus / Off-Hours Quiet Digest buffering
- * - INBOX-INV-06: Tamper-evident Merkle receipt chain + 409 ArtifactDrift guard
+ * Preserves all boundary security invariants:
+ * - Enclave isolation & opaque foreign-enclave urgency counters (INBOX-INV-02)
+ * - Mandatory 3-stage OPSEC pre-flight airlock before outbound release (INBOX-INV-03)
+ * - Focus / Off-Hours Quiet Digest buffering (INBOX-INV-05)
+ * - Tamper-evident Merkle receipt chain + 409 ArtifactDrift guard (INBOX-INV-06)
  */
 
 export type CustodyEnclave =
@@ -16,6 +13,15 @@ export type CustodyEnclave =
   | 'internal_eng'
   | 'engagement_airgap'
   | 'pdk_nda_airgap';
+
+/**
+ * Active Inbox scope:
+ * - `'workspace'` unifies everyday Personal Vault + Internal Engineering items & live system decisions
+ *   while keeping air-gapped enclaves (`engagement_airgap`, `pdk_nda_airgap`) strictly isolated behind
+ *   opaque counts.
+ * - Any explicit `CustodyEnclave` isolates strictly to that enclave.
+ */
+export type InboxScope = 'workspace' | CustodyEnclave;
 
 export type TlpLevel = 'TLP:RED' | 'TLP:AMBER' | 'TLP:CLEAR';
 
@@ -42,29 +48,26 @@ export type GateVerdict =
   | 'quarantine_aborted'
   | 'enclave_purged';
 
-export type CaptureRouteTarget = 'task' | 'note' | 'mission' | 'voucher' | 'fsrs';
+export type CaptureRouteTarget = 'task' | 'note' | 'mission' | 'waiting';
 
 export type InboxSectionId =
-  | 'unified_triage'
-  | 'captures_drops'
-  | 'approvals_outbound'
-  | 'waiting_clocks'
-  | 'mail_letters'
-  | 'matrix_drops'
-  | 'people_crm'
-  | 'posse_briefings'
-  | 'feeds_forums'
-  | 'bounty_cves'
-  | 'decision_ledger'
-  | 'routing_rules';
+  | 'triage'
+  | 'captures'
+  | 'decisions'
+  | 'outbound'
+  | 'waiting'
+  | 'history';
 
-export type TriageFilterChip = 'all' | 'gates' | 'outbound' | 'captures';
+export type TriageFilterChip = 'all' | 'decisions' | 'captures' | 'outbound';
+
+export type TriageSortOrder = 'priority' | 'newest' | 'due_soon';
 
 export interface EnclaveMeta {
   id: CustodyEnclave;
   label: string;
   shortLabel: string;
   defaultTlp: TlpLevel;
+  airgapped: boolean;
   description: string;
 }
 
@@ -74,33 +77,46 @@ export const ENCLAVE_LIST: readonly EnclaveMeta[] = [
     label: 'Personal Vault',
     shortLabel: 'Personal',
     defaultTlp: 'TLP:CLEAR',
-    description: 'Personal captures, mail, finances, and vault notes.',
+    airgapped: false,
+    description: 'Personal captures, notes, tasks, and everyday items.',
   },
   {
     id: 'internal_eng',
     label: 'Internal Engineering',
-    shortLabel: 'Eng',
+    shortLabel: 'Engineering',
     defaultTlp: 'TLP:AMBER',
-    description: 'Internal software, Oikos infra, Morphe CAD/silicon, and R&D.',
+    airgapped: false,
+    description: 'Engineering reviews, releases, and internal infrastructure.',
   },
   {
     id: 'engagement_airgap',
     label: 'Engagement Airgap',
-    shortLabel: 'Airgap',
+    shortLabel: 'Engagement Airgap',
     defaultTlp: 'TLP:RED',
-    description: 'Client security audits, CVD advisories, and air-gapped scope drops.',
+    airgapped: true,
+    description: 'Isolated client security audits and CVD advisories.',
   },
   {
     id: 'pdk_nda_airgap',
     label: 'PDK / NDA Airgap',
-    shortLabel: 'PDK/NDA',
+    shortLabel: 'PDK / NDA Airgap',
     defaultTlp: 'TLP:RED',
-    description: 'Strict NDA silicon/PDK artifacts and hardware sign-offs.',
+    airgapped: true,
+    description: 'Isolated NDA silicon, PDK artifacts, and hardware sign-offs.',
   },
 ] as const;
 
 export function enclaveMetaFor(enclave: CustodyEnclave): EnclaveMeta {
-  return ENCLAVE_LIST.find((e) => e.id === enclave) ?? ENCLAVE_LIST[1];
+  return ENCLAVE_LIST.find((e) => e.id === enclave) ?? ENCLAVE_LIST[0];
+}
+
+export function isAirgapEnclave(scope: InboxScope): boolean {
+  return scope === 'engagement_airgap' || scope === 'pdk_nda_airgap';
+}
+
+export function scopeLabelFor(scope: InboxScope): string {
+  if (scope === 'workspace') return 'Workspace';
+  return enclaveMetaFor(scope).shortLabel;
 }
 
 export interface OpsecPreflight {
@@ -123,8 +139,10 @@ export interface ExtractedEntities {
   amounts: string[];
   ibans: string[];
   suggestedMission?: string;
-  captureKind?: 'text' | 'voice' | 'receipt' | 'encrypted_drop' | 'survey' | 'clip';
+  captureKind?: 'text' | 'voice' | 'receipt' | 'file' | 'encrypted_drop' | 'clip';
   audioDurationLabel?: string;
+  fileName?: string;
+  noteId?: number;
 }
 
 export interface BoundaryItem {
@@ -209,13 +227,13 @@ export interface GatePluginDescriptor {
 
 export const GATE_PLUGINS: readonly GatePluginDescriptor[] = [
   { pluginNumber: '#045', pluginId: 'inbox.basanos_severity_judge', title: 'Basanos Severity Judge', shortLabel: 'Severity Judge', domain: 'Security Audit' },
-  { pluginNumber: '#046', pluginId: 'inbox.mev_alpha_promoter', title: 'MEV Alpha Promoter', shortLabel: 'Alpha Promoter', domain: 'MEV / Quant' },
-  { pluginNumber: '#047', pluginId: 'inbox.change_capsule_approver', title: 'Change Capsule Approver', shortLabel: 'Change Capsule', domain: 'Software Eng' },
-  { pluginNumber: '#048', pluginId: 'inbox.code_diff_arbitrator', title: 'Code Diff Arbitrator', shortLabel: 'Diff Arbitrator', domain: 'Software Eng' },
-  { pluginNumber: '#049', pluginId: 'inbox.epistemic_publish_gate', title: 'Epistemic Publish Gate', shortLabel: 'Epistemic Gate', domain: 'Knowledge' },
-  { pluginNumber: '#050', pluginId: 'inbox.morphe_layout_reviewer', title: 'Morphe Layout Reviewer', shortLabel: 'Layout Review', domain: 'Hardware / EDA' },
-  { pluginNumber: '#051', pluginId: 'inbox.oikos_rollout_gate', title: 'Oikos Rollout Gate', shortLabel: 'Oikos Rollout', domain: 'Infrastructure' },
-  { pluginNumber: '#052', pluginId: 'inbox.outbound_comms_gate', title: 'Outbound Comms Airlock', shortLabel: 'Outbound Airlock', domain: 'Boundary Comms' },
+  { pluginNumber: '#046', pluginId: 'inbox.mev_alpha_promoter', title: 'MEV Alpha Promoter', shortLabel: 'Alpha Promoter', domain: 'Research' },
+  { pluginNumber: '#047', pluginId: 'inbox.change_capsule_approver', title: 'Change Capsule Approver', shortLabel: 'Change Capsule', domain: 'Engineering' },
+  { pluginNumber: '#048', pluginId: 'inbox.code_diff_arbitrator', title: 'Code Diff Arbitrator', shortLabel: 'Diff Review', domain: 'Engineering' },
+  { pluginNumber: '#049', pluginId: 'inbox.epistemic_publish_gate', title: 'Epistemic Publish Gate', shortLabel: 'Publish Gate', domain: 'Knowledge' },
+  { pluginNumber: '#050', pluginId: 'inbox.morphe_layout_reviewer', title: 'Hardware Layout Review', shortLabel: 'Layout Review', domain: 'Hardware' },
+  { pluginNumber: '#051', pluginId: 'inbox.oikos_rollout_gate', title: 'Oikos Rollout Gate', shortLabel: 'Rollout Gate', domain: 'Infrastructure' },
+  { pluginNumber: '#052', pluginId: 'inbox.outbound_comms_gate', title: 'Outbound Airlock', shortLabel: 'Outbound', domain: 'Outbound' },
   { pluginNumber: '#053', pluginId: 'inbox.financial_commitment_gate', title: 'Financial Commitment Gate', shortLabel: 'Finance Gate', domain: 'Finance' },
 ] as const;
 
@@ -224,76 +242,14 @@ export function gateDescriptorFor(pluginId: string): GatePluginDescriptor {
     GATE_PLUGINS.find((g) => g.pluginId === pluginId || g.pluginNumber === pluginId) ?? {
       pluginNumber: '#044',
       pluginId,
-      title: pluginId,
-      shortLabel: 'Reviewer Gate',
+      title: pluginId.replace(/^inbox\./, '').replace(/_/g, ' '),
+      shortLabel: 'Review Gate',
       domain: 'Governance',
     }
   );
 }
 
-// --- Persistent Channel, CRM, Signal Radar, and Routing Rule Models ---
-
-export interface CommsMessageItem {
-  id: string;
-  channel: 'mail' | 'letter' | 'matrix' | 'signal' | 'telegram' | 'encrypted_drop' | 'survey' | 'posse' | 'digest';
-  custodyTier: CustodyEnclave;
-  tlp: TlpLevel;
-  direction: 'inbound' | 'outbound_draft';
-  senderName: string;
-  senderHandle: string;
-  subject: string;
-  body: string;
-  receivedAt: string;
-  pgpStatus: 'verified' | 'unverified' | 'unsigned';
-  pgpFingerprint?: string;
-  contactId?: string;
-  missionRef?: string;
-  waitingDueAt?: string;
-  archived?: boolean;
-}
-
-export interface CrmContact {
-  id: string;
-  name: string;
-  org?: string;
-  role?: string;
-  email?: string;
-  matrixId?: string;
-  github?: string;
-  pgpFingerprint?: string;
-  ens?: string;
-  iban?: string;
-  reconnectCadenceDays?: number;
-  lastTouchAt?: string;
-  sharedMissions: string[];
-  touchpoints: Array<{ date: string; summary: string }>;
-  notes?: string;
-}
-
-export interface AvailabilityLink {
-  id: string;
-  slug: string;
-  title: string;
-  durationMin: number;
-  windowLabel: string;
-  active: boolean;
-}
-
-export interface RadarSignalItem {
-  id: string;
-  feedKind: 'rss_arxiv' | 'forum_mailing' | 'bounty_scope' | 'cve_exploit';
-  source: string;
-  title: string;
-  summary: string;
-  url?: string;
-  score: number;
-  severity?: 'critical' | 'high' | 'medium' | 'info';
-  publishedAt: string;
-  tags: string[];
-  clippedToNoesis?: boolean;
-  spawnedBasanos?: boolean;
-  archived?: boolean;
-}
+// --- Persistent Inbox Settings (Airgap Bloom Tokens) ---
 
 export interface RoutingQuietRule {
   id: string;
@@ -307,34 +263,33 @@ export interface RoutingQuietRule {
 
 export interface InboxWorkspaceData {
   version: 1;
-  messages: CommsMessageItem[];
-  contacts: CrmContact[];
-  availabilityLinks: AvailabilityLink[];
-  radarItems: RadarSignalItem[];
-  rules: RoutingQuietRule[];
+  bloomTokens: string[];
+  /** Preserved for backward compatibility with older stored rules. */
+  rules?: RoutingQuietRule[];
 }
 
 export function emptyInboxWorkspaceData(): InboxWorkspaceData {
   return {
     version: 1,
-    messages: [],
-    contacts: [],
-    availabilityLinks: [],
-    radarItems: [],
-    rules: [],
+    bloomTokens: [],
   };
 }
 
 export function parseInboxWorkspaceData(raw: unknown): InboxWorkspaceData {
   if (!raw || typeof raw !== 'object') return emptyInboxWorkspaceData();
   const obj = raw as Partial<InboxWorkspaceData>;
+  const directTokens = Array.isArray(obj.bloomTokens)
+    ? obj.bloomTokens.filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+    : [];
+  const legacyRules = Array.isArray(obj.rules) ? obj.rules : [];
+  const legacyBloomTokens = legacyRules
+    .filter((r) => r && r.category === 'bloom_token' && r.enabled && typeof r.pattern === 'string')
+    .map((r) => r.pattern.trim())
+    .filter(Boolean);
+  const merged = [...new Set([...directTokens, ...legacyBloomTokens])];
   return {
     version: 1,
-    messages: Array.isArray(obj.messages) ? obj.messages : [],
-    contacts: Array.isArray(obj.contacts) ? obj.contacts : [],
-    availabilityLinks: Array.isArray(obj.availabilityLinks) ? obj.availabilityLinks : [],
-    radarItems: Array.isArray(obj.radarItems) ? obj.radarItems : [],
-    rules: Array.isArray(obj.rules) ? obj.rules : [],
+    bloomTokens: merged,
   };
 }
 
@@ -383,18 +338,15 @@ export function evaluateLocalOpsecPreflight(params: {
   const { tlp, custodyTier, body, recipient, bloomTokens } = params;
   const lower = `${body}\n${recipient ?? ''}`.toLowerCase();
 
-  // #187 TLP ceiling: TLP:RED cannot leave airgap enclaves to external targets
-  const tlpCeilingPass =
-    !(
-      tlp === 'TLP:RED' &&
-      (custodyTier === 'engagement_airgap' || custodyTier === 'pdk_nda_airgap') &&
-      Boolean(recipient && recipient.trim().length > 0)
-    );
+  const tlpCeilingPass = !(
+    tlp === 'TLP:RED' &&
+    (custodyTier === 'engagement_airgap' || custodyTier === 'pdk_nda_airgap') &&
+    Boolean(recipient && recipient.trim().length > 0)
+  );
   const tlpCeilingDetail = tlpCeilingPass
     ? `TLP ceiling verified (${tlp})`
-    : `Blocked: ${tlp} cannot transmit externally from ${custodyTier}`;
+    : `Blocked: ${tlp} cannot leave ${enclaveMetaFor(custodyTier).label}`;
 
-  // #073 Airgap Bloom token check
   let bloomHitCount = 0;
   for (const tok of bloomTokens) {
     const clean = tok.trim().toLowerCase();
@@ -404,16 +356,15 @@ export function evaluateLocalOpsecPreflight(params: {
   }
   const bloomClean = bloomHitCount === 0;
 
-  // #082 EXIF / local filesystem path / metadata check
   const metadataIssues: string[] = [];
   if (/exif|gpslatitude|gpslongitude|gps\s*tag/i.test(body)) {
-    metadataIssues.push('Unstripped EXIF / GPS tag detected');
+    metadataIssues.push('Unstripped EXIF / GPS metadata');
   }
   if (/\/home\/[a-z0-9._-]+\/|\/users\/[a-z0-9._-]+\/|c:\\users\\/i.test(body)) {
-    metadataIssues.push('Local host filesystem path leak detected');
+    metadataIssues.push('Local filesystem path leak');
   }
   if (/\/author\s*\(|xmp:creatortool/i.test(body)) {
-    metadataIssues.push('Raw PDF/XMP author metadata detected');
+    metadataIssues.push('PDF / XMP author metadata');
   }
 
   return {
@@ -453,8 +404,23 @@ export function computeSnoozeIso(preset: 'after_focus' | 'tomorrow_0900' | 'next
     return next.toISOString();
   }
   const monday = new Date(now);
-  const daysUntilMon = ((8 - monday.getDay()) % 7) || 7;
+  const daysUntilMon = (8 - monday.getDay()) % 7 || 7;
   monday.setDate(monday.getDate() + daysUntilMon);
   monday.setHours(9, 0, 0, 0);
   return monday.toISOString();
+}
+
+export function formatRelativeTime(iso?: string): string {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return '';
+  const diffSec = Math.round((Date.now() - ts) / 1000);
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.round(diffHr / 24);
+  if (diffDay < 14) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }

@@ -23,7 +23,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   TrendingUp,
-  UserCheck,
   XCircle,
 } from 'lucide-react';
 import {
@@ -46,7 +45,6 @@ import {
   gateDescriptorFor,
   isOpsecAirlockGreen,
   type BoundaryItem,
-  type CrmContact,
   type GateVerdict,
   type TlpLevel,
 } from './inboxHubModel';
@@ -71,7 +69,6 @@ export interface GateDecisionRequest {
 
 export interface ReviewerGateInspectorDeckProps {
   item: BoundaryItem | null;
-  contact?: CrmContact | null;
   driftError?: ArtifactDriftError | null;
   onDecide?: (request: GateDecisionRequest) => Promise<void> | void;
   onScrubMetadata?: (item: BoundaryItem) => Promise<void> | void;
@@ -235,7 +232,6 @@ function MetricTile({
 
 export function ReviewerGateInspectorDeck({
   item,
-  contact = null,
   driftError = null,
   onDecide,
   onScrubMetadata,
@@ -278,19 +274,16 @@ export function ReviewerGateInspectorDeck({
 
   if (!item) {
     return (
-      <aside
+      <div
         data-testid="reviewer-gate-inspector-deck"
-        className={cn(
-          'w-full xl:w-[24rem] rounded-md border border-border bg-card p-4',
-          className,
-        )}
+        className={cn('w-full p-4', className)}
       >
         <EmptyState
           icon={<Shield className="h-5 w-5 text-muted-foreground" />}
-          title="No boundary item selected"
-          description="Select a governance gate, outbound quarantine item, capture, or SLA clock to inspect details."
+          title="No item selected"
+          description="Select an item from the list to inspect details."
         />
-      </aside>
+      </div>
     );
   }
 
@@ -317,11 +310,11 @@ export function ReviewerGateInspectorDeck({
 
   let signBlockedReason: string | null = null;
   if (hasDrift) {
-    signBlockedReason = 'Locked by 409 ArtifactDrift — verify updated digest before signing.';
+    signBlockedReason = 'Locked by 409 ArtifactDrift — reload before signing.';
   } else if (opsecBlocked) {
-    signBlockedReason = 'Locked by OPSEC Airlock (#187 / #073 / #082) — clear blockers first.';
+    signBlockedReason = 'Blocked by OPSEC pre-flight — resolve issues before releasing.';
   } else if (financeDualBlocked) {
-    signBlockedReason = 'Confirm #053 dual-check before signing financial commitment.';
+    signBlockedReason = 'Confirm vendor IBAN & amount dual-check before signing.';
   }
 
   const rawDiffText = readStr(payload, 'rawDiff', 'raw_diff', 'diff');
@@ -929,8 +922,7 @@ export function ReviewerGateInspectorDeck({
         const payloadIban =
           readStr(payload, 'counterpartyIban', 'counterparty_iban', 'iban') ??
           currentItem.extractedEntities.ibans[0];
-        const crmIban =
-          contact?.iban ?? readStr(payload, 'crmVendorIban', 'crm_vendor_iban', 'expectedIban');
+        const crmIban = readStr(payload, 'crmVendorIban', 'crm_vendor_iban', 'expectedIban');
         const ibanComparable = Boolean(payloadIban && crmIban);
         const ibanMatches =
           ibanComparable &&
@@ -1068,37 +1060,29 @@ export function ReviewerGateInspectorDeck({
   }
 
   return (
-    <aside
+    <div
       data-testid="reviewer-gate-inspector-deck"
-      className={cn(
-        'w-full xl:w-[24rem] rounded-md border border-border bg-card flex flex-col overflow-hidden',
-        className,
-      )}
+      className={cn('w-full flex flex-col space-y-4', className)}
     >
-      {/* Inspector Header */}
-      <div className="border-b border-border bg-surface px-3.5 py-3 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-xxs font-semibold text-primary">
-              GATE {descriptor.pluginNumber}
-            </span>
-            <span className="text-subtle-foreground">•</span>
+      {/* Header */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>{descriptor.title}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px]">{enclaveMeta.shortLabel}</span>
             <Badge variant="outline" className={cn('font-mono text-[10px]', tlpTone(item.tlp))}>
               {item.tlp}
             </Badge>
           </div>
-          <span className="font-mono text-[10px] text-muted-foreground">
-            {enclaveMeta.shortLabel}
-          </span>
         </div>
 
-        <h3 className="text-sm font-semibold text-foreground leading-snug">{item.title}</h3>
+        <h3 className="text-base font-semibold text-foreground leading-snug">{item.title}</h3>
         {item.summaryPreview ? (
-          <p className="text-xxs text-muted-foreground leading-relaxed">{item.summaryPreview}</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">{item.summaryPreview}</p>
         ) : null}
 
         {item.slaDueAt || item.missionId || item.praxisBlockerCount > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[10px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3 pt-1 font-mono text-[11px] text-muted-foreground">
             {item.missionId ? <span>Mission: {item.missionId}</span> : null}
             {item.praxisBlockerCount > 0 ? (
               <span className="text-warning">Unblocks {item.praxisBlockerCount}</span>
@@ -1113,8 +1097,8 @@ export function ReviewerGateInspectorDeck({
         ) : null}
       </div>
 
-      {/* Inspector Body */}
-      <div className="p-3.5 space-y-3">
+      {/* Body */}
+      <div className="space-y-3">
         {/* Prominent 409 ArtifactDrift Warning Banner */}
         {driftError ? (
           <div
@@ -1190,57 +1174,6 @@ export function ReviewerGateInspectorDeck({
           />
         ) : null}
 
-        {/* Sender / CRM Dossier Snippet (#148) */}
-        {contact ? (
-          <div
-            data-testid="inspector-crm-snippet"
-            className="rounded-md border border-border bg-surface p-2.5 space-y-1.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <UserCheck className="h-3.5 w-3.5 text-primary" />
-                Sender / CRM (#148)
-              </span>
-              {contact.reconnectCadenceDays ? (
-                <span className="font-mono text-[10px] text-subtle-foreground">
-                  {contact.reconnectCadenceDays}d cadence
-                </span>
-              ) : null}
-            </div>
-            <div className="text-xs font-semibold text-foreground">
-              {contact.name}
-              {contact.org ? (
-                <span className="font-normal text-muted-foreground"> · {contact.org}</span>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-muted-foreground">
-              {contact.email ? <span>{contact.email}</span> : null}
-              {contact.matrixId ? <span>{contact.matrixId}</span> : null}
-              {contact.pgpFingerprint ? (
-                <span className="text-success">PGP {truncateDigest(contact.pgpFingerprint, 8, 4)}</span>
-              ) : null}
-            </div>
-            {contact.sharedMissions.length > 0 ? (
-              <div className="flex flex-wrap gap-1 pt-0.5">
-                {contact.sharedMissions.map((mission) => (
-                  <Badge
-                    key={mission}
-                    variant="outline"
-                    className="border-border bg-surface-2 font-mono text-[10px] text-foreground"
-                  >
-                    {mission}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
-            {contact.touchpoints.length > 0 ? (
-              <div className="border-t border-border pt-1 text-xxs text-muted-foreground">
-                Last touch ({contact.touchpoints[0].date}): {contact.touchpoints[0].summary}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
         {/* Collapsible Verification details & raw diff (auto-expands on 409 ArtifactDrift) */}
         <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
           <CollapsibleTrigger asChild>
@@ -1312,13 +1245,13 @@ export function ReviewerGateInspectorDeck({
 
       {/* Action Footer */}
       {isDecisionItem && onDecide ? (
-        <div className="border-t border-border bg-surface px-3.5 py-3 space-y-2.5">
+        <div className="border-t border-border pt-4 space-y-2.5">
           {signBlockedReason ? (
             <div
               data-testid="gate-sign-locked-reason"
-              className="flex items-start gap-1.5 rounded border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-xxs text-destructive"
+              className="flex items-start gap-1.5 rounded border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-destructive"
             >
-              <Lock className="mt-0.5 h-3 w-3 shrink-0" />
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{signBlockedReason}</span>
             </div>
           ) : null}
@@ -1331,14 +1264,14 @@ export function ReviewerGateInspectorDeck({
             onClick={() => {
               void handleSignRelease();
             }}
-            className="w-full h-8 gap-1.5 text-xs font-semibold"
+            className="w-full h-8 gap-1.5 text-xs font-medium"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             {deciding
-              ? 'Signing Receipt (#044)…'
+              ? 'Signing…'
               : pluginNum === '#045' && waiverJustification.trim().length > 0
-                ? '[s] Sign Waiver & Release (#044)'
-                : '[s] Sign & Release (#044)'}
+                ? 'Sign Waiver & Release'
+                : 'Sign & Release'}
           </Button>
 
           <div className="grid grid-cols-2 gap-2">
@@ -1349,10 +1282,10 @@ export function ReviewerGateInspectorDeck({
               data-testid="gate-steer-toggle-btn"
               disabled={deciding}
               onClick={() => setSteerOpen((prev) => !prev)}
-              className="h-7 gap-1 text-xxs"
+              className="h-8 gap-1.5 text-xs"
             >
-              <MessageSquareWarning className="h-3 w-3" />
-              [Shift+R] Steer
+              <MessageSquareWarning className="h-3.5 w-3.5" />
+              Request changes
             </Button>
             <Button
               type="button"
@@ -1363,9 +1296,9 @@ export function ReviewerGateInspectorDeck({
               onClick={() => {
                 void handleAbortHold();
               }}
-              className="h-7 gap-1 border-destructive/35 text-xxs text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="h-8 gap-1.5 border-destructive/35 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
-              <XCircle className="h-3 w-3" />
+              <XCircle className="h-3.5 w-3.5" />
               Abort / Hold
             </Button>
           </div>
@@ -1375,27 +1308,27 @@ export function ReviewerGateInspectorDeck({
             <form
               data-testid="gate-steer-composer"
               onSubmit={(e) => void handleSubmitSteer(e)}
-              className="space-y-2 rounded-md border border-border-strong bg-card p-2.5"
+              className="space-y-2 rounded-md border border-border bg-surface p-3"
             >
-              <div className="text-xxs font-semibold text-foreground">
-                Line-Anchored Steer / Request Changes
+              <div className="text-xs font-medium text-foreground">
+                Request changes
               </div>
               <div className="space-y-1">
-                <Label htmlFor="steer-anchor-ref" className="text-[10px] text-muted-foreground">
-                  Anchor Reference (file:line or clause ID)
+                <Label htmlFor="steer-anchor-ref" className="text-[11px] text-muted-foreground">
+                  Reference (optional, e.g. file:line)
                 </Label>
                 <Input
                   id="steer-anchor-ref"
                   data-testid="gate-steer-anchor-input"
                   value={anchorRef}
                   onChange={(e) => setAnchorRef(e.target.value)}
-                  placeholder="e.g. spec.md:L42 or src/policy.rs:118"
-                  className="h-7 bg-surface font-mono text-xxs"
+                  placeholder="spec.md:L42"
+                  className="h-8 bg-background font-mono text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="steer-comment" className="text-[10px] text-muted-foreground">
-                  Required Changes
+                <Label htmlFor="steer-comment" className="text-[11px] text-muted-foreground">
+                  Required changes
                 </Label>
                 <Textarea
                   id="steer-comment"
@@ -1403,8 +1336,8 @@ export function ReviewerGateInspectorDeck({
                   value={steerComment}
                   onChange={(e) => setSteerComment(e.target.value)}
                   rows={3}
-                  placeholder="Specify exact changes required before re-submission…"
-                  className="bg-surface text-xs"
+                  placeholder="Specify exact changes required…"
+                  className="bg-background text-xs"
                 />
               </div>
               <div className="flex items-center justify-end gap-1.5">
@@ -1413,7 +1346,7 @@ export function ReviewerGateInspectorDeck({
                   size="sm"
                   variant="ghost"
                   onClick={() => setSteerOpen(false)}
-                  className="h-7 text-xxs"
+                  className="h-7 text-xs"
                 >
                   Cancel
                 </Button>
@@ -1422,10 +1355,10 @@ export function ReviewerGateInspectorDeck({
                   size="sm"
                   data-testid="gate-steer-submit-btn"
                   disabled={!steerComment.trim() || deciding}
-                  className="h-7 gap-1 text-xxs"
+                  className="h-7 gap-1 text-xs"
                 >
                   <Check className="h-3 w-3" />
-                  Submit changes_requested
+                  Submit
                 </Button>
               </div>
             </form>
@@ -1434,6 +1367,6 @@ export function ReviewerGateInspectorDeck({
       ) : (
         <Separator />
       )}
-    </aside>
+    </div>
   );
 }

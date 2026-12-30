@@ -6,6 +6,7 @@ import {
   enclaveMetaFor,
   evaluateLocalOpsecPreflight,
   extractLocalEntities,
+  isAirgapEnclave,
   isOpsecAirlockGreen,
   newInboxId,
   parseInboxWorkspaceData,
@@ -16,6 +17,7 @@ import {
   type ExtractedEntities,
   type GateVerdict,
   type InboxHubBootstrap,
+  type InboxScope,
   type InboxWorkspaceData,
   type LedgerEntry,
   type LedgerVerifyResult,
@@ -33,9 +35,17 @@ import {
   type UpdateBoundaryItemPayload,
 } from './inboxHubApi';
 import { useCaptures, type Capture } from '../inbox/useCaptures';
-import { newParaId, type ParaProject, type ParaResource, type ParaTask } from '../para';
+import {
+  newParaId,
+  type ParaProject,
+  type ParaResource,
+  type ParaTask,
+  type Priority,
+} from '../para';
 import { useParaStore } from '../useParaStore';
 import { useServerWorkspaceStore } from '../useWorkspaceStore';
+import { extractDocument } from '../documentExtraction';
+import { uploadFile } from '../workspaceTools/attachments';
 import type { Lens } from '../plugins/modes';
 
 const UNDO_TTL_MS = 10_000;
@@ -76,15 +86,34 @@ export interface CreateQuickCaptureInput {
   body?: string;
   captureKind?: ExtractedEntities['captureKind'];
   audioDurationLabel?: string;
+  fileName?: string;
+  noteId?: number;
   tlp?: BoundaryItem['tlp'];
   missionId?: string;
+  custodyTier?: CustodyEnclave;
+}
+
+export interface RouteCaptureOptions {
+  title?: string;
+  body?: string;
+  projectId?: string;
+  areaId?: string;
+  priority?: Priority;
+  dueDate?: string;
+  estimatedMinutes?: number;
+  tags?: string[];
+  counterparty?: string;
 }
 
 export interface UseInboxHubStoreOptions {
   lens?: Lens;
-  initialEnclave?: CustodyEnclave;
-  /** Callback to create a real Vault note when routing a capture with `[n]`. Returns created note ID if any. */
-  onCreateVaultNote?: (title: string, content: string) => Promise<number | undefined> | number | undefined;
+  initialScope?: InboxScope;
+  /** Callback to create a real Vault note when routing a capture or uploading a file. */
+  onCreateVaultNote?: (
+    title: string,
+    content: string,
+    tags?: string[],
+  ) => Promise<number | undefined> | number | undefined;
 }
 
 function defaultCleanPreflight(tlp: BoundaryItem['tlp']): OpsecPreflight {
@@ -105,7 +134,12 @@ function mapLegacyCaptureKind(kind: Capture['kind']): ExtractedEntities['capture
   return 'text';
 }
 
-/** Deterministic hex digest for local fallback receipt chaining (uses WebCrypto SHA-256 when available). */
+function noteIdFromSource(sourceId?: string): number | undefined {
+  if (!sourceId?.startsWith('note:')) return undefined;
+  const n = Number(sourceId.slice(5));
+  return Number.isSafeInteger(n) ? n : undefined;
+}
+
 async function sha256Hex(input: string): Promise<string> {
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const encoded = new TextEncoder().encode(input);
@@ -114,7 +148,6 @@ async function sha256Hex(input: string): Promise<string> {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  // Pure JS deterministic fallback (64 hex chars) when subtle crypto is unavailable in headless/non-TLS env.
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
   for (let i = 0; i < input.length; i += 1) {
@@ -161,13 +194,26 @@ function computeExpiringClocks(items: BoundaryItem[]): BoundaryItem[] {
     });
 }
 
+function enclavesForScope(scope: InboxScope): CustodyEnclave[] {
+  if (scope === 'workspace') {
+    return ['personal_vault', 'internal_eng'];
+  }
+  return [scope];
+}
+
+function writeEnclaveForScope(scope: InboxScope): CustodyEnclave {
+  if (scope === 'workspace') return 'personal_vault';
+  return scope;
+}
+
 function buildLocalLedgerResult(
   entries: LedgerEntry[],
-  enclave: CustodyEnclave,
+  enclaves: CustodyEnclave[],
 ): LedgerVerifyResult {
+  const allowed = new Set(enclaves);
   const scoped = entries
-    .filter((entry) => entry.custodyTier === enclave)
-    .sort((a, b) => a.seqNo - b.seqNo);
+    .filter((entry) => allowed.has(entry.custodyTier))
+    .sort((a, b) => (Date.parse(a.signedAt) || 0) - (Date.parse(b.signedAt) || 0) || a.seqNo - b.seqNo);
   const now = new Date();
   const todayReceiptsCount = scoped.filter((entry) => isSameUtcDay(entry.signedAt, now)).length;
   if (scoped.length === 0) {
@@ -182,24 +228,32 @@ function buildLocalLedgerResult(
     };
   }
 
-  let prevRoot = GENESIS_MERKLE_ROOT;
+  // Verify each enclave's chain independently so multi-enclave workspace view validates cleanly
   let verifiedCount = 0;
-  for (const entry of scoped) {
-    if (entry.prevMerkleRoot !== prevRoot) {
-      return {
-        valid: false,
-        status: 'MERKLE_CHAIN_BROKEN',
-        totalEntries: scoped.length,
-        verifiedCount,
-        todayReceiptsCount,
-        latestMerkleRoot: scoped[scoped.length - 1].entryMerkleRoot,
-        brokenSeqNo: entry.seqNo,
-        brokenReason: `Expected prevMerkleRoot ${prevRoot.slice(0, 12)}…, found ${entry.prevMerkleRoot.slice(0, 12)}…`,
-        entries: scoped,
-      };
+  let latestRoot = GENESIS_MERKLE_ROOT;
+  for (const enclave of enclaves) {
+    const chain = entries
+      .filter((e) => e.custodyTier === enclave)
+      .sort((a, b) => a.seqNo - b.seqNo);
+    let prevRoot = GENESIS_MERKLE_ROOT;
+    for (const entry of chain) {
+      if (entry.prevMerkleRoot !== prevRoot) {
+        return {
+          valid: false,
+          status: 'MERKLE_CHAIN_BROKEN',
+          totalEntries: scoped.length,
+          verifiedCount,
+          todayReceiptsCount,
+          latestMerkleRoot: chain[chain.length - 1].entryMerkleRoot,
+          brokenSeqNo: entry.seqNo,
+          brokenReason: `Expected prevMerkleRoot ${prevRoot.slice(0, 12)}…, found ${entry.prevMerkleRoot.slice(0, 12)}…`,
+          entries: scoped,
+        };
+      }
+      prevRoot = entry.entryMerkleRoot;
+      latestRoot = prevRoot;
+      verifiedCount += 1;
     }
-    prevRoot = entry.entryMerkleRoot;
-    verifiedCount += 1;
   }
 
   return {
@@ -208,19 +262,76 @@ function buildLocalLedgerResult(
     totalEntries: scoped.length,
     verifiedCount,
     todayReceiptsCount,
-    latestMerkleRoot: prevRoot,
+    latestMerkleRoot: latestRoot,
     entries: scoped,
+  };
+}
+
+function mergeBootstraps(
+  bootstraps: InboxHubBootstrap[],
+  scope: InboxScope,
+  quietMode: boolean,
+): InboxHubBootstrap {
+  const includedSet = new Set(enclavesForScope(scope));
+  const itemsById = new Map<string, BoundaryItem>();
+  const bufferedById = new Map<string, BoundaryItem>();
+  const clocksById = new Map<string, BoundaryItem>();
+  const foreignByTier = new Map<CustodyEnclave, OpaqueForeignInboxCount>();
+
+  let todayReceipts = 0;
+  let anyBroken = false;
+  let anyVerified = false;
+  let latestRoot = GENESIS_MERKLE_ROOT;
+
+  for (const b of bootstraps) {
+    for (const item of b.items) itemsById.set(item.itemId, item);
+    for (const item of b.quietBufferedItems) bufferedById.set(item.itemId, item);
+    for (const item of b.expiringClocks) clocksById.set(item.itemId, item);
+    for (const fc of b.opaqueForeignCounts) {
+      if (includedSet.has(fc.custodyTier)) continue;
+      const existing = foreignByTier.get(fc.custodyTier);
+      if (!existing) {
+        foreignByTier.set(fc.custodyTier, fc);
+      } else {
+        foreignByTier.set(fc.custodyTier, {
+          custodyTier: fc.custodyTier,
+          pendingGatesCount: Math.max(existing.pendingGatesCount, fc.pendingGatesCount),
+          urgentSlaCount: Math.max(existing.urgentSlaCount, fc.urgentSlaCount),
+        });
+      }
+    }
+    todayReceipts += b.todaySignedReceiptsCount;
+    if (b.ledgerStatus === 'MERKLE_CHAIN_BROKEN') anyBroken = true;
+    else if (b.ledgerStatus === 'VERIFIED') anyVerified = true;
+    if (b.latestMerkleRoot && b.latestMerkleRoot !== GENESIS_MERKLE_ROOT) {
+      latestRoot = b.latestMerkleRoot;
+    }
+  }
+
+  return {
+    activeEnclave: writeEnclaveForScope(scope),
+    quietMode,
+    items: [...itemsById.values()],
+    quietBufferedCount: bufferedById.size,
+    quietBufferedItems: [...bufferedById.values()],
+    expiringClocks: [...clocksById.values()],
+    opaqueForeignCounts: [...foreignByTier.values()],
+    todaySignedReceiptsCount: todayReceipts,
+    ledgerStatus: anyBroken ? 'MERKLE_CHAIN_BROKEN' : anyVerified ? 'VERIFIED' : 'EMPTY',
+    latestMerkleRoot: latestRoot,
   };
 }
 
 function buildLocalBootstrap(
   store: LocalBoundaryFallbackStore,
-  enclave: CustodyEnclave,
+  scope: InboxScope,
   quietMode: boolean,
 ): InboxHubBootstrap {
   const now = Date.now();
   const urgentThreshold = now + 24 * 60 * 60 * 1000;
-  const scopedItems = store.items.filter((item) => item.custodyTier === enclave);
+  const included = enclavesForScope(scope);
+  const includedSet = new Set(included);
+  const scopedItems = store.items.filter((item) => includedSet.has(item.custodyTier));
 
   const quietBufferedItems: BoundaryItem[] = [];
   const visibleItems: BoundaryItem[] = [];
@@ -240,7 +351,7 @@ function buildLocalBootstrap(
   }
 
   const opaqueForeignCounts: OpaqueForeignInboxCount[] = ENCLAVE_LIST.filter(
-    (meta) => meta.id !== enclave,
+    (meta) => !includedSet.has(meta.id),
   ).map((meta) => {
     const foreignActive = store.items.filter(
       (item) => item.custodyTier === meta.id && item.status === 'triage',
@@ -260,10 +371,10 @@ function buildLocalBootstrap(
     };
   });
 
-  const ledgerCheck = buildLocalLedgerResult(store.ledger, enclave);
+  const ledgerCheck = buildLocalLedgerResult(store.ledger, included);
 
   return {
-    activeEnclave: enclave,
+    activeEnclave: writeEnclaveForScope(scope),
     quietMode,
     items: visibleItems,
     quietBufferedCount: quietBufferedItems.length,
@@ -277,9 +388,10 @@ function buildLocalBootstrap(
 }
 
 export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
-  const { lens = 'standard', initialEnclave = 'internal_eng', onCreateVaultNote } = options;
+  const { lens = 'standard', initialScope = 'workspace', onCreateVaultNote } = options;
 
-  const [activeEnclave, setActiveEnclave] = useState<CustodyEnclave>(initialEnclave);
+  const [scope, setScope] = useState<InboxScope>(initialScope);
+  const activeEnclave: CustodyEnclave = writeEnclaveForScope(scope);
   const [quietMode, setQuietMode] = useState<boolean>(lens === 'off-hours');
   const [backendMode, setBackendMode] = useState<'remote' | 'local_fallback'>('remote');
   const [loading, setLoading] = useState<boolean>(false);
@@ -287,13 +399,12 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
 
   const [remoteBootstrap, setRemoteBootstrap] = useState<InboxHubBootstrap | null>(null);
   const [remoteLedgerVerify, setRemoteLedgerVerify] = useState<LedgerVerifyResult | null>(null);
+  const [recentCompleted, setRecentCompleted] = useState<BoundaryItem[]>([]);
 
-  // Sync quiet mode when Focus / Off-Hours lens toggles (INBOX-INV-05)
   useEffect(() => {
     setQuietMode(lens === 'off-hours');
   }, [lens]);
 
-  // Persistent Inbox Hub workspace data (channels, CRM, availability, radar, rules)
   const [workspaceData, setWorkspaceData, workspaceReady] =
     useServerWorkspaceStore<InboxWorkspaceData>(
       'inbox-hub',
@@ -305,7 +416,6 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       'Inbox Hub',
     );
 
-  // Durable fallback store when /api/inbox-hub/* is unavailable or returns 404
   const [fallbackStore, setFallbackStore] = useServerWorkspaceStore<LocalBoundaryFallbackStore>(
     'inbox-hub',
     'boundary-fallback',
@@ -316,9 +426,8 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
     'Inbox Hub Boundary',
   );
 
-  // Bridge live legacy captures & PARA store
   const capturesBridge = useCaptures();
-  const [, setPara] = useParaStore();
+  const [para, setPara] = useParaStore();
 
   // 10-second Undo stack
   const [undoStack, setUndoStack] = useState<UndoRecord[]>([]);
@@ -375,39 +484,66 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
 
   const lastUndoLabel = undoStack.length > 0 ? undoStack[undoStack.length - 1].label : null;
 
-  // Fetch remote bootstrap & ledger verify from /api/inbox-hub/*
+  // Fetch remote bootstrap from /api/inbox-hub/*
   const refresh = useCallback(
-    async (enclaveOverride?: CustodyEnclave, quietOverride?: boolean) => {
-      const targetEnclave = enclaveOverride ?? activeEnclave;
+    async (scopeOverride?: InboxScope, quietOverride?: boolean) => {
+      const targetScope = scopeOverride ?? scope;
       const targetQuiet = quietOverride ?? quietMode;
+      const enclaves = enclavesForScope(targetScope);
       setLoading(true);
       setError(null);
       try {
-        const data = await inboxHubApi.bootstrap(targetEnclave, targetQuiet);
-        setRemoteBootstrap(data);
+        const results = await Promise.all(
+          enclaves.map((enc) => inboxHubApi.bootstrap(enc, targetQuiet)),
+        );
+        const merged =
+          results.length === 1 ? results[0] : mergeBootstraps(results, targetScope, targetQuiet);
+        setRemoteBootstrap(merged);
         setBackendMode('remote');
       } catch (err) {
         if (isInboxHubBackendUnavailable(err)) {
           setBackendMode('local_fallback');
           setRemoteBootstrap(null);
         } else {
-          setError(err instanceof Error ? err.message : 'Failed to load Inbox Hub');
+          setError(err instanceof Error ? err.message : 'Failed to load Inbox');
         }
       } finally {
         setLoading(false);
       }
     },
-    [activeEnclave, quietMode],
+    [scope, quietMode],
   );
 
   const refreshLedger = useCallback(
-    async (enclaveOverride?: CustodyEnclave): Promise<LedgerVerifyResult> => {
-      const targetEnclave = enclaveOverride ?? activeEnclave;
+    async (scopeOverride?: InboxScope): Promise<LedgerVerifyResult> => {
+      const targetScope = scopeOverride ?? scope;
+      const enclaves = enclavesForScope(targetScope);
       if (backendMode === 'remote') {
         try {
-          const result = await inboxHubApi.verifyLedger(targetEnclave);
-          setRemoteLedgerVerify(result);
-          return result;
+          const results = await Promise.all(enclaves.map((enc) => inboxHubApi.verifyLedger(enc)));
+          const broken = results.find((r) => r.status === 'MERKLE_CHAIN_BROKEN');
+          const entries = results
+            .flatMap((r) => r.entries)
+            .sort((a, b) => (Date.parse(b.signedAt) || 0) - (Date.parse(a.signedAt) || 0));
+          const merged: LedgerVerifyResult = {
+            valid: !broken,
+            status: broken
+              ? 'MERKLE_CHAIN_BROKEN'
+              : entries.length > 0
+                ? 'VERIFIED'
+                : 'EMPTY',
+            totalEntries: results.reduce((sum, r) => sum + r.totalEntries, 0),
+            verifiedCount: results.reduce((sum, r) => sum + r.verifiedCount, 0),
+            todayReceiptsCount: results.reduce((sum, r) => sum + r.todayReceiptsCount, 0),
+            latestMerkleRoot:
+              results.find((r) => r.latestMerkleRoot !== GENESIS_MERKLE_ROOT)?.latestMerkleRoot ??
+              GENESIS_MERKLE_ROOT,
+            brokenSeqNo: broken?.brokenSeqNo,
+            brokenReason: broken?.brokenReason,
+            entries,
+          };
+          setRemoteLedgerVerify(merged);
+          return merged;
         } catch (err) {
           if (!isInboxHubBackendUnavailable(err)) {
             setError(err instanceof Error ? err.message : 'Failed to verify ledger');
@@ -416,35 +552,34 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
           }
         }
       }
-      const localResult = buildLocalLedgerResult(fallbackStore.ledger, targetEnclave);
+      const localResult = buildLocalLedgerResult(fallbackStore.ledger, enclaves);
       setRemoteLedgerVerify(localResult);
       return localResult;
     },
-    [activeEnclave, backendMode, fallbackStore.ledger],
+    [scope, backendMode, fallbackStore.ledger],
   );
 
   useEffect(() => {
-    void refresh(activeEnclave, quietMode);
-  }, [activeEnclave, quietMode, refresh]);
+    void refresh(scope, quietMode);
+  }, [scope, quietMode, refresh]);
 
-  // Compute effective bootstrap state (remote or durable local fallback)
   const effectiveBootstrap = useMemo<InboxHubBootstrap>(() => {
     if (backendMode === 'remote' && remoteBootstrap) {
       return remoteBootstrap;
     }
-    return buildLocalBootstrap(fallbackStore, activeEnclave, quietMode);
-  }, [backendMode, remoteBootstrap, fallbackStore, activeEnclave, quietMode]);
+    return buildLocalBootstrap(fallbackStore, scope, quietMode);
+  }, [backendMode, remoteBootstrap, fallbackStore, scope, quietMode]);
 
   const effectiveLedgerVerify = useMemo<LedgerVerifyResult>(() => {
     if (backendMode === 'remote' && remoteLedgerVerify) {
       return remoteLedgerVerify;
     }
-    return buildLocalLedgerResult(fallbackStore.ledger, activeEnclave);
-  }, [backendMode, remoteLedgerVerify, fallbackStore.ledger, activeEnclave]);
+    return buildLocalLedgerResult(fallbackStore.ledger, enclavesForScope(scope));
+  }, [backendMode, remoteLedgerVerify, fallbackStore.ledger, scope]);
 
-  // Bridge live useCaptures() into personal_vault / internal_eng capture stream (zero duplication)
+  // Bridge live useCaptures() into non-airgap scopes (never leaks into airgap enclaves)
   const bridgedCaptureItems = useMemo<BoundaryItem[]>(() => {
-    if (activeEnclave !== 'personal_vault' && activeEnclave !== 'internal_eng') {
+    if (isAirgapEnclave(scope)) {
       return [];
     }
     const existingLocalIds = new Set<string>();
@@ -454,17 +589,20 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         existingLocalIds.add(item.itemId.slice('cap-local-'.length));
       }
     }
-    const defaultTlp = enclaveMetaFor(activeEnclave).defaultTlp;
+    const targetEnclave: CustodyEnclave =
+      scope === 'internal_eng' ? 'internal_eng' : 'personal_vault';
+    const defaultTlp = enclaveMetaFor(targetEnclave).defaultTlp;
     return capturesBridge.captures
       .filter((cap) => !existingLocalIds.has(cap.id))
       .map((cap): BoundaryItem => {
-        const title = cap.title.trim() || (cap.noteOnly ? 'Vault note capture' : 'Untitled capture');
+        const title = cap.title.trim() || (cap.noteOnly ? 'Note capture' : 'Untitled capture');
         const detail = cap.detail ?? '';
         const entities = extractLocalEntities(`${title}\n${detail}`);
+        const linkedNoteId = noteIdFromSource(cap.sourceId);
         return {
           itemId: `cap-local-${cap.id}`,
           localCaptureId: cap.id,
-          custodyTier: activeEnclave,
+          custodyTier: targetEnclave,
           tlp: defaultTlp,
           streamKind: 'raw_capture',
           sourcePluginId: 'inbox.universal_capture',
@@ -477,23 +615,45 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
           extractedEntities: {
             ...entities,
             captureKind: mapLegacyCaptureKind(cap.kind),
+            noteId: linkedNoteId,
           },
           gatePayload: cap.sourceId ? { sourceId: cap.sourceId } : {},
           createdAt: cap.capturedAt,
           updatedAt: cap.capturedAt,
         };
       });
-  }, [activeEnclave, capturesBridge.captures, effectiveBootstrap.items, effectiveBootstrap.quietBufferedItems]);
+  }, [scope, capturesBridge.captures, effectiveBootstrap.items, effectiveBootstrap.quietBufferedItems]);
 
   const items = useMemo<BoundaryItem[]>(() => {
     const merged = [...effectiveBootstrap.items, ...bridgedCaptureItems];
     return merged.sort((a, b) => {
+      if (a.praxisBlockerCount !== b.praxisBlockerCount) {
+        return b.praxisBlockerCount - a.praxisBlockerCount;
+      }
       if (a.clingoPriorityRank !== b.clingoPriorityRank) {
         return a.clingoPriorityRank - b.clingoPriorityRank;
       }
       return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
     });
   }, [effectiveBootstrap.items, bridgedCaptureItems]);
+
+  const completedItems = useMemo<BoundaryItem[]>(() => {
+    const allowed = new Set(enclavesForScope(scope));
+    const fromFallback = fallbackStore.items.filter(
+      (i) =>
+        allowed.has(i.custodyTier) &&
+        (i.status === 'archived' || i.status === 'routed' || i.status === 'signed_released'),
+    );
+    const byId = new Map<string, BoundaryItem>();
+    for (const item of [...recentCompleted, ...fromFallback]) {
+      if (allowed.has(item.custodyTier)) {
+        byId.set(item.itemId, item);
+      }
+    }
+    return [...byId.values()].sort(
+      (a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0),
+    );
+  }, [fallbackStore.items, recentCompleted, scope]);
 
   const expiringClocks = useMemo<BoundaryItem[]>(() => {
     if (effectiveBootstrap.expiringClocks.length > 0) {
@@ -502,7 +662,14 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
     return computeExpiringClocks(items);
   }, [effectiveBootstrap.expiringClocks, items]);
 
-  // --- Mutations (Remote with seamless durable local fallback) ---
+  const recordCompleted = useCallback((item: BoundaryItem, status: BoundaryItemStatus) => {
+    setRecentCompleted((prev) => [
+      { ...item, status, updatedAt: new Date().toISOString() },
+      ...prev.filter((p) => p.itemId !== item.itemId).slice(0, 99),
+    ]);
+  }, []);
+
+  // --- Mutations ---
 
   const createItem = useCallback(
     async (payload: CreateBoundaryItemPayload): Promise<BoundaryItem> => {
@@ -518,7 +685,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
             tlp,
             extractedEntities: entities,
           });
-          await refresh(payload.custodyTier, quietMode);
+          await refresh(scope, quietMode);
           return created;
         } catch (err) {
           if (!isInboxHubBackendUnavailable(err)) throw err;
@@ -563,7 +730,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       }));
       return created;
     },
-    [backendMode, quietMode, refresh, setFallbackStore],
+    [backendMode, quietMode, refresh, scope, setFallbackStore],
   );
 
   const createCapture = useCallback(
@@ -572,12 +739,14 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       const body = input.body?.trim() ?? '';
       const entities = extractLocalEntities(`${title}\n${body}`);
       entities.captureKind = input.captureKind ?? 'text';
-      if (input.audioDurationLabel) {
-        entities.audioDurationLabel = input.audioDurationLabel;
-      }
-      const tlp = input.tlp ?? enclaveMetaFor(activeEnclave).defaultTlp;
+      if (input.audioDurationLabel) entities.audioDurationLabel = input.audioDurationLabel;
+      if (input.fileName) entities.fileName = input.fileName;
+      if (input.noteId !== undefined) entities.noteId = input.noteId;
+
+      const targetEnclave = input.custodyTier ?? activeEnclave;
+      const tlp = input.tlp ?? enclaveMetaFor(targetEnclave).defaultTlp;
       return createItem({
-        custodyTier: activeEnclave,
+        custodyTier: targetEnclave,
         tlp,
         streamKind: 'raw_capture',
         sourcePluginId:
@@ -593,10 +762,86 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         summaryPreview: body,
         missionId: input.missionId,
         extractedEntities: entities,
+        gatePayload: {
+          ...(input.fileName ? { fileName: input.fileName } : {}),
+          ...(input.noteId !== undefined ? { noteId: input.noteId } : {}),
+        },
         slaDueAt: entities.isoDates[0] ? `${entities.isoDates[0]}T17:00:00.000Z` : undefined,
       });
     },
     [activeEnclave, createItem],
+  );
+
+  /**
+   * Real file/image/PDF/email/voice capture:
+   * - Reads text for .md/.txt/.eml
+   * - Runs OCR via /api/knowledge/extract for PDFs and images
+   * - Creates a Vault note and attaches the original file via /api/attachments/upload
+   */
+  const createFileCapture = useCallback(
+    async (
+      file: File,
+      titleOverride?: string,
+      notes?: string,
+    ): Promise<{ item: BoundaryItem; attachmentWarning?: string }> => {
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error('Choose a file smaller than 10 MB.');
+      }
+
+      const textual = /\.(md|txt|eml)$/i.test(file.name) || file.type.startsWith('text/');
+      const isAudio = file.type.startsWith('audio/');
+      const isScanned =
+        !textual &&
+        !isAudio &&
+        (file.type === 'application/pdf' ||
+          file.type.startsWith('image/') ||
+          /\.pdf$/i.test(file.name));
+
+      let extractedText = '';
+      if (textual) {
+        extractedText = (await file.text()).slice(0, 180_000);
+      } else if (isScanned) {
+        try {
+          extractedText = (await extractDocument(file, file.name)).text.trim();
+        } catch (err) {
+          extractedText = `Text extraction unavailable: ${err instanceof Error ? err.message : String(err)}`;
+        }
+      }
+
+      const title = titleOverride?.trim() || file.name;
+      const bodyParts = [notes?.trim(), extractedText].filter(Boolean);
+      const body = bodyParts.join('\n\n');
+
+      let noteId: number | undefined;
+      let attachmentWarning: string | undefined;
+      if (onCreateVaultNote) {
+        try {
+          noteId = await onCreateVaultNote(title, body || `Attached file: ${file.name}`);
+          if (noteId !== undefined) {
+            await uploadFile(noteId, file);
+          }
+        } catch (err) {
+          attachmentWarning =
+            err instanceof Error ? err.message : 'File captured, but attachment upload failed.';
+        }
+      }
+
+      const captureKind: ExtractedEntities['captureKind'] = isAudio
+        ? 'voice'
+        : isScanned
+          ? 'receipt'
+          : 'file';
+
+      const item = await createCapture({
+        title,
+        body: body || `Attached ${file.name}`,
+        captureKind,
+        fileName: file.name,
+        noteId,
+      });
+      return { item, attachmentWarning };
+    },
+    [createCapture, onCreateVaultNote],
   );
 
   const updateItem = useCallback(
@@ -605,12 +850,29 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       if (backendMode === 'remote' && !itemId.startsWith('cap-local-')) {
         try {
           const updated = await inboxHubApi.updateItem(itemId, patch);
-          await refresh(activeEnclave, quietMode);
+          await refresh(scope, quietMode);
           return updated;
         } catch (err) {
           if (!isInboxHubBackendUnavailable(err)) throw err;
           setBackendMode('local_fallback');
         }
+      }
+
+      // If editing a bridged local capture, update PARA inbox directly
+      if (itemId.startsWith('cap-local-') && (patch.title !== undefined || patch.summaryPreview !== undefined)) {
+        const localId = itemId.slice('cap-local-'.length);
+        setPara((prev) => ({
+          ...prev,
+          inbox: prev.inbox.map((entry) =>
+            entry.id === localId
+              ? {
+                  ...entry,
+                  title: patch.title ?? entry.title,
+                  detail: patch.summaryPreview ?? entry.detail,
+                }
+              : entry,
+          ),
+        }));
       }
 
       let updatedResult: BoundaryItem | null = null;
@@ -643,11 +905,12 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       }));
       return updatedResult;
     },
-    [activeEnclave, backendMode, quietMode, refresh, setFallbackStore],
+    [backendMode, quietMode, refresh, scope, setFallbackStore, setPara],
   );
 
   const archiveItem = useCallback(
     async (item: BoundaryItem, recordUndo = true): Promise<void> => {
+      recordCompleted(item, 'archived');
       if (item.localCaptureId) {
         const legacyCap = capturesBridge.captures.find((c) => c.id === item.localCaptureId);
         if (legacyCap) {
@@ -655,6 +918,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
           if (recordUndo && undoLegacy) {
             pushUndo(`Archived "${item.title}"`, () => {
               undoLegacy();
+              setRecentCompleted((prev) => prev.filter((p) => p.itemId !== item.itemId));
             });
           }
           return;
@@ -666,10 +930,21 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       if (recordUndo) {
         pushUndo(`Archived "${item.title}"`, async () => {
           await updateItem(item.itemId, { status: prevStatus });
+          setRecentCompleted((prev) => prev.filter((p) => p.itemId !== item.itemId));
         });
       }
     },
-    [capturesBridge, pushUndo, updateItem],
+    [capturesBridge, pushUndo, recordCompleted, updateItem],
+  );
+
+  const restoreItem = useCallback(
+    async (item: BoundaryItem): Promise<void> => {
+      setRecentCompleted((prev) => prev.filter((p) => p.itemId !== item.itemId));
+      if (!item.localCaptureId) {
+        await updateItem(item.itemId, { status: 'triage', snoozedUntil: null });
+      }
+    },
+    [updateItem],
   );
 
   const snoozeItem = useCallback(
@@ -686,7 +961,6 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
           : presetOrIso;
 
       if (item.localCaptureId) {
-        // Materialize bridged capture into boundary store as snoozed and file from legacy inbox
         const legacyCap = capturesBridge.captures.find((c) => c.id === item.localCaptureId);
         const created = await createItem({
           custodyTier: item.custodyTier,
@@ -723,7 +997,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
 
   const bringFromQuietDigest = useCallback(
     async (itemId: string): Promise<void> => {
-      await updateItem(itemId, { status: 'triage' });
+      await updateItem(itemId, { status: 'triage', snoozedUntil: null });
     },
     [updateItem],
   );
@@ -732,43 +1006,56 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
     async (
       item: BoundaryItem,
       target: CaptureRouteTarget,
+      routeOptions: RouteCaptureOptions = {},
       recordUndo = true,
     ): Promise<string> => {
+      const title = (routeOptions.title ?? item.title).trim() || item.title;
+      const body = (routeOptions.body ?? item.summaryPreview).trim();
+      const tags =
+        routeOptions.tags && routeOptions.tags.length > 0
+          ? routeOptions.tags
+          : item.extractedEntities.wikilinks;
+      const dueDate = routeOptions.dueDate || item.extractedEntities.isoDates[0];
+      const estimatedMinutes =
+        routeOptions.estimatedMinutes ?? item.extractedEntities.durationMinutes;
+
       let destinationRef = '';
       let undoDestination: () => void = () => {};
 
       if (target === 'task') {
         const task: ParaTask = {
           id: newParaId('task'),
-          title: item.title,
+          title,
           status: 'Next',
-          priority: 'P2',
+          priority: routeOptions.priority ?? 'P2',
           energy: 'Medium',
-          estimatedMinutes: item.extractedEntities.durationMinutes,
-          deadline: item.extractedEntities.isoDates[0],
-          tags: item.extractedEntities.wikilinks.length > 0 ? item.extractedEntities.wikilinks : undefined,
-          context: item.summaryPreview || undefined,
+          estimatedMinutes,
+          deadline: dueDate,
+          projectId: routeOptions.projectId || undefined,
+          areaId: routeOptions.areaId || undefined,
+          tags: tags.length > 0 ? tags : undefined,
+          context: body || undefined,
           sourceId: `inbox-hub:${item.itemId}`,
         };
         setPara((prev) => ({ ...prev, tasks: [task, ...prev.tasks] }));
-        destinationRef = `para:task:${task.id}`;
+        destinationRef = `Task: ${title}`;
         undoDestination = () => {
           setPara((prev) => ({ ...prev, tasks: prev.tasks.filter((t) => t.id !== task.id) }));
         };
       } else if (target === 'mission') {
         const project: ParaProject = {
           id: newParaId('proj'),
-          name: item.title,
-          outcome: item.summaryPreview || '',
+          name: title,
+          outcome: body || '',
           status: 'Active',
-          areaIds: [],
-          deadline: item.extractedEntities.isoDates[0],
-          priority: 'P2',
+          areaIds: routeOptions.areaId ? [routeOptions.areaId] : [],
+          deadline: dueDate,
+          priority: routeOptions.priority ?? 'P2',
           inWorkHub: true,
           sourceId: `inbox-hub:${item.itemId}`,
         };
         setPara((prev) => ({ ...prev, projects: [project, ...prev.projects] }));
-        destinationRef = `para:project:${project.id}`;
+        destinationRef = `Project: ${title}`;
         undoDestination = () => {
           setPara((prev) => ({
             ...prev,
@@ -777,106 +1064,64 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         };
       } else if (target === 'note') {
         const mdLines = [
-          `# ${item.title}`,
+          `# ${title}`,
           '',
-          item.summaryPreview || '',
-          item.extractedEntities.wikilinks.length > 0
-            ? `\nLinks: ${item.extractedEntities.wikilinks.map((w) => `[[${w}]]`).join(', ')}`
-            : '',
+          body,
+          tags.length > 0 ? `\nTags: ${tags.map((t) => `#${t}`).join(' ')}` : '',
         ].filter(Boolean);
-        const createdNoteId = onCreateVaultNote
-          ? await onCreateVaultNote(item.title, mdLines.join('\n'))
-          : undefined;
+        const existingNoteId = item.extractedEntities.noteId;
+        const createdNoteId =
+          existingNoteId ??
+          (onCreateVaultNote ? await onCreateVaultNote(title, mdLines.join('\n'), tags) : undefined);
         const resource: ParaResource = {
           id: newParaId('res'),
-          title: item.title,
+          title,
           type: 'Note',
           status: 'In Progress',
           content: mdLines.join('\n'),
           noteId: createdNoteId,
-          projectIds: [],
-          areaIds: [],
+          projectIds: routeOptions.projectId ? [routeOptions.projectId] : [],
+          areaIds: routeOptions.areaId ? [routeOptions.areaId] : [],
           sourceId: `inbox-hub-note:${item.itemId}`,
         };
         setPara((prev) => ({ ...prev, resources: [resource, ...prev.resources] }));
-        destinationRef =
-          createdNoteId !== undefined ? `vault:note:${createdNoteId}` : `para:resource:${resource.id}`;
+        destinationRef = `Vault Note: ${title}`;
         undoDestination = () => {
           setPara((prev) => ({
             ...prev,
             resources: prev.resources.filter((r) => r.id !== resource.id),
           }));
         };
-      } else if (target === 'voucher') {
-        const voucherContent = [
-          item.summaryPreview,
-          item.extractedEntities.amounts.length > 0
-            ? `Amounts: ${item.extractedEntities.amounts.join(', ')}`
-            : '',
-          item.extractedEntities.ibans.length > 0
-            ? `IBAN: ${item.extractedEntities.ibans.join(', ')}`
-            : '',
-          item.extractedEntities.isoDates.length > 0
-            ? `Date: ${item.extractedEntities.isoDates.join(', ')}`
-            : '',
-        ]
-          .filter(Boolean)
-          .join('\n');
-        const resource: ParaResource = {
-          id: newParaId('res'),
-          title: `Voucher: ${item.title}`,
-          type: 'Reference',
-          status: 'Queued',
-          content: voucherContent,
-          projectIds: [],
-          areaIds: [],
-          sourceId: `inbox-hub-voucher:${item.itemId}`,
-          externalRefs: [
-            {
-              pluginId: 'life.finance_ledger_view',
-              entityType: 'receipt_voucher',
-              entityId: item.itemId,
-            },
-          ],
-        };
-        setPara((prev) => ({ ...prev, resources: [resource, ...prev.resources] }));
-        destinationRef = `para:voucher:${resource.id}`;
+      } else if (target === 'waiting') {
+        const slaIso = dueDate
+          ? new Date(`${dueDate}T17:00:00Z`).toISOString()
+          : new Date(Date.now() + 7 * 86_400_000).toISOString();
+        const createdClock = await createItem({
+          custodyTier: item.custodyTier,
+          tlp: item.tlp,
+          streamKind: 'waiting_clock',
+          sourcePluginId: 'tasks.delegation_waiting_for',
+          status: 'waiting_external',
+          title,
+          summaryPreview: routeOptions.counterparty
+            ? `Waiting on ${routeOptions.counterparty}${body ? ` — ${body}` : ''}`
+            : body,
+          slaDueAt: slaIso,
+          gatePayload: {
+            clockKind: 'waiting_for',
+            counterparty: routeOptions.counterparty,
+            startedAt: new Date().toISOString(),
+          },
+        });
+        destinationRef = `Waiting: ${title}`;
         undoDestination = () => {
-          setPara((prev) => ({
-            ...prev,
-            resources: prev.resources.filter((r) => r.id !== resource.id),
-          }));
-        };
-      } else if (target === 'fsrs') {
-        const resource: ParaResource = {
-          id: newParaId('res'),
-          title: `FSRS: ${item.title}`,
-          type: 'Note',
-          status: 'Queued',
-          content: item.summaryPreview || item.title,
-          projectIds: [],
-          areaIds: [],
-          sourceId: `inbox-hub-fsrs:${item.itemId}`,
-          externalRefs: [
-            {
-              pluginId: 'knowledge.fsrs_deck',
-              entityType: 'fsrs_card',
-              entityId: item.itemId,
-            },
-          ],
-        };
-        setPara((prev) => ({ ...prev, resources: [resource, ...prev.resources] }));
-        destinationRef = `para:fsrs:${resource.id}`;
-        undoDestination = () => {
-          setPara((prev) => ({
-            ...prev,
-            resources: prev.resources.filter((r) => r.id !== resource.id),
-          }));
+          void updateItem(createdClock.itemId, { status: 'archived' });
         };
       }
 
-      // Now settle the source capture (legacy bridge vs boundary item)
+      // Settle source capture
       let undoSource: () => Promise<void> | void = () => {};
+      recordCompleted({ ...item, title, summaryPreview: body }, 'routed');
       if (item.localCaptureId) {
         const legacyCap = capturesBridge.captures.find((c) => c.id === item.localCaptureId);
         if (legacyCap) {
@@ -885,10 +1130,11 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         }
       } else {
         const prevStatus = item.status;
+        const apiTarget = target === 'waiting' ? 'task' : target;
         if (backendMode === 'remote') {
           try {
-            await inboxHubApi.routeCapture(item.itemId, target, destinationRef);
-            await refresh(activeEnclave, quietMode);
+            await inboxHubApi.routeCapture(item.itemId, apiTarget, destinationRef);
+            await refresh(scope, quietMode);
           } catch (err) {
             if (!isInboxHubBackendUnavailable(err)) throw err;
             setBackendMode('local_fallback');
@@ -906,26 +1152,28 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         const targetLabels: Record<CaptureRouteTarget, string> = {
           task: 'Task',
           note: 'Vault Note',
-          mission: 'Mission',
-          voucher: 'Voucher',
-          fsrs: 'FSRS Card',
+          mission: 'Project',
+          waiting: 'Waiting',
         };
-        pushUndo(`Routed "${item.title}" to ${targetLabels[target]}`, async () => {
+        pushUndo(`Routed "${title}" to ${targetLabels[target]}`, async () => {
           undoDestination();
           await undoSource();
+          setRecentCompleted((prev) => prev.filter((p) => p.itemId !== item.itemId));
         });
       }
 
       return destinationRef;
     },
     [
-      activeEnclave,
       backendMode,
       capturesBridge,
+      createItem,
       onCreateVaultNote,
       pushUndo,
       quietMode,
+      recordCompleted,
       refresh,
+      scope,
       setPara,
       updateItem,
     ],
@@ -936,6 +1184,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       if (targets.length === 0) return;
       const undoFns: Array<() => Promise<void> | void> = [];
       for (const item of targets) {
+        recordCompleted(item, 'archived');
         if (item.localCaptureId) {
           const legacyCap = capturesBridge.captures.find((c) => c.id === item.localCaptureId);
           if (legacyCap) {
@@ -948,13 +1197,13 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
           undoFns.push(() => updateItem(item.itemId, { status: prevStatus }).then(() => undefined));
         }
       }
-      pushUndo(`Archived ${targets.length} captures`, async () => {
+      pushUndo(`Archived ${targets.length} items`, async () => {
         for (const fn of undoFns.reverse()) {
           await fn();
         }
       });
     },
-    [capturesBridge, pushUndo, updateItem],
+    [capturesBridge, pushUndo, recordCompleted, updateItem],
   );
 
   const batchSnooze = useCallback(
@@ -963,10 +1212,13 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       for (const item of targets) {
         await snoozeItem(item, preset, false);
       }
-      pushUndo(`Snoozed ${targets.length} captures`, async () => {
+      pushUndo(`Snoozed ${targets.length} items`, async () => {
         for (const item of targets) {
           if (!item.localCaptureId) {
-            await updateItem(item.itemId, { status: item.status, snoozedUntil: item.snoozedUntil ?? null });
+            await updateItem(item.itemId, {
+              status: item.status,
+              snoozedUntil: item.snoozedUntil ?? null,
+            });
           }
         }
       });
@@ -978,7 +1230,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
     async (targets: BoundaryItem[], target: CaptureRouteTarget): Promise<void> => {
       if (targets.length === 0) return;
       for (const item of targets) {
-        await routeCaptureItem(item, target, false);
+        await routeCaptureItem(item, target, {}, false);
       }
     },
     [routeCaptureItem],
@@ -986,11 +1238,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
 
   const stageOutbound = useCallback(
     async (payload: StageOutboundPayload): Promise<BoundaryItem> => {
-      const bloomTokens =
-        payload.bloomTokens ??
-        workspaceData.rules
-          .filter((r) => r.enabled && r.category === 'bloom_token')
-          .map((r) => r.pattern);
+      const bloomTokens = payload.bloomTokens ?? workspaceData.bloomTokens;
       const preflight =
         payload.opsecPreflight ??
         evaluateLocalOpsecPreflight({
@@ -1008,7 +1256,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
             bloomTokens,
             opsecPreflight: preflight,
           });
-          await refresh(payload.custodyTier, quietMode);
+          await refresh(scope, quietMode);
           return staged;
         } catch (err) {
           if (!isInboxHubBackendUnavailable(err)) throw err;
@@ -1036,7 +1284,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         slaDueAt: payload.slaDueAt,
       });
     },
-    [backendMode, createItem, quietMode, refresh, workspaceData.rules],
+    [backendMode, createItem, quietMode, refresh, scope, workspaceData.bloomTokens],
   );
 
   const decideGate = useCallback(
@@ -1044,10 +1292,10 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
       if (backendMode === 'remote') {
         try {
           const result = await inboxHubApi.decideGate(itemId, payload);
-          await refresh(activeEnclave, quietMode);
+          recordCompleted(result.item, result.item.status);
+          await refresh(scope, quietMode);
           return result;
         } catch (err) {
-          // Always propagate 409 ArtifactDrift and 422 OpsecPreflightFailed directly to UI
           if (err instanceof InboxHubApiError && (err.status === 409 || err.status === 422)) {
             throw err;
           }
@@ -1056,7 +1304,6 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         }
       }
 
-      // Durable local fallback with real 409 ArtifactDrift & 422 OpsecPreflightFailed enforcement
       const target = fallbackStore.items.find((i) => i.itemId === itemId);
       if (!target) {
         throw new InboxHubApiError('Boundary item not found', 404, 'Unavailable');
@@ -1152,6 +1399,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         items: prev.items.map((i) => (i.itemId === itemId ? updatedItem : i)),
         ledger: [...prev.ledger, receipt],
       }));
+      recordCompleted(updatedItem, nextStatus);
 
       return {
         item: updatedItem,
@@ -1159,38 +1407,53 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
         latestMerkleRoot: entryMerkleRoot,
       };
     },
-    [activeEnclave, backendMode, fallbackStore.items, fallbackStore.ledger, quietMode, refresh, setFallbackStore],
+    [
+      backendMode,
+      fallbackStore.items,
+      fallbackStore.ledger,
+      quietMode,
+      recordCompleted,
+      refresh,
+      scope,
+      setFallbackStore,
+    ],
   );
 
-  // Derived sidebar & surface counts
-  const counts = useMemo(() => {
-    const activeTriage = items.filter((i) => i.status === 'triage');
-    const captures = activeTriage.filter((i) => i.streamKind === 'raw_capture');
-    const approvalsOutbound = activeTriage.filter(
-      (i) => i.streamKind === 'reviewer_gate' || i.streamKind === 'outbound_quarantine',
-    );
-    const waitingClocks = items.filter(
-      (i) =>
-        i.status === 'waiting_external' ||
-        i.status === 'snoozed' ||
-        (i.streamKind === 'waiting_clock' &&
-          i.status !== 'archived' &&
-          i.status !== 'routed' &&
-          i.status !== 'signed_released'),
-    );
-    return {
-      unifiedTriage: activeTriage.length,
-      capturesDrops: captures.length,
-      approvalsOutbound: approvalsOutbound.length,
-      waitingClocks: waitingClocks.length,
-    };
-  }, [items]);
+  const addBloomToken = useCallback(
+    (token: string) => {
+      const clean = token.trim();
+      if (clean.length < 4) return;
+      setWorkspaceData((prev) => ({
+        ...prev,
+        bloomTokens: prev.bloomTokens.includes(clean)
+          ? prev.bloomTokens
+          : [clean, ...prev.bloomTokens],
+      }));
+    },
+    [setWorkspaceData],
+  );
+
+  const removeBloomToken = useCallback(
+    (token: string) => {
+      setWorkspaceData((prev) => ({
+        ...prev,
+        bloomTokens: prev.bloomTokens.filter((t) => t !== token),
+      }));
+    },
+    [setWorkspaceData],
+  );
 
   const toggleQuietMode = useCallback(() => {
     setQuietMode((prev) => !prev);
   }, []);
 
+  const setActiveEnclave = useCallback((next: CustodyEnclave) => {
+    setScope(next);
+  }, []);
+
   return {
+    scope,
+    setScope,
     activeEnclave,
     setActiveEnclave,
     quietMode,
@@ -1200,6 +1463,7 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
     loading,
     error,
     items,
+    completedItems,
     quietBufferedCount: effectiveBootstrap.quietBufferedCount,
     quietBufferedItems: effectiveBootstrap.quietBufferedItems,
     expiringClocks,
@@ -1208,16 +1472,19 @@ export function useInboxHubStore(options: UseInboxHubStoreOptions = {}) {
     ledgerStatus: effectiveBootstrap.ledgerStatus,
     latestMerkleRoot: effectiveBootstrap.latestMerkleRoot,
     ledgerVerifyResult: effectiveLedgerVerify,
-    counts,
-    workspaceData,
-    setWorkspaceData,
+    bloomTokens: workspaceData.bloomTokens,
+    addBloomToken,
+    removeBloomToken,
+    para,
     workspaceReady,
     refresh,
     refreshLedger,
     createItem,
     createCapture,
+    createFileCapture,
     updateItem,
     archiveItem,
+    restoreItem,
     snoozeItem,
     bringFromQuietDigest,
     routeCaptureItem,
