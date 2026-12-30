@@ -29,7 +29,7 @@ vi.mock('../../../../services/authenticatedRequest', () => ({
 
 const research: Mission = { name: 'epistemic-researcher', version: '1', description: 'Answers questions.', command: '/research',
   inputs: [{ name: 'question', type: 'string', description: 'What you want to know', required: true, max_length: 65536 }],
-  depths: { recon: { input_tokens: 1, cost_usd: 1, wall_seconds: 600, subagents: 0 }, deep: { input_tokens: 1, cost_usd: 6, wall_seconds: 1800, subagents: 4 } } };
+  depths: { recon: { input_tokens: 1, output_tokens: 40000, wall_seconds: 600, subagents: 0 }, deep: { input_tokens: 1, output_tokens: 240000, wall_seconds: 1800, subagents: 4 } } };
 const place = (path: string): Place => ({ path, label: path, noteId: null, editMode: false, search: '', scroll: [], focus: null, drafts: [] });
 const record = { schema: 'techne.worktree-v1', repository: 'lamp', branch: 'main', commit: 'c'.repeat(40), changes: [{ path: 'a.py', mode: '100644', sha256: 'a' }], changes_sha256: 'd'.repeat(64), next_verification: 'pytest -q' };
 let contexts: ContextActions;

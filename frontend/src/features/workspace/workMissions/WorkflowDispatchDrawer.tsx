@@ -167,7 +167,7 @@ export function WorkflowDispatchDrawer({ mission, task, taskIds, defaultWorkflow
           : !chosen ? <p className="text-muted-foreground">{workflows.length ? 'The worker lacks the tools for every workflow.' : 'This server is not connected to Praxis and Techne.'}</p>
             : <>
               <p className="text-muted-foreground">For {task ? `the task “${task.title}”` : mission ? `the mission “${mission.title}”` : 'no mission'}</p>
-              {wanted && <p className="text-warning">{wanted.command} cannot start here: the worker has no connection to {wanted.missing!.join(', ')}.</p>}
+              {wanted && <p className="text-warning">{wanted.command} cannot start here: the worker lacks tools of {wanted.missing!.join(', ')}.</p>}
               <div className="flex flex-wrap gap-1" role="group" aria-label="Workflow">
                 {ready.map((one) => <Button key={one.name} type="button" size="sm" variant={one === chosen ? 'primary' : 'outline'} aria-pressed={one === chosen}
                   className="h-6 px-2 font-mono text-xxs" onClick={() => setPicked(one.command)}>{one.command}</Button>)}

@@ -3,7 +3,7 @@ import type { TaskEnclave } from '../../praxis/praxisApi';
 
 export type DepthName = 'recon' | 'deep' | 'campaign';
 export const DEPTHS: readonly DepthName[] = ['recon', 'deep', 'campaign'];
-export interface Depth { input_tokens: number | null; cost_usd: number | null; wall_seconds: number | null; subagents: number }
+export interface Depth { input_tokens: number | null; output_tokens?: number | null; wall_seconds: number | null; subagents: number }
 export interface MissionInput {
   name: string; type: 'string' | 'integer' | 'number' | 'boolean' | 'json'; description: string; required: boolean;
   default?: unknown; choices?: unknown[]; max_length?: number;

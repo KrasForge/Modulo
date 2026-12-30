@@ -9,7 +9,7 @@ import { WorkflowDispatchDrawer, type WorkflowDispatchDrawerProps } from '../Wor
 vi.mock('../../../../services/authenticatedRequest', () => ({ authenticatedRequest: vi.fn() }));
 const request = vi.mocked(authenticatedRequest);
 
-const DEPTH = { recon: { input_tokens: 1, cost_usd: null, wall_seconds: 600, subagents: 0 } };
+const DEPTH = { recon: { input_tokens: 1, wall_seconds: 600, subagents: 0 } };
 const WORKFLOWS = [
   { name: 'implementer', version: '1', command: '/implement', description: 'Changes code.', depths: DEPTH, missing: [], repositories: ['KrasForge/*'],
     inputs: [{ name: 'goal', type: 'string', description: 'What to change', required: true }, { name: 'verify', type: 'string', description: 'Command that checks it', required: true }] },
@@ -78,7 +78,7 @@ describe('Workflow Launcher', () => {
 
   it('names what a workflow lacks and does not offer it', async () => {
     open({ defaultWorkflow: '/audit' });
-    expect(await screen.findByText('/audit cannot start here: the worker has no connection to chora, basanos-mcp.')).toBeInTheDocument();
+    expect(await screen.findByText('/audit cannot start here: the worker lacks tools of chora, basanos-mcp.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '/audit' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '/implement' })).toHaveAttribute('aria-pressed', 'true');
   });
