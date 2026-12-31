@@ -183,8 +183,8 @@ describe('installed-plugin navigation grouping', () => {
     expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-scope', 'swe-execution', 'swe-flow']);
     const electronics = hubTabs(all, 'work').find((tab) => tab.id === 'group-electronics-silicon');
     expect(electronics?.groupMembers?.map((view) => view.id)).toEqual(['hw-system', 'hw-fpga', 'hw-governance']);
-    expect(software?.groupRecords?.map((view) => view.id)).toEqual(['hobby-full-stack', 'hobby-low-level', 'hobby-security-research']);
-    expect(infrastructure[0].groupRecords?.map((view) => view.id)).toEqual(['homelab-operations']);
+    expect(software?.groupRecords).toBeUndefined();
+    expect(infrastructure[0].groupRecords).toBeUndefined();
     expect(CATALOG.some((plugin) => WORKBENCH_VIEWS.some((view) => view.id === plugin.id))).toBe(false);
     const offHours = hubTabs(throughLens(all, 'off-hours'), 'work').map(viewSectionLabel);
     expect(offHours).not.toContain('Engineering & Lab');

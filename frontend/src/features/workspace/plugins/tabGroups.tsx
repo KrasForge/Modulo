@@ -30,10 +30,10 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
   { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
   // Work → Engineering & Lab (streamlined to 2–3 crisp tabs per workbench; secondary views stay routable via folded)
-  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-scope', 'swe-execution', 'swe-flow'], folded: ['swe-schedule', 'swe-worktrees', 'swe-governance'], records: ['hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
+  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-scope', 'swe-execution', 'swe-flow'], folded: ['swe-schedule', 'swe-worktrees', 'swe-governance', 'hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
   { id: 'group-electronics-silicon', label: 'Electronics & Silicon', icon: CircuitBoard, members: ['hw-system', 'hw-fpga', 'hw-governance'], folded: ['hw-fab', 'hw-boards', 'hw-rtl'] },
   // Work → Infrastructure & Ops
-  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-services', 'homelab-backups'], folded: ['homelab-slices', 'homelab-custody'], records: ['homelab-operations'] },
+  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-services', 'homelab-backups'], folded: ['homelab-slices', 'homelab-custody', 'homelab-operations'] },
   { id: 'group-bench-lab-ops', label: 'Bench Lab & Test Ops', icon: Microscope, members: ['bench-bringup', 'bench-stock'], folded: ['bench-instruments', 'bench-dsp'] },
   // Life → Inventory
   { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
