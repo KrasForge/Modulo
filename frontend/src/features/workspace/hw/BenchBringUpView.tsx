@@ -4,8 +4,12 @@ import { ElectronicsLabView } from '@/packs/electronics/ElectronicsWorkbenchView
 import { Badge, Button, cn, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@/ui';
 import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 import { nextRevision } from '../electronicsOps';
+import { HobbyKitView } from '../HobbyKitView';
+import type { WorkspaceViewProps } from '../plugins/types';
 import { Choice, ConfirmDelete, EmptyPanel, Field, Metric, MetricRow, Panel } from '../viewkit';
 import { Segments } from '../swe/SweFrame';
+import { BenchDspView } from './BenchDspView';
+import { BenchInstrumentsView } from './BenchInstrumentsView';
 import { nextSerial, protocolOf, yieldOf } from './bench';
 import { day, OUTCOMES, seen, wanted } from './format';
 import { HwFrame } from './HwFrame';
@@ -14,7 +18,13 @@ import { Verdict } from './ui';
 import type { Hw } from './useHw';
 import { useLens } from './useLens';
 
-const LENSES = [['runs', 'Runs'], ['log', 'Lab log']] as const;
+const LENSES = [
+  ['runs', 'Runs'],
+  ['log', 'Lab log'],
+  ['instruments', 'Waveforms'],
+  ['dsp', 'DSP'],
+  ['audio-dsp', 'Audio DSP'],
+] as const;
 
 function StepForm({ step, change, remove, fail, erratum }: { step: Step; change: (step: Step) => void; remove: () => void; fail: () => void; erratum?: HwErratum }) {
   const [editing, setEditing] = useState(false), numeric = typeof step.expected === 'number';
@@ -93,11 +103,21 @@ function NewRun({ hw, onCreated }: { hw: Hw; onCreated: (id: string) => void }) 
     <Input aria-label="Serial number" className="h-8 w-24 text-xs" value={serial} onChange={(event) => setSerial(event.target.value)} /><Button type="submit" size="sm" disabled={!serial.trim()}><Plus className="mr-1.5 size-3.5" aria-hidden="true" />Start run</Button></form>;
 }
 
-export function BenchBringUpView() {
+export function BenchBringUpView(props?: Partial<WorkspaceViewProps>) {
   const [lens, setLens] = useLens(LENSES);
   const [selected, pick] = useState<string | null>(null);
+  const full =
+    lens === 'log' ? (
+      <ElectronicsLabView />
+    ) : lens === 'instruments' ? (
+      <BenchInstrumentsView />
+    ) : lens === 'dsp' ? (
+      <BenchDspView {...(props as WorkspaceViewProps)} />
+    ) : lens === 'audio-dsp' ? (
+      <HobbyKitView kitId="hobby-audio-dsp" navigateView={props?.navigateView ?? (() => {})} />
+    ) : undefined;
   return (
-    <HwFrame title="Bring-up and V&V runs" lenses={<Segments label="Bring-up" value={lens} onChange={setLens} options={LENSES} />} full={lens === 'log' ? <ElectronicsLabView /> : undefined}
+    <HwFrame title="Bring-up and V&V runs" lenses={<Segments label="Bring-up" value={lens} onChange={setLens} options={LENSES} />} full={full}
       actions={(hw) => <NewRun hw={hw} onCreated={pick} />} inspector={(hw) => { const run = hw.board.runs.find((one) => one.run_id === selected); return <>{run && <RunPanel key={run.run_id} hw={hw} run={run} />}<Errata hw={hw} /></>; }}>
       {(hw) => <Runs hw={hw} selected={selected} pick={pick} />}
     </HwFrame>

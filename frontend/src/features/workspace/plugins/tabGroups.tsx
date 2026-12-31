@@ -17,6 +17,8 @@ export interface TabGroup {
   icon: LucideIcon;
   /** Member view ids; the first one opens by default and decides where the group sits. */
   members: readonly string[];
+  /** Secondary view ids folded into the group (routable directly without taking a top-bar tab). */
+  folded?: readonly string[];
   /** Views with records of the user that belong here without a tab of their own: a menu at the end of the switcher. */
   records?: readonly string[];
 }
@@ -27,12 +29,12 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-video-games', label: 'Games', icon: Gamepad2, members: ['hobby-league', 'hobby-among-us', 'hobby-minecraft', 'hobby-pokemon', 'hobby-yugioh', 'hobby-go', 'hobby-rpg-maker', 'hobby-lets-plays'] },
   { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
   { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
-  // Work → Engineering & Lab
-  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-scope', 'swe-schedule', 'swe-execution', 'swe-worktrees', 'swe-flow', 'swe-governance'], records: ['hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
-  { id: 'group-electronics-silicon', label: 'Electronics & Silicon', icon: CircuitBoard, members: ['hw-system', 'hw-fab', 'hw-boards', 'hw-rtl', 'hw-fpga', 'hw-governance'] },
+  // Work → Engineering & Lab (streamlined to 2–3 crisp tabs per workbench; secondary views stay routable via folded)
+  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-scope', 'swe-execution', 'swe-flow'], folded: ['swe-schedule', 'swe-worktrees', 'swe-governance'], records: ['hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
+  { id: 'group-electronics-silicon', label: 'Electronics & Silicon', icon: CircuitBoard, members: ['hw-system', 'hw-fpga', 'hw-governance'], folded: ['hw-fab', 'hw-boards', 'hw-rtl'] },
   // Work → Infrastructure & Ops
-  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups'], records: ['homelab-operations'] },
-  { id: 'group-bench-lab-ops', label: 'Bench Lab & Test Ops', icon: Microscope, members: ['bench-bringup', 'bench-instruments', 'bench-dsp', 'bench-stock'] },
+  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-services', 'homelab-backups'], folded: ['homelab-slices', 'homelab-custody'], records: ['homelab-operations'] },
+  { id: 'group-bench-lab-ops', label: 'Bench Lab & Test Ops', icon: Microscope, members: ['bench-bringup', 'bench-stock'], folded: ['bench-instruments', 'bench-dsp'] },
   // Life → Inventory
   { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
   // Work → Security & Auditing (Smart Contract Auditing flow)
@@ -75,16 +77,17 @@ export const TAB_GROUPS: readonly TabGroup[] = [
 ];
 
 /** The switcher plus the member the route names (or the first member on the group's own route). */
-function TabGroupSurface({ members, records, label, ...props }: WorkspaceViewProps & { members: ViewContribution[]; records: ViewContribution[]; label: string }) {
+function TabGroupSurface({ members, folded, records, label, ...props }: WorkspaceViewProps & { members: ViewContribution[]; folded: ViewContribution[]; records: ViewContribution[]; label: string }) {
   const inHubTopBar = useInHubTopBar();
-  const all = [...members, ...records];
+  const visible = [...members, ...records];
+  const all = [...members, ...folded, ...records];
   const active = all.find((member) => member.id === props.currentView) ?? members[0];
   const Active = active.component;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {!inHubTopBar && (
         <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1">
-          {all.map((member) => {
+          {visible.map((member) => {
             const Icon = member.icon;
             const current = member.id === active.id;
             return (
@@ -126,17 +129,18 @@ export function withTabGroups(views: ViewContribution[]): ViewContribution[] {
     const members = group.members.map((id) => byId.get(id)).filter((view): view is ViewContribution => Boolean(view));
     if (members.length < 2) continue;
     // Rebuild the surface only when the installed members change, so the open tab keeps its state.
+    const folded = (group.folded ?? []).map((id) => byId.get(id)).filter((view): view is ViewContribution => Boolean(view));
     const records = (group.records ?? []).map((id) => byId.get(id)).filter((view): view is ViewContribution => Boolean(view));
-    const key = [...members, ...records].map((member) => member.id).join(',');
+    const key = [...members, ...folded, ...records].map((member) => member.id).join(',');
     let surface = surfaces.get(group.id);
     if (!surface || surface.key !== key) {
-      const component = (props: WorkspaceViewProps) => <TabGroupSurface members={members} records={records} label={group.label} {...props} />;
+      const component = (props: WorkspaceViewProps) => <TabGroupSurface members={members} folded={folded} records={records} label={group.label} {...props} />;
       surface = { key, component };
       surfaces.set(group.id, surface);
     }
     const first = members[0];
     groups.push({ id: group.id, placeAs: first.id, groupMembers: members, ...(records.length && { groupRecords: records }), label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
-    for (const member of [...members, ...records]) parents.set(member.id, group.id);
+    for (const member of [...members, ...folded, ...records]) parents.set(member.id, group.id);
   }
   if (groups.length === 0) return views;
   return [...views.map((view) => parents.has(view.id) ? { ...view, parentViewId: parents.get(view.id) } : view), ...groups];

@@ -10,9 +10,10 @@ import { matrixOrder, quadrants, tree, value, wsjf, type Node } from './structur
 import { NoPackages, Segments, SweFrame } from './SweFrame';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
+import { SweScheduleCcpmView } from './SweScheduleCcpmView';
 import { sweApi, type ModuleGraph, type SwePackage } from './sweApi';
 
-type Lens = 'tree' | 'map' | 'wsjf' | 'dsm';
+type Lens = 'tree' | 'map' | 'wsjf' | 'dsm' | 'schedule';
 interface Picking { selected: string | null; pick: (id: string | null) => void }
 
 function Branch({ swe, node, depth, selected, pick }: Picking & { swe: Swe; node: Node; depth: number }) {
@@ -98,9 +99,33 @@ function DependencyMatrix({ graph, error, onOpen, highlight }: { graph: ModuleGr
 export function SweScopeArchView() {
   const [lens, setLens] = useState<Lens>('tree');
   const [selected, pick] = useState<string | null>(null);
+  const lenses = (
+    <Segments
+      label="View"
+      value={lens}
+      onChange={setLens}
+      options={[
+        ['tree', 'Tree'],
+        ['map', 'Story map'],
+        ['wsjf', 'Priority'],
+        ['dsm', 'Dependencies'],
+        ['schedule', 'Schedule'],
+      ]}
+    />
+  );
+  if (lens === 'schedule') {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center border-b border-border px-4 py-1.5">{lenses}</div>
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <SweScheduleCcpmView />
+        </div>
+      </div>
+    );
+  }
   return (
     <SweFrame title="Scope and architecture"
-      lenses={<Segments label="View" value={lens} onChange={setLens} options={[['tree', 'Tree'], ['map', 'Story map'], ['wsjf', 'Priority'], ['dsm', 'Dependencies']]} />}
+      lenses={lenses}
       actions={(swe) => <Button type="button" size="sm" variant="outline" onClick={() => void addPackage(swe).then((id) => id && pick(id))}><Plus className="mr-1.5 size-3.5" aria-hidden="true" />Package</Button>}
       inspector={(swe) => { const item = swe.board.packages.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} onInspect={() => setLens('dsm')} />; }}>
       {(swe) => <Body swe={swe} lens={lens} selected={selected} pick={pick} />}

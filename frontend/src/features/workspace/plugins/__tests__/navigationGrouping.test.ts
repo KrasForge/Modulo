@@ -175,12 +175,14 @@ describe('installed-plugin navigation grouping', () => {
     // SAB-SWE-01: operations of the server have a section of their own, no plugin was added, and Off-Hours hides both.
     const infrastructure = hubTabs(all, 'work').filter((tab) => viewSectionLabel(tab) === 'Infrastructure & Ops');
     expect(infrastructure.map((tab) => tab.id)).toEqual(['group-homelab-oikos', 'group-bench-lab-ops']);
-    // SAB-HW-UI-01: the bench stands beside the server, without a new plugin.
-    expect(infrastructure[1].groupMembers?.map((view) => view.id)).toEqual(['bench-bringup', 'bench-instruments', 'bench-dsp', 'bench-stock']);
+    // SAB-HW-UI-01: the bench stands beside the server, without a new plugin, with streamlined tabs.
+    expect(infrastructure[1].groupMembers?.map((view) => view.id)).toEqual(['bench-bringup', 'bench-stock']);
     expect(CATALOG).toHaveLength(471);
-    expect(infrastructure[0].groupMembers?.map((view) => view.id)).toEqual(['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups']);
+    expect(infrastructure[0].groupMembers?.map((view) => view.id)).toEqual(['homelab-services', 'homelab-backups']);
     const software = hubTabs(all, 'work').find((tab) => tab.id === 'group-software-engineering');
-    expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-scope', 'swe-schedule', 'swe-execution', 'swe-worktrees', 'swe-flow', 'swe-governance']);
+    expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-scope', 'swe-execution', 'swe-flow']);
+    const electronics = hubTabs(all, 'work').find((tab) => tab.id === 'group-electronics-silicon');
+    expect(electronics?.groupMembers?.map((view) => view.id)).toEqual(['hw-system', 'hw-fpga', 'hw-governance']);
     expect(software?.groupRecords?.map((view) => view.id)).toEqual(['hobby-full-stack', 'hobby-low-level', 'hobby-security-research']);
     expect(infrastructure[0].groupRecords?.map((view) => view.id)).toEqual(['homelab-operations']);
     expect(CATALOG.some((plugin) => WORKBENCH_VIEWS.some((view) => view.id === plugin.id))).toBe(false);

@@ -2,18 +2,26 @@ import { useState } from 'react';
 import { TrendingDown } from 'lucide-react';
 import { Alert, AlertDescription, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
 import { FpgaBuildsView } from '../ElectronicsProViews';
+import type { WorkspaceViewProps } from '../plugins/types';
 import { TimeChart } from '../swe/charts';
 import { Segments } from '../swe/SweFrame';
 import { Choice, ConfirmDelete, EmptyPanel, Metric, MetricRow, Panel } from '../viewkit';
 import { day, figure } from './format';
 import { HwFrame, UploadButton } from './HwFrame';
+import { HwRtlView } from './HwRtlView';
 import type { Evidence } from './hwApi';
 import { newest, slower, type Timing } from './system';
 import { Digest, Verdict } from './ui';
 import type { Hw } from './useHw';
 import { useLens } from './useLens';
 
-const LENSES = [['timing', 'Timing'], ['physics', 'Supply and heat'], ['tapeout', 'Layout review'], ['builds', 'Builds']] as const;
+const LENSES = [
+  ['timing', 'Timing'],
+  ['builds', 'Builds'],
+  ['physics', 'Supply & heat'],
+  ['tapeout', 'Layout'],
+  ['rtl', 'RTL & Formal'],
+] as const;
 const RESOURCES: Record<string, string> = { lut: 'LUT', ff: 'Flip-flops', bram: 'Block RAM', dsp: 'DSP', io: 'Pins' };
 const of = <S,>(hw: Hw, kind: Evidence['kind']) => hw.board.evidence.filter((one) => one.kind === kind) as unknown as Evidence<S>[];
 const ofRevision = <S,>(hw: Hw, kind: Evidence['kind']) => newest(of<S>(hw, kind).filter((one) => one.revision === hw.revision));
@@ -56,10 +64,16 @@ function Review({ hw }: { hw: Hw }) {
       <Metric label="Power" value={s.power_w === null ? '—' : `${figure(s.power_w * 1000)} mW`} /><Metric label="Area" value={s.area_um2 === null ? '—' : `${figure(s.area_um2)} µm²`} /></MetricRow></Panel>; })}</>;
 }
 
-export function HwFpgaView() {
+export function HwFpgaView(props?: Partial<WorkspaceViewProps>) {
   const [lens, setLens] = useLens(LENSES);
+  const full =
+    lens === 'builds' ? (
+      <FpgaBuildsView />
+    ) : lens === 'rtl' ? (
+      <HwRtlView {...(props as WorkspaceViewProps)} />
+    ) : undefined;
   return (
-    <HwFrame title="FPGA, timing and physics" lenses={<Segments label="FPGA" value={lens} onChange={setLens} options={LENSES} />} full={lens === 'builds' ? <FpgaBuildsView /> : undefined}
+    <HwFrame title="FPGA, timing and physics" lenses={<Segments label="FPGA" value={lens} onChange={setLens} options={LENSES} />} full={full}
       actions={(hw) => (lens === 'physics' ? <UploadButton hw={hw} kind="physics" label="Import witness" accept=".json" /> : lens === 'tapeout' ? <UploadButton hw={hw} kind="physical" label="Import metrics" accept=".json" /> : <UploadButton hw={hw} kind="timing" label="Import report" accept=".json,.rpt,.txt,.log" />)}>
       {(hw) => (lens === 'physics' ? <Heat hw={hw} /> : lens === 'tapeout' ? <Review hw={hw} /> : <TimingReport hw={hw} />)}
     </HwFrame>

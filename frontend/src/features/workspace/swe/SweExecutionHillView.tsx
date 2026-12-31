@@ -6,7 +6,8 @@ import { NoSource } from '../workbench/Workbench';
 import { stacks } from './flow';
 import { PackageEditor } from './PackageEditor';
 import { wsjf } from './structure';
-import { NoPackages, SweFrame } from './SweFrame';
+import { NoPackages, Segments, SweFrame } from './SweFrame';
+import { SweWorktreesQuotaView } from './SweWorktreesQuotaView';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { criterion, STAGE_NAMES, STAGES, sweApi, SweError, type Stage, type SwePackage } from './sweApi';
@@ -92,10 +93,32 @@ function Kanban({ swe, selected, pick, waves }: { swe: Swe; selected: string | n
   );
 }
 
-export function SweExecutionHillView() {
+export function SweExecutionHillView(props?: { navigateView?: (view: string) => void }) {
+  const [lens, setLens] = useState<'board' | 'worktrees'>('board');
   const [selected, pick] = useState<string | null>(null);
+  const lenses = (
+    <Segments
+      label="Build view"
+      value={lens}
+      onChange={setLens}
+      options={[
+        ['board', 'Hill & board'],
+        ['worktrees', 'Worktrees & quota'],
+      ]}
+    />
+  );
+  if (lens === 'worktrees') {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center border-b border-border px-4 py-1.5">{lenses}</div>
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <SweWorktreesQuotaView navigateView={props?.navigateView ?? (() => {})} />
+        </div>
+      </div>
+    );
+  }
   return (
-    <SweFrame title="Execution and hill chart" inspector={(swe) => { const item = swe.leaves.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} />; }}>
+    <SweFrame title="Execution and hill chart" lenses={lenses} inspector={(swe) => { const item = swe.leaves.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} />; }}>
       {(swe) => <Body swe={swe} selected={selected} pick={pick} />}
     </SweFrame>
   );

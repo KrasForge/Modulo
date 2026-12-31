@@ -10,6 +10,8 @@ import { useSource } from '../swe/useSource';
 import { Choice, ConfirmDelete, EmptyPanel, Field, Panel } from '../viewkit';
 import { NoSource } from '../workbench/Workbench';
 import { exact, figure, without } from './format';
+import { HwBoardsView } from './HwBoardsView';
+import { HwFabView } from './HwFabView';
 import { HwFrame, UploadButton } from './HwFrame';
 import { BLOCK_KINDS, hwApi, STAGE_GATES, type Block, type Budget, type EvidenceKind, type Rollup } from './hwApi';
 import { meeting, newest, overlaps, rtlDsm, sheetsDsm, treeOf, trendOf, type Dsm, type Netlist } from './system';
@@ -18,7 +20,14 @@ import { stampOf, useEvidence } from './useEvidence';
 import { useLens } from './useLens';
 import { Verdict } from './ui';
 
-const LENSES = [['tree', 'Product tree'], ['budgets', 'Budgets'], ['interfaces', 'Interfaces'], ['projects', 'Projects']] as const;
+const LENSES = [
+  ['tree', 'Product tree'],
+  ['budgets', 'Budgets'],
+  ['interfaces', 'Interfaces'],
+  ['projects', 'Projects'],
+  ['boards', 'PCB revisions'],
+  ['fab', 'Fab & BOM'],
+] as const;
 /** The metrics that a block may have a budget for, with their units. */
 const METRICS: Record<string, [string, string]> = {
   current_ma: ['Current', 'mA'], power_mw: ['Power', 'mW'], junction_c: ['Junction temperature', '°C'], droop_mv: ['Supply droop', 'mV'], area_mm2: ['Board area', 'mm²'], area_um2: ['Die area', 'µm²'], cost_eur: ['Cost', '€'],
@@ -126,8 +135,16 @@ export function HwSystemView() {
     const numbers = hw.board.blocks.map((one) => Number(/^B(\d+)$/.exec(one.code)?.[1] ?? 0));
     void hw.save('blocks', null, first ? { code: 'SYS', name: hw.system.name, block_kind: 'system' } : { code: `B${Math.max(0, ...numbers) + 1}`, name: 'New block', parent_id: parent?.block_id ?? null }).then((id) => id && pick(id));
   };
+  const full =
+    lens === 'projects' ? (
+      <ElectronicsProjectsView />
+    ) : lens === 'boards' ? (
+      <HwBoardsView />
+    ) : lens === 'fab' ? (
+      <HwFabView />
+    ) : undefined;
   return (
-    <HwFrame title="System, budgets and interfaces" lenses={<Segments label="System" value={lens} onChange={setLens} options={LENSES} />} full={lens === 'projects' ? <ElectronicsProjectsView /> : undefined}
+    <HwFrame title="System, budgets and interfaces" lenses={<Segments label="System" value={lens} onChange={setLens} options={LENSES} />} full={full}
       actions={(hw) => <Button type="button" size="sm" onClick={() => add(hw)}><Plus className="mr-1.5 size-3.5" aria-hidden="true" />{hw.board.blocks.some((one) => one.block_id === selected) ? 'Block below' : 'Block'}</Button>}
       inspector={(hw) => { const block = hw.board.blocks.find((one) => one.block_id === selected); return block ? <BlockEditor key={block.block_id} hw={hw} block={block} onGone={() => pick(null)} /> : <Panel title="Block"><p className="text-xs text-muted-foreground">Choose a block to see its requirements and budgets.</p>{hw.system.repo && <Badge variant="outline" className="mt-2">{hw.system.repo}</Badge>}</Panel>; }}>
       {(hw) => (lens === 'budgets' ? <Budgets hw={hw} pick={pick} /> : lens === 'interfaces' ? <Interfaces hw={hw} /> : <Tree hw={hw} selected={selected} pick={pick} />)}

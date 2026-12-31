@@ -6,7 +6,8 @@ import { bins, cycles, daily, dora, forecast, LEAST_MERGES, percentile, throughp
 import { span } from './plan';
 import { expected } from './schedule';
 import { estimate } from './structure';
-import { NoPackages, SweFrame } from './SweFrame';
+import { NoPackages, Segments, SweFrame } from './SweFrame';
+import { SweGovernanceRtmView } from './SweGovernanceRtmView';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { STAGE_NAMES, STAGES, sweApi } from './sweApi';
@@ -60,5 +61,27 @@ function Dora({ swe }: { swe: Swe }) {
 }
 
 export function SweFlowDoraView() {
-  return <SweFrame title="Flow, forecast and DORA" inspector={(swe) => <Dora swe={swe} />}>{(swe) => <Flow swe={swe} />}</SweFrame>;
+  const [lens, setLens] = useState<'flow' | 'governance'>('flow');
+  const lenses = (
+    <Segments
+      label="Insights view"
+      value={lens}
+      onChange={setLens}
+      options={[
+        ['flow', 'Flow & DORA'],
+        ['governance', 'Governance & RTM'],
+      ]}
+    />
+  );
+  if (lens === 'governance') {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center border-b border-border px-4 py-1.5">{lenses}</div>
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <SweGovernanceRtmView />
+        </div>
+      </div>
+    );
+  }
+  return <SweFrame title="Flow, forecast and DORA" lenses={lenses} inspector={(swe) => <Dora swe={swe} />}>{(swe) => <Flow swe={swe} />}</SweFrame>;
 }
