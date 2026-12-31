@@ -61,5 +61,6 @@ export function useSwe() {
   // Never the packages of the repository or enclave that was open before.
   const board = loaded?.key === key ? loaded.board : null;
   const leaves = useMemo(() => leavesOf(board?.packages ?? []).filter((one) => !choice.release || one.release_slice === choice.release), [board, choice.release]);
-  return { choice, choose, scope, board, leaves, error, setError, run, fail };
+  const reload = useCallback(() => { setError(null); load().catch(fail); }, [load, fail]);
+  return { choice, choose, scope, board, leaves, error, setError, run, fail, reload };
 }

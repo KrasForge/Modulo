@@ -5,6 +5,7 @@ import jakarta.annotation.PreDestroy;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -51,6 +52,12 @@ public class PraxisStreamBridge {
   });
   private long leaseSeconds = 30;
   private long retentionDays = 7;
+  private List<PraxisFinishHook> finishHooks = List.of();
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setFinishHooks(List<PraxisFinishHook> hooks) {
+    finishHooks = hooks == null ? List.of() : hooks;
+  }
 
   public PraxisStreamBridge(ObjectProvider<PraxisClient> clients, PraxisStreamStore store,
       SimpMessagingTemplate messaging, PlatformTransactionManager manager, ObjectMapper json) {
@@ -92,6 +99,24 @@ public class PraxisStreamBridge {
         if (!store.append(instance, cursor, event.cursor(), event.event())) return;  // lease lost: another backend owns it
       }
       store.finish(instance, cursor);
+      if (!finishHooks.isEmpty()) {
+        try {
+          var completed = client.inspect(cursor.processId(), cursor.onBehalfOf());
+          if ("completed".equals(completed.path("state").asText())) {
+            for (PraxisFinishHook hook : finishHooks) {
+              try {
+                hook.onFinished(cursor.ownerId(), cursor.processId(), completed);
+              } catch (RuntimeException hookFailure) {
+                org.slf4j.LoggerFactory.getLogger(PraxisStreamBridge.class)
+                    .warn("Finish hook failed for process {}: {}", cursor.processId(), hookFailure.toString());
+              }
+            }
+          }
+        } catch (RuntimeException inspectFailure) {
+          org.slf4j.LoggerFactory.getLogger(PraxisStreamBridge.class)
+              .warn("Could not inspect finished process {}: {}", cursor.processId(), inspectFailure.toString());
+        }
+      }
     } catch (PraxisException refused) {
       if (PERMANENT.contains(refused.status())) store.fail(instance, cursor, refused.code());
       else store.retry(instance, cursor, refused.code());

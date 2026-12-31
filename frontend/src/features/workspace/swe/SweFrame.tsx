@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { GitBranch, Plus } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { GitBranch, Loader2, Plus } from 'lucide-react';
 import { Alert, AlertDescription, Button, cn, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
 import { ENCLAVES } from '../../praxis/enclaves';
 import type { TaskEnclave } from '../../praxis/praxisApi';
+import { useTaskRuns } from '../../praxis/taskRuns';
 import { EmptyPanel } from '../viewkit';
 import { NoSource, WorkbenchView } from '../workbench/Workbench';
 import { randomUuid } from './ids';
@@ -42,7 +43,24 @@ function Repository({ value, repos, onChange }: { value: string; repos: readonly
 const ALL = '__all__';
 
 export function SweFrame({ title, lenses, actions, children, inspector }: { title: string; lenses?: ReactNode; actions?: (swe: Swe) => ReactNode; children: (swe: Swe) => ReactNode; inspector?: (swe: Swe) => ReactNode }) {
-  const { choice, choose, scope, board, leaves, error, setError, run, fail } = useSwe();
+  const { choice, choose, scope, board, leaves, error, setError, run, fail, reload } = useSwe();
+  const { all } = useTaskRuns();
+  const specRuns = all.filter((r) => r.task?.startsWith('spec:'));
+  const planningActive = specRuns.some((r) => r.active === true);
+  const completedSpecKey = specRuns
+    .filter((r) => r.active === false)
+    .map((r) => r.processId)
+    .sort()
+    .join(',');
+  const prevSpecKey = useRef(completedSpecKey);
+  useEffect(() => {
+    if (completedSpecKey && completedSpecKey !== prevSpecKey.current) {
+      prevSpecKey.current = completedSpecKey;
+      reload();
+    } else {
+      prevSpecKey.current = completedSpecKey;
+    }
+  }, [completedSpecKey, reload]);
   const swe: Swe | null = board && scope.repo ? {
     scope, choice, choose, board, leaves, run, fail,
     save: (register, id, body) => run(() => sweApi.save(scope, register, id ?? randomUuid(), body)), remove: (register, id) => run(() => sweApi.remove(scope, register, id)),
@@ -64,7 +82,17 @@ export function SweFrame({ title, lenses, actions, children, inspector }: { titl
         {lenses}
         {swe && actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions(swe)}</div>}
       </>}
-      notice={error && <Alert variant="destructive"><AlertDescription className="flex items-start justify-between gap-2">{error}<Button type="button" size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button></AlertDescription></Alert>}
+      notice={<>
+        {planningActive && (
+          <Alert>
+            <AlertDescription className="flex items-center gap-2 text-xs">
+              <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
+              <span>Planning agent is generating work packages — they will appear here automatically as soon as the run finishes.</span>
+            </AlertDescription>
+          </Alert>
+        )}
+        {error && <Alert variant="destructive"><AlertDescription className="flex items-start justify-between gap-2">{error}<Button type="button" size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button></AlertDescription></Alert>}
+      </>}
       inspector={swe && inspector?.(swe)}>
       {swe ? children(swe) : board ? <EmptyPanel size="page" icon={GitBranch} title="Choose a repository" description="Type its name as owner/name above. Its work packages, schedule and risks are kept here." />
         : !error && <NoSource>Loading…</NoSource>}

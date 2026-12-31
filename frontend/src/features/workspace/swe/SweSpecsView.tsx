@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from 'react';
 import {
+  ArrowRight,
   Check,
   Copy,
   Eye,
   FileText,
   FileUp,
   FolderGit2,
+  ListTree,
+  Loader2,
   Pencil,
   Plus,
   Search,
@@ -14,15 +17,22 @@ import {
 } from 'lucide-react';
 import { Button, Input, Textarea, cn } from '@/ui';
 import { ENCLAVES } from '../../praxis/enclaves';
-import type { TaskEnclave } from '../../praxis/praxisApi';
+import { praxisApi, type TaskEnclave } from '../../praxis/praxisApi';
 import { TaskAgentButton } from '../../praxis/TaskAgentButton';
+import { taskRef, useTaskRuns } from '../../praxis/taskRuns';
+import type { WorkspaceViewProps } from '../plugins/types';
 import { useServerWorkspaceStore } from '../useWorkspaceStore';
+import { syncCompletedSpecPlan } from './swePlanImport';
 import { useSwe } from './useSwe';
 import {
   SWE_SPECS_STORE_KEY,
+  buildSpecPlanInputs,
   buildSpecPlanPrompt,
+  defaultSpecRepo,
+  effectiveSpecRepo,
   emptySweSpecsData,
   extractSpecMeta,
+  isValidSweRepo,
   newSpecId,
   parseSweSpecsData,
   type ImportedSpec,
@@ -133,8 +143,9 @@ function SpecMarkdownPreview({ source }: { source: string }) {
   return <div className="space-y-1">{blocks}</div>;
 }
 
-export function SweSpecsView() {
-  const { choice } = useSwe();
+export function SweSpecsView({ navigateView }: Partial<WorkspaceViewProps> = {}) {
+  const { choice, choose, reload } = useSwe();
+  const { runs } = useTaskRuns();
   const [data, setData] = useServerWorkspaceStore(
     'swe-specs',
     'specs',
@@ -145,11 +156,13 @@ export function SweSpecsView() {
     'Engineering Specs',
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const syncingProcesses = useRef<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<'preview' | 'edit'>('preview');
   const [dragOver, setDragOver] = useState(false);
   const [importError, setImportError] = useState('');
+  const [planSyncingId, setPlanSyncingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -188,11 +201,14 @@ export function SweSpecsView() {
         const text = await file.text();
         const meta = extractSpecMeta(text, file.name);
         const now = new Date().toISOString();
+        const resolvedRepo =
+          meta.repo ||
+          (isValidSweRepo(choice.repo) ? choice.repo.trim() : defaultSpecRepo(meta.title, file.name));
         created.push({
           id: newSpecId(),
           title: meta.title,
           fileName: file.name,
-          repo: choice.repo || '',
+          repo: resolvedRepo,
           enclave: choice.enclave,
           content: text,
           importedAt: now,
@@ -207,6 +223,9 @@ export function SweSpecsView() {
       setSelectedId(created[0].id);
       setMode('preview');
       setConfirmDeleteId(null);
+      if (!isValidSweRepo(choice.repo)) {
+        choose({ enclave: created[0].enclave, repo: created[0].repo, release: '' });
+      }
     }
   };
 
@@ -223,10 +242,14 @@ export function SweSpecsView() {
 
   const createBlankSpec = () => {
     const now = new Date().toISOString();
+    const id = newSpecId();
+    const resolvedRepo = isValidSweRepo(choice.repo)
+      ? choice.repo.trim()
+      : defaultSpecRepo('feature-spec', id.slice(0, 8));
     const spec: ImportedSpec = {
-      id: newSpecId(),
+      id,
       title: 'Untitled specification',
-      repo: choice.repo || '',
+      repo: resolvedRepo,
       enclave: choice.enclave,
       content: '# Feature Specification\n\n## Goals\n\n- \n\n## Requirements\n\n- \n',
       importedAt: now,
@@ -236,6 +259,9 @@ export function SweSpecsView() {
     setSelectedId(spec.id);
     setMode('edit');
     setConfirmDeleteId(null);
+    if (!isValidSweRepo(choice.repo)) {
+      choose({ enclave: spec.enclave, repo: resolvedRepo, release: '' });
+    }
   };
 
   const patchSpec = (id: string, patch: Partial<ImportedSpec>) => {
@@ -258,6 +284,70 @@ export function SweSpecsView() {
     () => (selected ? extractSpecMeta(selected.content, selected.fileName || selected.title) : null),
     [selected],
   );
+
+  // Automatically point the Plan tab at an active spec run and materialize any completed spec plan into Plan (`swe-scope`).
+  useEffect(() => {
+    for (const spec of specs) {
+      const run = runs.get(taskRef('spec', spec.id));
+      if (!run) continue;
+      const targetRepo = effectiveSpecRepo(spec, choice.repo);
+      if (run.active) {
+        if (choice.repo !== targetRepo || choice.enclave !== spec.enclave) {
+          choose({ enclave: spec.enclave, repo: targetRepo, release: '' });
+        }
+        continue;
+      }
+      if (spec.planProcessId === run.processId || syncingProcesses.current.has(run.processId)) continue;
+      syncingProcesses.current.add(run.processId);
+      setPlanSyncingId(spec.id);
+      void (async () => {
+        try {
+          const view = await praxisApi.inspect(run.processId);
+          const stdout = view.result?.outcome?.stdout?.trim() ?? '';
+          if (view.state !== 'completed' || !stdout) return;
+          const result = await syncCompletedSpecPlan({
+            processId: run.processId,
+            stdout,
+            enclave: spec.enclave,
+            targetRepo,
+            fallbackTitle: spec.title,
+          });
+          if (result.packageCount > 0) {
+            const now = new Date().toISOString();
+            setData((cur) => ({
+              ...cur,
+              specs: cur.specs.map((item) =>
+                item.id === spec.id
+                  ? {
+                      ...item,
+                      repo: isValidSweRepo(item.repo) ? item.repo : targetRepo,
+                      planProcessId: run.processId,
+                      planRepo: targetRepo,
+                      planPackageCount: result.packageCount,
+                      planAppliedAt: now,
+                    }
+                  : item,
+              ),
+            }));
+            choose({ enclave: spec.enclave, repo: targetRepo, release: '' });
+            reload();
+          }
+        } catch (err) {
+          syncingProcesses.current.delete(run.processId);
+          setImportError(err instanceof Error ? err.message : 'Could not write generated plan into the Plan tab.');
+        } finally {
+          setPlanSyncingId((cur) => (cur === spec.id ? null : cur));
+        }
+      })();
+    }
+  }, [specs, runs, choice.repo, choice.enclave, choose, reload, setData]);
+
+  const openInPlan = (spec: ImportedSpec) => {
+    const targetRepo = spec.planRepo || effectiveSpecRepo(spec, choice.repo);
+    choose({ enclave: spec.enclave, repo: targetRepo, release: '' });
+    reload();
+    navigateView?.('swe-scope');
+  };
 
   return (
     <div
@@ -341,6 +431,7 @@ export function SweSpecsView() {
               {filtered.map((spec) => {
                 const isSelected = selected?.id === spec.id;
                 const meta = extractSpecMeta(spec.content, spec.fileName || spec.title);
+                const specTargetRepo = effectiveSpecRepo(spec, choice.repo);
                 return (
                   <div
                     key={spec.id}
@@ -372,19 +463,26 @@ export function SweSpecsView() {
                         title={`Create plan for ${spec.title}`}
                         caption="Plan"
                         enclave={spec.enclave}
-                        inputs={{ spec: spec.content }}
-                        details={buildSpecPlanPrompt(spec)}
+                        inputs={buildSpecPlanInputs(spec, specTargetRepo)}
+                        details={buildSpecPlanPrompt(spec, specTargetRepo)}
                       />
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                       <span className="truncate font-mono">{spec.fileName || 'markdown'}</span>
                       <span>·</span>
                       <span className="shrink-0 font-mono tabular-nums">{meta.words}w</span>
-                      {spec.repo && (
+                      {spec.planPackageCount ? (
                         <>
                           <span>·</span>
-                          <span className="truncate font-mono">{spec.repo}</span>
+                          <span className="shrink-0 font-medium text-primary">{spec.planPackageCount} pkgs</span>
                         </>
+                      ) : (
+                        spec.repo && (
+                          <>
+                            <span>·</span>
+                            <span className="truncate font-mono">{spec.repo}</span>
+                          </>
+                        )
                       )}
                     </div>
                   </div>
@@ -445,16 +543,41 @@ export function SweSpecsView() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                <TaskAgentButton
-                  source="spec"
-                  id={selected.id}
-                  title={`Create full plan from ${selected.title}`}
-                  caption="Create plan"
-                  enclave={selected.enclave}
-                  inputs={{ spec: selected.content }}
-                  details={buildSpecPlanPrompt(selected)}
-                  className="h-8 border border-primary/40 bg-primary/10 px-2.5 text-xs font-medium text-primary hover:bg-primary/15"
-                />
+                {(() => {
+                  const selectedTargetRepo = effectiveSpecRepo(selected, choice.repo);
+                  const selectedRun = runs.get(taskRef('spec', selected.id));
+                  return (
+                    <>
+                      {(selected.planPackageCount || selectedRun?.active) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-1.5 px-2.5 text-xs"
+                          onClick={() => openInPlan(selected)}
+                        >
+                          <ListTree className="size-3.5 text-primary" aria-hidden="true" />
+                          <span>
+                            {selected.planPackageCount
+                              ? `Open in Plan (${selected.planPackageCount})`
+                              : 'Open Plan'}
+                          </span>
+                          <ArrowRight className="size-3" aria-hidden="true" />
+                        </Button>
+                      )}
+                      <TaskAgentButton
+                        source="spec"
+                        id={selected.id}
+                        title={`Create full plan from ${selected.title}`}
+                        caption="Create plan"
+                        enclave={selected.enclave}
+                        inputs={buildSpecPlanInputs(selected, selectedTargetRepo)}
+                        details={buildSpecPlanPrompt(selected, selectedTargetRepo)}
+                        className="h-8 border border-primary/40 bg-primary/10 px-2.5 text-xs font-medium text-primary hover:bg-primary/15"
+                      />
+                    </>
+                  );
+                })()}
 
                 <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
                   <button
@@ -555,6 +678,21 @@ export function SweSpecsView() {
                   ))}
                 </select>
               </label>
+
+              {planSyncingId === selected.id && (
+                <span className="inline-flex items-center gap-1.5 text-primary">
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  <span>Adding packages to Plan…</span>
+                </span>
+              )}
+              {selected.planPackageCount && planSyncingId !== selected.id && (
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <Check className="size-3.5 text-success" aria-hidden="true" />
+                  <span>
+                    {selected.planPackageCount} work packages in <code className="font-mono text-foreground">{selected.planRepo || effectiveSpecRepo(selected, choice.repo)}</code>
+                  </span>
+                </span>
+              )}
 
               {selectedMeta && (
                 <span className="ml-auto font-mono text-xs text-muted-foreground">

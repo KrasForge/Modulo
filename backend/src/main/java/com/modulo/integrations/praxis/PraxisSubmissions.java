@@ -62,6 +62,11 @@ public class PraxisSubmissions {
         String.class, ownerId, processId).stream().findFirst();
   }
 
+  public Optional<String> idempotencyKey(long ownerId, String processId) {
+    return jdbc.queryForList("SELECT idempotency_key FROM praxis_submissions WHERE owner_id=? AND process_id=?",
+        String.class, ownerId, processId).stream().findFirst();
+  }
+
   public List<Map<String, Object>> list(long ownerId) {
     return jdbc.query("SELECT s.process_id, s.objective, s.executor, s.publish_requested, s.created_at, "
         + "CASE WHEN s.idempotency_key LIKE '" + TASK + "%' THEN split_part(s.idempotency_key, ':', 2) || ':' || split_part(s.idempotency_key, ':', 3) END AS task, "

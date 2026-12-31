@@ -73,10 +73,16 @@ public class PraxisController {
   }
 
   private List<PraxisStartCheck> startChecks = List.of();
+  private List<PraxisFinishHook> finishHooks = List.of();
 
   @Autowired(required = false)
   void setStartChecks(List<PraxisStartCheck> checks) {
     startChecks = checks;
+  }
+
+  @Autowired(required = false)
+  void setFinishHooks(List<PraxisFinishHook> hooks) {
+    finishHooks = hooks == null ? List.of() : hooks;
   }
 
   @PreDestroy
@@ -254,7 +260,17 @@ public class PraxisController {
 
   @GetMapping("/processes/{id}")
   public JsonNode inspect(@PathVariable String id) {
-    JsonNode process = client().inspect(id, identity.current().onBehalfOf());
+    PraxisIdentity.Principal user = identity.current();
+    JsonNode process = client().inspect(id, user.onBehalfOf());
+    if (!finishHooks.isEmpty() && "completed".equals(process.path("state").asText()) && submissions.owns(user.ownerId(), id)) {
+      for (PraxisFinishHook hook : finishHooks) {
+        try {
+          hook.onFinished(user.ownerId(), id, process);
+        } catch (RuntimeException ignored) {
+          // Inspect must still return the process view even if a downstream hook cannot run.
+        }
+      }
+    }
     return describe((ObjectNode) process);
   }
 
