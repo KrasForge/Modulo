@@ -382,7 +382,7 @@ export function WorkProjectHub({
     const out: Array<{ id: string; label: string; groupLabel?: string }> = [];
     for (const wb of allWorkbenches) {
       if (wb.groupMembers && wb.groupMembers.length > 0) {
-        for (const member of wb.groupMembers) {
+        for (const member of [...wb.groupMembers, ...(wb.groupRecords ?? [])]) {
           if (seen.has(member.id)) continue;
           seen.add(member.id);
           out.push({ id: member.id, label: member.label, groupLabel: wb.label });
@@ -911,6 +911,7 @@ export function WorkProjectHub({
                   const defaultExpanded =
                     section === activeWorkbenchSection ||
                     section === 'Engineering & Lab' ||
+                    section === 'Infrastructure & Ops' ||
                     section === 'Security & Assurance' ||
                     section === 'Business Ops' ||
                     section === 'Career';

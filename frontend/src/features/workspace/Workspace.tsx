@@ -117,6 +117,7 @@ import { useSlashCommands } from './shell/slashCommands';
 import { useSyncState } from './shell/syncState';
 import { useServerWorkspaceStore } from './useWorkspaceStore';
 import { withTabGroups } from './plugins/tabGroups';
+import { WORKBENCH_VIEWS } from './shell/workbenchViews';
 import type { WorkspaceViewProps } from './plugins/types';
 import { useCoreWorkspace } from './useCoreWorkspace';
 import { mergeWithWikiLinks } from './deriveWikiLinks';
@@ -367,7 +368,7 @@ function WorkspaceShell() {
   };
 
   // The rail always holds strictly the six hubs (MODULO-INV-05): zero plugins can inject root-level navbar tabs.
-  const contributedViews = useMemo(() => [...BUILTIN_VIEWS, ...withTabGroups(plugins.contributions.views)], [plugins.contributions.views]);
+  const contributedViews = useMemo(() => [...BUILTIN_VIEWS, ...withTabGroups([...WORKBENCH_VIEWS, ...plugins.contributions.views])], [plugins.contributions.views]);
   const [lens, setLens] = useServerWorkspaceStore<Lens>('navigation', 'lens', 'modulo.workspace.lens', 'standard', (value) => {
     if (!isLens(value)) throw new Error('Invalid lens');
     return value;

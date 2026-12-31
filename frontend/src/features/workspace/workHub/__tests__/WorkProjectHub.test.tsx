@@ -73,8 +73,8 @@ const CONTEXTS_TAB = {
 } as unknown as ViewContribution;
 
 const SOFTWARE_TAB = {
-  id: 'group-engineering-software',
-  label: 'Software & Homelab',
+  id: 'group-software-engineering',
+  label: 'Software Engineering',
   icon: Terminal,
   order: 20,
   mode: 'hobby-tech',

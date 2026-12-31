@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, Home } from 'lucide-react';
 import { usePlugins } from './pluginsContext';
-import { cn } from '@/ui';
+import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { HubTopBarContext } from './hubChrome';
 import { SUB_TABS, subTabOf, viewSectionLabel, type Lens, type ModeInfo } from './modes';
@@ -28,6 +28,23 @@ import type { ViewContribution, WorkspaceViewProps } from './types';
 const FOLD_ABOVE = 12;
 /** Where each sub-tab was left, until the page is closed. */
 const lastOfSubTab = new Map<string, string>();
+
+/** The user's own records that belong to a workbench, behind one button. */
+function GroupRecords({ views, active, onOpen }: { views: readonly ViewContribution[]; active?: string; onOpen: (id: string) => void }) {
+  const open = views.find((view) => view.id === active);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn('flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        open ? 'bg-primary/10 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground')}>
+        {open?.label ?? 'My records'}
+        <ChevronDown className="size-3.5" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {views.map((view) => <DropdownMenuItem key={view.id} onSelect={() => onOpen(view.id)}><view.icon className="mr-2 size-3.5" aria-hidden="true" />{view.label}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function HubView({
   mode,
@@ -105,7 +122,8 @@ export function HubView({
     activeTab.groupMembers && activeTab.groupMembers.length >= 2
       ? activeTab.groupMembers
       : undefined;
-  const activeGroupMember = groupMembers ? (groupMembers.find((member) => member.id === viewProps.currentView) ?? groupMembers[0]) : undefined;
+  const groupRecords = activeTab.groupRecords ?? [];
+  const activeGroupMember = groupMembers ? ([...groupMembers, ...groupRecords].find((member) => member.id === viewProps.currentView) ?? groupMembers[0]) : undefined;
   const showIntakeControls = mode.id === 'knowledge' && activeSubTab?.id === 'intake';
   const showUnifiedTopBar = Boolean(groupMembers || showIntakeControls);
   const sectionCounts = new Map<string, number>();
@@ -141,7 +159,7 @@ export function HubView({
     const drilledContent = activeTab.id !== 'flight-deck' ? (
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {showUnifiedTopBar && (
-          <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface/20 px-4 py-1">
+          <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface/20 px-4 py-1">
             {groupMembers ? (
               <nav aria-label={activeTab.label} className="flex min-w-0 items-center gap-1 overflow-x-auto">
                 {groupMembers.map((member) => {
@@ -163,6 +181,7 @@ export function HubView({
                     </button>
                   );
                 })}
+                {groupRecords.length > 0 && <GroupRecords views={groupRecords} active={activeGroupMember?.id} onOpen={onSelectTab} />}
               </nav>
             ) : (
               <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
