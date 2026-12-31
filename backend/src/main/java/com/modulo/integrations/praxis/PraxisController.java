@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -69,6 +70,13 @@ public class PraxisController {
     this.properties = properties;
     this.json = json;
     this.approvals = approvals;
+  }
+
+  private List<PraxisStartCheck> startChecks = List.of();
+
+  @Autowired(required = false)
+  void setStartChecks(List<PraxisStartCheck> checks) {
+    startChecks = checks;
   }
 
   @PreDestroy
@@ -176,6 +184,7 @@ public class PraxisController {
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
     if (publish) metadata.putObject("praxis_host").put("publish", true);
 
+    for (PraxisStartCheck check : startChecks) check.check(user.ownerId(), idempotencyKey, body.path("enclave").asText("internal_eng"));
     return runs.start(spec, idempotencyKey, user);
   }
 

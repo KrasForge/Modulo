@@ -224,7 +224,7 @@ const VIEW_ORDER: Record<string, number> = {
   // Work → Workspaces: Flight Deck (Composite Perspective), then Kit Workspaces, Project Workspaces, Parked Contexts.
   'flight-deck': 1, workspaces: 10, 'project-workspaces': 20, contexts: 30,
   // Work → Engineering & Lab: Simulations, Software Engineering, Hardware & Electronics.
-  simulations: 10, 'hobby-full-stack': 20, 'electronics-projects': 30, 'hobby-hardware-design': 40,
+  simulations: 10, 'swe-scope': 20, 'hobby-full-stack': 25, 'electronics-projects': 30, 'hobby-hardware-design': 40,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,

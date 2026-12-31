@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Archive, Cpu, Server, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Archive, Bot, CalendarRange, ChartSpline, Cpu, ListTree, Mountain, Scale, Server, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
 /**
@@ -14,6 +14,12 @@ function view(id: string, label: string, icon: LucideIcon, order: number, mode: 
 const homelab = () => import('../homelabOps/HomelabOikosViews');
 
 export const WORKBENCH_VIEWS: readonly ViewContribution[] = [
+  view('swe-scope', 'Scope & Architecture', ListTree, 20, 'hobby-stack-deep-tech', async () => (await import('../swe/SweScopeArchView')).SweScopeArchView),
+  view('swe-schedule', 'Schedule & Critical Chain', CalendarRange, 21, 'hobby-stack-deep-tech', async () => (await import('../swe/SweScheduleCcpmView')).SweScheduleCcpmView),
+  view('swe-execution', 'Execution & Hill Chart', Mountain, 22, 'hobby-stack-deep-tech', async () => (await import('../swe/SweExecutionHillView')).SweExecutionHillView),
+  view('swe-worktrees', 'Worktrees & Quota', Bot, 23, 'hobby-stack-deep-tech', async () => (await import('../swe/SweWorktreesQuotaView')).SweWorktreesQuotaView),
+  view('swe-flow', 'Flow, Forecast & DORA', ChartSpline, 24, 'hobby-stack-deep-tech', async () => (await import('../swe/SweFlowDoraView')).SweFlowDoraView),
+  view('swe-governance', 'Governance, RAID & RTM', Scale, 25, 'hobby-stack-deep-tech', async () => (await import('../swe/SweGovernanceRtmView')).SweGovernanceRtmView),
   view('homelab-slices', 'Oikos Slices & Locks', Cpu, 10, 'infra', async () => (await homelab()).HomelabSlicesView),
   view('homelab-services', 'Services, NixOS & Mesh', Server, 11, 'infra', async () => (await homelab()).HomelabServicesView),
   view('homelab-custody', 'Custody & Tetragon', ShieldCheck, 12, 'infra', async () => (await homelab()).HomelabCustodyView),

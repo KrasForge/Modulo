@@ -190,6 +190,8 @@ export const PRAXIS_MESSAGES: Record<string, string> = {
   invalid_required_outputs: 'Name result files by their path in the task, such as docs/report.md, one on each line.',
   CUSTODY_EGRESS_DENIED: 'This enclave allows no cloud model, and no local model can take the task.',
   unknown_executor: 'That executor is not available.',
+  package_is_uphill: 'The package is still uphill. Plan or research it first, to save quota: it needs an acceptance clause, no open question, and a place over the crest.',
+  wrong_enclave: 'The run has to stay in the enclave of the package.',
   action_denied: 'You do not have access to this task.',
   process_not_found: 'That task no longer exists.',
 };

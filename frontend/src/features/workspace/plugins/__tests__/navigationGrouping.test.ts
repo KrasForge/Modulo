@@ -176,6 +176,9 @@ describe('installed-plugin navigation grouping', () => {
     const infrastructure = hubTabs(all, 'work').filter((tab) => viewSectionLabel(tab) === 'Infrastructure & Ops');
     expect(infrastructure.map((tab) => tab.id)).toEqual(['group-homelab-oikos']);
     expect(infrastructure[0].groupMembers?.map((view) => view.id)).toEqual(['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups']);
+    const software = hubTabs(all, 'work').find((tab) => tab.id === 'group-software-engineering');
+    expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-scope', 'swe-schedule', 'swe-execution', 'swe-worktrees', 'swe-flow', 'swe-governance']);
+    expect(software?.groupRecords?.map((view) => view.id)).toEqual(['hobby-full-stack', 'hobby-low-level', 'hobby-security-research']);
     expect(infrastructure[0].groupRecords?.map((view) => view.id)).toEqual(['homelab-operations']);
     expect(CATALOG.some((plugin) => WORKBENCH_VIEWS.some((view) => view.id === plugin.id))).toBe(false);
     const offHours = hubTabs(throughLens(all, 'off-hours'), 'work').map(viewSectionLabel);
