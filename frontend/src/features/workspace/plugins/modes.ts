@@ -154,8 +154,8 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'para-review': null, 'life-os-review': null, 'para-archive': null,
   // Duplicates of PARA Tasks and of the Hobby Studio; their addresses stay.
   todo: null, 'hobby-studio': null,
-  // A lens of a tab in Bench Lab & Test Ops now; their addresses lead there.
-  'electronics-lab': null, 'hobby-audio-dsp': null,
+  // A lens of a tab in Electronics & Silicon or Bench Lab & Test Ops now; their addresses lead there.
+  'electronics-projects': null, 'electronics-boards': null, 'hobby-hardware-design': null, 'electronics-fpga': null, 'electronics-lab': null, 'hobby-audio-dsp': null,
   // Inbox
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions (perspective.work_missions Flight Deck is primary root view; cockpits & kits drill in)
@@ -224,7 +224,7 @@ const VIEW_ORDER: Record<string, number> = {
   // Work → Workspaces: Flight Deck (Composite Perspective), then Kit Workspaces, Project Workspaces, Parked Contexts.
   'flight-deck': 1, workspaces: 10, 'project-workspaces': 20, contexts: 30,
   // Work → Engineering & Lab: Simulations, Software Engineering, Electronics & Silicon.
-  simulations: 10, 'swe-scope': 20, 'hobby-full-stack': 25, 'electronics-projects': 30, 'hobby-hardware-design': 40,
+  simulations: 10, 'swe-scope': 20, 'hobby-full-stack': 25, 'hw-system': 30,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
   findings: 20, 'audit-core-findings': 21, 'audit-core-tests': 22,

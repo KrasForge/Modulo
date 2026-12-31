@@ -21,10 +21,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/hw-governance")
 public class HwGovernanceController {
   private final HwGovernanceService service;
+  private final HwGateService gates;
+  private final HwDesignService design;
   private final AuthenticatedUserService users;
 
-  public HwGovernanceController(HwGovernanceService service, AuthenticatedUserService users) {
+  public HwGovernanceController(HwGovernanceService service, HwGateService gates, HwDesignService design, AuthenticatedUserService users) {
     this.service = service;
+    this.gates = gates;
+    this.design = design;
     this.users = users;
   }
 
@@ -44,7 +48,7 @@ public class HwGovernanceController {
     service.deleteSystem(users.requireUserId(), enclave, id);
   }
 
-  /** blocks, runs, errata, dfmea, tasks, links, instruments or checks. */
+  /** blocks, runs, errata, dfmea, tasks, links, raid, daci, postmortems, baselines, traces, instruments or checks. */
   @PutMapping("/records/{table}/{id}")
   public JsonNode save(@PathVariable String table, @PathVariable UUID id, @RequestParam String enclave, @RequestParam(required = false) UUID system, @RequestBody JsonNode body) {
     return service.save(users.requireUserId(), enclave, system, table, id, body);
@@ -67,5 +71,41 @@ public class HwGovernanceController {
   @GetMapping("/evidence/{id}")
   public JsonNode evidence(@PathVariable UUID id, @RequestParam String enclave) {
     return service.evidence(users.requireUserId(), enclave, id);
+  }
+
+  @GetMapping("/gates")
+  public JsonNode gates(@RequestParam String enclave, @RequestParam UUID system, @RequestParam String revision) {
+    return gates.gates(users.requireUserId(), enclave, system, revision);
+  }
+
+  /** The body has what the user looked at, and a reason for each item that is waived. */
+  @PostMapping("/gates/{gate}")
+  public JsonNode pass(@PathVariable String gate, @RequestParam String enclave, @RequestParam UUID system, @RequestParam String revision, @RequestBody JsonNode body) {
+    return gates.pass(users.requireUserId(), enclave, system, revision, gate, body);
+  }
+
+  @GetMapping("/rtl")
+  public JsonNode rtl(@RequestParam String enclave, @RequestParam UUID system, @RequestParam(required = false) String top) {
+    return design.rtl(users.requireUserId(), enclave, system, top);
+  }
+
+  @GetMapping("/registers")
+  public JsonNode registers(@RequestParam String enclave, @RequestParam UUID system) {
+    return design.registers(users.requireUserId(), enclave, system);
+  }
+
+  @GetMapping("/htm")
+  public JsonNode htm(@RequestParam String enclave, @RequestParam UUID system) {
+    return design.htm(users.requireUserId(), enclave, system);
+  }
+
+  @PostMapping("/htm/confirm")
+  public JsonNode confirm(@RequestParam String enclave, @RequestParam UUID system, @RequestBody JsonNode body) {
+    return design.confirm(users.requireUserId(), enclave, system, body.path("key").asText(), body.path("note").asText(null));
+  }
+
+  @GetMapping("/htm/export")
+  public JsonNode export(@RequestParam String enclave, @RequestParam UUID system) {
+    return design.export(users.requireUserId(), enclave, system);
   }
 }

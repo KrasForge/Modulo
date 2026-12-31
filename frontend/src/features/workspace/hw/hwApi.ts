@@ -1,7 +1,7 @@
 import { authenticatedRequest } from '../../../services/authenticatedRequest';
 import type { TaskEnclave } from '../../praxis/praxisApi';
 import type { Relation } from '../swe/schedule';
-import type { Clause } from '../swe/sweApi';
+import type { Baseline, Clause, Daci, PostMortem, Raid } from '../swe/sweApi';
 
 /** Client of /api/hw-governance. Names are those of the database. */
 export interface HwSystem { system_id: string; name: string; repo: string; revision: string; target: string; start_on: string; promised_on: string | null }
@@ -36,18 +36,41 @@ export const INSTRUMENT_KINDS = { oscilloscope: 'Oscilloscope', logic_analyzer: 
 export interface Instrument { instrument_id: string; name: string; kind: keyof typeof INSTRUMENT_KINDS; serial: string; interval_days: number | null; notes: string }
 export interface InstrumentCheck { check_id: string; instrument_id: string; checked_on: string; kind: 'calibration' | 'esd' | 'bake'; passed: boolean; note: string }
 interface Always { systems: HwSystem[]; instruments: Instrument[]; checks: InstrumentCheck[] }
-export interface HwBoard extends Always { blocks: Block[]; runs: BenchRun[]; errata: HwErratum[]; dfmea: Dfmea[]; tasks: HwTask[]; links: HwLink[]; reviews: GateReview[]; evidence: Evidence[] }
+/** One metric of one block, with what its parts need together. The server adds it up. */
+export interface Rollup {
+  block_id: string; metric: string; rule: 'sum' | 'least' | 'most'; unit: string; allocated: number | null; hard_max: number | null; estimated: number | null; current: number | null; measured: boolean;
+  from: 'own' | 'report' | 'parts' | null; margin?: number; margin_pct?: number | null; over: boolean;
+}
+export interface HwBoard extends Always { raid: Raid[]; daci: Daci[]; postmortems: PostMortem[]; baselines: Baseline[]; rollup: Rollup[]; blocks: Block[]; runs: BenchRun[]; errata: HwErratum[]; dfmea: Dfmea[]; tasks: HwTask[]; links: HwLink[]; reviews: GateReview[]; evidence: Evidence[] }
 
 export interface EdgeChannel { name: string; digital: true; first: 0 | 1; edges: number[]; cut: boolean }
 export interface AnalogChannel { name: string; digital: false; min: number; max: number; mean: number; rms: number; ripple: number; /** Middle of the column in seconds, lowest and highest value. */ columns: [number, number, number][] }
 export type Channel = EdgeChannel | AnalogChannel;
 export interface Capture { samples: number; start_s: number; length_s: number; channels: Channel[] }
 
-export type HwTable = 'blocks' | 'runs' | 'errata' | 'dfmea' | 'tasks' | 'links' | 'instruments' | 'checks';
+export interface GateItem { id: string; state: 'met' | 'unmet' | 'look'; about: string[] }
+export interface GateState { gate: Gate; review: GateReview | null; items: GateItem[] }
+export interface Sourced { commit: string | null; source_problem: string | null }
+export interface RtlFinding { rule: string; place: string; text: string; module: string }
+export interface Coupling { a: number; b: number; kind: 'bus' | 'cdc'; signals: string[] }
+export interface Rtl extends Sourced { files: number; modules: number; matrix: { top: string | null; tops: string[]; blocks: string[]; modules: string[]; clocks: string[]; couplings: Coupling[] }; findings: RtlFinding[] }
+export interface RegisterField { name: string; high: number; low: number; access: string; reset: number }
+export interface RegisterMap { map: string; sha256: string; base: number; registers: { name: string; offset: number; width: number; fields: RegisterField[] }[] }
+export interface Drift { name: string; wanted: string | null; found: string | null; reason: string }
+export interface Registers extends Sourced { maps: { file: string; map: RegisterMap; files: { file: string; language: string; made_from: string | null; drifts: Drift[] }[] }[]; orphans: string[]; unread: { file: string; reason: string }[] }
+export interface HtmRow {
+  key: string; text: string; block_id: string; trace_id?: string; design: string[]; proofs: { ref: string; result: 'pass' | 'warn' | 'fail' | 'open' | 'none' | 'missing'; verdict: string | null }[];
+  status: 'verified' | 'drift' | 'failed' | 'unverified'; code_name?: string; reasons: string[]; verified_at?: string | null; verified_commit?: string | null; verified_note?: string | null;
+}
+export interface Htm extends Sourced { revision: string; stale_registers: string[]; rows: HtmRow[]; proofs: { ref: string; result: string }[] }
+
+export type HwTable = 'raid' | 'daci' | 'postmortems' | 'baselines' | 'traces' | 'blocks' | 'runs' | 'errata' | 'dfmea' | 'tasks' | 'links' | 'instruments' | 'checks';
 
 const MESSAGES: Record<string, string> = {
   CUSTODY_EGRESS_DENIED: 'This system is under a PDK agreement. Its work never leaves the enclave, so no cloud agent can take it.', wrong_enclave: 'The run has to stay in the enclave of the system.',
-  not_found: 'This is no longer there.', parent_cycle: 'A block cannot lie below itself.', schedule_cycle: 'This link would close a circle in the schedule.', report_too_large: 'The file is larger than 24 MB.',
+  not_found: 'This is no longer there.', gate_already_passed: 'This gate was passed already. It keeps what it was judged by.', gate_unmet: 'Something is still missing for this gate.',
+  UNVERIFIED_REQUIREMENT: 'This requirement has no proof that holds.', reference_not_found: 'A file it refers to is not in the repository.', single_human_approver: 'Only you can approve.',
+  ArtifactDrift: '409 ArtifactDrift: something changed since it was confirmed. Confirm it again before you export.', parent_cycle: 'A block cannot lie below itself.', schedule_cycle: 'This link would close a circle in the schedule.', report_too_large: 'The file is larger than 24 MB.',
   revision_frozen: 'This revision went to the fab. Layout reports for a new board belong to a new revision.', unknown_kind: 'This kind of report is not known.',
 };
 const RULES: Record<string, string> = {
@@ -90,5 +113,12 @@ export const hwApi = {
   remove: (enclave: TaskEnclave, table: HwTable | 'evidence', id: string) => call<void>(`/records/${table}/${id}`, { enclave }, 'DELETE'),
   upload: (enclave: TaskEnclave, system: string, revision: string, kind: EvidenceKind, file: File, block?: string) =>
     call<Evidence>('/evidence', { enclave, system, revision, kind, name: file.name, block }, 'POST', new Blob([file])),
+  gates: (enclave: TaskEnclave, system: string, revision: string) => call<GateState[]>('/gates', { enclave, system, revision }),
+  pass: (enclave: TaskEnclave, system: string, revision: string, gate: Gate, body: { looked_at: string[]; waivers: Record<string, string> }) => call<GateReview>(`/gates/${gate}`, { enclave, system, revision }, 'POST', body),
+  rtl: (enclave: TaskEnclave, system: string, top?: string) => call<Rtl>('/rtl', { enclave, system, top }),
+  registers: (enclave: TaskEnclave, system: string) => call<Registers>('/registers', { enclave, system }),
+  htm: (enclave: TaskEnclave, system: string) => call<Htm>('/htm', { enclave, system }),
+  confirm: (enclave: TaskEnclave, system: string, key: string, note?: string) => call<HtmRow>('/htm/confirm', { enclave, system }, 'POST', { key, note }),
+  exportHtm: (enclave: TaskEnclave, system: string) => call<Htm>('/htm/export', { enclave, system }),
   evidence: <S,>(enclave: TaskEnclave, id: string) => call<Evidence<S>>(`/evidence/${id}`, { enclave }),
 };

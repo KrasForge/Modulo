@@ -18,7 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** What can be read from the source without running it: imports between modules, requirement clauses, and the text of a symbol. */
-final class SweSource {
+public final class SweSource {
   static final int MOST_MODULES = 40;
   private static final Pattern TEST = Pattern.compile("(^|/)(tests?|__tests__|e2e|benches)/|(^|/)(test_[^/]*|conftest)\\.py$|_test\\.(py|rs)$|\\.(test|spec)\\.[jt]sx?$|Tests?\\.java$");
   private static final Pattern PYTHON = Pattern.compile("(?m)^[ \\t]*(?:from[ \\t]+(\\.*[\\w.]*)[ \\t]+import[ \\t]+(\\([^)]*\\)|[^\\n#]+)|import[ \\t]+([\\w., \\t]+))");
@@ -246,7 +246,7 @@ final class SweSource {
   // ----------------------------------------------------------------- digests
 
   /** Digest of a file, or of one symbol in it ({@code path#symbol}). Empty when it is not there. */
-  static Optional<String> digest(Map<String, String> files, String reference) {
+  public static Optional<String> digest(Map<String, String> files, String reference) {
     int cut = reference.indexOf('#');
     String text = files.get(cut < 0 ? reference : reference.substring(0, cut));
     if (text == null) return Optional.empty();

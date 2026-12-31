@@ -23,7 +23,7 @@ export interface Hw {
   save: (table: HwTable, id: string | null, body: unknown) => Promise<string | null>; remove: (table: HwTable | 'evidence', id: string) => Promise<boolean>;
 }
 
-const EMPTY = { blocks: [], runs: [], errata: [], dfmea: [], tasks: [], links: [], reviews: [], evidence: [] };
+const EMPTY = { raid: [], daci: [], postmortems: [], baselines: [], rollup: [], blocks: [], runs: [], errata: [], dfmea: [], tasks: [], links: [], reviews: [], evidence: [] };
 const byRevision = (a: string, b: string) => a.length - b.length || a.localeCompare(b);
 
 export function useHw() {

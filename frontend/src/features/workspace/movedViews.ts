@@ -2,7 +2,11 @@
 const MOVED_VIEWS: Readonly<Record<string, { view: string; params?: Readonly<Record<string, string>> }>> = {
   'group-engineering-software': { view: 'group-software-engineering' },
   'group-hardware-lab': { view: 'group-electronics-silicon' },
-  // Views that became a lens of a tab in Bench Lab & Test Ops.
+  // Views that became a lens of a tab in Electronics & Silicon or in Bench Lab & Test Ops.
+  'electronics-projects': { view: 'hw-system', params: { lens: 'projects' } },
+  'electronics-boards': { view: 'hw-boards', params: { lens: 'log' } },
+  'hobby-hardware-design': { view: 'hw-rtl', params: { lens: 'designs' } },
+  'electronics-fpga': { view: 'hw-fpga', params: { lens: 'builds' } },
   'electronics-lab': { view: 'bench-bringup', params: { lens: 'log' } },
   'hobby-audio-dsp': { view: 'bench-dsp', params: { lens: 'workbench' } },
   'exploration-log': { view: 'exploration-history' },
