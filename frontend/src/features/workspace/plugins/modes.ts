@@ -111,11 +111,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'life-personal', label: 'People & Places' },
     ] },
     { id: 'finance', label: 'Finance', sections: [{ id: 'wealth', label: 'Finance & Wealth' }] },
-    { id: 'inventory', label: 'Inventory', sections: [
-      { id: 'life-home', label: 'Home' },
-      { id: 'stock', label: 'Vehicles & Gear' },
-      { id: 'style', label: 'Wardrobe & Style' },
-    ] },
+    { id: 'inventory', label: 'Inventory', sections: [{ id: 'life-home', label: 'Inventory' }] },
     { id: 'hobbies', label: 'Hobbies & Studio', sections: [
       { id: 'hobbies', label: 'Hobby Studio', kind: 'creative' },
     ] },
@@ -261,7 +257,7 @@ const MERGED_SECTIONS: Record<string, string> = {
   // Former headings and hubs, still used as addresses.
   parked: 'workspaces',
   'hobby-arts': 'hobbies', 'hobby-mind': 'study-practice', 'hobby-games': 'hobbies',
-  money: 'wealth', tools: 'integrations',
+  money: 'wealth', stock: 'life-home', style: 'life-home', tools: 'integrations',
   Listened: 'media-library', Watched: 'media-library', Written: 'media-library', Played: 'media-library',
   Seen: 'media-library', Spoken: 'media-library', Live: 'media-library',
 };

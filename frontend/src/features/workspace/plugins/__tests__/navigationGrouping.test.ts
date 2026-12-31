@@ -211,13 +211,16 @@ describe('installed-plugin navigation grouping', () => {
       'group-finance-recurring',
       'group-accounting',
     ]);
-    expect(lifeTabs.filter((tab) => subTabOf(tab)?.id === 'inventory').map((tab) => tab.id)).toEqual([
+    const inventoryTabs = lifeTabs.filter((tab) => subTabOf(tab)?.id === 'inventory');
+    expect(inventoryTabs.map((tab) => tab.id)).toEqual([
       'group-home-items',
       'group-home-utilities',
       'group-home-documents',
       'group-vehicles',
       'group-style',
     ]);
+    // Single flat section under Life → Inventory so HubView renders no single-item subsection headings.
+    expect(new Set(inventoryTabs.map(viewSectionLabel))).toEqual(new Set(['Inventory']));
     expect(placed('life').journal).toEqual(['journal-reflection']);
     expect(Object.keys(placed('settings'))).toEqual(['integrations', 'workspace-admin', 'security']);
     // Section dashboards leave the navigation; their routes stay addressable.
