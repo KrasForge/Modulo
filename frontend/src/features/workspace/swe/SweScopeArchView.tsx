@@ -11,7 +11,7 @@ import { NoPackages, Segments, SweFrame } from './SweFrame';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { SweScheduleCcpmView } from './SweScheduleCcpmView';
-import { sweApi, type ModuleGraph, type SwePackage } from './sweApi';
+import { STAGE_NAMES, sweApi, type ModuleGraph, type SwePackage } from './sweApi';
 
 type Lens = 'tree' | 'map' | 'wsjf' | 'dsm' | 'schedule';
 interface Picking { selected: string | null; pick: (id: string | null) => void }
@@ -38,24 +38,115 @@ function Branch({ swe, node, depth, selected, pick }: Picking & { swe: Swe; node
 function StoryMap({ swe, selected, pick }: Picking & { swe: Swe }) {
   const [added, setAdded] = useState<string[]>([]);
   const [name, setName] = useState('');
-  const all = swe.leaves, steps = [...new Set(all.map((one) => one.story_backbone_step))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : 0));
+  const all = swe.leaves;
+  const steps = [...new Set(all.map((one) => one.story_backbone_step))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : 0));
   const slices = [...new Set([...swe.board.packages.map((one) => one.release_slice), ...added])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const move = (id: string, release_slice: string, story_backbone_step: string) => {
     const one = all.find((each) => each.package_id === id);
     if (one && (one.release_slice !== release_slice || one.story_backbone_step !== story_backbone_step)) void swe.run(() => sweApi.savePackage(swe.scope, id, { release_slice, story_backbone_step }));
   };
+  const cardMinutes = (one: SwePackage) => (one.pert_optimistic_min + 4 * one.pert_likely_min + one.pert_pessimistic_min) / 6;
+
   return (
-    <Panel title="Story map" description="Drag a card to another step or release, or change both in the rail."
-      actions={<form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); if (name.trim()) { setAdded([...added, name.trim()]); setName(''); } }}><Input aria-label="Name of a release" placeholder="Release" className="h-7 w-28 text-xs" value={name} onChange={(event) => setName(event.target.value)} /><Button type="submit" size="sm" variant="ghost">Add line</Button></form>}>
-      <div className="overflow-x-auto"><table className="w-full table-fixed border-separate border-spacing-1 text-xs">
-        <thead><tr>{steps.map((step) => <th key={step} scope="col" className="min-w-36 rounded bg-muted px-2 py-1.5 text-left font-medium">{step || 'No step'}</th>)}</tr></thead>
-        {slices.map((slice) => <tbody key={slice}>
-          <tr><th scope="rowgroup" colSpan={steps.length} className="border-t-2 border-dashed border-primary/60 pt-1 text-left font-medium text-primary">{slice}</th></tr>
-          <tr>{steps.map((step) => <td key={step} className="h-14 align-top" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); move(event.dataTransfer.getData('text/plain'), slice, step); }}>
-            <ul className="space-y-1">{all.filter((one) => one.release_slice === slice && one.story_backbone_step === step).sort((a, b) => wsjf(b) - wsjf(a)).map((one) => <li key={one.package_id}>
-              <button type="button" draggable onDragStart={(event) => event.dataTransfer.setData('text/plain', one.package_id)} onClick={() => pick(one.package_id)} className={cn('w-full rounded border border-border px-2 py-1.5 text-left hover:border-primary/60', selected === one.package_id && 'border-primary')}>{one.title}</button></li>)}</ul></td>)}</tr>
-        </tbody>)}
-      </table></div>
+    <Panel
+      title="Story map"
+      description="Backbone steps left to right, release slices top to bottom. Drag any card to move its step or release."
+      actions={
+        <form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); if (name.trim()) { setAdded([...added, name.trim()]); setName(''); } }}>
+          <Input aria-label="Name of a release" placeholder="New release" className="h-7 w-28 text-xs" value={name} onChange={(event) => setName(event.target.value)} />
+          <Button type="submit" size="sm" variant="ghost">Add line</Button>
+        </form>
+      }
+    >
+      <div className="overflow-x-auto pb-2">
+        <table className="w-max min-w-full border-separate border-spacing-2 text-xs">
+          <thead>
+            <tr>
+              {steps.map((step) => {
+                const count = all.filter((one) => one.story_backbone_step === step).length;
+                return (
+                  <th
+                    key={step}
+                    scope="col"
+                    className="w-60 min-w-[15rem] max-w-[16rem] rounded-md border border-border bg-muted/60 px-3 py-2 text-left font-medium text-foreground"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate">{step || 'Unassigned step'}</span>
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{count}</span>
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          {slices.map((slice) => {
+            const sliceLeaves = all.filter((one) => one.release_slice === slice);
+            const sliceMinutes = sliceLeaves.reduce((total, one) => total + (one.milestone ? 0 : cardMinutes(one)), 0);
+            return (
+              <tbody key={slice}>
+                <tr>
+                  <th scope="rowgroup" colSpan={steps.length} className="pt-3 text-left">
+                    <div className="flex items-center gap-2 border-t border-border pt-2">
+                      <span className="font-semibold text-primary">{slice}</span>
+                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                        {sliceLeaves.length} {sliceLeaves.length === 1 ? 'package' : 'packages'} · {span(sliceMinutes / 60)}
+                      </span>
+                    </div>
+                  </th>
+                </tr>
+                <tr>
+                  {steps.map((step) => {
+                    const cards = sliceLeaves
+                      .filter((one) => one.story_backbone_step === step)
+                      .sort((a, b) => wsjf(b) - wsjf(a));
+                    return (
+                      <td
+                        key={step}
+                        className="w-60 min-w-[15rem] max-w-[16rem] rounded-md bg-surface/35 p-1.5 align-top"
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={(event) => { event.preventDefault(); move(event.dataTransfer.getData('text/plain'), slice, step); }}
+                      >
+                        {cards.length === 0 ? (
+                          <div className="flex min-h-14 items-center justify-center rounded border border-dashed border-border/50 text-[11px] text-muted-foreground/50">
+                            —
+                          </div>
+                        ) : (
+                          <ul className="space-y-1.5">
+                            {cards.map((one) => (
+                              <li key={one.package_id}>
+                                <button
+                                  type="button"
+                                  draggable
+                                  onDragStart={(event) => event.dataTransfer.setData('text/plain', one.package_id)}
+                                  onClick={() => pick(one.package_id)}
+                                  className={cn(
+                                    'flex w-full flex-col gap-1.5 rounded-md border bg-card p-2.5 text-left transition-colors hover:border-primary/60',
+                                    selected === one.package_id ? 'border-primary ring-1 ring-primary/30' : 'border-border',
+                                  )}
+                                >
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                                    <span className="font-mono font-medium tabular-nums text-foreground/80">{one.wbs_code}</span>
+                                    <span className="font-mono tabular-nums">{one.milestone ? 'Milestone' : span(cardMinutes(one) / 60)}</span>
+                                  </div>
+                                  <span className="line-clamp-2 text-xs font-medium leading-snug text-foreground">{one.title}</span>
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                                    <span className="truncate">{STAGE_NAMES[one.status]}</span>
+                                    {!one.milestone && <span className="shrink-0 font-mono tabular-nums">WSJF {wsjf(one).toFixed(1)}</span>}
+                                  </div>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
     </Panel>
   );
 }
