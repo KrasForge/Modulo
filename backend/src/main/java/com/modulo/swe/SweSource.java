@@ -28,11 +28,11 @@ public final class SweSource {
 
   private SweSource() {}
 
-  record Module(String name, int files) {}
+  public record Module(String name, int files) {}
 
-  record Edge(int from, int to, int count, String example) {}
+  public record Edge(int from, int to, int count, String example) {}
 
-  record Graph(String commit, String prefix, List<Module> modules, List<Edge> edges) {}
+  public record Graph(String commit, String prefix, List<Module> modules, List<Edge> edges) {}
 
   static boolean isTest(String path) {
     return TEST.matcher(path).find();
@@ -41,7 +41,7 @@ public final class SweSource {
   // ------------------------------------------------------------------ modules
 
   /** Modules under a folder with the imports between them. Folders are joined until a matrix of them can still be read. */
-  static Graph graph(SweGitHub.Source source, String prefix) {
+  public static Graph graph(SweGitHub.Source source, String prefix) {
     Map<String, Set<String>> imports = imports(source.files());
     List<String> inside = imports.keySet().stream().filter(path -> path.startsWith(prefix)).toList();
     int depth = inside.stream().mapToInt(path -> path.substring(prefix.length()).split("/").length).max().orElse(1);

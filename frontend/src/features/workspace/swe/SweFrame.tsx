@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { GitBranch, Loader2, Plus } from 'lucide-react';
 import { Alert, AlertDescription, Button, cn, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
 import { ENCLAVES } from '../../praxis/enclaves';
@@ -6,6 +6,11 @@ import type { TaskEnclave } from '../../praxis/praxisApi';
 import { useTaskRuns } from '../../praxis/taskRuns';
 import { EmptyPanel } from '../viewkit';
 import { NoSource, WorkbenchView } from '../workbench/Workbench';
+import { DeployAgentsToolbarButton } from './deploy/DeployAgentsToolbarButton';
+import { SweAgentDeploySheet } from './deploy/SweAgentDeploySheet';
+import { SweDeployContext } from './deploy/SweDeployContext';
+import { SweLiveWaveStrip } from './deploy/SweLiveWaveStrip';
+import { useSweDeployments } from './deploy/useSweDeployments';
 import { randomUuid } from './ids';
 import { sweApi } from './sweApi';
 import { useSwe, type Swe } from './useSwe';
@@ -42,8 +47,34 @@ function Repository({ value, repos, onChange }: { value: string; repos: readonly
 
 const ALL = '__all__';
 
-export function SweFrame({ title, lenses, actions, children, inspector, wide = false }: { title: string; lenses?: ReactNode; actions?: (swe: Swe) => ReactNode; children: (swe: Swe) => ReactNode; inspector?: (swe: Swe) => ReactNode; wide?: boolean }) {
+export function SweFrame({
+  title,
+  lenses,
+  actions,
+  children,
+  inspector,
+  wide = false,
+  onSelectPackage,
+  onInspectDsm,
+}: {
+  title: string;
+  lenses?: ReactNode;
+  actions?: (swe: Swe) => ReactNode;
+  children: (swe: Swe) => ReactNode;
+  inspector?: (swe: Swe) => ReactNode;
+  wide?: boolean;
+  onSelectPackage?: (packageId: string) => void;
+  onInspectDsm?: () => void;
+}) {
   const { choice, choose, scope, board, leaves, error, setError, run, fail, reload } = useSwe();
+  const [deployOpen, setDeployOpen] = useState(false);
+  const deploy = useSweDeployments(
+    board && scope.repo ? scope.enclave : null,
+    board && scope.repo ? scope.repo : null,
+    choice.release,
+    choice.slots,
+    reload,
+  );
   const { all } = useTaskRuns();
   const specRuns = all.filter((r) => r.task?.startsWith('spec:'));
   const planningActive = specRuns.some((r) => r.active === true);
@@ -61,42 +92,134 @@ export function SweFrame({ title, lenses, actions, children, inspector, wide = f
       prevSpecKey.current = completedSpecKey;
     }
   }, [completedSpecKey, reload]);
+
+  const openDeploySheet = useCallback(() => {
+    setDeployOpen(true);
+    void deploy.compilePreflight();
+  }, [deploy.compilePreflight]);
+
+  // Global workbench shortcuts: Shift+D opens wave deploy sheet, Shift+R advances active wave
+  useEffect(() => {
+    if (!board || !scope.repo) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.shiftKey && event.key === 'D') {
+        event.preventDefault();
+        openDeploySheet();
+      } else if (event.shiftKey && event.key === 'R' && deploy.activeRun) {
+        event.preventDefault();
+        void deploy.advanceWave(deploy.activeRun.deployment_id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [board, scope.repo, openDeploySheet, deploy.activeRun, deploy.advanceWave]);
+
   const swe: Swe | null = board && scope.repo ? {
     scope, choice, choose, board, leaves, run, fail,
     save: (register, id, body) => run(() => sweApi.save(scope, register, id ?? randomUuid(), body)), remove: (register, id) => run(() => sweApi.remove(scope, register, id)),
   } : null;
   const releases = [...new Set([...(board?.packages ?? []).map((one) => one.release_slice), ...(choice.release ? [choice.release] : [])])].sort();
+
+  const moveToCrest = (packageId: string) => {
+    if (!swe) return;
+    void swe.run(() => sweApi.savePackage(swe.scope, packageId, { hill_position_pct: 55 })).then(() => {
+      void deploy.compilePreflight();
+    });
+  };
+
+  const pauseOrResumeWave = (action: 'pause' | 'resume') => {
+    const active = deploy.activeRun;
+    if (!active) return;
+    const waveCells = active.cells.filter((c) => c.wave_index === active.current_wave_index);
+    for (const cell of waveCells) {
+      void deploy.steerCell(active.deployment_id, cell.cell_id, action, action === 'pause' ? 'Wave paused from strip' : 'Wave resumed from strip');
+    }
+  };
+
   return (
-    <WorkbenchView title={title} wide={wide}
-      toolbar={<>
-        <GitBranch className="size-4 text-muted-foreground" aria-hidden="true" />
-        <Repository value={choice.repo} repos={board?.repos ?? []} onChange={(repo) => choose({ repo, release: '' })} />
-        <Select value={choice.release || ALL} onValueChange={(release) => choose({ release: release === ALL ? '' : release })}>
-          <SelectTrigger aria-label="Release" className="h-8 w-auto gap-1 text-xs"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value={ALL}>All releases</SelectItem>{releases.map((one) => <SelectItem key={one} value={one}>{one}</SelectItem>)}</SelectContent>
-        </Select>
-        <Select value={choice.enclave} onValueChange={(enclave) => choose({ enclave: enclave as TaskEnclave, repo: '', release: '' })}>
-          <SelectTrigger aria-label="Enclave" className="h-8 w-auto gap-1 text-xs"><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.entries(ENCLAVES).map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
-        </Select>
-        {lenses}
-        {swe && actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions(swe)}</div>}
-      </>}
-      notice={<>
-        {planningActive && (
-          <Alert>
-            <AlertDescription className="flex items-center gap-2 text-xs">
-              <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
-              <span>Planning agent is generating work packages — they will appear here automatically as soon as the run finishes.</span>
-            </AlertDescription>
-          </Alert>
+    <SweDeployContext.Provider value={deploy}>
+      <WorkbenchView title={title} wide={wide}
+        toolbar={<>
+          <GitBranch className="size-4 text-muted-foreground" aria-hidden="true" />
+          <Repository value={choice.repo} repos={board?.repos ?? []} onChange={(repo) => choose({ repo, release: '' })} />
+          <Select value={choice.release || ALL} onValueChange={(release) => choose({ release: release === ALL ? '' : release })}>
+            <SelectTrigger aria-label="Release" className="h-8 w-auto gap-1 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value={ALL}>All releases</SelectItem>{releases.map((one) => <SelectItem key={one} value={one}>{one}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={choice.enclave} onValueChange={(enclave) => choose({ enclave: enclave as TaskEnclave, repo: '', release: '' })}>
+            <SelectTrigger aria-label="Enclave" className="h-8 w-auto gap-1 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(ENCLAVES).map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
+          </Select>
+          {lenses}
+          {swe && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {actions?.(swe)}
+              <DeployAgentsToolbarButton
+                leaves={swe.leaves}
+                activeRun={deploy.activeRun}
+                preflight={deploy.preflight}
+                preflighting={deploy.preflighting}
+                maxSlots={choice.slots}
+                onOpenSheet={openDeploySheet}
+                onJumpToPackage={onSelectPackage}
+                onMoveToCrest={moveToCrest}
+                onInspectDsm={onInspectDsm}
+              />
+            </div>
+          )}
+        </>}
+        strip={swe && deploy.activeRun && (
+          <SweLiveWaveStrip
+            run={deploy.activeRun}
+            busy={deploy.steering}
+            onSelectPackage={onSelectPackage}
+            onPauseWave={() => pauseOrResumeWave('pause')}
+            onResumeWave={() => pauseOrResumeWave('resume')}
+            onAdvanceWave={() => void deploy.advanceWave(deploy.activeRun!.deployment_id)}
+          />
         )}
-        {error && <Alert variant="destructive"><AlertDescription className="flex items-start justify-between gap-2">{error}<Button type="button" size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button></AlertDescription></Alert>}
-      </>}
-      inspector={swe && inspector?.(swe)}>
-      {swe ? children(swe) : board ? <EmptyPanel size="page" icon={GitBranch} title="Choose a repository" description="Type its name as owner/name above. Its work packages, schedule and risks are kept here." />
-        : !error && <NoSource>Loading…</NoSource>}
-    </WorkbenchView>
+        notice={<>
+          {planningActive && (
+            <Alert>
+              <AlertDescription className="flex items-center gap-2 text-xs">
+                <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
+                <span>Planning agent is generating work packages — they will appear here automatically as soon as the run finishes.</span>
+              </AlertDescription>
+            </Alert>
+          )}
+          {error && <Alert variant="destructive"><AlertDescription className="flex items-start justify-between gap-2">{error}<Button type="button" size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button></AlertDescription></Alert>}
+        </>}
+        inspector={swe && inspector?.(swe)}>
+        {swe ? children(swe) : board ? <EmptyPanel size="page" icon={GitBranch} title="Choose a repository" description="Type its name as owner/name above. Its work packages, schedule and risks are kept here." />
+          : !error && <NoSource>Loading…</NoSource>}
+      </WorkbenchView>
+      <SweAgentDeploySheet
+        open={deployOpen}
+        onOpenChange={(open) => {
+          setDeployOpen(open);
+          if (!open) deploy.clearError();
+        }}
+        preflight={deploy.preflight}
+        preflighting={deploy.preflighting}
+        launching={deploy.launching}
+        error={deploy.error}
+        onRefreshPreflight={() => void deploy.compilePreflight()}
+        onLaunch={async ({ pool, waveHandoffMode, approvalNote }) => {
+          if (!deploy.preflight) return;
+          const started = await deploy.launch({
+            expectedCapsuleSha256: deploy.preflight.capsule_sha256,
+            expectedBaseCommitSha: deploy.preflight.base_commit_sha,
+            pool,
+            waveHandoffMode,
+            approvalNote: approvalNote || undefined,
+          });
+          if (started) setDeployOpen(false);
+        }}
+      />
+    </SweDeployContext.Provider>
   );
 }
 

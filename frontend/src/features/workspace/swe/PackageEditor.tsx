@@ -3,6 +3,8 @@ import { Copy, Plus, Save, X } from 'lucide-react';
 import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, Textarea } from '@/ui';
 import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 import { Choice, ConfirmDelete, Field, Panel } from '../viewkit';
+import { SweCellSteeringCard } from './deploy/SweCellSteeringCard';
+import { useSweDeployContext } from './deploy/SweDeployContext';
 import { changes } from './packages';
 import { span } from './plan';
 import { expected, variance } from './schedule';
@@ -42,7 +44,19 @@ export function PackageEditor({ swe, item, modules, onGone, onInspect }: { swe: 
   const changed = changes(draft, item), dirty = Object.keys(changed).length > 0;
   const nextClause = () => { const used = draft.acceptance_ears_json.map((one) => Number(one.id.slice(4))); return `REQ-${String(Math.max(0, ...used) + 1).padStart(3, '0')}`; };
   const downhill = item.hill_position_pct >= 50;
-  return (
+  const deploy = useSweDeployContext();
+  const activeCell = deploy?.cellForPackage(item.package_id) ?? null;
+  return (<>
+    {activeCell && deploy && (
+      <SweCellSteeringCard
+        run={activeCell.run}
+        cell={activeCell.cell}
+        busy={deploy.steering}
+        onSteer={async (action, note) => {
+          await deploy.steerCell(activeCell.run.deployment_id, activeCell.cell.cell_id, action, note);
+        }}
+      />
+    )}
     <Panel title={`Work package ${item.wbs_code}`} actions={<ConfirmDelete itemName={item.title} itemLabel="package" consequence="Everything below it, its links and its history go too." onDelete={() => void swe.remove('packages', item.package_id).then((gone) => gone && onGone())} />}>
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void swe.run(() => sweApi.savePackage(swe.scope, item.package_id, changed)); }}>
         <div className="flex flex-wrap gap-1.5"><Badge variant="secondary">{STAGE_NAMES[item.status]}</Badge><Badge variant={downhill ? 'secondary' : 'outline'}>{downhill ? 'Downhill' : 'Uphill'}</Badge>{!parent && !item.milestone && <Badge variant="outline">WSJF {wsjf(draft).toFixed(1)}</Badge>}</div>
@@ -92,7 +106,7 @@ export function PackageEditor({ swe, item, modules, onGone, onInspect }: { swe: 
         <AgentButtons swe={swe} item={item} />
       </div>}
     </Panel>
-  );
+  </>);
 }
 
 /** To plan is always possible. To build, the server wants the package over the crest. */

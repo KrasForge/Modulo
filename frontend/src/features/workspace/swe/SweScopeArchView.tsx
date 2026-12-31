@@ -218,6 +218,8 @@ export function SweScopeArchView() {
     <SweFrame title="Scope and architecture"
       wide={lens === 'map' || lens === 'dsm'}
       lenses={lenses}
+      onSelectPackage={pick}
+      onInspectDsm={() => setLens('dsm')}
       actions={(swe) => <Button type="button" size="sm" variant="outline" onClick={() => void addPackage(swe).then((id) => id && pick(id))}><Plus className="mr-1.5 size-3.5" aria-hidden="true" />Package</Button>}
       inspector={(swe) => { const item = swe.board.packages.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} onInspect={() => setLens('dsm')} />; }}>
       {(swe) => <Body swe={swe} lens={lens} selected={selected} pick={pick} />}

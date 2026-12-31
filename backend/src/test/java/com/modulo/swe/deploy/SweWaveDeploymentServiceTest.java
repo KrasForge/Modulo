@@ -1,0 +1,253 @@
+package com.modulo.swe.deploy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.swe.SweGitHub;
+import com.modulo.swe.SweGovernanceService;
+import com.modulo.swe.SweProblem;
+import com.modulo.swe.deploy.SweWaveDeploymentService.LaunchRequest;
+import com.modulo.swe.deploy.SweWaveDeploymentService.PreflightRequest;
+import com.modulo.swe.deploy.SweWaveDeploymentService.SteerRequest;
+import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+/**
+ * Sabotage gates SAB-DEPLOY-02 through SAB-DEPLOY-05 against real PostgreSQL + Flyway V65.
+ */
+@Testcontainers
+class SweWaveDeploymentServiceTest {
+  @Container
+  static final PostgreSQLContainer<?> DB =
+      new PostgreSQLContainer<>(DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
+  private static final String REPO = "KrasForge/Example";
+  private static final String ENG = "internal_eng";
+  private static final String AIRGAP = "engagement_airgap";
+  private static DriverManagerDataSource source;
+
+  private final ObjectMapper json = new ObjectMapper();
+  private final JdbcTemplate jdbc = new JdbcTemplate(source);
+  private final Map<String, String> answers = new ConcurrentHashMap<>();
+  private final Map<String, String> files = new ConcurrentHashMap<>();
+  private final AtomicReference<JsonNode> quotaSnapshot = new AtomicReference<>();
+  private HttpServer server;
+  private SweGovernanceService governance;
+  private SweWaveDeploymentService deploy;
+
+  @BeforeAll
+  static void migrate() {
+    source = new DriverManagerDataSource(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+    Flyway.configure().dataSource(source).locations("classpath:db/postgresql").load().migrate();
+    new JdbcTemplate(source).update("insert into users(id, username) values (1, 'one'), (2, 'two')");
+  }
+
+  @BeforeEach
+  void start() throws Exception {
+    jdbc.update("delete from swe_deployment_cells");
+    jdbc.update("delete from swe_deployment_runs");
+    jdbc.update("delete from swe_wbs_packages");
+    jdbc.update("delete from inbox_decision_ledger");
+    answers.clear();
+    files.clear();
+    quotaSnapshot.set(null);
+
+    answers.put("/repos/" + REPO + "/commits?per_page=1", "[{\"sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]");
+    files.put("src/a/one.ts", "export const one = 1;\n");
+    files.put("src/b/two.ts", "export const two = 2;\n");
+
+    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/", exchange -> {
+      String path = exchange.getRequestURI().toString();
+      byte[] body = path.contains("/zip/") ? zip() : answers.getOrDefault(path, "").getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(body.length == 0 ? 404 : 200, body.length == 0 ? -1 : body.length);
+      if (body.length > 0) exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.start();
+    String at = "http://127.0.0.1:" + server.getAddress().getPort();
+    SweGitHub github = new SweGitHub(at, at, json);
+    var tx = new DataSourceTransactionManager(source);
+    governance = new SweGovernanceService(jdbc, tx, github, json);
+    deploy = new SweWaveDeploymentService(jdbc, tx, github, json, null, ignored -> quotaSnapshot.get());
+  }
+
+  @AfterEach
+  void stop() {
+    server.stop(0);
+  }
+
+  private byte[] zip() {
+    var bytes = new ByteArrayOutputStream();
+    try (var zip = new ZipOutputStream(bytes)) {
+      for (var file : files.entrySet()) {
+        zip.putNextEntry(new ZipEntry("Example-x/" + file.getKey()));
+        zip.write(file.getValue().getBytes(StandardCharsets.UTF_8));
+      }
+    } catch (java.io.IOException impossible) {
+      throw new IllegalStateException(impossible);
+    }
+    return bytes.toByteArray();
+  }
+
+  private UUID savePkg(String enclave, String code, String title, String component, int hill, boolean withEars) {
+    UUID id = UUID.randomUUID();
+    ObjectNode body = json.createObjectNode()
+        .put("wbs_code", code)
+        .put("title", title)
+        .put("pbs_component_ref", component)
+        .put("hill_position_pct", hill);
+    if (withEars) {
+      body.putArray("acceptance_ears_json").addObject()
+          .put("id", "REQ-001")
+          .put("text", "WHEN triggered, the system SHALL complete " + title + ".");
+    }
+    governance.savePackage(1L, enclave, REPO, id, body);
+    return id;
+  }
+
+  /** SAB-DEPLOY-02: Uphill (< 50%), missing EARS, and DSM-cyclic packages are blocked with 422. */
+  @Test
+  void sabDeploy02BlocksUphillAndCyclicPackages() {
+    // Introduce a 2-way DSM cycle between src/a/ and src/b/
+    files.put("src/a/one.ts", "import { two } from '../b/two';\nexport const one = two;\n");
+    files.put("src/b/two.ts", "import { one } from '../a/one';\nexport const two = one;\n");
+
+    UUID uphillId = savePkg(ENG, "1.1", "Uphill task", "src/c/", 35, true);
+    UUID noEarsId = savePkg(ENG, "1.2", "No EARS task", "src/d/", 35, false);
+    UUID cyclicId = savePkg(ENG, "1.3", "Cyclic module task", "src/a/one.ts", 65, true);
+
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    assertThat(pre.path("ready_count").asInt()).isEqualTo(0);
+    assertThat(pre.path("blocked_count").asInt()).isEqualTo(3);
+
+    assertThatThrownBy(() -> deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(uphillId.toString(), noEarsId.toString(), cyclicId.toString()),
+        4, pre.path("capsule_sha256").asText(), pre.path("base_commit_sha").asText(),
+        "auto", "manual_gate", null)))
+        .isInstanceOf(SweProblem.class)
+        .satisfies(err -> {
+          SweProblem p = (SweProblem) err;
+          assertThat(p.status()).isEqualTo(422);
+          assertThat(p.getMessage()).isEqualTo("UPHILL_OR_CYCLIC_PACKAGE_BLOCKED");
+        });
+  }
+
+  /** SAB-DEPLOY-03: Overlapping predicted file touch-sets partition into Wave 0 + stacked Wave 1. */
+  @Test
+  void sabDeploy03PartitionsOverlappingWriteSetsIntoStackedWaves() {
+    savePkg(ENG, "2.1", "First touch", "src/a/one.ts", 70, true);
+    savePkg(ENG, "2.2", "Second overlapping touch", "src/a/one.ts", 70, true);
+    savePkg(ENG, "2.3", "Disjoint touch", "src/b/two.ts", 70, true);
+
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    assertThat(pre.path("ready_count").asInt()).isEqualTo(3);
+    assertThat(pre.path("waves").size()).isEqualTo(2);
+    assertThat(pre.path("waves").get(0).path("cells").size()).isEqualTo(2);
+    assertThat(pre.path("waves").get(1).path("cells").size()).isEqualTo(1);
+    JsonNode wave1Cell = pre.path("waves").get(1).path("cells").get(0);
+    assertThat(wave1Cell.path("worktree_branch").asText()).startsWith("stack/");
+    assertThat(wave1Cell.path("parent_branch").asText()).startsWith("agent/");
+  }
+
+  /** SAB-DEPLOY-04: Modifying a package after preflight fails launch with 409 ArtifactDrift; fresh digest signs & launches. */
+  @Test
+  void sabDeploy04RejectsArtifactDriftAndRecordsSignedReceiptOnMatch() {
+    UUID pkgId = savePkg(ENG, "3.1", "Initial title", "src/a/one.ts", 70, true);
+    JsonNode pre1 = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+
+    // Mutate package after preflight
+    governance.savePackage(1L, ENG, REPO, pkgId, json.createObjectNode().put("title", "Edited after preflight"));
+
+    assertThatThrownBy(() -> deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(pkgId.toString()), 4,
+        pre1.path("capsule_sha256").asText(), pre1.path("base_commit_sha").asText(),
+        "auto", "manual_gate", "go")))
+        .isInstanceOf(SweProblem.class)
+        .satisfies(err -> {
+          SweProblem p = (SweProblem) err;
+          assertThat(p.status()).isEqualTo(409);
+          assertThat(p.getMessage()).isEqualTo("ArtifactDrift");
+        });
+
+    // Fresh preflight matches and launches cleanly with signed ledger receipt
+    JsonNode pre2 = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    JsonNode run = deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(pkgId.toString()), 4,
+        pre2.path("capsule_sha256").asText(), pre2.path("base_commit_sha").asText(),
+        "auto", "manual_gate", "approved"));
+
+    assertThat(run.path("status").asText()).isEqualTo("running");
+    assertThat(run.path("approval_receipt_id").asText()).startsWith("swe-deploy-");
+    assertThat(run.path("cells").size()).isEqualTo(1);
+    assertThat(run.path("cells").get(0).path("status").asText()).isEqualTo("running");
+
+    Integer ledgerCount = jdbc.queryForObject(
+        "select count(*) from inbox_decision_ledger where receipt_id=?",
+        Integer.class, run.path("approval_receipt_id").asText());
+    assertThat(ledgerCount).isEqualTo(1);
+
+    // Steering and wave advancement work cleanly
+    UUID depId = UUID.fromString(run.path("deployment_id").asText());
+    UUID cellId = UUID.fromString(run.path("cells").get(0).path("cell_id").asText());
+    JsonNode steered = deploy.steerCell(1L, null, depId, cellId, new SteerRequest(ENG, "pause", "Hold for review"));
+    assertThat(steered.path("status").asText()).isEqualTo("paused");
+    assertThat(steered.path("cells").get(0).path("steering_notes_json").size()).isEqualTo(1);
+  }
+
+  /** SAB-DEPLOY-05: TLP:RED rejects cloud pools with 403 CUSTODY_EGRESS_DENIED; internal_eng <= 20% parks cells as quota_parked. */
+  @Test
+  void sabDeploy05EnforcesCustodyFirewallAndQuotaFloor() throws Exception {
+    UUID airgapPkg = savePkg(AIRGAP, "4.1", "Airgap task", "src/a/one.ts", 70, true);
+    JsonNode airgapPre = deploy.preflight(1L, null, new PreflightRequest(AIRGAP, REPO, null, null, 4));
+    assertThat(airgapPre.path("cloud_pools_locked").asBoolean()).isTrue();
+    assertThat(airgapPre.path("recommended_pool").asText()).isEqualTo("local_llama");
+
+    assertThatThrownBy(() -> deploy.launch(1L, null, new LaunchRequest(
+        AIRGAP, REPO, null, List.of(airgapPkg.toString()), 4,
+        airgapPre.path("capsule_sha256").asText(), airgapPre.path("base_commit_sha").asText(),
+        "claude", "manual_gate", null)))
+        .isInstanceOf(SweProblem.class)
+        .satisfies(err -> {
+          SweProblem p = (SweProblem) err;
+          assertThat(p.status()).isEqualTo(403);
+          assertThat(p.getMessage()).isEqualTo("CUSTODY_EGRESS_DENIED");
+        });
+
+    // internal_eng with 19% cloud quota remaining transitions Wave 0 cells to quota_parked
+    quotaSnapshot.set(json.readTree("{\"pools\":[{\"id\":\"claude\",\"remaining_pct\":19},{\"id\":\"codex\",\"remaining_pct\":15}]}"));
+    UUID engPkg = savePkg(ENG, "4.2", "Cloud task", "src/b/two.ts", 70, true);
+    JsonNode engPre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    assertThat(engPre.path("quota_parked_expected").asBoolean()).isTrue();
+
+    JsonNode parkedRun = deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(engPkg.toString()), 4,
+        engPre.path("capsule_sha256").asText(), engPre.path("base_commit_sha").asText(),
+        "auto", "manual_gate", null));
+    assertThat(parkedRun.path("status").asText()).isEqualTo("quota_parked");
+    assertThat(parkedRun.path("cells").get(0).path("status").asText()).isEqualTo("quota_parked");
+  }
+}

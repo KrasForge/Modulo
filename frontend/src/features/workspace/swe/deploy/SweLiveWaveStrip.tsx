@@ -1,0 +1,90 @@
+import { FastForward, Pause, Play } from 'lucide-react';
+import { Button } from '@/ui';
+import type { DeploymentCell, DeploymentRun } from './sweDeployApi';
+
+const STATUS_LABEL: Record<DeploymentCell['status'], string> = {
+  queued: 'queued',
+  running: 'running',
+  verifying: 'verifying',
+  pr_ready: 'PR ready',
+  quota_parked: 'quota parked',
+  paused: 'paused',
+  failed: 'failed',
+  aborted: 'aborted',
+};
+
+export function SweLiveWaveStrip({
+  run,
+  busy,
+  onSelectPackage,
+  onPauseWave,
+  onResumeWave,
+  onAdvanceWave,
+}: {
+  run: DeploymentRun;
+  busy: boolean;
+  onSelectPackage?: (packageId: string) => void;
+  onPauseWave: () => void;
+  onResumeWave: () => void;
+  onAdvanceWave: () => void;
+}) {
+  const waveCells = run.cells.filter((c) => c.wave_index === run.current_wave_index);
+  const totalWaves = Math.max(1, new Set(run.cells.map((c) => c.wave_index)).size);
+  const hasNextWave = run.cells.some((c) => c.wave_index > run.current_wave_index);
+  const isPaused = run.status === 'paused';
+
+  return (
+    <div
+      role="region"
+      aria-label="Active deployment wave"
+      className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-1 text-xs"
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="font-medium text-foreground">
+          Wave {run.current_wave_index + 1}/{totalWaves}
+        </span>
+        <span className="text-muted-foreground">({run.selected_pool} · {run.status.replace('_', ' ')})</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {waveCells.map((cell) => (
+            <button
+              key={cell.cell_id}
+              type="button"
+              onClick={() => onSelectPackage?.(cell.package_id)}
+              className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-muted"
+              title={`${cell.wbs_code} ${cell.package_title} — ${cell.worktree_branch}`}
+            >
+              <span className="font-medium">{cell.wbs_code}</span>
+              <span className="text-muted-foreground">{STATUS_LABEL[cell.status]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {isPaused ? (
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={onResumeWave}>
+            <Play className="mr-1 size-3" aria-hidden="true" />
+            Resume wave
+          </Button>
+        ) : (
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={onPauseWave}>
+            <Pause className="mr-1 size-3" aria-hidden="true" />
+            Pause wave
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-7 px-2 text-xs"
+          disabled={busy}
+          onClick={onAdvanceWave}
+          title="Advance wave (Shift+R)"
+        >
+          <FastForward className="mr-1 size-3" aria-hidden="true" />
+          {hasNextWave ? 'Advance wave' : 'Complete wave'}
+        </Button>
+      </div>
+    </div>
+  );
+}
