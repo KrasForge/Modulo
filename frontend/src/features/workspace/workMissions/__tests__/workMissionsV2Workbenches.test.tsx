@@ -7,7 +7,6 @@ import {
   BASANOS_SUBSTRATES,
   SecurityAssuranceWorkbench,
 } from '../SecurityAssuranceViews';
-import { SoftwareHomelabWorkbench } from '../SoftwareHomelabViews';
 import { ClientBusinessOpsWorkbench } from '../ClientBusinessOpsViews';
 import { CareerPortfolioWorkbench } from '../CareerPortfolioViews';
 
@@ -59,17 +58,6 @@ describe('Work & Missions v2.0 Workbenches & SAB-UI-06 Acceptance Checks (PR #16
     // Closing active p4 succeeds cleanly
     fireEvent.click(screen.getByTestId('trigger-phase-p4'));
     expect(screen.getByTestId('phase-step-p4')).toHaveAttribute('data-phase-status', 'closed');
-  });
-
-  it('PR #168: Software & Homelab renders all 4 engineering tabs', () => {
-    render(<SoftwareHomelabWorkbench {...BASE_VIEW_PROPS} />);
-    expect(screen.getByTestId('sw-panel-repos_waves')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('sw-tab-worktrees_cells'));
-    expect(screen.getByTestId('sw-panel-worktrees_cells')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('sw-tab-verification_bench'));
-    expect(screen.getByTestId('sw-panel-verification_bench')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('sw-tab-oikos_fleet'));
-    expect(screen.getByTestId('sw-panel-oikos_fleet')).toBeInTheDocument();
   });
 
   it('PR #169: Client & Business Ops generates balanced Beancount + ZUGFeRD draft gated by #053', () => {

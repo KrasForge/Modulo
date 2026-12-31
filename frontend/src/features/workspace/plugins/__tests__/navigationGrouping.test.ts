@@ -5,6 +5,8 @@ import { CATALOG } from '../catalog';
 import { HUB_MODES, HUBS, hubTabs, sidebarViews, subTabOf, SUB_TABS, viewSectionLabel, modeInfo, canonicalMode, placedMode, HUB_SECTIONS } from '../modes';
 import { BUILTIN_VIEWS } from '../../shell/builtinViews';
 import { withTabGroups } from '../tabGroups';
+import { WORKBENCH_VIEWS } from '../../shell/workbenchViews';
+import { throughLens } from '../modes';
 import { PluginRuntime } from '../runtime';
 
 beforeEach(() => localStorage.clear());
@@ -36,7 +38,7 @@ describe('installed-plugin navigation grouping', () => {
     expect(sidebarViews(views)).toEqual([]);
     expect(HUBS.map((hub) => hub.label)).toEqual(['Time & Tasks', 'Inbox', 'Work & Missions', 'Knowledge', 'Media', 'Life']);
     // Every view has exactly one place: a sub-tab of a hub or of Settings, or a parent that has one.
-    const all = [...BUILTIN_VIEWS, ...withTabGroups(views)];
+    const all = [...BUILTIN_VIEWS, ...withTabGroups([...WORKBENCH_VIEWS, ...views])];
     const listed = HUB_MODES.flatMap((hub) => hubTabs(all, hub.id).map((tab) => ({ hub: hub.id, tab })));
     expect(new Set(listed.map(({ tab }) => tab.id)).size).toBe(listed.length);
     for (const { hub, tab } of listed) expect(SUB_TABS[hub], tab.id).toContain(subTabOf(tab));
@@ -158,18 +160,27 @@ describe('installed-plugin navigation grouping', () => {
     expect(placed('work').workspaces).toEqual(['project-workspaces']);
     expect(placed('work').workbenches).toContain('music-library');
     expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Music Studio');
-    // Engineering & Lab stays compact (Simulations, Hardware & Electronics, Software & Homelab) even with all 200 closed-world plugins installed.
+    // Engineering & Lab stays compact (Simulations, Software Engineering, Hardware & Electronics) even with all 200 closed-world plugins installed.
     expect(
       hubTabs(all, 'work')
         .filter((tab) => viewSectionLabel(tab) === 'Engineering & Lab')
         .map((tab) => tab.id),
-    ).toEqual(['simulations', 'group-hardware-lab', 'group-engineering-software']);
+    ).toEqual(['simulations', 'group-software-engineering', 'group-hardware-lab']);
     // Removing optional chora-simulations still never spills the 22 engineering/lab_bench closed-world plugins into Engineering & Lab.
     expect(
       hubTabs(all.filter((tab) => tab.id !== 'simulations'), 'work')
         .filter((tab) => viewSectionLabel(tab) === 'Engineering & Lab')
         .map((tab) => tab.id),
-    ).toEqual(['group-hardware-lab', 'group-engineering-software']);
+    ).toEqual(['group-software-engineering', 'group-hardware-lab']);
+    // SAB-SWE-01: operations of the server have a section of their own, no plugin was added, and Off-Hours hides both.
+    const infrastructure = hubTabs(all, 'work').filter((tab) => viewSectionLabel(tab) === 'Infrastructure & Ops');
+    expect(infrastructure.map((tab) => tab.id)).toEqual(['group-homelab-oikos']);
+    expect(infrastructure[0].groupMembers?.map((view) => view.id)).toEqual(['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups']);
+    expect(infrastructure[0].groupRecords?.map((view) => view.id)).toEqual(['homelab-operations']);
+    expect(CATALOG.some((plugin) => WORKBENCH_VIEWS.some((view) => view.id === plugin.id))).toBe(false);
+    const offHours = hubTabs(throughLens(all, 'off-hours'), 'work').map(viewSectionLabel);
+    expect(offHours).not.toContain('Engineering & Lab');
+    expect(offHours).not.toContain('Infrastructure & Ops');
     expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom']));
     expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'books', 'invoices', 'vault', 'wishlist-purchases']);
     expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([

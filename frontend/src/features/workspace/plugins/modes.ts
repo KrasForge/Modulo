@@ -64,6 +64,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
       { id: 'audit', label: 'Security & Assurance', kind: 'engineering' },
       { id: 'cti', label: 'Threat Intelligence', kind: 'engineering' },
       { id: 'hobby-tech', label: 'Engineering & Lab', kind: 'engineering' },
+      { id: 'infra', label: 'Infrastructure & Ops', kind: 'engineering' },
       { id: 'business', label: 'Business Ops', kind: 'engineering' },
       { id: 'career', label: 'Career', kind: 'engineering' },
       { id: 'creative', label: 'Music Studio', kind: 'creative' },
@@ -222,7 +223,7 @@ const VIEW_ORDER: Record<string, number> = {
   'home-meters': 50, 'home-documents': 60, 'paperless-records': 70, 'home-emergency': 80,
   // Work → Workspaces: Flight Deck (Composite Perspective), then Kit Workspaces, Project Workspaces, Parked Contexts.
   'flight-deck': 1, workspaces: 10, 'project-workspaces': 20, contexts: 30,
-  // Work → Engineering & Lab: Simulations, Software & Homelab, Electronics Lab, Hardware & DSP.
+  // Work → Engineering & Lab: Simulations, Software Engineering, Hardware & Electronics.
   simulations: 10, 'hobby-full-stack': 20, 'electronics-projects': 30, 'hobby-hardware-design': 40,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,
@@ -246,7 +247,7 @@ const viewOrder = (view: ViewContribution): number => VIEW_ORDER[placedId(view)]
  * section. Plugins keep declaring them, so routes and stored data are unchanged.
  */
 const MERGED_SECTIONS: Record<string, string> = {
-  electronics: 'hobby-tech', 'hobby-stack-deep-tech': 'hobby-tech', homelab: 'hobby-tech',
+  'hobby-stack-deep-tech': 'hobby-tech', electronics: 'hobby-tech', homelab: 'infra',
   music: 'creative',
   'hobby-stack-visual': 'hobbies', 'hobby-stack-analog': 'hobbies',
   'hobby-stack-audio': 'study-practice', 'hobby-stack-language': 'study-practice', 'hobby-stack-humanities': 'study-practice',

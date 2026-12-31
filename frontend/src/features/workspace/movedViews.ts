@@ -1,5 +1,6 @@
 /** Views that were merged into another one, with the search parameters that select the old content. */
 const MOVED_VIEWS: Readonly<Record<string, { view: string; params?: Readonly<Record<string, string>> }>> = {
+  'group-engineering-software': { view: 'group-software-engineering' },
   'exploration-log': { view: 'exploration-history' },
   'exploration-map': { view: 'exploration-history', params: { view: 'map' } },
 };

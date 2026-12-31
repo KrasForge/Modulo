@@ -5,7 +5,7 @@
 import {
   BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot,
   Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Network, Palette,
-  Radar, Rss, Scale, ScrollText, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
+  Radar, Rss, Scale, ScrollText, Server, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
 import { useInHubTopBar } from './hubChrome';
@@ -17,6 +17,8 @@ export interface TabGroup {
   icon: LucideIcon;
   /** Member view ids; the first one opens by default and decides where the group sits. */
   members: readonly string[];
+  /** Views with records of the user that belong here without a tab of their own: a menu at the end of the switcher. */
+  records?: readonly string[];
 }
 
 export const TAB_GROUPS: readonly TabGroup[] = [
@@ -26,8 +28,10 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
   { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
   // Work → Engineering & Lab
-  { id: 'group-engineering-software', label: 'Software & Homelab', icon: Terminal, members: ['hobby-full-stack', 'homelab-operations', 'hobby-low-level', 'hobby-security-research'] },
+  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
   { id: 'group-hardware-lab', label: 'Hardware & Electronics', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards', 'electronics-lab', 'hobby-hardware-design', 'electronics-fpga', 'hobby-audio-dsp'] },
+  // Work → Infrastructure & Ops
+  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups'], records: ['homelab-operations'] },
   // Life → Inventory
   { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
   // Work → Security & Auditing (Smart Contract Auditing flow)
@@ -70,15 +74,16 @@ export const TAB_GROUPS: readonly TabGroup[] = [
 ];
 
 /** The switcher plus the member the route names (or the first member on the group's own route). */
-function TabGroupSurface({ members, label, ...props }: WorkspaceViewProps & { members: ViewContribution[]; label: string }) {
+function TabGroupSurface({ members, records, label, ...props }: WorkspaceViewProps & { members: ViewContribution[]; records: ViewContribution[]; label: string }) {
   const inHubTopBar = useInHubTopBar();
-  const active = members.find((member) => member.id === props.currentView) ?? members[0];
+  const all = [...members, ...records];
+  const active = all.find((member) => member.id === props.currentView) ?? members[0];
   const Active = active.component;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {!inHubTopBar && (
         <nav aria-label={label} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1">
-          {members.map((member) => {
+          {all.map((member) => {
             const Icon = member.icon;
             const current = member.id === active.id;
             return (
@@ -120,16 +125,17 @@ export function withTabGroups(views: ViewContribution[]): ViewContribution[] {
     const members = group.members.map((id) => byId.get(id)).filter((view): view is ViewContribution => Boolean(view));
     if (members.length < 2) continue;
     // Rebuild the surface only when the installed members change, so the open tab keeps its state.
-    const key = members.map((member) => member.id).join(',');
+    const records = (group.records ?? []).map((id) => byId.get(id)).filter((view): view is ViewContribution => Boolean(view));
+    const key = [...members, ...records].map((member) => member.id).join(',');
     let surface = surfaces.get(group.id);
     if (!surface || surface.key !== key) {
-      const component = (props: WorkspaceViewProps) => <TabGroupSurface members={members} label={group.label} {...props} />;
+      const component = (props: WorkspaceViewProps) => <TabGroupSurface members={members} records={records} label={group.label} {...props} />;
       surface = { key, component };
       surfaces.set(group.id, surface);
     }
     const first = members[0];
-    groups.push({ id: group.id, placeAs: first.id, groupMembers: members, label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
-    for (const member of members) parents.set(member.id, group.id);
+    groups.push({ id: group.id, placeAs: first.id, groupMembers: members, ...(records.length && { groupRecords: records }), label: group.label, icon: group.icon, order: first.order, mode: first.mode, section: first.section, component: surface.component });
+    for (const member of [...members, ...records]) parents.set(member.id, group.id);
   }
   if (groups.length === 0) return views;
   return [...views.map((view) => parents.has(view.id) ? { ...view, parentViewId: parents.get(view.id) } : view), ...groups];
