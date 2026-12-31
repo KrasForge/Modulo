@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {canonicalDecision} from './canonical.mjs';
-import {verifyApproval} from '../../scripts/verify-approval.mjs';
+import {verifyApproval} from './verify.mjs';
 const vectors=JSON.parse(readFileSync(new URL('./vectors.json',import.meta.url),'utf8'));
 test('shared canonical vectors, signatures and independent key trust',()=>{
   for(const {fields,canonical,envelope} of vectors){
