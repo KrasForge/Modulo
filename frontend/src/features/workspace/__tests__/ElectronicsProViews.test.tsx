@@ -83,13 +83,16 @@ describe('Electronics tabs', () => {
     expect(screen.getByText(/Fmax down 21.6% · LUTs up 30%/)).toBeInTheDocument();
   });
 
-  it('puts parts into the Inventory, and leaves the others to the tabs of Electronics & Silicon and Bench Lab', () => {
+  it('routes all legacy electronics views into Electronics & Silicon and Bench Lab without duplicating parts in Life Inventory', () => {
     const views: ViewContribution[] = [];
     for (const plugin of [electronicsProjectsPlugin, electronicsPartsPlugin, electronicsLabPlugin]) void plugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     expect(views.map((view) => view.id)).toEqual(['electronics-projects', 'electronics-boards', 'electronics-parts', 'electronics-orders', 'electronics-lab', 'electronics-fpga']);
-    expect(views.map((view) => placedMode(view))).toEqual([null, null, 'stock', 'stock', null, null]);
+    expect(views.map((view) => placedMode(view))).toEqual([null, null, null, null, null, null]);
     expect(movedViewPath('electronics-projects', '')).toBe('hw-system?lens=projects');
     expect(movedViewPath('electronics-boards', '')).toBe('hw-boards?lens=log');
+    expect(movedViewPath('electronics-parts', '')).toBe('bench-stock?lens=parts');
+    expect(movedViewPath('electronics-orders', '')).toBe('bench-stock?lens=orders');
+    expect(movedViewPath('group-electronics-parts', '')).toBe('bench-stock?lens=parts');
     expect(movedViewPath('electronics-fpga', '')).toBe('hw-fpga?lens=builds');
     expect(movedViewPath('hobby-hardware-design', '')).toBe('hw-rtl?lens=designs');
     expect(placedMode({ id: 'hobby-audio-dsp', mode: 'hobby-stack-audio' } as ViewContribution)).toBeNull();

@@ -189,7 +189,7 @@ describe('installed-plugin navigation grouping', () => {
     const offHours = hubTabs(throughLens(all, 'off-hours'), 'work').map(viewSectionLabel);
     expect(offHours).not.toContain('Engineering & Lab');
     expect(offHours).not.toContain('Infrastructure & Ops');
-    expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom']));
+    expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom', 'hobby-charta']));
     expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'books', 'invoices', 'vault', 'wishlist-purchases']);
     expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([
       'workout-planner', 'hobby-weightlifting', 'hobby-running', 'hobby-urbex', 'meal-planner', 'hobby-cooking',
@@ -199,7 +199,25 @@ describe('installed-plugin navigation grouping', () => {
       'home-inventory', 'home-supplies', 'home-maintenance', 'home-housing',
       'home-meters', 'home-documents', 'paperless-records', 'home-emergency',
     ]);
-    expect(placed('life').inventory).toEqual(expect.arrayContaining(['home-inventory', 'electronics-parts', 'homelab-assets', 'wardrobe-closet', 'home-documents']));
+    expect(placed('life').inventory).toEqual(expect.arrayContaining(['home-inventory', 'mobility-vehicles', 'wardrobe-closet', 'home-documents']));
+    expect(placed('life').inventory).not.toContain('electronics-parts');
+    expect(placed('life').inventory).not.toContain('electronics-orders');
+    expect(placed('life').inventory).not.toContain('homelab-assets');
+    // Grouped Life → Finance and Life → Inventory keep navigation compact without engineering duplicates.
+    const lifeTabs = hubTabs(all, 'life');
+    expect(lifeTabs.filter((tab) => subTabOf(tab)?.id === 'finance').map((tab) => tab.id)).toEqual([
+      'group-finance-cashflow',
+      'group-finance-wealth',
+      'group-finance-recurring',
+      'group-accounting',
+    ]);
+    expect(lifeTabs.filter((tab) => subTabOf(tab)?.id === 'inventory').map((tab) => tab.id)).toEqual([
+      'group-home-items',
+      'group-home-utilities',
+      'group-home-documents',
+      'group-vehicles',
+      'group-style',
+    ]);
     expect(placed('life').journal).toEqual(['journal-reflection']);
     expect(Object.keys(placed('settings'))).toEqual(['integrations', 'workspace-admin', 'security']);
     // Section dashboards leave the navigation; their routes stay addressable.

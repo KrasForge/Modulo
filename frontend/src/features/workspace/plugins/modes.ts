@@ -113,7 +113,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
     { id: 'finance', label: 'Finance', sections: [{ id: 'wealth', label: 'Finance & Wealth' }] },
     { id: 'inventory', label: 'Inventory', sections: [
       { id: 'life-home', label: 'Home' },
-      { id: 'stock', label: 'Parts & Equipment' },
+      { id: 'stock', label: 'Vehicles & Gear' },
       { id: 'style', label: 'Wardrobe & Style' },
     ] },
     { id: 'hobbies', label: 'Hobbies & Studio', sections: [
@@ -182,14 +182,15 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'meal-planner': 'kitchen', 'workout-planner': 'hobby-body', 'health-tracker': 'health',
   'health-medications': 'health', 'health-symptoms': 'health',
   'health-appointments': 'health', 'health-profile': 'health', 'health-care-items': 'health',
-  'hobby-cooking': 'kitchen', 'hobby-alt-fashion': 'style', 'hobby-charta': 'style',
+  'hobby-cooking': 'kitchen', 'hobby-alt-fashion': 'style', 'hobby-charta': 'hobbies',
   'finance-subscriptions': 'wealth', 'wishlist-purchases': 'wealth',
   'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
   'home-meters': 'life-home', 'home-housing': 'life-home', 'home-supplies': 'life-home', 'home-emergency': 'life-home',
   // Documents & IDs replace the empty Permits & Transport Passes list.
   'home-documents': 'life-home', 'mobility-documents': null,
   'mobility-vehicles': 'stock', 'mobility-operations': 'stock',
-  'electronics-parts': 'stock', 'electronics-orders': 'stock', 'homelab-assets': 'stock',
+  // Electronics parts/orders and Homelab assets belong to their Work workbenches (Bench Lab Stock & Homelab Ops), not Life.
+  'electronics-parts': null, 'electronics-orders': null, 'homelab-assets': null,
   'journal-reflection': 'journal',
   // Settings
   marketplace: 'plugins', packs: 'plugins', 'pack-studio': 'plugins', recovery: 'workspace-admin',

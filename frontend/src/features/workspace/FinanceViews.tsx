@@ -39,6 +39,8 @@ import {
 } from './viewkit';
 import { ViewSwitch } from '../chora/ViewSwitch';
 import { PopoverEditor } from './EntryPopover';
+import { LedgerView } from './ledger/LedgerView';
+import { Segments } from './swe/SweFrame';
 import { addDays } from './planner';
 import { useLifeCollections } from './useLifeCollection';
 import { useOperationalCollection } from './useOperationalCollection';
@@ -346,6 +348,7 @@ const PAGE = 150;
 function TransactionsTab({ data, persist, today }: TabProps) {
   const bankSync = useBankSync(data, persist, today);
   const linked = data.accounts.some((account) => account.bankLink && !account.archived);
+  const [source, setSource] = useState<'statements' | 'metron'>('statements');
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -387,6 +390,21 @@ function TransactionsTab({ data, persist, today }: TabProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between border-b border-border pb-2">
+        <Segments
+          label="Transaction source"
+          options={[
+            ['statements', 'Statements & rules'],
+            ['metron', 'Metron bank ledger'],
+          ]}
+          value={source}
+          onChange={setSource}
+        />
+      </div>
+      {source === 'metron' ? (
+        <LedgerView embedded />
+      ) : (
+        <>
       <Toolbar>
         {linked && <Button type="button" variant="outline" disabled={bankSync.busy} onClick={() => void bankSync.sync()}><RefreshCw className="size-4" aria-hidden="true" />{bankSync.busy ? 'Syncing banks…' : 'Sync banks'}</Button>}
         <Button type="button" onClick={() => setImporting(!importing)} aria-expanded={importing}><FileUp className="size-4" aria-hidden="true" />Import statement</Button>
@@ -462,6 +480,8 @@ function TransactionsTab({ data, persist, today }: TabProps) {
           </div>
         )}
       </RecordSheet>
+        </>
+      )}
     </div>
   );
 }

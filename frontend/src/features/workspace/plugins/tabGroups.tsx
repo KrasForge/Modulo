@@ -3,9 +3,9 @@
 // Members keep their plugin, route and data; they fold into the group through `parentViewId`,
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
-  BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot,
-  Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Microscope, Network, Palette,
-  Radar, Rss, Scale, ScrollText, Server, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
+  ArrowLeftRight, BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, Car, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot,
+  Dices, Eye, Feather, FlaskConical, Gamepad2, GraduationCap, Guitar, Home, IdCard, KanbanSquare, Landmark, Languages, Layers3, Microscope, Network, PackageSearch, Palette,
+  Radar, Receipt, Repeat, Rss, Scale, ScrollText, Server, ShieldAlert, ShieldCheck, Shirt, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
 import { useInHubTopBar } from './hubChrome';
@@ -33,10 +33,13 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-specs', 'swe-scope', 'swe-execution', 'swe-flow'], folded: ['swe-schedule', 'swe-worktrees', 'swe-governance', 'hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
   { id: 'group-electronics-silicon', label: 'Electronics & Silicon', icon: CircuitBoard, members: ['hw-system', 'hw-fpga', 'hw-governance'], folded: ['hw-fab', 'hw-boards', 'hw-rtl'] },
   // Work → Infrastructure & Ops
-  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-services', 'homelab-backups'], folded: ['homelab-slices', 'homelab-custody', 'homelab-operations'] },
+  { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-services', 'homelab-backups'], folded: ['homelab-slices', 'homelab-custody', 'homelab-operations', 'homelab-assets'] },
   { id: 'group-bench-lab-ops', label: 'Bench Lab & Test Ops', icon: Microscope, members: ['bench-bringup', 'bench-stock'], folded: ['bench-instruments', 'bench-dsp'] },
-  // Life → Inventory
-  { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
+  // Life → Inventory (3 cohesive Home groups + Vehicles + unified Wardrobe & Style; engineering parts/homelab stay in Work)
+  { id: 'group-home-items', label: 'Items & Supplies', icon: PackageSearch, members: ['home-inventory', 'home-supplies'] },
+  { id: 'group-home-utilities', label: 'Home & Utilities', icon: Home, members: ['home-housing', 'home-meters', 'home-maintenance', 'home-emergency'] },
+  { id: 'group-home-documents', label: 'Documents & Records', icon: IdCard, members: ['home-documents', 'paperless-records'] },
+  { id: 'group-vehicles', label: 'Vehicles', icon: Car, members: ['mobility-vehicles', 'mobility-operations'] },
   // Work → Security & Auditing (Smart Contract Auditing flow)
   { id: 'group-audit-engagement', label: 'Engagement & Scope', icon: ShieldCheck, members: ['audit-core-browser', 'audit-core-overview', 'audit-core-scope', 'audit-core-threats', 'pipeline'] },
   { id: 'group-audit-findings', label: 'Findings & Tests', icon: Bug, members: ['findings', 'audit-core-findings', 'audit-core-tests'] },
@@ -49,15 +52,18 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   // Work → Business Ops & Career
   { id: 'group-business-ops', label: 'Client & Business Ops', icon: Building2, members: ['business-directory', 'business-contracts', 'business-obligations', 'business-operations', 'business-reconciliation', 'time'] },
   { id: 'group-career', label: 'Career & Portfolio', icon: UserRound, members: ['career-portfolio', 'career-records', 'career-projects', 'career-profiles', 'career-opportunities'] },
-  // Life → Finance (Bookkeeping, Invoices & GoBD Vault)
-  { id: 'group-accounting', label: 'Bookkeeping & Invoices', icon: FileSpreadsheet, members: ['books', 'invoices', 'vault'] },
+  // Life → Finance (4 focused groups replacing 11+ scattered tabs; Bank ledger folded into Cashflow/Transactions)
+  { id: 'group-finance-cashflow', label: 'Cashflow', icon: ArrowLeftRight, members: ['finance-review', 'wealth-cashflow', 'finance-budget'], folded: ['finance-ledger'] },
+  { id: 'group-finance-wealth', label: 'Wealth', icon: Landmark, members: ['wealth-balance-sheet', 'wealth-investments-goals', 'finance-goals'] },
+  { id: 'group-finance-recurring', label: 'Recurring & Wishlist', icon: Repeat, members: ['finance-subscriptions', 'wishlist-purchases'] },
+  { id: 'group-accounting', label: 'Taxes & Books', icon: Receipt, members: ['finance-tax', 'books', 'invoices', 'vault'] },
   // Music & Creative Studio
   { id: 'group-music-practice', label: 'Practice', icon: Guitar, members: ['music-practice', 'hobby-jazz-piano', 'hobby-guitar', 'hobby-music-theory'] },
   { id: 'group-music-production', label: 'Music Production', icon: SlidersHorizontal, members: ['music-track-lab', 'music-library', 'hobby-production'] },
   { id: 'group-visual-art', label: 'Visual Art', icon: Palette, members: ['hobby-drawing', 'hobby-design', 'hobby-art-appreciation'] },
   { id: 'group-analog', label: 'Analog & Print', icon: Camera, members: ['hobby-film-photography', 'hobby-darkroom', 'hobby-zines'] },
-  // Life → Style & Kitchen
-  { id: 'group-style', label: 'Style', icon: Shirt, members: ['hobby-alt-fashion', 'hobby-charta'] },
+  // Life → Wardrobe & Kitchen
+  { id: 'group-style', label: 'Wardrobe & Style', icon: Shirt, members: ['wardrobe-closet', 'style-studio', 'hobby-alt-fashion'] },
   { id: 'group-kitchen', label: 'Kitchen', icon: CookingPot, members: ['hobby-cooking', 'hobby-gongfu-tea', 'hobby-fermentation'] },
   // Mind & Culture (Knowledge → Study & Practice)
   { id: 'group-theory-reading', label: 'Theory reading', icon: BookOpenText, members: ['hobby-psychoanalysis', 'hobby-critical-theory', 'hobby-social-science'] },

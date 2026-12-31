@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Archive, Boxes, Lock, Network, Play, RefreshCw, Server, ShieldCheck } from 'lucide-react';
+import { HomelabAssetsView } from '@/packs/homelab/HomelabViews';
 import { Alert, AlertDescription, Badge, Button, cn, Progress, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
 import type { WorkspaceViewProps } from '../plugins/types';
 import { useHomelabStore } from '../useHomelabStore';
@@ -84,8 +85,39 @@ const SERVICE_TONE = (state: string) => state === 'active' ? 'secondary' : state
 
 export function HomelabServicesView() {
   const homelab = useHomelab();
+  const [lens, setLens] = useState<'cluster' | 'assets'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lens') === 'assets' ? 'assets' : 'cluster',
+  );
+  const switcher = (
+    <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5 text-xs">
+      <button
+        type="button"
+        onClick={() => setLens('cluster')}
+        className={cn('rounded px-2 py-0.5 font-medium transition-colors', lens === 'cluster' ? 'bg-surface-2 text-foreground' : 'text-muted-foreground hover:text-foreground')}
+      >
+        Live host &amp; slices
+      </button>
+      <button
+        type="button"
+        onClick={() => setLens('assets')}
+        className={cn('rounded px-2 py-0.5 font-medium transition-colors', lens === 'assets' ? 'bg-surface-2 text-foreground' : 'text-muted-foreground hover:text-foreground')}
+      >
+        Asset inventory
+      </button>
+    </div>
+  );
+  if (lens === 'assets') {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-12 shrink-0 items-center border-b border-border px-4 py-1.5">{switcher}</div>
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <HomelabAssetsView />
+        </div>
+      </div>
+    );
+  }
   return (
-    <Tab title="Cluster, services and slices" homelab={homelab} inspector={({ heavy_solver: lock, mesh, open_ports: ports }) => <>
+    <Tab title="Cluster, services and slices" homelab={homelab} action={switcher} inspector={({ heavy_solver: lock, mesh, open_ports: ports }) => <>
       {lock && (
         <Panel title="Lock for heavy solvers" icon={Lock}>
           <FactGrid>

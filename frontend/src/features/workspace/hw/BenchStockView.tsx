@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PackageCheck, Plus } from 'lucide-react';
 import { ElectronicsPartsView } from '@/packs/electronics/ElectronicsWorkbenchViews';
 import { Badge, Button, cn, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui';
+import { BomOrdersView } from '../ElectronicsProViews';
 import { lowStockParts } from '../electronicsWorkbench';
 import { picksOf, projectLines, stockApi, type StockCheck } from '../stock/stockApi';
 import { Segments } from '../swe/SweFrame';
@@ -16,7 +17,12 @@ import { Verdict } from './ui';
 import type { Hw } from './useHw';
 import { useLens } from './useLens';
 
-const LENSES = [['kits', 'Kits and stock'], ['calibration', 'Calibration and ESD'], ['parts', 'Parts']] as const;
+const LENSES = [
+  ['kits', 'Kits and stock'],
+  ['calibration', 'Calibration and ESD'],
+  ['parts', 'Parts'],
+  ['orders', 'BOM & orders'],
+] as const;
 
 function Kits({ hw }: { hw: Hw }) {
   const [data] = useElectronicsStore();
@@ -107,8 +113,14 @@ function InstrumentPanel({ hw, one }: { hw: Hw; one?: Instrument }) {
 export function BenchStockView() {
   const [lens, setLens] = useLens(LENSES);
   const [selected, pick] = useState<string | null>(null);
+  const full =
+    lens === 'parts' ? (
+      <ElectronicsPartsView />
+    ) : lens === 'orders' ? (
+      <BomOrdersView />
+    ) : undefined;
   return (
-    <HwFrame title="Parts bin, stock and calibration" lenses={<Segments label="Stock" value={lens} onChange={setLens} options={LENSES} />} full={lens === 'parts' ? <ElectronicsPartsView /> : undefined}
+    <HwFrame title="Parts bin, stock and calibration" lenses={<Segments label="Stock" value={lens} onChange={setLens} options={LENSES} />} full={full}
       actions={() => lens === 'calibration' && selected && <Button type="button" size="sm" variant="outline" onClick={() => pick(null)}><Plus className="mr-1.5 size-3.5" aria-hidden="true" />Instrument</Button>}
       inspector={(hw) => (lens === 'kits' ? <Moisture /> : <InstrumentPanel key={selected ?? 'new'} hw={hw} one={hw.board.instruments.find((one) => one.instrument_id === selected)} />)}>
       {(hw) => (lens === 'kits' ? <Kits hw={hw} /> : <Calibration hw={hw} selected={selected} pick={pick} />)}
