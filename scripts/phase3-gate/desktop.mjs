@@ -33,7 +33,13 @@ try {
   await page.waitForURL(`${origin}/**`, { waitUntil: 'load' });
   // The inbox is behind the sign-in, which leads back to it.
   await page.goto(`${origin}/app/approvals`);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  // Electron can lose a click in the first moments after a load: the page then never sees it. A person clicks again.
+  const signIn = page.getByRole('button', { name: 'Sign in' });
+  for (let left = 5; ; left--) {
+    await signIn.click();
+    if (await signIn.waitFor({ state: 'detached', timeout: 5_000 }).then(() => true, () => false)) break;
+    if (left === 1) throw new Error('nothing happens after a click on "Sign in"');
+  }
   // Each decision is a row that opens on a click; the card with the signed decision is inside.
   const row = page.locator('[data-testid^="decision-row-"]');
   await row.first().waitFor();
