@@ -299,6 +299,7 @@ class OwnerIsolationTest {
       Map.entry("PUT /api/swe-governance/packages/", "{'title':'x','wbs_code':'9'}"),
       Map.entry("PUT /api/swe-governance/links/", "{'predecessor_id':'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b0b0','successor_id':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'}"),
       Map.entry("POST /api/swe-governance/packages/{id}/move", "{'to':'framing'}"),
+      Map.entry("PUT /api/hw-governance/systems/", "{'name':'x'}"),
       Map.entry("PUT /api/cti/taxii/collections/", "{'title':'x','revision':0,'tlpCeiling':'amber','enabled':true}"),
       Map.entry("POST /api/praxis/processes/{id}/control", "{'operation':'cancel'}"),
       Map.entry("POST /api/praxis/triggers/{id}/enabled", "{'enabled':true}"),
@@ -475,7 +476,8 @@ class OwnerIsolationTest {
       String name = annotation.value().isBlank() ? parameter.getParameterName() : annotation.value();
       // These check both first. The endpoints that would ask GitHub keep names that they refuse.
       boolean swe = pattern.startsWith("/api/swe-governance/") && (pattern.contains("{") || pattern.endsWith("/board"));
-      String known = swe && "enclave".equals(name) ? "internal_eng" : swe && "repo".equals(name) ? "KrasForge/Modulo" : null;
+      boolean hardware = pattern.startsWith("/api/hw-governance/");
+      String known = (swe || hardware) && "enclave".equals(name) ? "internal_eng" : swe && "repo".equals(name) ? "KrasForge/Modulo" : null;
       if (name != null) request.param(name, known != null ? known : String.valueOf(identifier(parameter.getParameterType())));
     }
     if (!upload && method != HttpMethod.GET) request.contentType(MediaType.APPLICATION_JSON).content(BODIES.entrySet().stream()

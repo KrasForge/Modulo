@@ -7,21 +7,21 @@ public class SweProblem extends RuntimeException {
   private final int status;
   private final transient Map<String, Object> details;
 
-  SweProblem(int status, String code) {
+  public SweProblem(int status, String code) {
     this(status, code, Map.of());
   }
 
-  SweProblem(int status, String code, Map<String, Object> details) {
+  public SweProblem(int status, String code, Map<String, Object> details) {
     super(code);
     this.status = status;
     this.details = details;
   }
 
-  int status() {
+  public int status() {
     return status;
   }
 
-  Map<String, Object> details() {
+  public Map<String, Object> details() {
     return details;
   }
 }

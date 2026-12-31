@@ -154,14 +154,14 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'para-review': null, 'life-os-review': null, 'para-archive': null,
   // Duplicates of PARA Tasks and of the Hobby Studio; their addresses stay.
   todo: null, 'hobby-studio': null,
+  // A lens of a tab in Bench Lab & Test Ops now; their addresses lead there.
+  'electronics-lab': null, 'hobby-audio-dsp': null,
   // Inbox
   triage: 'triage', 'para-capture': 'triage', 'universal-inbox': 'triage', approvals: 'gates',
   // Work & Missions (perspective.work_missions Flight Deck is primary root view; cockpits & kits drill in)
   'flight-deck': 'workspaces', workspaces: 'workspaces', 'project-workspaces': 'workspaces', contexts: 'workspaces', missions: 'missions', 'audit-pack': 'audit', simulations: 'hobby-tech', 'praxis-tasks': 'automation', triggers: 'automation', executions: 'automation',
   time: 'business',
   'hobby-production': 'creative', 'music-track-lab': 'creative', 'music-library': 'creative',
-  // Audio DSP benchmarking lives with the hardware it runs on.
-  'hobby-audio-dsp': 'hobby-tech',
   // Accounting & Bookkeeping live under Life -> Finance alongside Tax & business.
   books: 'wealth', invoices: 'wealth', vault: 'wealth',
   // Knowledge (Home opens by clicking the Knowledge sidebar header, not listed under Notes)
@@ -223,7 +223,7 @@ const VIEW_ORDER: Record<string, number> = {
   'home-meters': 50, 'home-documents': 60, 'paperless-records': 70, 'home-emergency': 80,
   // Work → Workspaces: Flight Deck (Composite Perspective), then Kit Workspaces, Project Workspaces, Parked Contexts.
   'flight-deck': 1, workspaces: 10, 'project-workspaces': 20, contexts: 30,
-  // Work → Engineering & Lab: Simulations, Software Engineering, Hardware & Electronics.
+  // Work → Engineering & Lab: Simulations, Software Engineering, Electronics & Silicon.
   simulations: 10, 'swe-scope': 20, 'hobby-full-stack': 25, 'electronics-projects': 30, 'hobby-hardware-design': 40,
   // One auditing flow: engagement → scope and threats → findings → tests → reports → remediation → reference.
   'audit-core-browser': 10, 'audit-core-overview': 11, 'audit-core-scope': 12, 'audit-core-threats': 13, pipeline: 14,

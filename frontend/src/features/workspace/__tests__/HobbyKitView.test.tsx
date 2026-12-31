@@ -103,9 +103,9 @@ describe('hobby plugin catalog', () => {
     expect(sections('knowledge')).toEqual(['Study & Practice']);
     expect(sections('media')).toEqual([]);
     expect(sections('life')).toEqual(['Body & Outdoors', 'Kitchen', 'Wardrobe & Style', 'Hobby Studio']);
-    expect(['work', 'knowledge', 'media', 'life'].flatMap((hub) => hubTabs(views, hub))).toHaveLength(HOBBY_KITS.length);
-    // Audio DSP benchmarking sits with Electronics, ahead of the Deep-Tech hobbies.
-    expect(tabs.filter((view) => viewSectionLabel(view) === 'Engineering & Lab').slice(0, 3).map((view) => view.id)).toEqual(['hobby-audio-dsp', 'hobby-full-stack', 'hobby-hardware-design']);
+    expect(['work', 'knowledge', 'media', 'life'].flatMap((hub) => hubTabs(views, hub))).toHaveLength(HOBBY_KITS.length - 1);
+    // Audio DSP opens as a lens of the DSP tab in Bench Lab & Test Ops, so it has no tab of its own.
+    expect(tabs.filter((view) => viewSectionLabel(view) === 'Engineering & Lab').slice(0, 2).map((view) => view.id)).toEqual(['hobby-full-stack', 'hobby-hardware-design']);
     expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Kitchen');
   }, 30_000);
 });

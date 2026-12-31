@@ -160,21 +160,24 @@ describe('installed-plugin navigation grouping', () => {
     expect(placed('work').workspaces).toEqual(['project-workspaces']);
     expect(placed('work').workbenches).toContain('music-library');
     expect(viewSectionLabel(views.find((view) => view.id === 'music-library')!)).toBe('Music Studio');
-    // Engineering & Lab stays compact (Simulations, Software Engineering, Hardware & Electronics) even with all 200 closed-world plugins installed.
+    // Engineering & Lab stays compact (Simulations, Software Engineering, Electronics & Silicon) even with all 200 closed-world plugins installed.
     expect(
       hubTabs(all, 'work')
         .filter((tab) => viewSectionLabel(tab) === 'Engineering & Lab')
         .map((tab) => tab.id),
-    ).toEqual(['simulations', 'group-software-engineering', 'group-hardware-lab']);
+    ).toEqual(['simulations', 'group-software-engineering', 'group-electronics-silicon']);
     // Removing optional chora-simulations still never spills the 22 engineering/lab_bench closed-world plugins into Engineering & Lab.
     expect(
       hubTabs(all.filter((tab) => tab.id !== 'simulations'), 'work')
         .filter((tab) => viewSectionLabel(tab) === 'Engineering & Lab')
         .map((tab) => tab.id),
-    ).toEqual(['group-software-engineering', 'group-hardware-lab']);
+    ).toEqual(['group-software-engineering', 'group-electronics-silicon']);
     // SAB-SWE-01: operations of the server have a section of their own, no plugin was added, and Off-Hours hides both.
     const infrastructure = hubTabs(all, 'work').filter((tab) => viewSectionLabel(tab) === 'Infrastructure & Ops');
-    expect(infrastructure.map((tab) => tab.id)).toEqual(['group-homelab-oikos']);
+    expect(infrastructure.map((tab) => tab.id)).toEqual(['group-homelab-oikos', 'group-bench-lab-ops']);
+    // SAB-HW-UI-01: the bench stands beside the server, without a new plugin.
+    expect(infrastructure[1].groupMembers?.map((view) => view.id)).toEqual(['bench-bringup', 'bench-instruments', 'bench-dsp', 'bench-stock']);
+    expect(CATALOG).toHaveLength(471);
     expect(infrastructure[0].groupMembers?.map((view) => view.id)).toEqual(['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups']);
     const software = hubTabs(all, 'work').find((tab) => tab.id === 'group-software-engineering');
     expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-scope', 'swe-schedule', 'swe-execution', 'swe-worktrees', 'swe-flow', 'swe-governance']);

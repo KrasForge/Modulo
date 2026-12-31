@@ -1,3 +1,4 @@
+import { movedViewPath } from '../movedViews';
 import { act, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
@@ -82,11 +83,14 @@ describe('Electronics tabs', () => {
     expect(screen.getByText(/Fmax down 21.6% · LUTs up 30%/)).toBeInTheDocument();
   });
 
-  it('puts projects next to the moved Audio DSP plugin in Work, and parts into the Inventory', () => {
+  it('puts projects in Work, parts into the Inventory, and leaves the lab and Audio DSP to the bench tabs', () => {
     const views: ViewContribution[] = [];
     for (const plugin of [electronicsProjectsPlugin, electronicsPartsPlugin, electronicsLabPlugin]) void plugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     expect(views.map((view) => view.id)).toEqual(['electronics-projects', 'electronics-boards', 'electronics-parts', 'electronics-orders', 'electronics-lab', 'electronics-fpga']);
-    expect(views.map((view) => placedMode(view))).toEqual(['hobby-tech', 'hobby-tech', 'stock', 'stock', 'hobby-tech', 'hobby-tech']);
-    expect(placedMode({ id: 'hobby-audio-dsp', mode: 'hobby-stack-audio' } as ViewContribution)).toBe('hobby-tech');
+    expect(views.map((view) => placedMode(view))).toEqual(['hobby-tech', 'hobby-tech', 'stock', 'stock', null, 'hobby-tech']);
+    expect(placedMode({ id: 'hobby-audio-dsp', mode: 'hobby-stack-audio' } as ViewContribution)).toBeNull();
+    expect(movedViewPath('electronics-lab', '?q=1')).toBe('bench-bringup?q=1&lens=log');
+    expect(movedViewPath('hobby-audio-dsp', '')).toBe('bench-dsp?lens=workbench');
+    expect(movedViewPath('group-hardware-lab', '')).toBe('group-electronics-silicon');
   });
 });

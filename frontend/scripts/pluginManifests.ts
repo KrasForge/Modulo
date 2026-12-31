@@ -19,6 +19,8 @@ for (const name of ['window', 'document', 'navigator', 'localStorage', 'sessionS
 }
 const { CATALOG } = await import('../src/features/workspace/plugins/catalog');
 const { canonicalMode, HUBS, placedMode, SUB_TABS, subTabOf, workspaceKind } = await import('../src/features/workspace/plugins/modes');
+const { movedViewPath } = await import('../src/features/workspace/movedViews');
+const { WORKBENCH_VIEWS } = await import('../src/features/workspace/shell/workbenchViews');
 const { manifestProblems } = await import('../src/features/workspace/plugins/frame/manifest');
 
 const frontend = resolve(import.meta.dirname, '..');
@@ -28,6 +30,9 @@ const grantsFile = resolve(plugins, 'grants.json');
 
 interface Grant { db_scope?: string[]; metron_read_views?: string[]; net_egress?: string[]; inbox_capture_types?: string[]; supported_views?: Record<string, SupportedView[]> }
 const grants: Record<string, Grant> = existsSync(grantsFile) ? JSON.parse(readFileSync(grantsFile, 'utf8')) as Record<string, Grant> : {};
+
+/** Where a view opens: a view that became a lens of a shell view opens there. */
+const placeOf = (view: ViewContribution): ViewContribution => WORKBENCH_VIEWS.find((one) => one.id === movedViewPath(view.id, '')?.split('?')[0]) ?? view;
 
 const icons = new Set<string>();
 const iconMark = (icon: unknown): string => {
@@ -64,9 +69,9 @@ for (const plugin of CATALOG) {
   const grant = grants[plugin.id] ?? {};
   const manifest: PluginManifestV2 = {
     plugin_api: 'v2', id: plugin.id,
-    mount: parts.views.map((view) => ({
-      view: view.id, hub: canonicalMode(placedMode(view) ?? view.mode ?? ''), sub_tab: subTabOf(view)?.id ?? '',
-      ...(workspaceKind(view) ? { workspace_kind: workspaceKind(view) } : {}), supported_views: grant.supported_views?.[view.id] ?? ['table'],
+    mount: parts.views.map((view) => ({ view, at: placeOf(view) })).map(({ view, at }) => ({
+      view: view.id, hub: canonicalMode(placedMode(at) ?? at.mode ?? ''), sub_tab: subTabOf(at)?.id ?? '',
+      ...(workspaceKind(at) ? { workspace_kind: workspaceKind(at) } : {}), supported_views: grant.supported_views?.[view.id] ?? ['table'],
     })),
     omnibar_commands: parts.views.flatMap((view) => (view.commands ?? []).map(({ verb, shortcut }) => ({ verb, ...(shortcut ? { shortcut } : {}) }))),
     inbox_capture_types: grant.inbox_capture_types ?? parts.views.flatMap((view) => (view.commands ?? []).flatMap((one) => (one.does === 'capture' && one.as ? [one.as] : []))),

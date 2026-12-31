@@ -4,7 +4,7 @@
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
   BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot,
-  Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Network, Palette,
+  Dices, Eye, Feather, FileSpreadsheet, FlaskConical, Gamepad2, GraduationCap, Guitar, KanbanSquare, Languages, Layers3, Microscope, Network, Palette,
   Radar, Rss, Scale, ScrollText, Server, ShieldAlert, ShieldCheck, Shirt, ShoppingCart, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
@@ -29,9 +29,10 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
   // Work → Engineering & Lab
   { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-scope', 'swe-schedule', 'swe-execution', 'swe-worktrees', 'swe-flow', 'swe-governance'], records: ['hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
-  { id: 'group-hardware-lab', label: 'Hardware & Electronics', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards', 'electronics-lab', 'hobby-hardware-design', 'electronics-fpga', 'hobby-audio-dsp'] },
+  { id: 'group-electronics-silicon', label: 'Electronics & Silicon', icon: CircuitBoard, members: ['electronics-projects', 'electronics-boards', 'hobby-hardware-design', 'electronics-fpga'] },
   // Work → Infrastructure & Ops
   { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-slices', 'homelab-services', 'homelab-custody', 'homelab-backups'], records: ['homelab-operations'] },
+  { id: 'group-bench-lab-ops', label: 'Bench Lab & Test Ops', icon: Microscope, members: ['bench-bringup', 'bench-instruments', 'bench-dsp', 'bench-stock'] },
   // Life → Inventory
   { id: 'group-electronics-parts', label: 'Parts & orders', icon: ShoppingCart, members: ['electronics-parts', 'electronics-orders'] },
   // Work → Security & Auditing (Smart Contract Auditing flow)
