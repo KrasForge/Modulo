@@ -59,7 +59,7 @@ function StoryMap({ swe, selected, pick }: Picking & { swe: Swe }) {
       }
     >
       <div className="overflow-x-auto pb-2">
-        <table className="w-max min-w-full border-separate border-spacing-2 text-xs">
+        <table className="w-full border-separate border-spacing-2 text-xs">
           <thead>
             <tr>
               {steps.map((step) => {
@@ -68,7 +68,7 @@ function StoryMap({ swe, selected, pick }: Picking & { swe: Swe }) {
                   <th
                     key={step}
                     scope="col"
-                    className="w-60 min-w-[15rem] max-w-[16rem] rounded-md border border-border bg-muted/60 px-3 py-2 text-left font-medium text-foreground"
+                    className="min-w-[11.5rem] rounded-md border border-border bg-muted/60 px-3 py-2 text-left font-medium text-foreground"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate">{step || 'Unassigned step'}</span>
@@ -102,7 +102,7 @@ function StoryMap({ swe, selected, pick }: Picking & { swe: Swe }) {
                     return (
                       <td
                         key={step}
-                        className="w-60 min-w-[15rem] max-w-[16rem] rounded-md bg-surface/35 p-1.5 align-top"
+                        className="min-w-[11.5rem] rounded-md bg-surface/35 p-1.5 align-top"
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={(event) => { event.preventDefault(); move(event.dataTransfer.getData('text/plain'), slice, step); }}
                       >
@@ -216,6 +216,7 @@ export function SweScopeArchView() {
   }
   return (
     <SweFrame title="Scope and architecture"
+      wide={lens === 'map' || lens === 'dsm'}
       lenses={lenses}
       actions={(swe) => <Button type="button" size="sm" variant="outline" onClick={() => void addPackage(swe).then((id) => id && pick(id))}><Plus className="mr-1.5 size-3.5" aria-hidden="true" />Package</Button>}
       inspector={(swe) => { const item = swe.board.packages.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} onInspect={() => setLens('dsm')} />; }}>

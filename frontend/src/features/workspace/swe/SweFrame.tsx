@@ -42,7 +42,7 @@ function Repository({ value, repos, onChange }: { value: string; repos: readonly
 
 const ALL = '__all__';
 
-export function SweFrame({ title, lenses, actions, children, inspector }: { title: string; lenses?: ReactNode; actions?: (swe: Swe) => ReactNode; children: (swe: Swe) => ReactNode; inspector?: (swe: Swe) => ReactNode }) {
+export function SweFrame({ title, lenses, actions, children, inspector, wide = false }: { title: string; lenses?: ReactNode; actions?: (swe: Swe) => ReactNode; children: (swe: Swe) => ReactNode; inspector?: (swe: Swe) => ReactNode; wide?: boolean }) {
   const { choice, choose, scope, board, leaves, error, setError, run, fail, reload } = useSwe();
   const { all } = useTaskRuns();
   const specRuns = all.filter((r) => r.task?.startsWith('spec:'));
@@ -67,7 +67,7 @@ export function SweFrame({ title, lenses, actions, children, inspector }: { titl
   } : null;
   const releases = [...new Set([...(board?.packages ?? []).map((one) => one.release_slice), ...(choice.release ? [choice.release] : [])])].sort();
   return (
-    <WorkbenchView title={title}
+    <WorkbenchView title={title} wide={wide}
       toolbar={<>
         <GitBranch className="size-4 text-muted-foreground" aria-hidden="true" />
         <Repository value={choice.repo} repos={board?.repos ?? []} onChange={(repo) => choose({ repo, release: '' })} />
