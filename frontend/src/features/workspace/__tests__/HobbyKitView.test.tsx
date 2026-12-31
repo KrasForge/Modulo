@@ -102,11 +102,11 @@ describe('hobby plugin catalog', () => {
     expect(sections('work')).toEqual(['Engineering & Lab', 'Music Studio']);
     expect(sections('knowledge')).toEqual(['Study & Practice']);
     expect(sections('media')).toEqual([]);
-    expect(sections('life')).toEqual(['Body & Outdoors', 'Kitchen', 'Inventory', 'Hobby Studio']);
+    expect(sections('life')).toEqual(['Fitness & Food', 'Inventory', 'Hobby Studio']);
     expect(['work', 'knowledge', 'media', 'life'].flatMap((hub) => hubTabs(views, hub))).toHaveLength(HOBBY_KITS.length - 2);
     // Hardware design and Audio DSP open as a lens of a tab in Electronics & Silicon and Bench Lab & Test Ops, so they have no tab of their own.
     expect(tabs.filter((view) => viewSectionLabel(view) === 'Engineering & Lab').map((view) => view.id)).not.toContain('hobby-hardware-design');
     expect(tabs[0].id).toBe('hobby-full-stack');
-    expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Kitchen');
+    expect(modeSectionLabel(STACK_SECTION_IDS['Ritual & Chemistry'])).toBe('Fitness & Food');
   }, 30_000);
 });

@@ -189,10 +189,12 @@ describe('installed-plugin navigation grouping', () => {
     const offHours = hubTabs(throughLens(all, 'off-hours'), 'work').map(viewSectionLabel);
     expect(offHours).not.toContain('Engineering & Lab');
     expect(offHours).not.toContain('Infrastructure & Ops');
-    expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom', 'hobby-charta']));
+    expect(placed('life').hobbies).toEqual(expect.arrayContaining(['hobby-pokemon', 'ttrpg-campaigns', 'hobby-drawing', 'hobby-darkroom', 'hobby-charta', 'hobby-urbex']));
     expect(placed('life').finance).toEqual(['finance-review', 'wealth-balance-sheet', 'wealth-cashflow', 'finance-budget', 'finance-subscriptions', 'finance-ledger', 'wealth-investments-goals', 'finance-goals', 'finance-tax', 'books', 'invoices', 'vault', 'wishlist-purchases']);
-    expect(placed('life')['fitness-food'].slice(0, 6)).toEqual([
-      'workout-planner', 'hobby-weightlifting', 'hobby-running', 'hobby-urbex', 'meal-planner', 'hobby-cooking',
+    expect(placed('life')['fitness-food']).toEqual([
+      'workout-planner', 'hobby-weightlifting', 'hobby-running',
+      'meal-planner', 'hobby-cooking', 'hobby-gongfu-tea', 'hobby-fermentation',
+      'health-profile',
     ]);
     expect(placed('life')['people-places']).toEqual(['personal-crm', 'places-library', 'travel-planner']);
     expect(placed('life').inventory.slice(0, 8)).toEqual([
@@ -203,8 +205,15 @@ describe('installed-plugin navigation grouping', () => {
     expect(placed('life').inventory).not.toContain('electronics-parts');
     expect(placed('life').inventory).not.toContain('electronics-orders');
     expect(placed('life').inventory).not.toContain('homelab-assets');
-    // Grouped Life → Finance and Life → Inventory keep navigation compact without engineering duplicates.
+    // Grouped Life → Fitness & Food, Finance, and Inventory keep navigation compact without redundant subsection headers.
     const lifeTabs = hubTabs(all, 'life');
+    const fitnessTabs = lifeTabs.filter((tab) => subTabOf(tab)?.id === 'fitness-food');
+    expect(fitnessTabs.map((tab) => tab.id)).toEqual([
+      'group-training',
+      'group-kitchen',
+      'health-profile',
+    ]);
+    expect(new Set(fitnessTabs.map(viewSectionLabel))).toEqual(new Set(['Fitness & Food']));
     expect(lifeTabs.filter((tab) => subTabOf(tab)?.id === 'finance').map((tab) => tab.id)).toEqual([
       'group-finance-cashflow',
       'group-finance-wealth',

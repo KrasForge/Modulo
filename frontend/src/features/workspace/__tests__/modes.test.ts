@@ -68,7 +68,7 @@ describe('mode partition', () => {
   it('opens an old hub at the part that took its place', () => {
     const at = (address: string) => [modeInfo(address)?.id, sectionOfAddress(address)];
     expect(at('productivity')).toEqual(['time-tasks', 'planning']);
-    expect(at('health')).toEqual(['life', 'health']);
+    expect(at('health')).toEqual(['life', 'hobby-body']);
     expect(at('money')).toEqual(['life', 'wealth']);
     expect(at('hobbies')).toEqual(['life', 'hobbies']);
     expect(at('tools')).toEqual(['settings', 'integrations']);

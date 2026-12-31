@@ -102,11 +102,7 @@ export const SUB_TABS: Record<string, readonly SubTab[]> = {
     ] },
   ],
   life: [
-    { id: 'fitness-food', label: 'Fitness & Food', sections: [
-      { id: 'hobby-body', label: 'Body & Outdoors' },
-      { id: 'kitchen', label: 'Kitchen' },
-      { id: 'health', label: 'Health' },
-    ] },
+    { id: 'fitness-food', label: 'Fitness & Food', sections: [{ id: 'hobby-body', label: 'Fitness & Food' }] },
     { id: 'people-places', label: 'People & Places', sections: [
       { id: 'life-personal', label: 'People & Places' },
     ] },
@@ -174,10 +170,10 @@ const VIEW_PLACEMENT: Record<string, string | null> = {
   'media-family-written': 'media-library', 'media-family-watched': 'media-library',
   'media-family-listened': 'media-library', 'media-family-played': 'media-library',
   'media-family-seen': 'media-library', 'media-family-spoken': 'media-library', 'media-family-live': 'media-library',
-  // Life. Training in Body & Outdoors, Meals in Kitchen, medical records in Health.
-  'meal-planner': 'kitchen', 'workout-planner': 'hobby-body', 'health-tracker': 'health',
-  'health-medications': 'health', 'health-symptoms': 'health',
-  'health-appointments': 'health', 'health-profile': 'health', 'health-care-items': 'health',
+  // Life. Training & Food live together in Fitness & Food alongside Health profile; redundant daily trackers are retired.
+  'meal-planner': 'kitchen', 'workout-planner': 'hobby-body', 'hobby-urbex': 'hobbies',
+  'health-tracker': null, 'health-medications': null, 'health-symptoms': null,
+  'health-appointments': null, 'health-profile': 'health', 'health-care-items': null,
   'hobby-cooking': 'kitchen', 'hobby-alt-fashion': 'style', 'hobby-charta': 'hobbies',
   'finance-subscriptions': 'wealth', 'wishlist-purchases': 'wealth',
   'home-maintenance': 'life-home', 'home-inventory': 'life-home', 'paperless-records': 'life-home',
@@ -249,7 +245,7 @@ const MERGED_SECTIONS: Record<string, string> = {
   'hobby-stack-visual': 'hobbies', 'hobby-stack-analog': 'hobbies',
   'hobby-stack-audio': 'study-practice', 'hobby-stack-language': 'study-practice', 'hobby-stack-humanities': 'study-practice',
   theory: 'study-practice', practice: 'study-practice',
-  'hobby-stack-physical': 'hobby-body', 'hobby-stack-ritual': 'kitchen',
+  'hobby-stack-physical': 'hobby-body', kitchen: 'hobby-body', 'hobby-stack-ritual': 'hobby-body', health: 'hobby-body',
   'hobby-stack-cinema': 'hobbies',
   'hobby-stack-strategy': 'hobbies', 'hobby-stack-gaming': 'hobbies', ttrpg: 'hobbies',
   productivity: 'planning', routines: 'planning', 'focus-timer': 'planning', 'life-os': 'workspace-admin',

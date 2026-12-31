@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HealthMeasurementsView, HealthMedicationsView, HealthSymptomsView } from '../HealthTrackerView';
 import healthTrackerPlugin from '../../../packs/personal-life/plugins/healthTrackerPlugin';
 import { placedMode } from '../plugins/modes';
+import { movedViewPath } from '../movedViews';
 import type { ViewContribution } from '../plugins/types';
 import { HEALTH_TRACKER_NAMESPACE, HEALTH_TRACKER_SCHEMA, emptyHealthTracker, parseHealthTracker, type HealthTrackerData } from '../healthTracker';
 import { isoDate, addDays } from '../planner';
@@ -74,13 +75,16 @@ describe('Health tracker view', () => {
     expect(screen.getAllByText('Headache').length).toBeGreaterThan(0);
   });
 
-  it('registers one Health hub tab per job, with health-tracker as the Measurements route', () => {
+  it('keeps Health profile visible in Fitness & Food and redirects the retired daily trackers to it', () => {
     const views: ViewContribution[] = [];
     void healthTrackerPlugin.activate({ addView: (view: ViewContribution) => views.push(view) } as never);
     expect(views.map((view) => [view.id, view.label])).toEqual([
       ['health-tracker', 'Measurements'], ['health-medications', 'Medications'],
       ['health-symptoms', 'Symptoms'], ['health-appointments', 'Appointments'], ['health-profile', 'Health profile'], ['health-care-items', 'Care items'],
     ]);
-    expect(views.every((view) => placedMode(view) === 'health')).toBe(true);
+    expect(views.map((view) => placedMode(view))).toEqual([null, null, null, null, 'hobby-body', null]);
+    for (const id of ['health-tracker', 'health-medications', 'health-symptoms', 'health-appointments', 'health-care-items']) {
+      expect(movedViewPath(id, '')).toBe('health-profile');
+    }
   });
 });

@@ -4,7 +4,7 @@
 // and the group renders whichever member the route names (HubView passes it as `currentView`).
 import {
   ArrowLeftRight, BookOpenCheck, BookOpenText, Brain, Briefcase, Bug, Building2, Camera, Car, CircuitBoard, Clapperboard, ClipboardCheck, Compass, CookingPot,
-  Dices, Eye, Feather, FlaskConical, Gamepad2, GraduationCap, Guitar, Home, IdCard, KanbanSquare, Landmark, Languages, Layers3, Microscope, Network, PackageSearch, Palette,
+  Dices, Dumbbell, Eye, Feather, FlaskConical, Gamepad2, GraduationCap, Guitar, Home, IdCard, KanbanSquare, Landmark, Languages, Layers3, Microscope, Network, PackageSearch, Palette,
   Radar, Receipt, Repeat, Rss, Scale, ScrollText, Server, ShieldAlert, ShieldCheck, Shirt, SlidersHorizontal, Terminal, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui';
@@ -62,9 +62,10 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-music-production', label: 'Music Production', icon: SlidersHorizontal, members: ['music-track-lab', 'music-library', 'hobby-production'] },
   { id: 'group-visual-art', label: 'Visual Art', icon: Palette, members: ['hobby-drawing', 'hobby-design', 'hobby-art-appreciation'] },
   { id: 'group-analog', label: 'Analog & Print', icon: Camera, members: ['hobby-film-photography', 'hobby-darkroom', 'hobby-zines'] },
-  // Life → Wardrobe & Kitchen
+  // Life → Wardrobe, Training & Food
   { id: 'group-style', label: 'Wardrobe & Style', icon: Shirt, members: ['wardrobe-closet', 'style-studio', 'hobby-alt-fashion'] },
-  { id: 'group-kitchen', label: 'Kitchen', icon: CookingPot, members: ['hobby-cooking', 'hobby-gongfu-tea', 'hobby-fermentation'] },
+  { id: 'group-training', label: 'Training', icon: Dumbbell, members: ['workout-planner', 'hobby-weightlifting', 'hobby-running'] },
+  { id: 'group-kitchen', label: 'Food & Kitchen', icon: CookingPot, members: ['meal-planner', 'hobby-cooking', 'hobby-gongfu-tea', 'hobby-fermentation'] },
   // Mind & Culture (Knowledge → Study & Practice)
   { id: 'group-theory-reading', label: 'Theory reading', icon: BookOpenText, members: ['hobby-psychoanalysis', 'hobby-critical-theory', 'hobby-social-science'] },
   { id: 'group-languages', label: 'Languages', icon: Languages, members: ['hobby-native-languages', 'hobby-french', 'hobby-mandarin'] },

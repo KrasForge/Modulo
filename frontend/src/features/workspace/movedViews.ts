@@ -15,6 +15,12 @@ const MOVED_VIEWS: Readonly<Record<string, { view: string; params?: Readonly<Rec
   'hobby-audio-dsp': { view: 'bench-dsp', params: { lens: 'workbench' } },
   'exploration-log': { view: 'exploration-history' },
   'exploration-map': { view: 'exploration-history', params: { view: 'map' } },
+  // Retired Health tracker tabs redirect to the static Health profile.
+  'health-tracker': { view: 'health-profile' },
+  'health-medications': { view: 'health-profile' },
+  'health-symptoms': { view: 'health-profile' },
+  'health-appointments': { view: 'health-profile' },
+  'health-care-items': { view: 'health-profile' },
 };
 
 /** Where an old view id lives now (path below /app/, keeping its search parameters), or null. */

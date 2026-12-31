@@ -495,7 +495,7 @@ const PACK_PARENT_VIEWS: Record<ClosedWorldPackId, string> = {
   data_science: 'dossiers',
   finance: 'wealth-balance-sheet',
   legal_gov: 'flight-deck',
-  vitality: 'health-tracker',
+  vitality: 'health-profile',
   comms: 'personal-crm',
   media: 'media-library',
   physical: 'home-inventory',
