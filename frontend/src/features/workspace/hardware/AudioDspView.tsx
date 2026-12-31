@@ -5,14 +5,17 @@ import {
   AudioWaveform,
   Check,
   CheckCircle2,
+  ClipboardPaste,
   Cpu,
   ListChecks,
   Plus,
   Sliders,
   Trash2,
   Trophy,
+  X,
 } from 'lucide-react';
 import { Button, Input, Textarea, cn } from '@/ui';
+import { parseDspBenchmark } from '../engineering/engineeringParsers';
 import { isoDate } from '../planner';
 import {
   computeMetric,
@@ -322,6 +325,10 @@ export function AudioDspView({
   const [projectFilter, setProjectFilter] = useState<string>('All');
   const [chartMode, setChartMode] = useState<'cpu' | 'cycles'>('cpu');
   const [rightTab, setRightTab] = useState<'inspector' | 'milestones'>('inspector');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteNotice, setPasteNotice] = useState('');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [confirmDeleteRunId, setConfirmDeleteRunId] = useState<string | null>(null);
   const [confirmDeleteMilestoneId, setConfirmDeleteMilestoneId] = useState<string | null>(null);
@@ -452,7 +459,26 @@ export function AudioDspView({
       setQlCycPerSample('');
       setQlCpu('');
       setQlLatencyMs('');
+      setPasteNotice('');
     }
+  };
+
+  const applyPastedProfiler = () => {
+    const parsed = parseDspBenchmark(pasteText);
+    const found = Object.entries(parsed).filter(([, v]) => Boolean(v));
+    if (found.length === 0) {
+      setPasteNotice('No kernel, sample rate, cycles/sample, CPU %, or latency recognized.');
+      return;
+    }
+    if (parsed.kernel) setQlKernel(parsed.kernel);
+    if (parsed.sampleRate) setQlSampleRate(parsed.sampleRate);
+    if (parsed.blockSize) setQlBlockSize(parsed.blockSize);
+    if (parsed.cyclesPerSample) setQlCycPerSample(parsed.cyclesPerSample);
+    if (parsed.cpu) setQlCpu(parsed.cpu);
+    if (parsed.latencyMs) setQlLatencyMs(parsed.latencyMs);
+    setPasteNotice(`Parsed ${found.map(([k, v]) => `${k}=${v}`).join(', ')}. Review and click Log.`);
+    setPasteText('');
+    setPasteOpen(false);
   };
 
   const commitRunEdit = (override?: RunEditState) => {
@@ -558,180 +584,232 @@ export function AudioDspView({
     >
       {laneBanner && <div className="shrink-0 border-b border-border px-4 py-2">{laneBanner}</div>}
 
-      {/* TOP TELEMETRY STRIP + PROJECT FILTER PILLS */}
-      <header className="shrink-0 border-b border-border bg-surface/40 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Studio identity + Project filter pills */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              <AudioWaveform className="size-4 text-primary" aria-hidden="true" />
-              <span className="text-xs font-semibold tracking-tight text-foreground">Audio DSP Studio</span>
-            </div>
-            <div
-              role="tablist"
-              aria-label="Filter benchmarks by project"
-              className="inline-flex items-center rounded-lg border border-border/80 bg-surface/70 p-0.5"
-            >
-              {(['All', ...PROJECTS] as const).map((proj) => (
-                <button
-                  key={proj}
-                  type="button"
-                  role="tab"
-                  aria-selected={projectFilter === proj}
-                  onClick={() => {
-                    setProjectFilter(proj);
-                    if (proj !== 'All') setQlProject(proj);
-                  }}
-                  className={cn(
-                    'h-6 rounded-md px-2 text-[11px] font-medium transition-colors',
-                    projectFilter === proj
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {proj}
-                </button>
-              ))}
-            </div>
+      {/* CLEAN HEADER WITH UNDERLINE PROJECT TABS & INLINE TELEMETRY */}
+      <header className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/30 px-5">
+        <div className="flex items-center gap-5">
+          <div className="flex items-center gap-2">
+            <AudioWaveform className="size-4 text-primary" aria-hidden="true" />
+            <h1 className="text-sm font-semibold text-foreground">Audio DSP</h1>
           </div>
 
-          {/* Telemetry KPIs */}
-          <div className="ml-auto flex flex-wrap items-center gap-4 text-xs">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Best cyc/smp
-              </span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {bestCyclesMetric.value}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 border-l border-border/70 pl-4">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Latest CPU
-                </span>
-                <span className={cn('font-mono text-sm font-semibold tabular-nums', cpuTone.text)}>
-                  {latestCpuNum !== undefined ? `${latestCpuNum}%` : latestCpuMetric.value}
-                </span>
-              </div>
-              <CpuHeadroomGauge cpu={latestCpuNum} compact />
-            </div>
-
-            <div className="border-l border-border/70 pl-4">
-              {regressions.length > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
-                  <AlertTriangle className="size-3" aria-hidden="true" />
-                  {regressions.length} regression{regressions.length === 1 ? '' : 's'}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
-                  <CheckCircle2 className="size-3" aria-hidden="true" />
-                  0 regressions
-                </span>
-              )}
-            </div>
-
-            <div className="hidden items-baseline gap-1.5 border-l border-border/70 pl-4 sm:flex">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                This month
-              </span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {runsThisMonth.value}
-              </span>
-            </div>
+          <div
+            role="tablist"
+            aria-label="Filter benchmarks by project"
+            className="flex h-12 items-stretch gap-1"
+          >
+            {(['All', ...PROJECTS] as const).map((proj) => (
+              <button
+                key={proj}
+                type="button"
+                role="tab"
+                aria-selected={projectFilter === proj}
+                onClick={() => {
+                  setProjectFilter(proj);
+                  if (proj !== 'All') setQlProject(proj);
+                }}
+                className={cn(
+                  'relative flex items-center px-2.5 text-xs font-medium transition-colors',
+                  projectFilter === proj
+                    ? 'text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {proj}
+                {projectFilter === proj && (
+                  <span className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" />
+                )}
+              </button>
+            ))}
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-muted-foreground">Best</span>
+            <span className="font-mono font-semibold tabular-nums text-foreground">
+              {bestCyclesMetric.value}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 border-l border-border/70 pl-4">
+            <span className="text-muted-foreground">CPU</span>
+            <span className={cn('font-mono font-semibold tabular-nums', cpuTone.text)}>
+              {latestCpuNum !== undefined ? `${latestCpuNum}%` : latestCpuMetric.value}
+            </span>
+            <CpuHeadroomGauge cpu={latestCpuNum} compact />
+          </div>
+
+          <div className="hidden items-center gap-1.5 border-l border-border/70 pl-4 sm:flex">
+            {regressions.length > 0 ? (
+              <span className="inline-flex items-center gap-1 font-medium text-warning">
+                <AlertTriangle className="size-3.5" aria-hidden="true" />
+                {regressions.length} regression{regressions.length === 1 ? '' : 's'}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-success">
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                0 regressions
+              </span>
+            )}
+          </div>
+
+          <div className="hidden items-baseline gap-1.5 border-l border-border/70 pl-4 xl:flex">
+            <span className="text-muted-foreground">Month</span>
+            <span className="font-mono font-medium tabular-nums text-foreground">
+              {runsThisMonth.value}
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            variant={drawerOpen && rightTab === 'milestones' ? 'secondary' : 'outline'}
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => {
+              if (drawerOpen && rightTab === 'milestones') {
+                setDrawerOpen(false);
+              } else {
+                setRightTab('milestones');
+                setDrawerOpen(true);
+              }
+            }}
+          >
+            <ListChecks className="size-3.5" aria-hidden="true" />
+            <span>Milestones ({doneMilestones}/{milestones.length})</span>
+          </Button>
         </div>
       </header>
 
-      {/* INLINE QUICK-LOG BENCHMARK BAR */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleQuickLog();
-        }}
-        className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface/20 px-4 py-2 text-xs"
-      >
-        <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Quick log
-        </span>
-        <Input
-          value={qlKernel}
-          onChange={(e) => setQlKernel(e.target.value)}
-          placeholder="Kernel (e.g. biquad ×8, FDTD step)"
-          aria-label="Kernel"
-          className="h-7 min-w-44 flex-1 bg-background text-xs"
-        />
-        <select
-          aria-label="Project"
-          value={qlProject}
-          onChange={(e) => setQlProject(e.target.value)}
-          className="h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-        >
-          {PROJECTS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-        <Input
-          inputMode="numeric"
-          value={qlSampleRate}
-          onChange={(e) => setQlSampleRate(e.target.value)}
-          placeholder="SR Hz"
-          aria-label="Sample rate"
-          title="Sample rate (Hz)"
-          className="h-7 w-20 bg-background font-mono text-xs tabular-nums"
-        />
-        <Input
-          inputMode="numeric"
-          value={qlBlockSize}
-          onChange={(e) => setQlBlockSize(e.target.value)}
-          placeholder="Blk"
-          aria-label="Block size"
-          title="Block size (samples)"
-          className="h-7 w-16 bg-background font-mono text-xs tabular-nums"
-        />
-        <Input
-          inputMode="decimal"
-          value={qlCycPerSample}
-          onChange={(e) => setQlCycPerSample(e.target.value)}
-          placeholder="Cyc/smp"
-          aria-label="Cycles per sample"
-          title="Cycles per sample"
-          className="h-7 w-20 bg-background font-mono text-xs tabular-nums"
-        />
-        <Input
-          inputMode="decimal"
-          value={qlCpu}
-          onChange={(e) => setQlCpu(e.target.value)}
-          placeholder="CPU %"
-          aria-label="CPU percent"
-          title="CPU load (%)"
-          className="h-7 w-18 bg-background font-mono text-xs tabular-nums"
-        />
-        <Input
-          inputMode="decimal"
-          value={qlLatencyMs}
-          onChange={(e) => setQlLatencyMs(e.target.value)}
-          placeholder="Lat ms"
-          aria-label="Latency ms"
-          title="Latency (ms)"
-          className="h-7 w-18 bg-background font-mono text-xs tabular-nums"
-        />
-        <Button type="submit" size="sm" disabled={!qlKernel.trim()} className="h-7 gap-1 px-2.5 text-xs">
-          <Plus className="size-3.5" aria-hidden="true" />
-          Log
-        </Button>
-      </form>
-
-      {/* MAIN SPLIT STUDIO: LEFT CANVAS + RIGHT INSPECTOR */}
+      {/* MAIN STUDIO: SPACIOUS CANVAS + ON-DEMAND INSPECTOR/MILESTONES DRAWER */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* LEFT MAIN CANVAS */}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 space-y-4">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="mx-auto max-w-5xl space-y-5">
+          {/* Breathable Quick-Log Composer + Paste Profiler Parser */}
+          <section className="space-y-2.5 rounded-lg border border-border bg-surface/25 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">Log DSP benchmark</span>
+              <Button
+                type="button"
+                size="sm"
+                variant={pasteOpen ? 'secondary' : 'outline'}
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => setPasteOpen((v) => !v)}
+              >
+                <ClipboardPaste className="size-3.5" aria-hidden="true" />
+                <span>Paste profiler output</span>
+              </Button>
+            </div>
+
+            {pasteOpen && (
+              <div className="space-y-2 rounded-md border border-border bg-background p-2.5">
+                <Textarea
+                  rows={2}
+                  aria-label="DSP profiler output"
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder="e.g. biquad_x8: 48000Hz blk=64 14.2 cyc/smp 18.5% CPU 1.33ms"
+                  className="font-mono text-xs"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPasteOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="button" size="sm" className="h-7 text-xs" disabled={!pasteText.trim()} onClick={applyPastedProfiler}>
+                    Parse &amp; fill
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {pasteNotice && (
+              <p role="status" className="text-xs text-primary">
+                {pasteNotice}
+              </p>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleQuickLog();
+              }}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8"
+            >
+              <Input
+                value={qlKernel}
+                onChange={(e) => setQlKernel(e.target.value)}
+                placeholder="Kernel (e.g. biquad ×8, FDTD)"
+                aria-label="Kernel"
+                className="col-span-2 h-8 bg-background text-xs"
+              />
+              <select
+                aria-label="Project"
+                value={qlProject}
+                onChange={(e) => setQlProject(e.target.value)}
+                className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+              >
+                {PROJECTS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <Input
+                inputMode="numeric"
+                value={qlSampleRate}
+                onChange={(e) => setQlSampleRate(e.target.value)}
+                placeholder="SR Hz"
+                aria-label="Sample rate"
+                title="Sample rate (Hz)"
+                className="h-8 bg-background font-mono text-xs tabular-nums"
+              />
+              <Input
+                inputMode="numeric"
+                value={qlBlockSize}
+                onChange={(e) => setQlBlockSize(e.target.value)}
+                placeholder="Block"
+                aria-label="Block size"
+                title="Block size (samples)"
+                className="h-8 bg-background font-mono text-xs tabular-nums"
+              />
+              <Input
+                inputMode="decimal"
+                value={qlCycPerSample}
+                onChange={(e) => setQlCycPerSample(e.target.value)}
+                placeholder="Cyc/smp"
+                aria-label="Cycles per sample"
+                title="Cycles per sample"
+                className="h-8 bg-background font-mono text-xs tabular-nums"
+              />
+              <Input
+                inputMode="decimal"
+                value={qlCpu}
+                onChange={(e) => setQlCpu(e.target.value)}
+                placeholder="CPU %"
+                aria-label="CPU percent"
+                title="CPU load (%)"
+                className="h-8 bg-background font-mono text-xs tabular-nums"
+              />
+              <div className="flex items-center gap-1.5">
+                <Input
+                  inputMode="decimal"
+                  value={qlLatencyMs}
+                  onChange={(e) => setQlLatencyMs(e.target.value)}
+                  placeholder="Lat ms"
+                  aria-label="Latency ms"
+                  title="Latency (ms)"
+                  className="h-8 min-w-0 flex-1 bg-background font-mono text-xs tabular-nums"
+                />
+                <Button type="submit" size="sm" disabled={!qlKernel.trim()} className="h-8 shrink-0 gap-1 px-2.5 text-xs">
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  Log
+                </Button>
+              </div>
+            </form>
+          </section>
+
           {/* Active Regressions Callout */}
           {regressions.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/8 px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/8 px-3.5 py-2 text-xs">
               <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
               <span className="font-medium text-warning">Regressions:</span>
               <div className="flex flex-wrap gap-1.5">
@@ -747,9 +825,10 @@ export function AudioDspView({
                         if (latestRun) {
                           setSelectedRunId(latestRun.id);
                           setRightTab('inspector');
+                          setDrawerOpen(true);
                         }
                       }}
-                      className="rounded-md border border-warning/30 bg-background/80 px-2 py-0.5 font-mono text-[11px] text-foreground hover:border-warning"
+                      className="rounded-md border border-warning/30 bg-background px-2 py-0.5 font-mono text-xs text-foreground hover:border-warning"
                     >
                       {r.group}: +{Math.round(r.change)}% ({r.best} → {r.latest})
                     </button>
@@ -759,24 +838,24 @@ export function AudioDspView({
             </div>
           )}
 
-          {/* Live SVG Trend Chart + Headroom Summary */}
-          <section className="rounded-xl border border-border bg-surface/40 p-3.5">
+          {/* Live SVG Trend Chart */}
+          <section className="rounded-lg border border-border bg-surface/25 p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Activity className="size-3.5 text-primary" aria-hidden="true" />
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {chartMode === 'cpu' ? 'CPU Headroom Trend (%)' : 'Kernel Efficiency (Cycles / Sample)'}
+                <Activity className="size-4 text-primary" aria-hidden="true" />
+                <h3 className="text-sm font-medium text-foreground">
+                  {chartMode === 'cpu' ? 'CPU headroom trend (%)' : 'Kernel efficiency (cycles / sample)'}
                 </h3>
                 {chartMode === 'cpu' && latestCpuNum !== undefined && (
-                  <span className={cn('text-[11px] font-medium', cpuTone.text)}>· {cpuTone.label}</span>
+                  <span className={cn('text-xs font-medium', cpuTone.text)}>· {cpuTone.label}</span>
                 )}
               </div>
-              <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5 text-[11px]">
+              <div className="inline-flex rounded-md border border-border bg-background p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setChartMode('cpu')}
                   className={cn(
-                    'rounded-md px-2 py-0.5 font-medium transition-colors',
+                    'rounded px-2 py-0.5 font-medium transition-colors',
                     chartMode === 'cpu' ? 'bg-surface-2 text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -786,7 +865,7 @@ export function AudioDspView({
                   type="button"
                   onClick={() => setChartMode('cycles')}
                   className={cn(
-                    'rounded-md px-2 py-0.5 font-medium transition-colors',
+                    'rounded px-2 py-0.5 font-medium transition-colors',
                     chartMode === 'cycles' ? 'bg-surface-2 text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -802,17 +881,18 @@ export function AudioDspView({
               onSelect={(id) => {
                 setSelectedRunId(id);
                 setRightTab('inspector');
+                setDrawerOpen(true);
               }}
             />
           </section>
 
           {/* Interactive Kernel Benchmark Table */}
-          <section className="overflow-hidden rounded-xl border border-border bg-surface/40">
-            <div className="flex items-center justify-between border-b border-border px-3.5 py-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Kernel Benchmark Runs
+          <section className="overflow-hidden rounded-lg border border-border bg-surface/25">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+              <h3 className="text-sm font-medium text-foreground">
+                Kernel benchmark runs
               </h3>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 {visibleRuns.length} run{visibleRuns.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -859,6 +939,7 @@ export function AudioDspView({
                           onClick={() => {
                             setSelectedRunId(run.id);
                             setRightTab('inspector');
+                            setDrawerOpen(true);
                           }}
                           className={cn(
                             'cursor-pointer transition-colors',
@@ -919,22 +1000,22 @@ export function AudioDspView({
 
           {/* Best per Kernel Strip */}
           {bestByKernel.length > 0 && (
-            <section className="rounded-xl border border-border bg-surface/40 p-3.5">
-              <div className="mb-2 flex items-center gap-1.5">
-                <Trophy className="size-3.5 text-primary" aria-hidden="true" />
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Personal Best per Kernel (Cycles / Block)
+            <section className="rounded-lg border border-border bg-surface/25 p-4">
+              <div className="mb-2.5 flex items-center gap-2">
+                <Trophy className="size-4 text-primary" aria-hidden="true" />
+                <h3 className="text-sm font-medium text-foreground">
+                  Personal best per kernel (cycles / block)
                 </h3>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {bestByKernel.map((row) => (
                   <div
                     key={row.group}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/70 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="truncate font-medium text-foreground">{row.group}</div>
-                      <div className="font-mono text-[10px] text-muted-foreground">{row.date}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground">{row.date}</div>
                     </div>
                     <span className="shrink-0 font-mono font-semibold tabular-nums text-primary">
                       {row.formatted}
@@ -944,40 +1025,51 @@ export function AudioDspView({
               </div>
             </section>
           )}
+          </div>
         </main>
 
-        {/* RIGHT LIVE INSPECTOR (`w-80 xl:w-96`) */}
-        <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs xl:w-96">
-          {/* Inspector / Milestones Switcher */}
-          <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border px-2">
+        {/* ON-DEMAND DRAWER (Run Inspector & Milestones) */}
+        {drawerOpen && (
+        <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/25 text-xs xl:w-96">
+          <div className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-border px-2.5">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setRightTab('inspector')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                  rightTab === 'inspector'
+                    ? 'bg-background text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Sliders className="size-3.5" aria-hidden="true" />
+                Run details
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab('milestones')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                  rightTab === 'milestones'
+                    ? 'bg-background text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <ListChecks className="size-3.5" aria-hidden="true" />
+                Milestones
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {doneMilestones}/{milestones.length}
+                </span>
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setRightTab('inspector')}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                rightTab === 'inspector'
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              aria-label="Close DSP drawer"
+              onClick={() => setDrawerOpen(false)}
+              className="rounded p-1 text-muted-foreground hover:text-foreground"
             >
-              <Sliders className="size-3.5" aria-hidden="true" />
-              Run Inspector
-            </button>
-            <button
-              type="button"
-              onClick={() => setRightTab('milestones')}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                rightTab === 'milestones'
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <ListChecks className="size-3.5" aria-hidden="true" />
-              Milestones
-              <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
-                {doneMilestones}/{milestones.length}
-              </span>
+              <X className="size-3.5" />
             </button>
           </div>
 
@@ -1330,6 +1422,7 @@ export function AudioDspView({
             )}
           </div>
         </aside>
+        )}
       </div>
     </div>
   );

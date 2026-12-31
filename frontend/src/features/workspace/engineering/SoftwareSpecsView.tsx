@@ -19,6 +19,7 @@ import {
   Plus,
   Search,
   ShieldAlert,
+  Sparkles,
   Square,
   Terminal,
   Trash2,
@@ -27,6 +28,7 @@ import { Button, Input, Progress, cn } from '@/ui';
 import { isoDate } from '../planner';
 import { newKitId, type KitItem } from '../hobbyKits';
 import type { BespokeKitViewProps } from '../life/WeightliftingView';
+import { SPEC_TEMPLATES, type SpecTemplate } from './engineeringParsers';
 
 interface DomainPreset {
   title: string;
@@ -43,7 +45,7 @@ interface DomainPreset {
 const PRESETS: Record<string, DomainPreset> = {
   'hobby-full-stack': {
     title: 'Software Specs & Plans',
-    subtitle: 'Write architecture specs, ADRs, API contracts, checklists, and release artifacts directly on canvas.',
+    subtitle: 'Architecture specs, ADRs, API contracts, acceptance checklists, and release artifacts.',
     icon: FileCode2,
     planNoun: 'Spec',
     placeholderTitle: 'e.g. Event pipeline v2 RFC',
@@ -54,7 +56,7 @@ const PRESETS: Record<string, DomainPreset> = {
   },
   'hobby-low-level': {
     title: 'Systems Specs & Benchmarks',
-    subtitle: 'Low-level design records, memory & ISA specs, live benchmark deltas, and trace artifacts.',
+    subtitle: 'Low-level design records, memory & ISA specs, benchmark deltas, and trace artifacts.',
     icon: Cpu,
     planNoun: 'Design Record',
     placeholderTitle: 'e.g. Lock-free ring buffer layout',
@@ -65,7 +67,7 @@ const PRESETS: Record<string, DomainPreset> = {
   },
   'hobby-security-research': {
     title: 'Security Research & PoCs',
-    subtitle: 'Threat models, vulnerability findings, runnable PoC canvases, and evidence artifacts.',
+    subtitle: 'Threat models, vulnerability findings, PoC reproducers, and evidence artifacts.',
     icon: ShieldAlert,
     planNoun: 'Finding / Spec',
     placeholderTitle: 'e.g. Parser bounds check bypass',
@@ -134,7 +136,7 @@ export function computeBenchmarkDeltaPct(row: BenchmarkRow): {
   };
 }
 
-function statusTone(status?: string): string {
+function statusDot(status?: string): string {
   switch (status) {
     case 'Implemented':
     case 'Shipped':
@@ -142,14 +144,14 @@ function statusTone(status?: string): string {
     case 'Approved':
     case 'Mitigated':
     case 'Disclosed':
-      return 'bg-success/15 text-success border-success/30';
+      return 'bg-success';
     case 'In Review':
     case 'Prototyping':
     case 'Reproduced':
     case 'Reported':
-      return 'bg-primary/15 text-primary border-primary/30';
+      return 'bg-primary';
     default:
-      return 'bg-surface-2 text-muted-foreground border-border';
+      return 'bg-muted-foreground/50';
   }
 }
 
@@ -190,7 +192,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
       parts.push(
         <code
           key={key++}
-          className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-foreground"
+          className="rounded bg-surface-2 px-1 py-0.5 font-mono text-xs text-foreground"
         >
           {token.slice(1, -1)}
         </code>,
@@ -231,9 +233,9 @@ function renderInlineMarkdown(text: string): ReactNode[] {
 function MarkdownPreview({ source }: { source: string }) {
   if (!source.trim()) {
     return (
-      <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-lg border border-dashed border-border/70 p-6 text-center text-xs text-muted-foreground">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-md border border-dashed border-border/70 p-6 text-center text-xs text-muted-foreground">
         <FileText className="mb-1.5 size-5 opacity-60" />
-        Start writing Markdown to see the live formatted specification.
+        Start writing Markdown or pick a starter template above.
       </div>
     );
   }
@@ -246,7 +248,6 @@ function MarkdownPreview({ source }: { source: string }) {
   while (i < lines.length) {
     const line = lines[i];
 
-    // Fenced code block
     if (line.trim().startsWith('```')) {
       const lang = line.trim().slice(3).trim();
       const codeLines: string[] = [];
@@ -255,11 +256,11 @@ function MarkdownPreview({ source }: { source: string }) {
         codeLines.push(lines[i]);
         i++;
       }
-      i++; // skip closing fence
+      i++;
       blocks.push(
-        <div key={blockKey++} className="my-2 overflow-hidden rounded-lg border border-border bg-surface/70">
+        <div key={blockKey++} className="my-2.5 overflow-hidden rounded-md border border-border bg-surface/60">
           {lang && (
-            <div className="border-b border-border/70 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            <div className="border-b border-border/70 px-3 py-1 font-mono text-[11px] text-muted-foreground">
               {lang}
             </div>
           )}
@@ -271,7 +272,6 @@ function MarkdownPreview({ source }: { source: string }) {
       continue;
     }
 
-    // Headings
     const headingMatch = /^(#{1,3})\s+(.+)$/.exec(line);
     if (headingMatch) {
       const level = headingMatch[1].length;
@@ -290,7 +290,7 @@ function MarkdownPreview({ source }: { source: string }) {
         );
       } else {
         blocks.push(
-          <h4 key={blockKey++} className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground first:mt-0">
+          <h4 key={blockKey++} className="mt-3 mb-1 text-xs font-semibold text-muted-foreground first:mt-0">
             {content}
           </h4>,
         );
@@ -299,7 +299,6 @@ function MarkdownPreview({ source }: { source: string }) {
       continue;
     }
 
-    // Blockquote
     if (line.startsWith('> ')) {
       const quoteLines: string[] = [];
       while (i < lines.length && lines[i].startsWith('> ')) {
@@ -309,7 +308,7 @@ function MarkdownPreview({ source }: { source: string }) {
       blocks.push(
         <blockquote
           key={blockKey++}
-          className="my-2 border-l-2 border-primary/50 bg-surface/40 px-3 py-1.5 text-xs italic text-muted-foreground"
+          className="my-2 border-l-2 border-primary/50 bg-surface/40 px-3 py-1.5 text-sm italic text-muted-foreground"
         >
           {renderInlineMarkdown(quoteLines.join(' '))}
         </blockquote>,
@@ -317,7 +316,6 @@ function MarkdownPreview({ source }: { source: string }) {
       continue;
     }
 
-    // Checklist / Bullet list
     if (/^\s*[-*]\s+/.test(line)) {
       const items: ReactNode[] = [];
       let itemKey = 0;
@@ -327,7 +325,7 @@ function MarkdownPreview({ source }: { source: string }) {
         if (checkMatch) {
           const checked = checkMatch[1].toLowerCase() === 'x';
           items.push(
-            <li key={itemKey++} className="flex items-start gap-2 list-none">
+            <li key={itemKey++} className="flex list-none items-start gap-2">
               {checked ? (
                 <CheckSquare className="mt-0.5 size-3.5 shrink-0 text-success" />
               ) : (
@@ -348,14 +346,13 @@ function MarkdownPreview({ source }: { source: string }) {
         i++;
       }
       blocks.push(
-        <ul key={blockKey++} className="my-2 space-y-1 text-xs leading-relaxed text-foreground">
+        <ul key={blockKey++} className="my-2 space-y-1 text-sm leading-relaxed text-foreground">
           {items}
         </ul>,
       );
       continue;
     }
 
-    // Numbered list
     if (/^\s*\d+\.\s+/.test(line)) {
       const items: ReactNode[] = [];
       let itemKey = 0;
@@ -369,20 +366,18 @@ function MarkdownPreview({ source }: { source: string }) {
         i++;
       }
       blocks.push(
-        <ol key={blockKey++} className="my-2 space-y-1 text-xs leading-relaxed text-foreground">
+        <ol key={blockKey++} className="my-2 space-y-1 text-sm leading-relaxed text-foreground">
           {items}
         </ol>,
       );
       continue;
     }
 
-    // Blank line
     if (!line.trim()) {
       i++;
       continue;
     }
 
-    // Paragraph
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -397,7 +392,7 @@ function MarkdownPreview({ source }: { source: string }) {
       i++;
     }
     blocks.push(
-      <p key={blockKey++} className="my-1.5 text-xs leading-relaxed text-foreground/95">
+      <p key={blockKey++} className="my-2 text-sm leading-relaxed text-foreground/95">
         {renderInlineMarkdown(paraLines.join(' '))}
       </p>,
     );
@@ -406,19 +401,9 @@ function MarkdownPreview({ source }: { source: string }) {
   return <div className="space-y-1">{blocks}</div>;
 }
 
-/**
- * Interactive Full-Bleed Split-Pane Engineering Spec, Benchmark & Security Studio.
- * Replaces generic CRUD modals with direct on-canvas editing:
- * - Left: Spec/Record Tree with instant inline creation & status filter
- * - Center: Borderless title + inline metadata + Edit/Split/Preview live Markdown studio
- * - Domain modules:
- *   - Full-Stack: Interactive Acceptance / Rollout Checklist
- *   - Low-Level Systems: Live Benchmark Comparison Table + SVG Delta Bar Chart
- *   - Security Research: Severity Selector + Runnable PoC Code Canvas
- * - Bottom Strip: Inline Attached Artifacts (schemas, flamegraphs, diagrams, PoCs, PRs)
- */
 export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKitViewProps) {
   const preset = PRESETS[kit.id] ?? PRESETS['hobby-full-stack'];
+  const templates = SPEC_TEMPLATES[kit.id] ?? SPEC_TEMPLATES['hobby-full-stack'];
   const HeaderIcon = preset.icon;
   const today = isoDate(new Date());
 
@@ -430,7 +415,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
     [data.items],
   );
 
-  // Preserve any pre-existing standalone artifacts from earlier versions
   const legacyArtifacts = useMemo(
     () =>
       data.items
@@ -447,7 +431,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<'spec' | 'poc' | null>(null);
 
-  // Inline sub-form states
   const [newCheckText, setNewCheckText] = useState('');
   const [benchMetric, setBenchMetric] = useState('');
   const [benchBase, setBenchBase] = useState('');
@@ -460,7 +443,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
   const [artMetric, setArtMetric] = useState('');
   const [artUrl, setArtUrl] = useState('');
 
-  // Keep selectedId valid when switching kits or deleting
   useEffect(() => {
     setArtKind(preset.artifactKinds[0]);
     setStatusFilter('All');
@@ -506,7 +488,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
     }));
   };
 
-  const createSpec = (rawTitle?: string) => {
+  const createSpec = (rawTitle?: string, template?: SpecTemplate) => {
     const name = (rawTitle ?? newTitle).trim();
     if (!name) return;
     const item: KitItem = {
@@ -514,9 +496,11 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
       collection: 'specs',
       values: {
         name,
-        kind: preset.planKinds[0],
+        kind: template?.kind ?? preset.planKinds[0],
         status: preset.planStatuses[0],
         revision: 'v1',
+        summary: template?.summary ?? '',
+        body: template?.body ?? '',
         updated: today,
         ...(kit.id === 'hobby-security-research' ? { severity: 'Medium', pocLang: 'bash' } : {}),
       },
@@ -526,6 +510,18 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
     setSelectedId(item.id);
     setNewTitle('');
     setConfirmDeleteId(null);
+  };
+
+  const applyTemplate = (template: SpecTemplate) => {
+    if (!activeSpec) {
+      createSpec(template.label, template);
+      return;
+    }
+    patchSpec(activeSpec.id, {
+      kind: template.kind,
+      summary: activeSpec.values.summary || template.summary,
+      body: activeSpec.values.body ? `${activeSpec.values.body}\n\n${template.body}` : template.body,
+    });
   };
 
   const deleteItem = (id: string) => {
@@ -548,11 +544,9 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
   const insertSnippet = (snippet: string) => {
     if (!activeSpec) return;
     const cur = activeSpec.values.body ?? '';
-    const next = cur ? `${cur}\n\n${snippet}` : snippet;
-    patchSpec(activeSpec.id, { body: next });
+    patchSpec(activeSpec.id, { body: cur ? `${cur}\n\n${snippet}` : snippet });
   };
 
-  // Parsed structured domain data for active spec
   const checklist = useMemo(
     () => parseJsonArray<ChecklistItem>(activeSpec?.values.checklistJson),
     [activeSpec?.values.checklistJson],
@@ -578,14 +572,16 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
 
   const toggleChecklistItem = (cid: string) => {
     if (!activeSpec) return;
-    const next = checklist.map((c) => (c.id === cid ? { ...c, done: !c.done } : c));
-    patchSpec(activeSpec.id, { checklistJson: JSON.stringify(next) });
+    patchSpec(activeSpec.id, {
+      checklistJson: JSON.stringify(checklist.map((c) => (c.id === cid ? { ...c, done: !c.done } : c))),
+    });
   };
 
   const removeChecklistItem = (cid: string) => {
     if (!activeSpec) return;
-    const next = checklist.filter((c) => c.id !== cid);
-    patchSpec(activeSpec.id, { checklistJson: JSON.stringify(next) });
+    patchSpec(activeSpec.id, {
+      checklistJson: JSON.stringify(checklist.filter((c) => c.id !== cid)),
+    });
   };
 
   const addBenchmarkRow = () => {
@@ -655,20 +651,17 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
       {laneBanner && <div className="shrink-0 border-b border-border px-4 py-2">{laneBanner}</div>}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* LEFT PANE: Document Tree & Inline Creator */}
-        <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface/30">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
+        {/* LEFT RAIL (`w-60`): Slim document list */}
+        <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/25">
+          <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
             <div className="flex min-w-0 items-center gap-2">
               <HeaderIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span className="truncate text-xs font-semibold text-foreground">{preset.title}</span>
             </div>
-            <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
-              {specs.length}
-            </span>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{specs.length}</span>
           </div>
 
-          {/* Instant inline creation */}
-          <div className="border-b border-border/70 p-2.5">
+          <div className="space-y-2 border-b border-border/70 p-2.5">
             <div className="flex items-center gap-1.5">
               <Input
                 value={newTitle}
@@ -681,11 +674,11 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                 }}
                 placeholder={`New ${preset.planNoun.toLowerCase()}…`}
                 aria-label={`New ${preset.planNoun}`}
-                className="h-7 bg-background text-xs"
+                className="h-8 bg-background text-xs"
               />
               <Button
                 size="sm"
-                className="h-7 shrink-0 px-2"
+                className="h-8 shrink-0 px-2"
                 disabled={!newTitle.trim()}
                 onClick={() => createSpec()}
                 aria-label={`Create ${preset.planNoun}`}
@@ -694,44 +687,39 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
               </Button>
             </div>
 
-            {/* Search + compact status pills */}
-            <div className="relative mt-2">
-              <Search className="pointer-events-none absolute top-1.5 left-2 size-3.5 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter documents…"
-                aria-label="Filter documents"
-                className="h-7 bg-background pl-7 text-xs"
-              />
-            </div>
-
-            <div className="mt-2 flex flex-wrap gap-1">
-              {['All', ...preset.planStatuses].map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(st)}
-                  className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors',
-                    statusFilter === st
-                      ? 'bg-primary/15 text-primary'
-                      : 'text-muted-foreground hover:bg-surface hover:text-foreground',
-                  )}
-                >
-                  {st}
-                </button>
-              ))}
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-2 left-2 size-3.5 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Filter…"
+                  aria-label="Filter documents"
+                  className="h-7 bg-background pl-7 text-xs"
+                />
+              </div>
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-7 max-w-24 rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus:border-primary"
+              >
+                <option value="All">All</option>
+                {preset.planStatuses.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
-          {/* Spec list */}
           <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
             {visibleSpecs.length === 0 ? (
               <div className="px-2 py-8 text-center text-xs text-muted-foreground">
                 {specs.length === 0
-                  ? `Type a name above to start your first ${preset.planNoun.toLowerCase()}.`
-                  : 'No documents match filter.'}
+                  ? `Create your first ${preset.planNoun.toLowerCase()} above.`
+                  : 'No documents match.'}
               </div>
             ) : (
               <div className="space-y-0.5">
@@ -747,29 +735,26 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                         setConfirmDeleteId(null);
                       }}
                       className={cn(
-                        'flex w-full flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors',
+                        'flex w-full flex-col gap-1 rounded-md px-2.5 py-2 text-left transition-colors',
                         isSelected
-                          ? 'bg-primary/10 text-foreground ring-1 ring-primary/25'
+                          ? 'bg-primary/10 text-foreground'
                           : 'text-foreground/85 hover:bg-surface',
                       )}
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="truncate text-xs font-medium">{title}</span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn('size-1.5 shrink-0 rounded-full', statusDot(spec.values.status))}
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
                         {spec.values.revision && (
-                          <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                          <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
                             {spec.values.revision}
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span
-                          className={cn(
-                            'rounded border px-1 py-px text-[10px] font-medium',
-                            statusTone(spec.values.status),
-                          )}
-                        >
-                          {spec.values.status || preset.planStatuses[0]}
-                        </span>
+                      <div className="flex items-center gap-1.5 pl-3.5 text-[11px] text-muted-foreground">
+                        <span className="truncate">{spec.values.status || preset.planStatuses[0]}</span>
                         {kit.id === 'hobby-security-research' && spec.values.severity && (
                           <span
                             className={cn(
@@ -780,11 +765,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                             {spec.values.severity}
                           </span>
                         )}
-                        {spec.values.kind && (
-                          <span className="truncate text-[10px] text-muted-foreground">
-                            {spec.values.kind}
-                          </span>
-                        )}
                       </div>
                     </button>
                   );
@@ -792,12 +772,11 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
               </div>
             )}
 
-            {/* Standalone artifacts saved previously (kept accessible, never hidden) */}
             {legacyArtifacts.length > 0 && (
               <div className="mt-4 border-t border-border/70 pt-2.5">
-                <div className="mb-1.5 flex items-center gap-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <Package className="size-3" />
-                  <span>Standalone Artifacts ({legacyArtifacts.length})</span>
+                <div className="mb-1.5 flex items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground">
+                  <Package className="size-3.5" />
+                  <span>Saved artifacts ({legacyArtifacts.length})</span>
                 </div>
                 <div className="space-y-1">
                   {legacyArtifacts.map((art) => {
@@ -805,13 +784,13 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                     return (
                       <div
                         key={art.id}
-                        className="flex items-center justify-between gap-1.5 rounded-md border border-border/70 bg-background/70 px-2 py-1.5 text-[11px]"
+                        className="flex items-center justify-between gap-1.5 rounded-md border border-border/70 bg-background/70 px-2 py-1.5 text-xs"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium text-foreground">
                             {art.values.name || 'Artifact'}
                           </div>
-                          <div className="truncate text-[10px] text-muted-foreground">
+                          <div className="truncate text-[11px] text-muted-foreground">
                             {[art.values.kind, art.values.metric].filter(Boolean).join(' · ')}
                           </div>
                         </div>
@@ -845,15 +824,13 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
           </div>
         </aside>
 
-        {/* CENTER/MAIN STUDIO CANVAS */}
+        {/* MAIN DOCUMENT STUDIO */}
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {!activeSpec ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-              <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-border bg-surface/60 text-primary">
-                <HeaderIcon className="size-5" />
-              </div>
+              <HeaderIcon className="mb-3 size-7 text-muted-foreground" />
               <h2 className="text-base font-semibold text-foreground">{preset.title}</h2>
-              <p className="mt-1 max-w-md text-xs text-muted-foreground">{preset.subtitle}</p>
+              <p className="mt-1 max-w-md text-sm text-muted-foreground">{preset.subtitle}</p>
               <div className="mt-5 flex w-full max-w-md items-center gap-2">
                 <Input
                   value={newTitle}
@@ -873,18 +850,33 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                   Create {preset.planNoun}
                 </Button>
               </div>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <span className="text-xs text-muted-foreground">Or start from a template:</span>
+                {templates.map((tpl) => (
+                  <Button
+                    key={tpl.id}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 gap-1.5 text-xs"
+                    onClick={() => createSpec(tpl.label, tpl)}
+                  >
+                    <Sparkles className="size-3" />
+                    {tpl.label}
+                  </Button>
+                ))}
+              </div>
             </div>
           ) : (
             <>
-              {/* Studio Property & Mode Bar */}
-              <div className="flex h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/40 px-4">
+              {/* Calm Single-Row Document Toolbar */}
+              <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/30 px-5">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  {/* Inline Kind Selector */}
                   <select
                     aria-label="Document type"
                     value={activeSpec.values.kind ?? preset.planKinds[0]}
                     onChange={(e) => patchSpec(activeSpec.id, { kind: e.target.value })}
-                    className="h-7 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground outline-none focus:border-primary"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground outline-none focus:border-primary"
                   >
                     {preset.planKinds.map((k) => (
                       <option key={k} value={k}>
@@ -893,40 +885,29 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                     ))}
                   </select>
 
-                  {/* Inline Status Pills */}
-                  <div className="inline-flex items-center rounded-md border border-border/80 bg-background p-0.5">
-                    {preset.planStatuses.map((st) => {
-                      const active = (activeSpec.values.status ?? preset.planStatuses[0]) === st;
-                      return (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => patchSpec(activeSpec.id, { status: st })}
-                          className={cn(
-                            'rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
-                            active
-                              ? statusTone(st)
-                              : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {st}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <select
+                    aria-label="Document status"
+                    value={activeSpec.values.status ?? preset.planStatuses[0]}
+                    onChange={(e) => patchSpec(activeSpec.id, { status: e.target.value })}
+                    className="h-8 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground outline-none focus:border-primary"
+                  >
+                    {preset.planStatuses.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
 
-                  {/* Revision inline input */}
                   <input
                     aria-label="Revision"
                     value={activeSpec.values.revision ?? ''}
                     onChange={(e) => patchSpec(activeSpec.id, { revision: e.target.value })}
                     placeholder="v1"
-                    className="h-7 w-16 rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground outline-none focus:border-primary"
+                    className="h-8 w-16 rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground outline-none focus:border-primary"
                   />
 
-                  {/* Security Severity Pills */}
                   {kit.id === 'hobby-security-research' && (
-                    <div className="inline-flex items-center rounded-md border border-border/80 bg-background p-0.5">
+                    <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
                       {SEVERITIES.map((sev: Severity) => {
                         const active = (activeSpec.values.severity ?? 'Medium') === sev;
                         return (
@@ -935,7 +916,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                             type="button"
                             onClick={() => patchSpec(activeSpec.id, { severity: sev })}
                             className={cn(
-                              'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors',
+                              'rounded px-2 py-0.5 text-xs font-medium transition-colors',
                               active
                                 ? severityTone(sev)
                                 : 'text-muted-foreground hover:text-foreground',
@@ -949,8 +930,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                   )}
                 </div>
 
-                {/* Right: View mode switcher + Copy + Inline Delete */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
                     {(
                       [
@@ -964,9 +944,9 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                         type="button"
                         onClick={() => setMode(id)}
                         className={cn(
-                          'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+                          'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors',
                           mode === id
-                            ? 'bg-primary/15 text-primary'
+                            ? 'bg-surface-2 text-foreground'
                             : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
@@ -979,7 +959,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 px-2 text-xs"
+                    className="h-8 px-2.5 text-xs"
                     onClick={() =>
                       copyText(
                         `# ${activeTitle}\n\n${activeSpec.values.summary ? `> ${activeSpec.values.summary}\n\n` : ''}${activeSpec.values.body ?? ''}`,
@@ -996,18 +976,18 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                   </Button>
 
                   {confirmDeleteId === activeSpec.id ? (
-                    <div className="inline-flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5">
+                    <div className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1">
                       <button
                         type="button"
                         onClick={() => deleteItem(activeSpec.id)}
-                        className="text-[11px] font-semibold text-destructive hover:underline"
+                        className="text-xs font-medium text-destructive hover:underline"
                       >
                         Confirm delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="text-[11px] text-muted-foreground hover:text-foreground"
+                        className="text-xs text-muted-foreground hover:text-foreground"
                       >
                         Cancel
                       </button>
@@ -1016,7 +996,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 px-2 text-muted-foreground hover:text-destructive"
+                      className="h-8 px-2 text-muted-foreground hover:text-destructive"
                       aria-label={`Delete ${activeTitle}`}
                       onClick={() => setConfirmDeleteId(activeSpec.id)}
                     >
@@ -1026,11 +1006,11 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                 </div>
               </div>
 
-              {/* Scrollable Live Document Studio */}
+              {/* Scrollable Primary Document Stage */}
               <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-                <div className="mx-auto max-w-5xl space-y-5">
-                  {/* Borderless Document Title + Metadata Row */}
-                  <div className="space-y-2">
+                <div className="mx-auto max-w-5xl space-y-6">
+                  {/* Title, Summary & Links */}
+                  <div className="space-y-2.5">
                     <input
                       aria-label="Document title"
                       value={activeTitle}
@@ -1043,12 +1023,11 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                       value={activeSpec.values.summary ?? ''}
                       onChange={(e) => patchSpec(activeSpec.id, { summary: e.target.value })}
                       placeholder="One-line goal, scope, or decision summary…"
-                      className="w-full bg-transparent text-xs text-muted-foreground outline-none placeholder:text-muted-foreground/50 focus:text-foreground"
+                      className="w-full bg-transparent text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/50 focus:text-foreground"
                     />
 
-                    {/* Inline Repo + Doc/PR URL strip */}
-                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-                      <label className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-surface/40 px-2 py-1">
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs">
+                      <label className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/30 px-2.5 py-1.5">
                         <FolderGit2 className="size-3.5 text-muted-foreground" />
                         <input
                           aria-label="Repository or branch"
@@ -1059,7 +1038,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                         />
                       </label>
 
-                      <label className="inline-flex min-w-[220px] flex-1 items-center gap-1.5 rounded-md border border-border/80 bg-surface/40 px-2 py-1">
+                      <label className="inline-flex min-w-[220px] flex-1 items-center gap-1.5 rounded-md border border-border bg-surface/30 px-2.5 py-1.5">
                         <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
                         <input
                           aria-label="External PR or design URL"
@@ -1082,42 +1061,62 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                       </label>
 
                       {activeSpec.values.updated && (
-                        <span className="font-mono text-[11px] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground">
                           Updated {activeSpec.values.updated}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Live Markdown Editor / Split / Preview */}
-                  <section className="overflow-hidden rounded-xl border border-border bg-surface/25">
+                  {/* Quick Template Bar when body is empty */}
+                  {!(activeSpec.values.body ?? '').trim() && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface/25 px-3.5 py-2.5 text-xs">
+                      <span className="text-muted-foreground">Insert template:</span>
+                      {templates.map((tpl) => (
+                        <Button
+                          key={tpl.id}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 gap-1.5 text-xs"
+                          onClick={() => applyTemplate(tpl)}
+                        >
+                          <Sparkles className="size-3" />
+                          {tpl.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Live Markdown Studio */}
+                  <section className="overflow-hidden rounded-lg border border-border bg-surface/20">
                     {mode !== 'preview' && (
-                      <div className="flex items-center justify-between border-b border-border/70 bg-surface/50 px-3 py-1.5 text-[11px]">
+                      <div className="flex items-center justify-between border-b border-border/70 bg-surface/40 px-3 py-1.5 text-xs">
                         <div className="flex items-center gap-1">
-                          <span className="mr-1 font-medium text-muted-foreground">Markdown</span>
+                          <span className="mr-1.5 font-medium text-muted-foreground">Markdown</span>
                           <button
                             type="button"
                             onClick={() => insertSnippet('## Architecture\n- ')}
-                            className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                            className="rounded px-2 py-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
                           >
                             + Section
                           </button>
                           <button
                             type="button"
                             onClick={() => insertSnippet('```ts\n// snippet\n```')}
-                            className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                            className="rounded px-2 py-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
                           >
                             + Code
                           </button>
                           <button
                             type="button"
                             onClick={() => insertSnippet('- [ ] First step\n- [ ] Verify edge cases')}
-                            className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                            className="rounded px-2 py-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
                           >
                             + Checklist
                           </button>
                         </div>
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground">
                           {(activeSpec.values.body ?? '').split(/\s+/).filter(Boolean).length} words
                         </span>
                       </div>
@@ -1125,8 +1124,10 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
 
                     <div
                       className={cn(
-                        'grid min-h-[300px]',
-                        mode === 'split' ? 'grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0' : 'grid-cols-1',
+                        'grid min-h-[320px]',
+                        mode === 'split'
+                          ? 'grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0'
+                          : 'grid-cols-1',
                       )}
                     >
                       {mode !== 'preview' && (
@@ -1134,30 +1135,30 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                           aria-label="Specification Markdown"
                           value={activeSpec.values.body ?? ''}
                           onChange={(e) => patchSpec(activeSpec.id, { body: e.target.value })}
-                          placeholder={`# Context & Goals\n\nDescribe architecture, interfaces, constraints, invariants, and rollout plan…`}
-                          className="min-h-[300px] w-full resize-y bg-transparent p-4 font-mono text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/50"
+                          placeholder="# Context & Goals\n\nDescribe architecture, interfaces, constraints, invariants, and rollout plan…"
+                          className="min-h-[320px] w-full resize-y bg-transparent p-4 font-mono text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/50"
                         />
                       )}
                       {mode !== 'edit' && (
-                        <div className="min-h-[300px] overflow-y-auto bg-background/60 p-4">
+                        <div className="min-h-[320px] overflow-y-auto bg-background/70 p-4">
                           <MarkdownPreview source={activeSpec.values.body ?? ''} />
                         </div>
                       )}
                     </div>
                   </section>
 
-                  {/* DOMAIN MODULE 1: Full-Stack Acceptance & Rollout Checklist */}
+                  {/* Full-Stack: Acceptance & Rollout Checklist */}
                   {kit.id === 'hobby-full-stack' && (
-                    <section className="space-y-3 rounded-xl border border-border bg-surface/30 p-4">
+                    <section className="space-y-3 rounded-lg border border-border bg-surface/25 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <ListChecks className="size-4 text-primary" />
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                            Acceptance &amp; Rollout Checklist
+                          <h3 className="text-sm font-medium text-foreground">
+                            Acceptance &amp; rollout checklist
                           </h3>
                         </div>
                         {checklist.length > 0 && (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2.5">
                             <span className="font-mono text-xs tabular-nums text-muted-foreground">
                               {doneChecks}/{checklist.length} ({checkPct}%)
                             </span>
@@ -1167,16 +1168,16 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                       </div>
 
                       {checklist.length > 0 && (
-                        <div className="space-y-1">
+                        <div className="divide-y divide-border/60 rounded-md border border-border bg-background">
                           {checklist.map((item) => (
                             <div
                               key={item.id}
-                              className="group flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/80 px-2.5 py-1.5 text-xs"
+                              className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
                             >
                               <button
                                 type="button"
                                 onClick={() => toggleChecklistItem(item.id)}
-                                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                                className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                               >
                                 {item.done ? (
                                   <CheckSquare className="size-4 shrink-0 text-success" />
@@ -1196,7 +1197,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                                 type="button"
                                 onClick={() => removeChecklistItem(item.id)}
                                 aria-label={`Remove criterion ${item.text}`}
-                                className="rounded p-1 text-muted-foreground opacity-60 hover:text-destructive hover:opacity-100"
+                                className="rounded p-1 text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="size-3.5" />
                               </button>
@@ -1221,7 +1222,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                         />
                         <Button
                           size="sm"
-                          variant="secondary"
+                          variant="outline"
                           className="h-8 shrink-0"
                           disabled={!newCheckText.trim()}
                           onClick={addChecklistItem}
@@ -1233,17 +1234,17 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                     </section>
                   )}
 
-                  {/* DOMAIN MODULE 2: Low-Level Benchmark Delta Table + Live SVG Comparison Bars */}
+                  {/* Low-Level: Benchmark Delta Table + Comparison Bars */}
                   {kit.id === 'hobby-low-level' && (
-                    <section className="space-y-3 rounded-xl border border-border bg-surface/30 p-4">
+                    <section className="space-y-3 rounded-lg border border-border bg-surface/25 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <BarChart3 className="size-4 text-primary" />
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                            Benchmark Delta Comparison
+                          <h3 className="text-sm font-medium text-foreground">
+                            Benchmark deltas
                           </h3>
                         </div>
-                        <span className="font-mono text-[11px] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground">
                           {benchmarks.length} metric{benchmarks.length === 1 ? '' : 's'}
                         </span>
                       </div>
@@ -1258,19 +1259,19 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                             return (
                               <div
                                 key={row.id}
-                                className="rounded-lg border border-border/70 bg-background/80 p-3 text-xs"
+                                className="rounded-md border border-border bg-background p-3 text-xs"
                               >
                                 <div className="mb-2 flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-foreground">{row.metric}</span>
-                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                    <span className="font-medium text-foreground">{row.metric}</span>
+                                    <span className="font-mono text-[11px] text-muted-foreground">
                                       ({row.lowerIsBetter ? 'lower is better' : 'higher is better'})
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2">
                                     <span
                                       className={cn(
-                                        'rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                                        'rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums',
                                         delta.improved
                                           ? 'bg-success/15 text-success'
                                           : 'bg-destructive/15 text-destructive',
@@ -1289,7 +1290,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                                   </div>
                                 </div>
 
-                                {/* Live SVG Baseline vs Current bar comparison */}
                                 <svg
                                   viewBox="0 0 400 34"
                                   className="h-9 w-full"
@@ -1304,7 +1304,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                                     y="3"
                                     width={(basePct / 100) * 280}
                                     height="10"
-                                    rx="3"
+                                    rx="2"
                                     className="fill-muted-foreground/35"
                                   />
                                   <text x="322" y="11" className="fill-muted-foreground text-[9px]" fontFamily="monospace">
@@ -1319,7 +1319,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                                     y="20"
                                     width={(currPct / 100) * 280}
                                     height="10"
-                                    rx="3"
+                                    rx="2"
                                     className={delta.improved ? 'fill-success' : 'fill-destructive'}
                                   />
                                   <text x="322" y="28" className="fill-foreground text-[9px] font-semibold" fontFamily="monospace">
@@ -1332,7 +1332,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                         </div>
                       )}
 
-                      {/* Inline add benchmark row */}
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,2fr)_88px_88px_72px_auto_auto]">
                         <Input
                           value={benchMetric}
@@ -1369,14 +1368,14 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                         <button
                           type="button"
                           onClick={() => setBenchLowerBetter((v) => !v)}
-                          className="h-8 rounded-md border border-border bg-background px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                          className="h-8 rounded-md border border-border bg-background px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
                           title="Toggle whether lower or higher numbers are better"
                         >
                           {benchLowerBetter ? '↓ Lower' : '↑ Higher'}
                         </button>
                         <Button
                           size="sm"
-                          variant="secondary"
+                          variant="outline"
                           className="h-8"
                           disabled={!benchMetric.trim() || benchBase === '' || benchCurr === ''}
                           onClick={addBenchmarkRow}
@@ -1388,14 +1387,14 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                     </section>
                   )}
 
-                  {/* DOMAIN MODULE 3: Security Research PoC / Reproduction Canvas */}
+                  {/* Security Research: PoC / Reproduction Canvas */}
                   {kit.id === 'hobby-security-research' && (
-                    <section className="overflow-hidden rounded-xl border border-border bg-surface/30">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-surface/50 px-3.5 py-2">
+                    <section className="overflow-hidden rounded-lg border border-border bg-surface/25">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-surface/40 px-4 py-2">
                         <div className="flex items-center gap-2">
                           <Terminal className="size-4 text-primary" />
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                            PoC / Reproduction Canvas
+                          <h3 className="text-sm font-medium text-foreground">
+                            PoC / reproducer
                           </h3>
                         </div>
                         <div className="flex items-center gap-2">
@@ -1403,7 +1402,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                             aria-label="PoC language"
                             value={activeSpec.values.pocLang ?? 'bash'}
                             onChange={(e) => patchSpec(activeSpec.id, { pocLang: e.target.value })}
-                            className="h-6 rounded border border-border bg-background px-1.5 font-mono text-[11px] text-foreground outline-none"
+                            className="h-7 rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground outline-none"
                           >
                             {POC_LANGS.map((lang) => (
                               <option key={lang} value={lang}>
@@ -1416,12 +1415,12 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                             value={activeSpec.values.target ?? ''}
                             onChange={(e) => patchSpec(activeSpec.id, { target: e.target.value })}
                             placeholder="Target / version"
-                            className="h-6 w-36 rounded border border-border bg-background px-2 font-mono text-[11px] text-foreground outline-none"
+                            className="h-7 w-36 rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground outline-none"
                           />
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-6 px-2 text-[11px]"
+                            className="h-7 px-2 text-xs"
                             onClick={() => copyText(activeSpec.values.pocCode ?? '', 'poc')}
                           >
                             {copiedKey === 'poc' ? (
@@ -1443,61 +1442,57 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                     </section>
                   )}
 
-                  {/* ATTACHED ARTIFACTS STRIP (all domains) */}
-                  <section className="space-y-3 rounded-xl border border-border bg-surface/30 p-4">
+                  {/* Attached Artifacts */}
+                  <section className="space-y-3 rounded-lg border border-border bg-surface/25 p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Code2 className="size-4 text-primary" />
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                          Attached {preset.artifactNoun}s ({attachedArtifacts.length})
+                        <h3 className="text-sm font-medium text-foreground">
+                          Attached {preset.artifactNoun.toLowerCase()}s ({attachedArtifacts.length})
                         </h3>
                       </div>
                     </div>
 
                     {attachedArtifacts.length > 0 && (
-                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="divide-y divide-border/60 rounded-md border border-border bg-background">
                         {attachedArtifacts.map((art) => {
                           const url = safeExternalUrl(art.url);
                           return (
                             <div
                               key={art.id}
-                              className="flex flex-col justify-between gap-1.5 rounded-lg border border-border/80 bg-background p-2.5 text-xs"
+                              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
                             >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="truncate font-medium text-foreground">{art.name}</div>
-                                  <div className="text-[10px] text-muted-foreground">{art.kind}</div>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => removeAttachedArtifact(art.id)}
-                                  aria-label={`Remove artifact ${art.name}`}
-                                  className="rounded p-0.5 text-muted-foreground hover:text-destructive"
-                                >
-                                  <Trash2 className="size-3.5" />
-                                </button>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-[11px]">
-                                {art.metric ? (
-                                  <span className="truncate font-mono text-muted-foreground">{art.metric}</span>
-                                ) : (
-                                  <span />
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span className="truncate font-medium text-foreground">{art.name}</span>
+                                <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                  {art.kind}
+                                </span>
+                                {art.metric && (
+                                  <span className="font-mono text-muted-foreground">{art.metric}</span>
                                 )}
+                              </div>
+                              <div className="flex items-center gap-2">
                                 {url ? (
                                   <a
                                     href={url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                                   >
                                     <span>Open</span>
                                     <ExternalLink className="size-3" />
                                   </a>
                                 ) : art.url ? (
-                                  <span className="truncate font-mono text-[10px] text-muted-foreground">
-                                    {art.url}
-                                  </span>
+                                  <span className="font-mono text-muted-foreground">{art.url}</span>
                                 ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => removeAttachedArtifact(art.id)}
+                                  aria-label={`Remove artifact ${art.name}`}
+                                  className="rounded p-1 text-muted-foreground hover:text-destructive"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
                               </div>
                             </div>
                           );
@@ -1505,7 +1500,6 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                       </div>
                     )}
 
-                    {/* Inline attach bar */}
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1.5fr)_140px_120px_minmax(0,1.5fr)_auto]">
                       <Input
                         value={artName}
@@ -1554,7 +1548,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
                       />
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="outline"
                         className="h-8"
                         disabled={!artName.trim()}
                         onClick={addAttachedArtifact}

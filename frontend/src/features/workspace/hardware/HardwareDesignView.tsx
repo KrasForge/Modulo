@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   MapPin,
   Maximize2,
+  PanelRight,
   Plus,
   Trash2,
   Upload,
@@ -14,6 +15,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { Button, Input, Textarea, cn } from '@/ui';
+import { ChoraCanvas } from '../../chora/ChoraCanvas';
 import { isoDate } from '../planner';
 import { newKitId, type KitItem } from '../hobbyKits';
 import type { BespokeKitViewProps } from '../life/WeightliftingView';
@@ -116,6 +118,7 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
   const [newBomQty, setNewBomQty] = useState('1');
   const [newBomSpec, setNewBomSpec] = useState('');
   const [rightTab, setRightTab] = useState<'specs' | 'bom' | 'pins'>('specs');
+  const [inspectorOpen, setInspectorOpen] = useState(true);
   const panStartRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
   const selected = useMemo(
@@ -174,7 +177,30 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
         updateSelected({
           stlData: dataUrl,
           stlFileName: file.name,
+          assemblyData: '',
+          assemblyFileName: '',
+          assemblyFormat: '',
           dimensions: `${mesh.sizeMm.x} × ${mesh.sizeMm.y} × ${mesh.sizeMm.z} mm`,
+        });
+      } else if (
+        lower.endsWith('.glb') ||
+        lower.endsWith('.gltf') ||
+        lower.endsWith('.step') ||
+        lower.endsWith('.stp')
+      ) {
+        const dataUrl = await readAsDataUrl(file, 8);
+        const format =
+          lower.endsWith('.step') || lower.endsWith('.stp')
+            ? 'step'
+            : lower.endsWith('.gltf')
+              ? 'gltf'
+              : 'glb';
+        updateSelected({
+          assemblyData: dataUrl,
+          assemblyFileName: file.name,
+          assemblyFormat: format,
+          stlData: '',
+          stlFileName: '',
         });
       } else if (file.type.startsWith('image/') || lower.endsWith('.svg')) {
         const dataUrl = await readAsDataUrl(file, 6);
@@ -182,11 +208,14 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
           previewImage: dataUrl,
           stlData: '',
           stlFileName: '',
+          assemblyData: '',
+          assemblyFileName: '',
+          assemblyFormat: '',
         });
         setZoom(1);
         setPan({ x: 0, y: 0 });
       } else {
-        setUploadErr('Drop a PNG, JPG, WebP, SVG rendering/schematic or a 3D .STL mesh.');
+        setUploadErr('Drop a PNG, JPG, WebP, SVG rendering/schematic, or a 3D .STL / .GLB / .STEP mesh.');
       }
     } catch (err) {
       setUploadErr(err instanceof Error ? err.message : 'Failed to load CAD file');
@@ -214,6 +243,26 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
       return null;
     }
   }, [selected?.values.stlData]);
+
+  const parsedAssembly = useMemo(() => {
+    if (!selected?.values.assemblyData) return null;
+    try {
+      const buffer = decodeBase64ToArrayBuffer(selected.values.assemblyData);
+      const format: 'glb' | 'gltf' | 'step' =
+        selected.values.assemblyFormat === 'step'
+          ? 'step'
+          : selected.values.assemblyFormat === 'gltf'
+            ? 'gltf'
+            : 'glb';
+      return {
+        name: selected.values.assemblyFileName || selected.values.name || 'Assembly',
+        buffer,
+        format,
+      };
+    } catch {
+      return null;
+    }
+  }, [selected?.values.assemblyData, selected?.values.assemblyFileName, selected?.values.assemblyFormat, selected?.values.name]);
 
   const callouts = useMemo(
     () => parseJsonArray<CalloutPin>(selected?.values.calloutsJson),
@@ -281,7 +330,7 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
             <div className="space-y-0.5">
               {designs.map((d) => {
                 const active = selected?.id === d.id;
-                const has3d = Boolean(d.values.stlData);
+                const has3d = Boolean(d.values.stlData || d.values.assemblyData);
                 const hasImg = Boolean(d.values.previewImage);
                 return (
                   <button
@@ -361,7 +410,7 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,.svg,.stl"
+                  accept="image/*,.svg,.stl,.glb,.gltf,.step,.stp"
                   className="hidden"
                   onChange={onFileInput}
                 />
@@ -370,12 +419,12 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
                   size="sm"
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-7 gap-1 px-2 text-xxs"
+                  className="h-7 gap-1.5 px-2.5 text-xs"
                 >
-                  <Upload className="size-3" />
-                  <span>Load Render / STL</span>
+                  <Upload className="size-3.5" />
+                  <span>Load Render / 3D</span>
                 </Button>
-                {!parsedMesh && selected.values.previewImage && (
+                {!parsedMesh && !parsedAssembly && selected.values.previewImage && (
                   <>
                     <Button
                       type="button"
@@ -436,6 +485,17 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
                 >
                   <Grid3X3 className="size-3.5" />
                 </Button>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant={inspectorOpen ? 'secondary' : 'ghost'}
+                  title="Toggle inspector panel"
+                  aria-label="Toggle inspector panel"
+                  onClick={() => setInspectorOpen((v) => !v)}
+                  className="h-7 w-7"
+                >
+                  <PanelRight className="size-3.5" />
+                </Button>
               </div>
             </header>
 
@@ -467,7 +527,19 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
                   : undefined
               }
             >
-              {parsedMesh ? (
+              {parsedAssembly ? (
+                <div className="size-full overflow-auto p-4">
+                  <ChoraCanvas
+                    label={parsedAssembly.name}
+                    source={{
+                      kind: 'assembly',
+                      buffer: parsedAssembly.buffer,
+                      format: parsedAssembly.format,
+                      name: parsedAssembly.name,
+                    }}
+                  />
+                </div>
+              ) : parsedMesh ? (
                 <StlViewportCanvas mesh={parsedMesh} showGrid={showGrid} />
               ) : selected.values.previewImage ? (
                 <div
@@ -553,11 +625,10 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
                   </div>
                   <div className="space-y-1">
                     <div className="text-sm font-medium text-foreground">
-                      Drop a CAD rendering, schematic, or 3D .STL mesh here
+                      Drop a CAD rendering, schematic, or 3D mesh (.STL, .GLB, .STEP)
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Supports PNG, JPG, WebP, SVG (with pan/zoom &amp; callout pins) and interactive
-                      3D .STL orbit preview.
+                      Supports PNG, JPG, WebP, SVG (pan/zoom &amp; callout pins), 3D .STL orbit preview, and Morphe .GLB/.STEP assemblies.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2">
@@ -570,8 +641,9 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
             </div>
           </main>
 
-          {/* RIGHT: Live Properties, BOM & Callout Inspector (`w-72`) */}
-          <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
+          {/* RIGHT: Collapsible Properties, BOM & Callout Inspector (`w-72`) */}
+          {inspectorOpen && (
+          <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-surface/25 text-xs">
             <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
               {(
                 [
@@ -599,46 +671,37 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
               {rightTab === 'specs' && (
                 <>
-                  <div className="space-y-1">
-                    <label className="text-xxs font-medium text-muted-foreground">Stage</label>
-                    <div className="flex flex-wrap gap-1">
-                      {DESIGN_STAGES.map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => updateSelected({ status: st })}
-                          className={cn(
-                            'rounded-md px-2 py-0.5 text-xxs font-medium transition-colors',
-                            selected.values.status === st
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-surface-2 text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {st}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xxs font-medium text-muted-foreground">Format / Type</label>
-                    <div className="flex flex-wrap gap-1">
-                      {DESIGN_TYPES.map((tp) => (
-                        <button
-                          key={tp}
-                          type="button"
-                          onClick={() => updateSelected({ type: tp })}
-                          className={cn(
-                            'rounded-md border px-2 py-0.5 text-xxs transition-colors',
-                            selected.values.type === tp
-                              ? 'border-primary bg-primary/10 font-medium text-foreground'
-                              : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {tp}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                      <span className="text-xs text-muted-foreground">Stage</span>
+                      <select
+                        aria-label="Design stage"
+                        value={selected.values.status ?? DESIGN_STAGES[0]}
+                        onChange={(e) => updateSelected({ status: e.target.value })}
+                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                      >
+                        {DESIGN_STAGES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-xs text-muted-foreground">Format</span>
+                      <select
+                        aria-label="Design format"
+                        value={selected.values.type ?? DESIGN_TYPES[0]}
+                        onChange={(e) => updateSelected({ type: e.target.value })}
+                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                      >
+                        {DESIGN_TYPES.map((tp) => (
+                          <option key={tp} value={tp}>
+                            {tp}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -832,6 +895,7 @@ export function HardwareDesignView({ data, persist }: BespokeKitViewProps) {
               )}
             </div>
           </aside>
+          )}
         </>
       )}
     </div>

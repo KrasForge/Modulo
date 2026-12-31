@@ -6,13 +6,16 @@ import {
   CheckCircle2,
   CircuitBoard,
   ExternalLink,
+  FileUp,
   FlaskConical,
   Minus,
   PackagePlus,
   Plus,
   Search,
+  SlidersHorizontal,
   Trash2,
   Wrench,
+  X,
 } from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
 import {
@@ -56,6 +59,7 @@ import {
   type ElectronicsProject,
   type LabEntry,
 } from '../../features/workspace/electronicsWorkbench';
+import { importKicadBom, parseKicadBom } from '../../features/workspace/electronicsOps';
 import { isoDay } from '../../features/workspace/para';
 import type { WorkspaceViewProps } from '../../features/workspace/plugins/types';
 import { useElectronicsStore } from '../../features/workspace/useElectronicsStore';
@@ -139,7 +143,9 @@ export function ElectronicsProjectsView() {
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<'active' | 'done' | 'all'>('active');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [bomImportNote, setBomImportNote] = useState('');
 
   // Inline BOM quick-add state
   const [bomDesc, setBomDesc] = useState('');
@@ -149,6 +155,26 @@ export function ElectronicsProjectsView() {
 
   // Inline linked lab quick-log state
   const [quickLabTitle, setQuickLabTitle] = useState('');
+
+  const handleKicadCsv = (file?: File) => {
+    if (!file || !selected) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = parseKicadBom(String(reader.result ?? ''));
+      if (parsed.errors.length > 0 || parsed.lines.length === 0) {
+        setBomImportNote(parsed.errors[0] || 'No BOM rows found in CSV.');
+        return;
+      }
+      let summary = '';
+      setData((current) => {
+        const res = importKicadBom(current, selected.id, parsed.lines, 1);
+        summary = `Imported ${res.lines} KiCad BOM line${res.lines === 1 ? '' : 's'} (${res.matched} in stock, ${res.short} short).`;
+        return res.data;
+      });
+      setBomImportNote(summary);
+    };
+    reader.readAsText(file);
+  };
 
   const createProject = (rawTitle?: string) => {
     const title = (rawTitle ?? newTitle).trim();
@@ -289,19 +315,18 @@ export function ElectronicsProjectsView() {
       data-testid="electronics-projects-studio"
       className="flex h-full min-h-0 flex-1 overflow-hidden bg-background"
     >
-      {/* LEFT `w-64`: PROJECT TREE + INLINE CREATE */}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface/30">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
-          <div className="flex min-w-0 items-center gap-1.5">
+      {/* LEFT `w-60`: Slim Project List */}
+      <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/25">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
+          <div className="flex min-w-0 items-center gap-2">
             <CircuitBoard className="size-4 shrink-0 text-primary" aria-hidden="true" />
             <span className="truncate text-xs font-semibold text-foreground">Electronics Projects</span>
           </div>
-          <span className="rounded-full bg-surface-2 px-1.5 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {data.projects.length}
           </span>
         </div>
 
-        {/* Inline + New project */}
         <div className="space-y-2 border-b border-border/70 p-2.5">
           <form
             onSubmit={(e) => {
@@ -315,61 +340,48 @@ export function ElectronicsProjectsView() {
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="+ New project…"
               aria-label="New project title"
-              className="h-7 bg-background text-xs"
+              className="h-8 bg-background text-xs"
             />
             <Button
               type="submit"
               size="sm"
               disabled={!newTitle.trim()}
               aria-label="Create project"
-              className="h-7 shrink-0 px-2"
+              className="h-8 shrink-0 px-2"
             >
               <Plus className="size-3.5" aria-hidden="true" />
             </Button>
           </form>
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1.5 left-2 size-3.5 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search projects…"
-              aria-label="Search projects"
-              className="h-7 bg-background pl-7 text-xs"
-            />
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Project status scope"
-            className="flex items-center gap-1"
-          >
-            {(['active', 'done', 'all'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="tab"
-                aria-selected={scope === s}
-                onClick={() => setScope(s)}
-                className={cn(
-                  'flex-1 rounded px-1.5 py-0.5 text-[10px] font-medium capitalize transition-colors',
-                  scope === s
-                    ? 'bg-primary/15 text-primary'
-                    : 'text-muted-foreground hover:bg-surface hover:text-foreground',
-                )}
-              >
-                {s}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-2 left-2 size-3.5 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search…"
+                aria-label="Search projects"
+                className="h-7 bg-background pl-7 text-xs"
+              />
+            </div>
+            <select
+              aria-label="Project status scope"
+              value={scope}
+              onChange={(e) => setScope(e.target.value as 'active' | 'done' | 'all')}
+              className="h-7 rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus:border-primary"
+            >
+              <option value="active">Active</option>
+              <option value="done">Done</option>
+              <option value="all">All</option>
+            </select>
           </div>
         </div>
 
-        {/* Project Tree List */}
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
             <div className="px-2 py-8 text-center text-xs text-muted-foreground">
               {data.projects.length === 0
-                ? 'Type a project name above to start your hardware pipeline.'
+                ? 'Create a project above to start your hardware pipeline.'
                 : 'No projects match this filter.'}
             </div>
           ) : (
@@ -384,27 +396,27 @@ export function ElectronicsProjectsView() {
                     onClick={() => {
                       setSelectedId(item.id);
                       setConfirmDeleteId(null);
+                      setBomImportNote('');
                     }}
                     className={cn(
-                      'flex w-full flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors',
+                      'flex w-full flex-col gap-0.5 rounded-md px-2.5 py-2 text-left transition-colors',
                       isSelected
-                        ? 'bg-primary/10 text-foreground ring-1 ring-primary/25'
+                        ? 'bg-primary/10 text-foreground'
                         : 'text-foreground/85 hover:bg-surface',
                     )}
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="truncate text-xs font-medium">{item.title}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
                         r{item.revision}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] text-muted-foreground">
-                        {item.status}
-                      </span>
-                      <span className="truncate text-[10px] text-muted-foreground">{item.type}</span>
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span className="truncate">{item.status}</span>
+                      <span>·</span>
+                      <span className="truncate">{item.type}</span>
                       {blocked > 0 && (
-                        <span className="ml-auto inline-flex items-center gap-0.5 rounded bg-warning/15 px-1 py-px text-[10px] font-medium text-warning">
+                        <span className="ml-auto font-mono text-[11px] text-warning">
                           {blocked} BOM
                         </span>
                       )}
@@ -417,445 +429,481 @@ export function ElectronicsProjectsView() {
         </div>
       </aside>
 
-      {/* CENTER + RIGHT STUDIO */}
+      {/* MAIN STUDIO CANVAS + ON-DEMAND DETAILS DRAWER */}
       {!selected ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-          <CircuitBoard className="size-8 text-muted-foreground/60" aria-hidden="true" />
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-foreground">Electronics Hardware Studio</h2>
-            <p className="max-w-md text-xs text-muted-foreground">
-              Create a project on the left to manage its hardware stage pipeline, inline BOM procurement, and bench bring-up entries.
-            </p>
-          </div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+          <CircuitBoard className="size-7 text-muted-foreground/70" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-foreground">Electronics Projects</h2>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Create a project on the left to manage its build stage, KiCad BOM procurement, and bench bring-up runs.
+          </p>
         </div>
       ) : (
         <>
-          {/* CENTER CANVAS */}
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            {/* Borderless Editable Project Title Header */}
-            <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/40 px-5">
+            {/* Clean Top Header Bar */}
+            <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/30 px-5">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <Input
                   value={selected.title}
                   onChange={(e) => patchProject(selected.id, { title: e.target.value })}
                   aria-label="Project title"
                   placeholder="Untitled project"
-                  className="h-8 max-w-md border-transparent bg-transparent px-1.5 text-base font-semibold shadow-none hover:border-border focus-visible:border-primary focus-visible:bg-background"
+                  className="h-8 max-w-sm border-transparent bg-transparent px-1.5 text-base font-semibold shadow-none hover:border-border focus-visible:border-primary focus-visible:bg-background"
                 />
-                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">
                   Rev {selected.revision}
                 </span>
                 <StatusBadge status={selected.status} overrides={PROJECT_TONE} />
+                <span className="hidden text-xs text-muted-foreground md:inline">
+                  {selected.type}
+                </span>
               </div>
 
-              {pipelineIndex >= 0 && pipelineIndex < HARDWARE_PIPELINE_STAGES.length - 1 && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                {pipelineIndex >= 0 && pipelineIndex < HARDWARE_PIPELINE_STAGES.length - 1 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={() =>
+                      patchProject(selected.id, { status: HARDWARE_PIPELINE_STAGES[pipelineIndex + 1] })
+                    }
+                  >
+                    <span>Advance to {HARDWARE_PIPELINE_STAGES[pipelineIndex + 1]}</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  className="h-7 shrink-0 gap-1 text-xs"
-                  onClick={() =>
-                    patchProject(selected.id, { status: HARDWARE_PIPELINE_STAGES[pipelineIndex + 1] })
-                  }
+                  variant={detailsOpen ? 'secondary' : 'ghost'}
+                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  onClick={() => setDetailsOpen((v) => !v)}
                 >
-                  <span>Advance to {HARDWARE_PIPELINE_STAGES[pipelineIndex + 1]}</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                  <span>Details</span>
                 </Button>
-              )}
+              </div>
             </header>
 
-            {/* Scrollable Studio Canvas */}
-            <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-6">
-              {/* VISUAL CLICKABLE HARDWARE STAGE PIPELINE */}
-              <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Hardware Stage Pipeline
-                    </span>
-                    {(selected.status === 'Research' || selected.status === 'Archived') && (
-                      <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        Current: {selected.status}
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              <div className="mx-auto max-w-5xl space-y-6">
+                {/* Compact Single-Row Stage Stepper + Next Action */}
+                <section className="space-y-3 rounded-lg border border-border bg-surface/25 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                      <span>Build stage</span>
+                      <span className="font-mono text-xs text-muted-foreground">{pipelinePct}%</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="font-mono tabular-nums">{blockedFor(selected.id)} BOM open</span>
+                      <span>·</span>
+                      <span className="font-mono tabular-nums">
+                        {projectLab.length} bench run{projectLab.length === 1 ? '' : 's'}
                       </span>
-                    )}
+                      {repoHref && (
+                        <>
+                          <span>·</span>
+                          <a
+                            href={repoHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                          >
+                            <span>Repo</span>
+                            <ExternalLink className="size-3" />
+                          </a>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <span className="font-mono text-xs font-semibold tabular-nums text-primary">
-                    {pipelinePct}%
-                  </span>
-                </div>
 
-                <Progress value={pipelinePct} className="h-1.5" />
+                  <Progress value={pipelinePct} className="h-1.5" />
 
-                <ol
-                  aria-label="Hardware stage pipeline"
-                  className="grid grid-cols-2 gap-1.5 sm:grid-cols-5"
-                >
-                  {HARDWARE_PIPELINE_STAGES.map((stage, idx) => {
-                    const isCurrent = selected.status === stage;
-                    const isPast = pipelineIndex > idx;
-                    return (
-                      <li key={stage}>
-                        <button
-                          type="button"
-                          onClick={() => patchProject(selected.id, { status: stage })}
-                          aria-current={isCurrent ? 'step' : undefined}
-                          className={cn(
-                            'flex w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-all',
-                            isCurrent
-                              ? 'border-primary bg-primary/15 text-foreground ring-1 ring-primary/40'
-                              : isPast
-                                ? 'border-success/30 bg-success/10 text-success hover:bg-success/15'
-                                : 'border-border/70 bg-background/60 text-muted-foreground hover:border-border hover:text-foreground',
-                          )}
-                        >
-                          <span
+                  <ol
+                    aria-label="Hardware stage pipeline"
+                    className="flex items-center gap-1 overflow-x-auto pb-0.5"
+                  >
+                    {HARDWARE_PIPELINE_STAGES.map((stage, idx) => {
+                      const isCurrent = selected.status === stage;
+                      const isPast = pipelineIndex > idx;
+                      return (
+                        <li key={stage} className="shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => patchProject(selected.id, { status: stage })}
+                            aria-current={isCurrent ? 'step' : undefined}
                             className={cn(
-                              'flex size-4 shrink-0 items-center justify-center rounded-full font-mono text-[10px]',
+                              'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
                               isCurrent
-                                ? 'bg-primary text-primary-foreground'
+                                ? 'border-primary bg-primary/15 text-foreground'
                                 : isPast
-                                  ? 'bg-success text-white'
-                                  : 'bg-surface-2 text-muted-foreground',
+                                  ? 'border-success/30 bg-success/10 text-success hover:bg-success/15'
+                                  : 'border-transparent bg-background/60 text-muted-foreground hover:border-border hover:text-foreground',
                             )}
                           >
-                            {isPast ? <Check className="size-2.5" /> : idx + 1}
-                          </span>
-                          <span className="truncate">{stage}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
+                            {isPast ? (
+                              <Check className="size-3" />
+                            ) : (
+                              <span className="font-mono text-[11px] opacity-70">{idx + 1}</span>
+                            )}
+                            <span>{stage}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
 
-              {/* INLINE PROJECT BOM PROCUREMENT TABLE */}
-              <section className="overflow-hidden rounded-xl border border-border bg-surface/40">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <PackagePlus className="size-3.5 text-primary" aria-hidden="true" />
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Project BOM Procurement
-                    </h3>
-                    <span className="rounded-full bg-surface-2 px-2 py-px font-mono text-[10px] tabular-nums text-muted-foreground">
-                      {readyBomCount}/{projectBom.length} ready
-                    </span>
+                  <div className="flex items-center gap-2 border-t border-border/60 pt-2.5 text-xs">
+                    <span className="shrink-0 text-muted-foreground">Next bench action:</span>
+                    <input
+                      value={selected.nextAction}
+                      onChange={(e) => patchProject(selected.id, { nextAction: e.target.value })}
+                      placeholder="e.g. Probe +3V3 rail & verify I2S clock…"
+                      aria-label="Next bench action"
+                      className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/60"
+                    />
                   </div>
-                  {projectBom.length > 0 && (
+                </section>
+
+                {/* Inline Project BOM Procurement + KiCad CSV Import */}
+                <section className="overflow-hidden rounded-lg border border-border bg-surface/25">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
                     <div className="flex items-center gap-2">
-                      <Progress value={bomReadyPct} className="h-1.5 w-24" />
-                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                        {bomReadyPct}%
+                      <PackagePlus className="size-4 text-primary" aria-hidden="true" />
+                      <h3 className="text-sm font-medium text-foreground">BOM &amp; procurement</h3>
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                        {readyBomCount}/{projectBom.length} ready
                       </span>
                     </div>
-                  )}
-                </div>
-
-                {/* Inline + Add BOM item bar */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addBomItem();
-                  }}
-                  className="flex flex-wrap items-center gap-1.5 border-b border-border/70 bg-surface/20 px-3 py-2 text-xs"
-                >
-                  <Input
-                    value={bomDesc}
-                    onChange={(e) => setBomDesc(e.target.value)}
-                    placeholder="+ Add BOM item (e.g. 10k 0603, OPA1656)…"
-                    aria-label="BOM item description"
-                    className="h-7 min-w-44 flex-1 bg-background text-xs"
-                  />
-                  <Input
-                    type="number"
-                    min={1}
-                    value={bomQty}
-                    onChange={(e) => setBomQty(e.target.value)}
-                    placeholder="Qty"
-                    aria-label="BOM quantity"
-                    className="h-7 w-16 bg-background font-mono text-xs tabular-nums"
-                  />
-                  <Input
-                    value={bomMpn}
-                    onChange={(e) => setBomMpn(e.target.value)}
-                    placeholder="Part # / MPN"
-                    aria-label="BOM part number"
-                    className="h-7 w-32 bg-background font-mono text-xs"
-                  />
-                  <Input
-                    value={bomVendor}
-                    onChange={(e) => setBomVendor(e.target.value)}
-                    placeholder="Supplier"
-                    aria-label="BOM supplier"
-                    className="h-7 w-28 bg-background text-xs"
-                  />
-                  <Button type="submit" size="sm" disabled={!bomDesc.trim()} className="h-7 gap-1 px-2.5 text-xs">
-                    <Plus className="size-3.5" />
-                    Add
-                  </Button>
-                </form>
-
-                {projectBom.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-xs text-muted-foreground">
-                    No BOM items for this project yet. Add components above to track procurement.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="border-b border-border bg-surface/40 text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                        <tr>
-                          <th className="px-3.5 py-2 font-medium">Qty</th>
-                          <th className="px-2.5 py-2 font-medium">Part / Description</th>
-                          <th className="px-2.5 py-2 font-medium">Part #</th>
-                          <th className="px-2.5 py-2 font-medium">Supplier</th>
-                          <th className="px-2.5 py-2 font-medium">Status</th>
-                          <th className="px-3.5 py-2 text-right font-medium">Advance</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/60">
-                        {projectBom.map((line) => {
-                          const next = nextBomStatus(line.status);
-                          return (
-                            <tr key={line.id} className="hover:bg-surface/60">
-                              <td className="px-3.5 py-2">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  value={line.quantity}
-                                  aria-label={`Quantity for ${line.description}`}
-                                  onChange={(e) =>
-                                    patchBom(line.id, { quantity: Math.max(1, Number(e.target.value) || 1) })
-                                  }
-                                  className="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 font-mono tabular-nums text-foreground hover:border-border focus:border-primary focus:bg-background focus:outline-none"
-                                />
-                              </td>
-                              <td className="px-2.5 py-2 font-medium text-foreground">
-                                <input
-                                  type="text"
-                                  value={line.description}
-                                  aria-label={`Description for ${line.description}`}
-                                  onChange={(e) => patchBom(line.id, { description: e.target.value })}
-                                  className="w-full min-w-32 bg-transparent font-medium text-foreground focus:outline-none"
-                                />
-                              </td>
-                              <td className="px-2.5 py-2">
-                                <input
-                                  type="text"
-                                  value={line.mpn ?? ''}
-                                  placeholder="—"
-                                  aria-label={`Part number for ${line.description}`}
-                                  onChange={(e) => patchBom(line.id, { mpn: e.target.value || undefined })}
-                                  className="w-28 bg-transparent font-mono text-[11px] text-muted-foreground focus:text-foreground focus:outline-none"
-                                />
-                              </td>
-                              <td className="px-2.5 py-2">
-                                <input
-                                  type="text"
-                                  value={line.vendor ?? ''}
-                                  placeholder="—"
-                                  aria-label={`Supplier for ${line.description}`}
-                                  onChange={(e) => patchBom(line.id, { vendor: e.target.value || undefined })}
-                                  className="w-24 bg-transparent text-xs text-muted-foreground focus:text-foreground focus:outline-none"
-                                />
-                              </td>
-                              <td className="px-2.5 py-2">
-                                <StatusBadge status={line.status} overrides={BOM_TONE} />
-                              </td>
-                              <td className="px-3.5 py-2 text-right">
-                                <div className="inline-flex items-center justify-end gap-1.5">
-                                  {next ? (
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-6 gap-1 px-2 text-[11px]"
-                                      onClick={() => patchBom(line.id, { status: next })}
-                                    >
-                                      <span>{next}</span>
-                                      <ArrowRight className="size-3" aria-hidden="true" />
-                                    </Button>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
-                                      <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                                      Done
-                                    </span>
-                                  )}
-                                  <button
-                                    type="button"
-                                    aria-label={`Remove BOM item ${line.description}`}
-                                    onClick={() => removeBom(line.id)}
-                                    className="p-1 text-muted-foreground/70 hover:text-destructive"
-                                  >
-                                    <Trash2 className="size-3.5" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-
-              {/* LINKED RECENT LAB ENTRIES */}
-              <section className="overflow-hidden rounded-xl border border-border bg-surface/40">
-                <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <FlaskConical className="size-3.5 text-primary" aria-hidden="true" />
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Recent Lab Entries
-                    </h3>
-                  </div>
-                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                    {projectLab.length} logged
-                  </span>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addQuickLab();
-                  }}
-                  className="flex items-center gap-1.5 border-b border-border/70 bg-surface/20 px-3 py-2"
-                >
-                  <Input
-                    value={quickLabTitle}
-                    onChange={(e) => setQuickLabTitle(e.target.value)}
-                    placeholder="+ Quick-log bench test for this project…"
-                    aria-label="Quick log bench test"
-                    className="h-7 flex-1 bg-background text-xs"
-                  />
-                  <Button type="submit" size="sm" variant="outline" disabled={!quickLabTitle.trim()} className="h-7 px-2.5 text-xs">
-                    Log test
-                  </Button>
-                </form>
-
-                {projectLab.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-                    No bench tests or bring-up notes logged for {selected.title} yet.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-border/60">
-                    {projectLab.slice(0, 8).map((entry) => (
-                      <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate font-medium text-foreground">{entry.title}</span>
-                            <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] text-muted-foreground">
-                              {entry.type}
-                            </span>
-                          </div>
-                          {(entry.observed || entry.expected) && (
-                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                              {entry.observed || entry.expected}
-                            </p>
-                          )}
-                        </div>
+                    <div className="flex items-center gap-3">
+                      {projectBom.length > 0 && (
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] text-muted-foreground">
-                            {entry.date} · {entry.minutes}m
+                          <Progress value={bomReadyPct} className="h-1.5 w-20" />
+                          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                            {bomReadyPct}%
                           </span>
-                          <StatusBadge
-                            status={entry.status}
-                            overrides={{ passed: 'success', failed: 'destructive' }}
-                          />
                         </div>
-                      </div>
-                    ))}
+                      )}
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface">
+                        <FileUp className="size-3.5" aria-hidden="true" />
+                        <span>Import KiCad CSV</span>
+                        <input
+                          type="file"
+                          accept=".csv,text/csv"
+                          aria-label="Import KiCad BOM CSV"
+                          className="sr-only"
+                          onChange={(e) => {
+                            handleKicadCsv(e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
-                )}
-              </section>
+
+                  {bomImportNote && (
+                    <div role="status" className="border-b border-border/70 bg-primary/5 px-4 py-2 text-xs text-foreground">
+                      {bomImportNote}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addBomItem();
+                    }}
+                    className="flex flex-wrap items-center gap-1.5 border-b border-border/70 bg-surface/15 px-3.5 py-2 text-xs"
+                  >
+                    <Input
+                      value={bomDesc}
+                      onChange={(e) => setBomDesc(e.target.value)}
+                      placeholder="+ Add BOM item (e.g. 10k 0603, OPA1656)…"
+                      aria-label="BOM item description"
+                      className="h-8 min-w-44 flex-1 bg-background text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={1}
+                      value={bomQty}
+                      onChange={(e) => setBomQty(e.target.value)}
+                      placeholder="Qty"
+                      aria-label="BOM quantity"
+                      className="h-8 w-16 bg-background font-mono text-xs tabular-nums"
+                    />
+                    <Input
+                      value={bomMpn}
+                      onChange={(e) => setBomMpn(e.target.value)}
+                      placeholder="Part # / MPN"
+                      aria-label="BOM part number"
+                      className="h-8 w-32 bg-background font-mono text-xs"
+                    />
+                    <Input
+                      value={bomVendor}
+                      onChange={(e) => setBomVendor(e.target.value)}
+                      placeholder="Supplier"
+                      aria-label="BOM supplier"
+                      className="h-8 w-28 bg-background text-xs"
+                    />
+                    <Button type="submit" size="sm" disabled={!bomDesc.trim()} className="h-8 gap-1 px-2.5 text-xs">
+                      <Plus className="size-3.5" />
+                      Add
+                    </Button>
+                  </form>
+
+                  {projectBom.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-xs text-muted-foreground">
+                      No BOM lines yet. Add components above or import a KiCad BOM CSV.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="border-b border-border bg-surface/40 text-left text-xs text-muted-foreground">
+                          <tr>
+                            <th className="px-3.5 py-2 font-medium">Qty</th>
+                            <th className="px-2.5 py-2 font-medium">Part / description</th>
+                            <th className="px-2.5 py-2 font-medium">Part #</th>
+                            <th className="px-2.5 py-2 font-medium">Supplier</th>
+                            <th className="px-2.5 py-2 font-medium">Status</th>
+                            <th className="px-3.5 py-2 text-right font-medium">Advance</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60">
+                          {projectBom.map((line) => {
+                            const next = nextBomStatus(line.status);
+                            return (
+                              <tr key={line.id} className="hover:bg-surface/50">
+                                <td className="px-3.5 py-2">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={line.quantity}
+                                    aria-label={`Quantity for ${line.description}`}
+                                    onChange={(e) =>
+                                      patchBom(line.id, { quantity: Math.max(1, Number(e.target.value) || 1) })
+                                    }
+                                    className="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 font-mono tabular-nums text-foreground hover:border-border focus:border-primary focus:bg-background focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-2.5 py-2 font-medium text-foreground">
+                                  <input
+                                    type="text"
+                                    value={line.description}
+                                    aria-label={`Description for ${line.description}`}
+                                    onChange={(e) => patchBom(line.id, { description: e.target.value })}
+                                    className="w-full min-w-32 bg-transparent font-medium text-foreground focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-2.5 py-2">
+                                  <input
+                                    type="text"
+                                    value={line.mpn ?? ''}
+                                    placeholder="—"
+                                    aria-label={`Part number for ${line.description}`}
+                                    onChange={(e) => patchBom(line.id, { mpn: e.target.value || undefined })}
+                                    className="w-28 bg-transparent font-mono text-xs text-muted-foreground focus:text-foreground focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-2.5 py-2">
+                                  <input
+                                    type="text"
+                                    value={line.vendor ?? ''}
+                                    placeholder="—"
+                                    aria-label={`Supplier for ${line.description}`}
+                                    onChange={(e) => patchBom(line.id, { vendor: e.target.value || undefined })}
+                                    className="w-24 bg-transparent text-xs text-muted-foreground focus:text-foreground focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-2.5 py-2">
+                                  <StatusBadge status={line.status} overrides={BOM_TONE} />
+                                </td>
+                                <td className="px-3.5 py-2 text-right">
+                                  <div className="inline-flex items-center justify-end gap-1.5">
+                                    {next ? (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 gap-1 px-2 text-xs"
+                                        onClick={() => patchBom(line.id, { status: next })}
+                                      >
+                                        <span>{next}</span>
+                                        <ArrowRight className="size-3" aria-hidden="true" />
+                                      </Button>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
+                                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                                        Done
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove BOM item ${line.description}`}
+                                      onClick={() => removeBom(line.id)}
+                                      className="p-1 text-muted-foreground/70 hover:text-destructive"
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                {/* Linked Bench Log */}
+                <section className="overflow-hidden rounded-lg border border-border bg-surface/25">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <FlaskConical className="size-4 text-primary" aria-hidden="true" />
+                      <h3 className="text-sm font-medium text-foreground">Bench log</h3>
+                    </div>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      {projectLab.length} logged · {(projectLab.reduce((s, e) => s + e.minutes, 0) / 60).toFixed(1)}h
+                    </span>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addQuickLab();
+                    }}
+                    className="flex items-center gap-1.5 border-b border-border/70 bg-surface/15 px-3.5 py-2"
+                  >
+                    <Input
+                      value={quickLabTitle}
+                      onChange={(e) => setQuickLabTitle(e.target.value)}
+                      placeholder="+ Quick-log bench test for this project…"
+                      aria-label="Quick log bench test"
+                      className="h-8 flex-1 bg-background text-xs"
+                    />
+                    <Button type="submit" size="sm" variant="outline" disabled={!quickLabTitle.trim()} className="h-8 px-3 text-xs">
+                      Log test
+                    </Button>
+                  </form>
+
+                  {projectLab.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                      No bench tests or bring-up notes logged for {selected.title} yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-border/60">
+                      {projectLab.slice(0, 8).map((entry) => (
+                        <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate font-medium text-foreground">{entry.title}</span>
+                              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                {entry.type}
+                              </span>
+                            </div>
+                            {(entry.observed || entry.expected) && (
+                              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                {entry.observed || entry.expected}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {entry.date} · {entry.minutes}m
+                            </span>
+                            <StatusBadge
+                              status={entry.status}
+                              overrides={{ passed: 'success', failed: 'destructive' }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           </main>
 
-          {/* RIGHT `w-80`: LIVE INLINE PROJECT INSPECTOR */}
-          <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
-            <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Project Inspector
-              </span>
-              <span className="font-mono text-[10px] text-muted-foreground">Live synced</span>
+          {/* COLLAPSIBLE DETAILS DRAWER */}
+          {detailsOpen && (
+          <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/25 text-xs">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
+              <span className="font-medium text-foreground">Project details</span>
+              <button
+                type="button"
+                aria-label="Close project details"
+                onClick={() => setDetailsOpen(false)}
+                className="rounded p-1 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3.5">
-              {/* Type Pills */}
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-medium text-muted-foreground">Type</span>
-                <div className="flex flex-wrap gap-1">
-                  {ELECTRONICS_PROJECT_TYPES.map((tp) => (
-                    <button
-                      key={tp}
-                      type="button"
-                      onClick={() => patchProject(selected.id, { type: tp })}
-                      className={cn(
-                        'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                        selected.type === tp
-                          ? 'border-primary bg-primary/15 text-foreground'
-                          : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {tp}
-                    </button>
-                  ))}
-                </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="space-y-1">
+                  <span className="text-xs text-muted-foreground">Type</span>
+                  <select
+                    aria-label="Project type"
+                    value={selected.type}
+                    onChange={(e) =>
+                      patchProject(selected.id, { type: e.target.value as ElectronicsProject['type'] })
+                    }
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                  >
+                    {ELECTRONICS_PROJECT_TYPES.map((tp) => (
+                      <option key={tp} value={tp}>
+                        {tp}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1">
+                  <span className="text-xs text-muted-foreground">Stage</span>
+                  <select
+                    aria-label="Project stage"
+                    value={selected.status}
+                    onChange={(e) =>
+                      patchProject(selected.id, { status: e.target.value as ElectronicsProject['status'] })
+                    }
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                  >
+                    {ELECTRONICS_PROJECT_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
-              {/* Revision & Target Date */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <label className="space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Revision</span>
+                  <span className="text-xs text-muted-foreground">Revision</span>
                   <Input
                     value={selected.revision}
                     onChange={(e) => patchProject(selected.id, { revision: e.target.value })}
                     placeholder="A"
-                    className="h-7 bg-background font-mono text-xs"
+                    className="h-8 bg-background font-mono text-xs"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Target Date</span>
+                  <span className="text-xs text-muted-foreground">Target date</span>
                   <Input
                     type="date"
                     value={selected.targetDate ?? ''}
                     onChange={(e) => patchProject(selected.id, { targetDate: e.target.value || undefined })}
-                    className="h-7 bg-background font-mono text-xs"
+                    className="h-8 bg-background font-mono text-xs"
                   />
                 </label>
               </div>
 
-              {/* Full Stage Selector (incl. Research & Archived) */}
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Stage</span>
-                <select
-                  aria-label="Project stage"
-                  value={selected.status}
-                  onChange={(e) =>
-                    patchProject(selected.id, { status: e.target.value as ElectronicsProject['status'] })
-                  }
-                  className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  {ELECTRONICS_PROJECT_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {/* Next Action */}
-              <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Next Bench Action</span>
-                <Input
-                  value={selected.nextAction}
-                  onChange={(e) => patchProject(selected.id, { nextAction: e.target.value })}
-                  placeholder="e.g. Probe +3V3 rail & verify I2S clock"
-                  className="h-7 bg-background text-xs"
-                />
-              </label>
-
-              {/* Definition of Done */}
-              <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Definition of Done</span>
+                <span className="text-xs text-muted-foreground">Definition of done</span>
                 <Textarea
                   rows={4}
                   value={selected.definitionOfDone}
@@ -865,16 +913,15 @@ export function ElectronicsProjectsView() {
                 />
               </label>
 
-              {/* Schematic / Repo Link */}
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Schematic / Repo Link</span>
-                <div className="flex items-center gap-1">
+                <span className="text-xs text-muted-foreground">Schematic / repo URL</span>
+                <div className="flex items-center gap-1.5">
                   <Input
                     type="url"
                     value={selected.repository ?? ''}
                     onChange={(e) => patchProject(selected.id, { repository: e.target.value || undefined })}
                     placeholder="https://…"
-                    className="h-7 flex-1 bg-background font-mono text-[11px]"
+                    className="h-8 flex-1 bg-background font-mono text-xs"
                   />
                   {repoHref && (
                     <a
@@ -882,7 +929,7 @@ export function ElectronicsProjectsView() {
                       target="_blank"
                       rel="noreferrer"
                       aria-label="Open repository link"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:text-foreground"
                     >
                       <ExternalLink className="size-3.5" />
                     </a>
@@ -890,29 +937,10 @@ export function ElectronicsProjectsView() {
                 </div>
               </label>
 
-              {/* Live Metrics */}
-              <dl className="divide-y divide-border/60 rounded-lg border border-border bg-background/70 px-3 py-1">
-                <div className="flex justify-between py-1.5">
-                  <dt className="text-muted-foreground">Open BOM blockers</dt>
-                  <dd className="font-mono tabular-nums text-foreground">{blockedFor(selected.id)}</dd>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <dt className="text-muted-foreground">Bench runs</dt>
-                  <dd className="font-mono tabular-nums text-foreground">{projectLab.length}</dd>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <dt className="text-muted-foreground">Bench hours</dt>
-                  <dd className="font-mono tabular-nums text-foreground">
-                    {(projectLab.reduce((s, e) => s + e.minutes, 0) / 60).toFixed(1)}h
-                  </dd>
-                </div>
-              </dl>
-
-              {/* Two-step inline delete */}
               <div className="border-t border-border pt-3">
                 {confirmDeleteId === selected.id ? (
-                  <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5">
-                    <p className="text-[11px] font-medium text-destructive">
+                  <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-2.5">
+                    <p className="text-xs font-medium text-destructive">
                       Delete &ldquo;{selected.title}&rdquo; along with its BOM &amp; lab entries?
                     </p>
                     <div className="flex items-center gap-1.5">
@@ -920,7 +948,7 @@ export function ElectronicsProjectsView() {
                         type="button"
                         size="sm"
                         variant="destructive"
-                        className="h-6 flex-1 text-[11px]"
+                        className="h-7 flex-1 text-xs"
                         onClick={() => removeProject(selected.id)}
                       >
                         Confirm delete
@@ -929,7 +957,7 @@ export function ElectronicsProjectsView() {
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-6 text-[11px]"
+                        className="h-7 text-xs"
                         onClick={() => setConfirmDeleteId(null)}
                       >
                         Cancel
@@ -941,7 +969,7 @@ export function ElectronicsProjectsView() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-7 w-full gap-1.5 text-[11px] text-destructive hover:text-destructive"
+                    className="h-8 w-full gap-1.5 text-xs text-destructive hover:text-destructive"
                     onClick={() => setConfirmDeleteId(selected.id)}
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
@@ -951,6 +979,7 @@ export function ElectronicsProjectsView() {
               </div>
             </div>
           </aside>
+          )}
         </>
       )}
     </div>
@@ -1526,6 +1555,7 @@ export function ElectronicsLabView() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [projectFilter, setProjectFilter] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const effectiveQuickProjectId =
@@ -1550,6 +1580,7 @@ export function ElectronicsLabView() {
     };
     setData((current) => ({ ...current, lab: [entry, ...current.lab] }));
     setSelectedId(entry.id);
+    setInspectorOpen(true);
     setQlTitle('');
     setConfirmDeleteId(null);
   };
@@ -1604,20 +1635,18 @@ export function ElectronicsLabView() {
     >
       {/* LEFT MAIN PANE: QUICK-LOG + FILTERS + BENCH LOG LIST */}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top Notebook Header & Telemetry */}
-        <header className="shrink-0 border-b border-border bg-surface/40 px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5">
+        {/* Clean Notebook Header with Underline Tabs */}
+        <header className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/30 px-5">
+          <div className="flex items-center gap-5">
+            <div className="flex items-center gap-2">
               <FlaskConical className="size-4 text-primary" aria-hidden="true" />
-              <span className="text-xs font-semibold tracking-tight text-foreground">
-                Bench Test &amp; Bring-up Notebook
-              </span>
+              <h1 className="text-sm font-semibold text-foreground">Build &amp; Test</h1>
             </div>
 
             <div
               role="tablist"
               aria-label="Filter bench entries by status"
-              className="inline-flex flex-wrap items-center rounded-lg border border-border/80 bg-surface/70 p-0.5"
+              className="flex h-12 items-stretch gap-1"
             >
               {(['all', ...LAB_STATUSES] as const).map((s) => (
                 <button
@@ -1627,30 +1656,31 @@ export function ElectronicsLabView() {
                   aria-selected={statusFilter === s}
                   onClick={() => setStatusFilter(s)}
                   className={cn(
-                    'h-6 rounded-md px-2 text-[11px] font-medium capitalize transition-colors',
+                    'relative flex items-center px-2 text-xs font-medium capitalize transition-colors',
                     statusFilter === s
-                      ? 'bg-background text-foreground shadow-xs'
+                      ? 'text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {s === 'all' ? 'All' : s}
+                  {statusFilter === s && (
+                    <span className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" />
+                  )}
                 </button>
               ))}
             </div>
+          </div>
 
-            <div className="ml-auto flex items-center gap-3 text-xs">
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                Pass <strong className="text-foreground">{passPct}%</strong>
-              </span>
-              {failedCount > 0 && (
-                <span className="rounded-full bg-destructive/15 px-2 py-0.5 font-mono text-[11px] font-medium text-destructive">
-                  {failedCount} failed
-                </span>
-              )}
-              <span className="hidden font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
-                {(totalMinutes / 60).toFixed(1)}h bench
-              </span>
-            </div>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="font-mono tabular-nums text-muted-foreground">
+              Pass <strong className="text-foreground">{passPct}%</strong>
+            </span>
+            {failedCount > 0 && (
+              <span className="font-mono font-medium text-destructive">{failedCount} failed</span>
+            )}
+            <span className="hidden font-mono tabular-nums text-muted-foreground sm:inline">
+              {(totalMinutes / 60).toFixed(1)}h bench
+            </span>
           </div>
         </header>
 
@@ -1660,29 +1690,26 @@ export function ElectronicsLabView() {
             e.preventDefault();
             quickLog();
           }}
-          className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface/20 px-4 py-2 text-xs"
+          className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface/20 px-5 py-2.5 text-xs"
         >
-          <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Quick log
-          </span>
           <Input
             value={qlTitle}
             onChange={(e) => setQlTitle(e.target.value)}
             placeholder={
               data.projects.length === 0
                 ? 'Create an electronics project first to log bench runs…'
-                : 'Test or bring-up title (e.g. +3V3 rail ripple check)…'
+                : 'Log test or bring-up measurement (e.g. +3V3 rail ripple check)…'
             }
             aria-label="Bench entry title"
             disabled={data.projects.length === 0}
-            className="h-7 min-w-48 flex-1 bg-background text-xs"
+            className="h-8 min-w-48 flex-1 bg-background text-xs"
           />
           <select
             aria-label="Bench entry type"
             value={qlType}
             disabled={data.projects.length === 0}
             onChange={(e) => setQlType(e.target.value as LabEntry['type'])}
-            className="h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
           >
             {LAB_ENTRY_TYPES.map((tp) => (
               <option key={tp} value={tp}>
@@ -1695,7 +1722,7 @@ export function ElectronicsLabView() {
             value={effectiveQuickProjectId}
             disabled={data.projects.length === 0}
             onChange={(e) => setQlProjectId(e.target.value)}
-            className="h-7 max-w-44 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-8 max-w-44 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
           >
             {data.projects.length === 0 ? (
               <option value="">No projects</option>
@@ -1711,7 +1738,7 @@ export function ElectronicsLabView() {
             type="submit"
             size="sm"
             disabled={!qlTitle.trim() || !effectiveQuickProjectId}
-            className="h-7 gap-1 px-2.5 text-xs"
+            className="h-8 gap-1 px-3 text-xs"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Log
@@ -1719,15 +1746,15 @@ export function ElectronicsLabView() {
         </form>
 
         {/* Search & Project Filter Row */}
-        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-4 py-2">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-5 py-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1.5 left-2 size-3.5 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search measurements, expected/observed, notes…"
               aria-label="Search bench entries"
-              className="h-7 bg-background pl-7 text-xs"
+              className="h-8 bg-background pl-8 text-xs"
             />
           </div>
           {data.projects.length > 0 && (
@@ -1735,7 +1762,7 @@ export function ElectronicsLabView() {
               aria-label="Filter by project"
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
-              className="h-7 max-w-48 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="h-8 max-w-48 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
             >
               <option value="">All projects</option>
               {data.projects.map((p) => (
@@ -1745,15 +1772,16 @@ export function ElectronicsLabView() {
               ))}
             </select>
           )}
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {filtered.length} run{filtered.length === 1 ? '' : 's'}
           </span>
         </div>
 
         {/* Bench Log List */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <div className="mx-auto max-w-5xl">
           {data.projects.length === 0 ? (
-            <div className="mx-auto mt-10 max-w-md rounded-xl border border-dashed border-border p-8 text-center">
+            <div className="mx-auto mt-10 max-w-md rounded-lg border border-dashed border-border p-8 text-center">
               <CircuitBoard className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
               <p className="mt-2 text-sm font-medium text-foreground">Add an electronics project first</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -1761,35 +1789,34 @@ export function ElectronicsLabView() {
               </p>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="mx-auto mt-10 max-w-md rounded-xl border border-dashed border-border p-8 text-center">
+            <div className="mx-auto mt-10 max-w-md rounded-lg border border-dashed border-border p-8 text-center">
               <FlaskConical className="mx-auto size-6 text-muted-foreground/60" aria-hidden="true" />
               <p className="mt-2 text-sm font-medium text-foreground">
                 {data.lab.length === 0 ? 'No bench entries yet' : 'No matching bench entries'}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Use the Quick log bar above to record bring-up checks, measurements, and test results.
+                Log bring-up checks, scope measurements, and pass/fail verdicts above.
               </p>
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface/20">
               {filtered.map((item) => {
-                const isSelected = selected?.id === item.id;
+                const isSelected = inspectorOpen && selected?.id === item.id;
                 const completed = item.status === 'Done' || item.status === 'Passed';
                 return (
                   <div
                     key={item.id}
                     onClick={() => {
                       setSelectedId(item.id);
+                      setInspectorOpen(true);
                       setConfirmDeleteId(null);
                     }}
                     className={cn(
-                      'cursor-pointer rounded-xl border transition-colors',
-                      isSelected
-                        ? 'border-primary/40 bg-primary/10'
-                        : 'border-border bg-surface/40 hover:bg-surface',
+                      'cursor-pointer transition-colors',
+                      isSelected ? 'bg-primary/8' : 'hover:bg-surface/60',
                     )}
                   >
-                    <div className="flex items-start gap-2.5 px-3.5 py-2.5">
+                    <div className="flex items-start gap-3 px-4 py-3">
                       <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
                         <Checkbox
                           checked={completed}
@@ -1800,20 +1827,20 @@ export function ElectronicsLabView() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={cn(
-                              'truncate text-xs font-semibold',
+                              'truncate text-sm font-medium',
                               completed ? 'text-muted-foreground line-through' : 'text-foreground',
                             )}
                           >
                             {item.title}
                           </span>
-                          <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] text-muted-foreground">
+                          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted-foreground">
                             {item.type}
                           </span>
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span className="truncate">{projectTitle(item.projectId)}</span>
                           <span>·</span>
                           <span className="font-mono">{item.date}</span>
@@ -1821,15 +1848,16 @@ export function ElectronicsLabView() {
                           <span className="font-mono tabular-nums">{item.minutes}m</span>
                         </div>
                         {(item.expected.trim() || item.observed.trim()) && (
-                          <div className="mt-1.5 grid gap-1.5 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-[11px] sm:grid-cols-2">
+                          <div className="mt-2 grid gap-2 rounded-md border border-border/60 bg-background/70 px-3 py-1.5 text-xs sm:grid-cols-2">
                             <div className="min-w-0 truncate">
-                              <span className="text-muted-foreground">Exp: </span>
-                              <span className="text-foreground">{item.expected || '—'}</span>
+                              <span className="text-muted-foreground">Expected: </span>
+                              <span className="font-mono text-foreground">{item.expected || '—'}</span>
                             </div>
                             <div className="min-w-0 truncate">
-                              <span className="text-muted-foreground">Obs: </span>
+                              <span className="text-muted-foreground">Observed: </span>
                               <span
                                 className={cn(
+                                  'font-mono',
                                   item.status === 'Failed'
                                     ? 'font-medium text-destructive'
                                     : item.status === 'Passed'
@@ -1843,36 +1871,61 @@ export function ElectronicsLabView() {
                           </div>
                         )}
                       </div>
-                      <StatusBadge
-                        status={item.status}
-                        overrides={{ passed: 'success', failed: 'destructive' }}
-                      />
+                      <div className="flex shrink-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => patchEntry(item.id, { status: 'Passed' })}
+                          className={cn(
+                            'rounded border px-2 py-0.5 text-xs font-medium transition-colors',
+                            item.status === 'Passed'
+                              ? 'border-success/50 bg-success/15 text-success'
+                              : 'border-border bg-background text-muted-foreground hover:text-success',
+                          )}
+                        >
+                          Pass
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => patchEntry(item.id, { status: 'Failed' })}
+                          className={cn(
+                            'rounded border px-2 py-0.5 text-xs font-medium transition-colors',
+                            item.status === 'Failed'
+                              ? 'border-destructive/50 bg-destructive/15 text-destructive'
+                              : 'border-border bg-background text-muted-foreground hover:text-destructive',
+                          )}
+                        >
+                          Fail
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
+          </div>
         </div>
       </main>
 
-      {/* RIGHT `w-80 xl:w-96`: LIVE BENCH ENTRY INSPECTOR */}
-      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs xl:w-96">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Bench Entry Inspector
-          </span>
-          {selected && <span className="font-mono text-[10px] text-muted-foreground">{selected.date}</span>}
+      {/* ON-DEMAND BENCH ENTRY INSPECTOR */}
+      {inspectorOpen && selected && (
+      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/25 text-xs xl:w-96">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
+          <span className="font-medium text-foreground">Bench run details</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-muted-foreground">{selected.date}</span>
+            <button
+              type="button"
+              aria-label="Close bench inspector"
+              onClick={() => setInspectorOpen(false)}
+              className="rounded p-1 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
-          {!selected ? (
-            <div className="flex h-full flex-col items-center justify-center py-12 text-center text-muted-foreground">
-              <FlaskConical className="mb-2 size-6 opacity-50" aria-hidden="true" />
-              <p className="text-xs font-medium text-foreground">No bench entry selected</p>
-              <p className="mt-1 text-[11px]">Select a run or quick-log one on the left to inspect and edit live.</p>
-            </div>
-          ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="space-y-3.5">
               {/* Inline Title */}
               <label className="block space-y-1">
@@ -2090,9 +2143,9 @@ export function ElectronicsLabView() {
                 )}
               </div>
             </div>
-          )}
         </div>
       </aside>
+      )}
     </div>
   );
 }

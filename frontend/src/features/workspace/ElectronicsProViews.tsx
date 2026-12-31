@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   CircuitBoard,
+  ClipboardPaste,
   Cpu,
   Download,
   ExternalLink,
@@ -10,10 +11,13 @@ import {
   GitBranch,
   Plus,
   ShoppingCart,
+  SlidersHorizontal,
   Trash2,
   Truck,
   Wrench,
+  X,
 } from 'lucide-react';
+import { parseFpgaReport } from './engineering/engineeringParsers';
 import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
 import { Choice, EmptyPanel, Field, Panel, ViewShell } from './viewkit';
 import { isoDate } from './planner';
@@ -105,6 +109,7 @@ function BoardStudioPanel({
   const [selectedId, setSelectedId] = useState(revisions.at(-1)?.id);
   const [erratum, setErratum] = useState('');
   const [newCheckLabel, setNewCheckLabel] = useState('');
+  const [fabOpen, setFabOpen] = useState(false);
   const [confirmDeleteRevId, setConfirmDeleteRevId] = useState<string | null>(null);
 
   const selected = revisions.find((item) => item.id === selectedId) ?? revisions.at(-1)!;
@@ -148,23 +153,22 @@ function BoardStudioPanel({
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
       {/* CENTER WORKSPACE */}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top Board & Revision Bar */}
-        <header className="shrink-0 space-y-3 border-b border-border bg-surface/40 px-5 py-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Clean Board & Revision Header */}
+        <header className="shrink-0 space-y-3 border-b border-border bg-surface/30 px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {project?.title ?? 'PCB Board'}
-                </span>
-                <span className="rounded-full bg-surface-2 px-2 py-px font-mono text-[10px] text-muted-foreground">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{project?.title ?? 'PCB board'}</span>
+                <span>·</span>
+                <span className="font-mono">
                   {selected.fab} · {selected.quantity} pcs
+                  {selected.cost !== undefined ? ` · ${money(selected.cost)}` : ''}
                 </span>
               </div>
               <h2 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-foreground">{board}</h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* Revision Tabs */}
+            <div className="flex flex-wrap items-center gap-2">
               <div
                 className="inline-flex flex-wrap items-center gap-1"
                 role="tablist"
@@ -181,14 +185,14 @@ function BoardStudioPanel({
                       setConfirmDeleteRevId(null);
                     }}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors',
+                      'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors',
                       item.id === selected.id
-                        ? 'border-primary/50 bg-primary/15 font-medium text-foreground'
-                        : 'border-border bg-background/70 text-muted-foreground hover:bg-surface hover:text-foreground',
+                        ? 'border-primary/50 bg-primary/10 font-medium text-foreground'
+                        : 'border-border bg-background text-muted-foreground hover:bg-surface hover:text-foreground',
                     )}
                   >
                     <span className="font-semibold">Rev {item.revision}</span>
-                    <span className={cn('text-[10px]', item.status === 'Superseded' && 'line-through')}>
+                    <span className={cn('text-[11px]', item.status === 'Superseded' && 'line-through')}>
                       {item.status}
                     </span>
                   </button>
@@ -199,7 +203,7 @@ function BoardStudioPanel({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 gap-1.5 text-xs"
+                className="h-8 gap-1.5 text-xs"
                 onClick={() => {
                   let created: BoardRevision | undefined;
                   if (
@@ -216,6 +220,17 @@ function BoardStudioPanel({
               >
                 <GitBranch className="size-3.5" aria-hidden="true" />
                 Spin next revision
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant={fabOpen ? 'secondary' : 'ghost'}
+                className="h-8 gap-1.5 px-2.5 text-xs"
+                onClick={() => setFabOpen((v) => !v)}
+              >
+                <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                <span>Fab &amp; order</span>
               </Button>
             </div>
           </div>
@@ -235,7 +250,7 @@ function BoardStudioPanel({
                   }
                   aria-current={index === step ? 'step' : undefined}
                   className={cn(
-                    'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                     STEP_TONE(index, step),
                   )}
                 >
@@ -247,19 +262,20 @@ function BoardStudioPanel({
         </header>
 
         {/* Scrollable Center: Pre-order Checklist & Errata */}
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="mx-auto max-w-5xl space-y-5">
           {/* Pre-order & Bring-up Checklist */}
           <section
             aria-label="Pre-order checklist"
-            className="space-y-3 rounded-xl border border-border bg-surface/40 p-4"
+            className="space-y-3 rounded-lg border border-border bg-surface/25 p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Pre-order &amp; Bring-up Checklist
+                <h3 className="text-sm font-medium text-foreground">
+                  Pre-order &amp; bring-up checklist
                 </h3>
                 {checklistDone(selected) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-medium text-success">
+                  <span className="inline-flex items-center gap-1 rounded bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
                     <CheckCircle2 className="size-3" />
                     Fab ready
                   </span>
@@ -339,12 +355,12 @@ function BoardStudioPanel({
           </section>
 
           {/* Errata & Bodges */}
-          <section aria-label="Errata" className="space-y-3 rounded-xl border border-border bg-surface/40 p-4">
+          <section aria-label="Errata" className="space-y-3 rounded-lg border border-border bg-surface/25 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Errata &amp; Bodges on Rev {selected.revision}
+              <h3 className="text-sm font-medium text-foreground">
+                Errata &amp; bodges on Rev {selected.revision}
               </h3>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 {selected.errata.filter((e) => !e.fixedIn).length} open
               </span>
             </div>
@@ -456,40 +472,46 @@ function BoardStudioPanel({
               </p>
             )}
           </section>
+          </div>
         </div>
       </main>
 
-      {/* RIGHT `w-80`: LIVE INLINE FAB & ORDER INSPECTOR */}
-      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Rev {selected.revision} · Fab &amp; Order
+      {/* ON-DEMAND FAB & ORDER DRAWER */}
+      {fabOpen && (
+      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/25 text-xs">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
+          <span className="font-medium text-foreground">
+            Rev {selected.revision} · Fab &amp; order
           </span>
-          <span className="font-mono text-[10px] text-muted-foreground">{money(selected.cost)}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-muted-foreground">{money(selected.cost)}</span>
+            <button
+              type="button"
+              aria-label="Close fab details"
+              onClick={() => setFabOpen(false)}
+              className="rounded p-1 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5">
-          {/* Fab House Pills */}
-          <div className="space-y-1">
-            <span className="text-[11px] text-muted-foreground">Fab House</span>
-            <div className="flex flex-wrap gap-1">
+        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4">
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">Fab house</span>
+            <select
+              aria-label="Fab house"
+              value={selected.fab}
+              onChange={(e) => patch({ fab: e.target.value as BoardRevision['fab'] })}
+              className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+            >
               {FAB_HOUSES.map((fab) => (
-                <button
-                  key={fab}
-                  type="button"
-                  onClick={() => patch({ fab })}
-                  className={cn(
-                    'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                    selected.fab === fab
-                      ? 'border-primary bg-primary/15 text-foreground'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                  )}
-                >
+                <option key={fab} value={fab}>
                   {fab}
-                </button>
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+          </label>
 
           {/* Linked Project + Revision */}
           <div className="grid grid-cols-3 gap-2">
@@ -713,6 +735,7 @@ function BoardStudioPanel({
           </div>
         </div>
       </aside>
+      )}
     </div>
   );
 }
@@ -1119,6 +1142,10 @@ function DesignStudioPanel({
 
   const [build, setBuild] = useState(() => blankBuild(design.id));
   const [chartTab, setChartTab] = useState<'fmax' | 'lut'>('fmax');
+  const [specsOpen, setSpecsOpen] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteNotice, setPasteNotice] = useState('');
   const [confirmDeleteBuildId, setConfirmDeleteBuildId] = useState<string | null>(null);
   const [confirmDeleteDesign, setConfirmDeleteDesign] = useState(false);
 
@@ -1132,29 +1159,42 @@ function DesignStudioPanel({
     if (!build.date) return;
     if (persist((current) => ({ ...current, fpgaBuilds: [...current.fpgaBuilds, build] }))) {
       setBuild(blankBuild(design.id));
+      setPasteNotice('');
     }
+  };
+
+  const applyPastedReport = () => {
+    const parsed = parseFpgaReport(pasteText);
+    const found = Object.entries(parsed).filter(([, v]) => v !== undefined);
+    if (found.length === 0) {
+      setPasteNotice('No LUT, FF, BRAM, DSP, Fmax, or WNS metrics recognized in pasted text.');
+      return;
+    }
+    setBuild((cur) => ({ ...cur, ...parsed }));
+    setPasteNotice(`Extracted ${found.map(([k, v]) => `${k.toUpperCase()}=${v}`).join(', ')}. Review and click Log.`);
+    setPasteText('');
+    setPasteOpen(false);
   };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
       {/* CENTER WORKSPACE */}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top Design & Timing Telemetry Bar */}
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/40 px-5 py-3">
+        {/* Clean Top Design & Timing Header */}
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/30 px-5 py-3">
           <div className="min-w-0">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="font-mono text-xs text-muted-foreground">
               {[design.device, design.toolchain, design.targetMhz ? `Target ${design.targetMhz} MHz` : '']
                 .filter(Boolean)
-                .join(' · ') || 'FPGA RTL Design'}
-            </span>
+                .join(' · ') || 'FPGA RTL design'}
+            </div>
             <h2 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-foreground">{design.name}</h2>
           </div>
 
-          {/* Timing Slack & Simulation Badges */}
           <div className="flex flex-wrap items-center gap-2">
             {latest && (
-              <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1 text-xs">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">WNS</span>
+              <div className="flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1 text-xs">
+                <span className="text-muted-foreground">WNS</span>
                 <span
                   className={cn(
                     'font-mono font-semibold tabular-nums',
@@ -1168,7 +1208,7 @@ function DesignStudioPanel({
                   {latest.slack !== undefined ? `${latest.slack > 0 ? '+' : ''}${latest.slack} ns` : '—'}
                 </span>
                 <span className="text-border">|</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Fmax</span>
+                <span className="text-muted-foreground">Fmax</span>
                 <span className="font-mono font-semibold tabular-nums text-foreground">
                   {latest.fmax !== undefined ? `${latest.fmax} MHz` : '—'}
                 </span>
@@ -1193,90 +1233,142 @@ function DesignStudioPanel({
                 Sim {latest.simulation.toLowerCase()}
               </Badge>
             )}
+
+            <Button
+              type="button"
+              size="sm"
+              variant={specsOpen ? 'secondary' : 'ghost'}
+              className="h-8 gap-1.5 px-2.5 text-xs"
+              onClick={() => setSpecsOpen((v) => !v)}
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+              <span>Device &amp; capacity</span>
+            </Button>
           </div>
         </header>
 
-        {/* Inline Quick-Log Build Bar */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            logBuild();
-          }}
-          className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface/20 px-4 py-2 text-xs"
-        >
-          <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Log build
-          </span>
-          <Input
-            type="date"
-            aria-label="Build date"
-            value={build.date}
-            onChange={(e) => setBuild({ ...build, date: e.target.value })}
-            className="h-7 w-32 bg-background font-mono text-xs"
-          />
-          <Input
-            aria-label="Build commit"
-            placeholder="Commit"
-            value={build.commit ?? ''}
-            onChange={(e) => setBuild({ ...build, commit: e.target.value || undefined })}
-            className="h-7 w-20 bg-background font-mono text-xs"
-          />
-          {RESOURCES.map((res) => (
-            <Input
-              key={res.key}
-              inputMode="numeric"
-              aria-label={`${res.label} used`}
-              placeholder={res.label}
-              title={`${res.label} used`}
-              value={numText(build[res.key])}
-              onChange={(e) => setBuild({ ...build, [res.key]: num(e.target.value) })}
-              className="h-7 w-16 bg-background font-mono text-xs tabular-nums"
-            />
-          ))}
-          <Input
-            inputMode="decimal"
-            aria-label="Fmax MHz"
-            placeholder="Fmax"
-            title="Fmax (MHz)"
-            value={numText(build.fmax)}
-            onChange={(e) => setBuild({ ...build, fmax: num(e.target.value) })}
-            className="h-7 w-16 bg-background font-mono text-xs tabular-nums"
-          />
-          <Input
-            inputMode="decimal"
-            aria-label="WNS slack ns"
-            placeholder="WNS ns"
-            title="Worst negative slack (ns)"
-            value={build.slack === undefined ? '' : String(build.slack)}
-            onChange={(e) => {
-              const raw = e.target.value.trim();
-              const parsed = Number(raw.replace(',', '.'));
-              setBuild({ ...build, slack: raw === '' || !Number.isFinite(parsed) ? undefined : parsed });
-            }}
-            className="h-7 w-18 bg-background font-mono text-xs tabular-nums"
-          />
-          <select
-            aria-label="Simulation status"
-            value={build.simulation}
-            onChange={(e) => setBuild({ ...build, simulation: e.target.value as FpgaBuild['simulation'] })}
-            className="h-7 rounded-md border border-border bg-background px-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            {SIMULATION_STATES.map((st) => (
-              <option key={st} value={st}>
-                Sim: {st}
-              </option>
-            ))}
-          </select>
-          <Button type="submit" size="sm" disabled={!build.date} className="h-7 gap-1 px-2.5 text-xs">
-            <Plus className="size-3.5" aria-hidden="true" />
-            Log
-          </Button>
-        </form>
+        {/* Scrollable Studio Canvas */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="mx-auto max-w-5xl space-y-5">
+          {/* Breathable 2-Row Synthesis Log Composer + Paste Report Parser */}
+          <section className="space-y-2.5 rounded-lg border border-border bg-surface/25 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">Log synthesis build</span>
+              <Button
+                type="button"
+                size="sm"
+                variant={pasteOpen ? 'secondary' : 'outline'}
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => setPasteOpen((v) => !v)}
+              >
+                <ClipboardPaste className="size-3.5" aria-hidden="true" />
+                <span>Paste Vivado / Yosys / nextpnr report</span>
+              </Button>
+            </div>
 
-        {/* Scrollable Telemetry & Build History */}
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+            {pasteOpen && (
+              <div className="space-y-2 rounded-md border border-border bg-background p-2.5">
+                <Textarea
+                  rows={4}
+                  aria-label="Synthesis report text"
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder="Paste Vivado utilization/timing summary, Yosys stat, or nextpnr log (e.g. | Slice LUTs* | 11700 | ... Max frequency: 148.5 MHz WNS(ns): 0.84)"
+                  className="font-mono text-xs"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPasteOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="button" size="sm" className="h-7 text-xs" disabled={!pasteText.trim()} onClick={applyPastedReport}>
+                    Parse &amp; fill fields
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {pasteNotice && (
+              <p role="status" className="text-xs text-primary">
+                {pasteNotice}
+              </p>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                logBuild();
+              }}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-9"
+            >
+              <Input
+                type="date"
+                aria-label="Build date"
+                value={build.date}
+                onChange={(e) => setBuild({ ...build, date: e.target.value })}
+                className="h-8 bg-background font-mono text-xs sm:col-span-2 lg:col-span-2"
+              />
+              <Input
+                aria-label="Build commit"
+                placeholder="Commit"
+                value={build.commit ?? ''}
+                onChange={(e) => setBuild({ ...build, commit: e.target.value || undefined })}
+                className="h-8 bg-background font-mono text-xs"
+              />
+              {RESOURCES.map((res) => (
+                <Input
+                  key={res.key}
+                  inputMode="numeric"
+                  aria-label={`${res.label} used`}
+                  placeholder={res.label}
+                  title={`${res.label} used`}
+                  value={numText(build[res.key])}
+                  onChange={(e) => setBuild({ ...build, [res.key]: num(e.target.value) })}
+                  className="h-8 bg-background font-mono text-xs tabular-nums"
+                />
+              ))}
+              <Input
+                inputMode="decimal"
+                aria-label="Fmax MHz"
+                placeholder="Fmax MHz"
+                title="Fmax (MHz)"
+                value={numText(build.fmax)}
+                onChange={(e) => setBuild({ ...build, fmax: num(e.target.value) })}
+                className="h-8 bg-background font-mono text-xs tabular-nums"
+              />
+              <Input
+                inputMode="decimal"
+                aria-label="WNS slack ns"
+                placeholder="WNS ns"
+                title="Worst negative slack (ns)"
+                value={build.slack === undefined ? '' : String(build.slack)}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  const parsed = Number(raw.replace(',', '.'));
+                  setBuild({ ...build, slack: raw === '' || !Number.isFinite(parsed) ? undefined : parsed });
+                }}
+                className="h-8 bg-background font-mono text-xs tabular-nums"
+              />
+              <select
+                aria-label="Simulation status"
+                value={build.simulation}
+                onChange={(e) => setBuild({ ...build, simulation: e.target.value as FpgaBuild['simulation'] })}
+                className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-2 lg:col-span-2"
+              >
+                {SIMULATION_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    Sim: {st}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" size="sm" disabled={!build.date} className="h-8 gap-1 text-xs">
+                <Plus className="size-3.5" aria-hidden="true" />
+                Log
+              </Button>
+            </form>
+          </section>
+
           {(check?.fmaxDrop !== undefined || (check?.lutGrowth ?? 0) > 10) && (
-            <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/8 px-3.5 py-2.5 text-xs text-foreground">
+            <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/8 px-3.5 py-2.5 text-xs text-foreground">
               <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
               <span>
                 Latest build:{' '}
@@ -1293,16 +1385,13 @@ function DesignStudioPanel({
 
           {latest ? (
             <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-              {/* Live Interactive SVG Resource Utilisation Gauges */}
               <section
                 aria-label="Utilisation"
-                className="space-y-3 rounded-xl border border-border bg-surface/40 p-4"
+                className="space-y-3 rounded-lg border border-border bg-surface/25 p-4"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Resource Utilisation
-                  </h3>
-                  <span className="font-mono text-[10px] text-muted-foreground">{latest.date}</span>
+                  <h3 className="text-sm font-medium text-foreground">Resource utilisation</h3>
+                  <span className="font-mono text-xs text-muted-foreground">{latest.date}</span>
                 </div>
                 <div className="space-y-2.5">
                   {RESOURCES.map((resource) => (
@@ -1324,18 +1413,15 @@ function DesignStudioPanel({
                 </div>
               </section>
 
-              {/* Trend Chart */}
-              <section className="space-y-3 rounded-xl border border-border bg-surface/40 p-4">
+              <section className="space-y-3 rounded-lg border border-border bg-surface/25 p-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Build Trend
-                  </h3>
-                  <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5 text-xs">
+                  <h3 className="text-sm font-medium text-foreground">Build trend</h3>
+                  <div className="inline-flex rounded-md border border-border bg-background p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setChartTab('fmax')}
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                        'rounded px-2 py-0.5 text-xs font-medium transition-colors',
                         chartTab === 'fmax'
                           ? 'bg-surface-2 text-foreground'
                           : 'text-muted-foreground hover:text-foreground',
@@ -1347,7 +1433,7 @@ function DesignStudioPanel({
                       type="button"
                       onClick={() => setChartTab('lut')}
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                        'rounded px-2 py-0.5 text-xs font-medium transition-colors',
                         chartTab === 'lut'
                           ? 'bg-surface-2 text-foreground'
                           : 'text-muted-foreground hover:text-foreground',
@@ -1384,19 +1470,19 @@ function DesignStudioPanel({
 
           {/* Build History Table */}
           {builds.length > 0 && (
-            <section className="overflow-hidden rounded-xl border border-border bg-surface/40">
+            <section className="overflow-hidden rounded-lg border border-border bg-surface/25">
               <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Synthesis &amp; Timing History
+                <h3 className="text-sm font-medium text-foreground">
+                  Synthesis &amp; timing history
                 </h3>
-                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
                   {builds.length} build{builds.length === 1 ? '' : 's'}
                 </span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <caption className="sr-only">{design.name} builds</caption>
-                  <thead className="border-b border-border bg-surface/50 text-left text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <thead className="border-b border-border bg-surface/40 text-left text-xs text-muted-foreground">
                     <tr>
                       {['Date', 'Commit', 'LUT', 'FF', 'BRAM', 'DSP', 'Fmax', 'WNS', 'Sim', ''].map((head) => (
                         <th key={head} scope="col" className="px-3 py-2 font-medium">
@@ -1471,19 +1557,31 @@ function DesignStudioPanel({
               </div>
             </section>
           )}
+          </div>
         </div>
       </main>
 
-      {/* RIGHT `w-80`: LIVE INLINE FPGA DESIGN & CAPACITY INSPECTOR */}
-      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/30 text-xs">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Design &amp; Device Specs
+      {/* ON-DEMAND FPGA DESIGN & CAPACITY DRAWER */}
+      {specsOpen && (
+      <aside className="flex w-80 shrink-0 flex-col border-l border-border bg-surface/25 text-xs">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
+          <span className="font-medium text-foreground">
+            Device &amp; capacity
           </span>
-          <span className="font-mono text-[10px] text-muted-foreground">{design.toolchain}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-muted-foreground">{design.toolchain}</span>
+            <button
+              type="button"
+              aria-label="Close device specs"
+              onClick={() => setSpecsOpen(false)}
+              className="rounded p-1 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5">
+        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4">
           <label className="block space-y-1">
             <span className="text-[11px] text-muted-foreground">Design Name</span>
             <Input
@@ -1515,26 +1613,21 @@ function DesignStudioPanel({
             </label>
           </div>
 
-          <div className="space-y-1">
-            <span className="text-[11px] text-muted-foreground">Toolchain</span>
-            <div className="flex flex-wrap gap-1">
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">Toolchain</span>
+            <select
+              aria-label="FPGA toolchain"
+              value={design.toolchain}
+              onChange={(e) => patchDesign({ toolchain: e.target.value as FpgaDesign['toolchain'] })}
+              className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+            >
               {FPGA_TOOLCHAINS.map((tc) => (
-                <button
-                  key={tc}
-                  type="button"
-                  onClick={() => patchDesign({ toolchain: tc })}
-                  className={cn(
-                    'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                    design.toolchain === tc
-                      ? 'border-primary bg-primary/15 text-foreground'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                  )}
-                >
+                <option key={tc} value={tc}>
                   {tc}
-                </button>
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+          </label>
 
           <label className="block space-y-1">
             <span className="text-[11px] text-muted-foreground">Linked Project</span>
@@ -1635,6 +1728,7 @@ function DesignStudioPanel({
           </div>
         </div>
       </aside>
+      )}
     </div>
   );
 }
