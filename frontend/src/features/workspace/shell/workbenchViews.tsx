@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Archive, AudioLines, AudioWaveform, Binary, Bot, CalendarRange, ChartSpline, CircuitBoard, ClipboardCheck, Cpu, Factory, Gauge, Layers, ListTree, Mountain, PackageSearch, Scale, Server, ShieldCheck, Zap, type LucideIcon } from 'lucide-react';
+import { Archive, AudioLines, AudioWaveform, Binary, Bot, CalendarRange, ChartSpline, CircuitBoard, ClipboardCheck, Cpu, Factory, FileText, Gauge, Layers, ListTree, Mountain, PackageSearch, Scale, Server, ShieldCheck, Zap, type LucideIcon } from 'lucide-react';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
 /**
@@ -14,6 +14,7 @@ function view(id: string, label: string, icon: LucideIcon, order: number, mode: 
 const homelab = () => import('../homelabOps/HomelabOikosViews');
 
 export const WORKBENCH_VIEWS: readonly ViewContribution[] = [
+  view('swe-specs', 'Specs', FileText, 19, 'hobby-stack-deep-tech', async () => (await import('../swe/SweSpecsView')).SweSpecsView),
   view('swe-scope', 'Plan', ListTree, 20, 'hobby-stack-deep-tech', async () => (await import('../swe/SweScopeArchView')).SweScopeArchView),
   view('swe-schedule', 'Schedule', CalendarRange, 21, 'hobby-stack-deep-tech', async () => (await import('../swe/SweScheduleCcpmView')).SweScheduleCcpmView),
   view('swe-execution', 'Build', Mountain, 22, 'hobby-stack-deep-tech', async () => (await import('../swe/SweExecutionHillView')).SweExecutionHillView),

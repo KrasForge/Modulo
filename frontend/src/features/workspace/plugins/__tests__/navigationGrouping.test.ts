@@ -180,7 +180,7 @@ describe('installed-plugin navigation grouping', () => {
     expect(CATALOG).toHaveLength(471);
     expect(infrastructure[0].groupMembers?.map((view) => view.id)).toEqual(['homelab-services', 'homelab-backups']);
     const software = hubTabs(all, 'work').find((tab) => tab.id === 'group-software-engineering');
-    expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-scope', 'swe-execution', 'swe-flow']);
+    expect(software?.groupMembers?.map((view) => view.id)).toEqual(['swe-specs', 'swe-scope', 'swe-execution', 'swe-flow']);
     const electronics = hubTabs(all, 'work').find((tab) => tab.id === 'group-electronics-silicon');
     expect(electronics?.groupMembers?.map((view) => view.id)).toEqual(['hw-system', 'hw-fpga', 'hw-governance']);
     expect(software?.groupRecords).toBeUndefined();

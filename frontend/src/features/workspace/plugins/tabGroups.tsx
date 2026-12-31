@@ -29,8 +29,8 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   { id: 'group-video-games', label: 'Games', icon: Gamepad2, members: ['hobby-league', 'hobby-among-us', 'hobby-minecraft', 'hobby-pokemon', 'hobby-yugioh', 'hobby-go', 'hobby-rpg-maker', 'hobby-lets-plays'] },
   { id: 'group-ttrpg', label: 'TTRPG', icon: Dices, members: ['ttrpg-campaigns', 'ttrpg-world', 'ttrpg-sessions'] },
   { id: 'group-cinema', label: 'Cinema & Culture', icon: Clapperboard, members: ['hobby-arthouse', 'hobby-film-theory', 'hobby-video-essays', 'hobby-rock-bands'] },
-  // Work → Engineering & Lab (streamlined to 2–3 crisp tabs per workbench; secondary views stay routable via folded)
-  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-scope', 'swe-execution', 'swe-flow'], folded: ['swe-schedule', 'swe-worktrees', 'swe-governance', 'hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
+  // Work → Engineering & Lab (streamlined to 2–4 crisp tabs per workbench; secondary views stay routable via folded)
+  { id: 'group-software-engineering', label: 'Software Engineering', icon: Terminal, members: ['swe-specs', 'swe-scope', 'swe-execution', 'swe-flow'], folded: ['swe-schedule', 'swe-worktrees', 'swe-governance', 'hobby-full-stack', 'hobby-low-level', 'hobby-security-research'] },
   { id: 'group-electronics-silicon', label: 'Electronics & Silicon', icon: CircuitBoard, members: ['hw-system', 'hw-fpga', 'hw-governance'], folded: ['hw-fab', 'hw-boards', 'hw-rtl'] },
   // Work → Infrastructure & Ops
   { id: 'group-homelab-oikos', label: 'Homelab & Oikos Ops', icon: Server, members: ['homelab-services', 'homelab-backups'], folded: ['homelab-slices', 'homelab-custody', 'homelab-operations'] },
