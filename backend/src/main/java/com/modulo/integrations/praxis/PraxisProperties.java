@@ -42,6 +42,10 @@ public class PraxisProperties {
   private boolean taskWrites = false;
   /** What the agent is told about all this. */
   private String taskHint = "";
+  /** Tools for other devices of the owner. A task gets them instead of all of the above, never together with it. */
+  private List<String> taskDeviceTools = List.of();
+  /** What the agent is told about the devices. */
+  private String taskDeviceHint = "";
   /**
    * Executor features as Praxis declares them (ExecutorFeatures), so the UI can grey
    * out controls an adapter does not support instead of letting them fail. Modulo's
@@ -86,6 +90,10 @@ public class PraxisProperties {
   public void setTaskWrites(boolean taskWrites) { this.taskWrites = taskWrites; }
   public String getTaskHint() { return taskHint; }
   public void setTaskHint(String taskHint) { this.taskHint = taskHint; }
+  public List<String> getTaskDeviceTools() { return taskDeviceTools; }
+  public void setTaskDeviceTools(List<String> taskDeviceTools) { this.taskDeviceTools = taskDeviceTools; }
+  public String getTaskDeviceHint() { return taskDeviceHint; }
+  public void setTaskDeviceHint(String taskDeviceHint) { this.taskDeviceHint = taskDeviceHint; }
   public Map<String, List<String>> getExecutorFeatures() { return executorFeatures; }
   public void setExecutorFeatures(Map<String, List<String>> executorFeatures) { this.executorFeatures = executorFeatures; }
 }

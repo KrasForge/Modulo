@@ -137,6 +137,8 @@ export interface PraxisStatus {
   taskNetwork?: boolean;
   /** It may also change repositories and the server, within the limits of the deployment. */
   taskWrites?: boolean;
+  /** It may use other devices of the user, and then has no internet. */
+  taskDevices?: boolean;
 }
 
 export interface PraxisEvent {
@@ -212,7 +214,7 @@ export const praxisApi = {
   list: () => call<{ processes: Submission[] }>('/processes').then(result => result.processes),
   /** The key identifies one task form, so a retry after a lost response cannot create a second task. */
   submit: (task: { objective: string; executor: string; publish: boolean; requiredOutputs: string[]; enclave?: TaskEnclave;
-    inputs?: Record<string, unknown> }, idempotencyKey: string) =>
+    inputs?: Record<string, unknown>; devices?: boolean }, idempotencyKey: string) =>
     call<{ process_id: string; state: ProcessState; duplicate: boolean }>('/processes', {
       method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(task),
     }),

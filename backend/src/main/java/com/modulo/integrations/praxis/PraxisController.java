@@ -89,6 +89,7 @@ public class PraxisController {
     status.put("executors", properties.getExecutorFeatures());
     status.put("taskNetwork", properties.isTaskNetwork());
     status.put("taskWrites", properties.isTaskWrites());
+    status.put("taskDevices", !properties.getTaskDeviceTools().isEmpty());
     return status;
   }
 
@@ -161,11 +162,16 @@ public class PraxisController {
     ObjectNode metadata = spec.putObject("metadata");
     metadata.putObject("modulo").put("source", "modulo");
     // Where the work may run. The harness refuses a cloud model for every enclave but internal_eng.
+    boolean devices = body.path("devices").asBoolean(false);
+    if (devices && (properties.getTaskDeviceTools().isEmpty() || !executor.equals("harness")
+        || !"internal_eng".equals(body.path("enclave").asText()))) {
+      throw new IllegalArgumentException("devices_unavailable");
+    }
     if (body.hasNonNull("enclave")) {
       String enclave = text(body, "enclave", 32);
       if (!ENCLAVES.contains(enclave)) throw new IllegalArgumentException("unknown_enclave");
       metadata.putObject("harness").put("enclave", enclave);
-      if (executor.equals("harness") && enclave.equals("internal_eng")) access(spec);
+      if (executor.equals("harness") && enclave.equals("internal_eng")) access(spec, devices);
     }
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
     if (publish) metadata.putObject("praxis_host").put("publish", true);
@@ -173,9 +179,18 @@ public class PraxisController {
     return runs.start(spec, idempotencyKey, user);
   }
 
-  /** What the deployment lets an agent use. It comes from the configuration, never from the browser. */
-  private void access(ObjectNode spec) {
+  /**
+   * What the deployment lets an agent use. It comes from the configuration; the browser only chooses between the internet with
+   * the repositories, and the devices of the owner. No run gets both: what it reads on a device could leave through the internet.
+   */
+  private void access(ObjectNode spec, boolean devices) {
     ArrayNode capabilities = json.createArrayNode();
+    if (devices) {
+      for (String tool : properties.getTaskDeviceTools()) capability(capabilities, "executor", "execute", "mcp:" + tool);
+      spec.set("capabilities", capabilities);
+      if (!properties.getTaskDeviceHint().isBlank()) spec.withObject("/inputs").put("access", properties.getTaskDeviceHint());
+      return;
+    }
     if (properties.isTaskNetwork()) capability(capabilities, "network", "connect", "*");
     for (String tool : properties.getTaskTools()) capability(capabilities, "executor", "execute", "mcp:" + tool);
     for (String secret : properties.getTaskSecrets()) capability(capabilities, "secret", "read", secret);

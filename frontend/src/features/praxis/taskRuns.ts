@@ -22,11 +22,13 @@ export interface TaskRuns {
   network: boolean;
   /** It may change repositories and the server too. */
   writes: boolean;
+  /** It may use other devices of the user, and then has none of this. */
+  devices: boolean;
   /** Every run that was started for a task or a mission, the newest first. */
   all: readonly Submission[];
 }
 
-const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null, network: false, writes: false, all: [] };
+const NOTHING: TaskRuns = { ready: null, runs: new Map(), error: null, network: false, writes: false, devices: false, all: [] };
 let current = NOTHING;
 let asking: Promise<void> | null = null;
 let timer: number | undefined;
@@ -55,7 +57,7 @@ export function refreshTaskRuns(): Promise<void> {
       const runs = new Map<string, Submission>();
       const all = ready ? (await praxisApi.list()).filter(run => run.task) : []; // newest first
       for (const run of all) if (!runs.has(run.task!)) runs.set(run.task!, run);
-      publish({ ready, runs, error: null, network: status.taskNetwork === true, writes: status.taskWrites === true, all });
+      publish({ ready, runs, error: null, network: status.taskNetwork === true, writes: status.taskWrites === true, devices: status.taskDevices === true, all });
     } catch (reason) {
       publish({ ...current, error: explain(reason) });
     } finally {
@@ -82,9 +84,9 @@ export function useTaskRuns(): TaskRuns {
 
 export const newRunKey = (ref: string) => `task:${ref}:${randomId(16)}`;
 
-export async function startAgent(key: string, instructions: string, enclave: Parameters<typeof praxisApi.submit>[0]['enclave']) {
+export async function startAgent(key: string, instructions: string, enclave: Parameters<typeof praxisApi.submit>[0]['enclave'], devices = false) {
   const receipt = await praxisApi.submit({ objective: instructions.trim(), executor: AGENT_EXECUTOR, publish: false, requiredOutputs: [],
-    enclave, inputs: { answer: ANSWER } }, key);
+    enclave, inputs: { answer: ANSWER }, ...(devices && { devices }) }, key);
   await showNewRun();
   return receipt;
 }

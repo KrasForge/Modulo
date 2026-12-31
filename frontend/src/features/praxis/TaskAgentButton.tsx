@@ -40,7 +40,9 @@ function Start({ reference, title, details, enclave: given, onStarted }:
   const [text, setText] = useState(() => [title, details?.trim()].filter(Boolean).join('\n\n').slice(0, MOST_INSTRUCTIONS));
   const [enclave, setEnclave] = useState<TaskEnclave>(given ?? 'internal_eng');
   const [key] = useState(() => newRunKey(reference)); // a second click after a lost answer starts nothing twice
-  const { network, writes } = useTaskRuns();
+  const { network, writes, devices } = useTaskRuns();
+  const [wantsDevices, setWantsDevices] = useState(false);
+  const onDevices = devices && wantsDevices && enclave === 'internal_eng';
   const reaches = network && enclave === 'internal_eng';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ function Start({ reference, title, details, enclave: given, onStarted }:
     setBusy(true);
     setError(null);
     try {
-      await startAgent(key, text, enclave);
+      await startAgent(key, text, enclave, onDevices);
       onStarted();
     } catch (reason) {
       setError(explain(reason));
@@ -61,12 +63,24 @@ function Start({ reference, title, details, enclave: given, onStarted }:
       <Textarea id={`agent-text-${reference}`} rows={5} value={text} maxLength={MOST_INSTRUCTIONS} onChange={event => setText(event.target.value)}
         aria-describedby={`agent-hint-${reference}`} className="text-sm" />
       <p id={`agent-hint-${reference}`} className="text-xs text-muted-foreground">
-        {reaches
+        {onDevices
+          ? 'It gets this text and your own devices, without the internet, repositories or GitHub. It can see their state and system files and restart some containers. Personal data there stays closed. What it reads goes to the model in the cloud. The answer appears here.'
+          : reaches
           ? writes
             ? 'It gets this text, the internet, your public repositories with their CI, and the server. Without asking you it can push agent/ branches, open pull requests, comment, merge its pull requests when CI is green, restart services, and deploy what is on main. It cannot see your notes. Do not put secrets in here. The answer appears here.'
             : 'It gets this text, the internet, your public repositories with their CI, and the state of the server, which it can only read. It cannot see your notes. Do not put secrets in here. The answer appears here.'
           : 'It gets only this text. It cannot see your notes or repositories, has no internet access and sends nothing. The answer appears here.'}</p>
     </div>
+    {devices && enclave === 'internal_eng' && <div className="space-y-1">
+      <Label htmlFor={`agent-reach-${reference}`}>What it can reach</Label>
+      <Select value={wantsDevices ? 'devices' : 'internet'} onValueChange={value => setWantsDevices(value === 'devices')}>
+        <SelectTrigger id={`agent-reach-${reference}`}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="internet">Internet, repositories and server</SelectItem>
+          <SelectItem value="devices">My devices, without internet</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>}
     <div className="space-y-1">
       <Label htmlFor={`agent-enclave-${reference}`}>Enclave</Label>
       <Select value={enclave} onValueChange={value => setEnclave(value as TaskEnclave)} disabled={given !== undefined}>

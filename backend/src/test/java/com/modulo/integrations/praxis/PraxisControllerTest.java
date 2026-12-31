@@ -92,6 +92,36 @@ class PraxisControllerTest {
     assertThat(node.path("spec").has("capabilities")).isFalse();
   }
 
+  @Test
+  void aTaskOnTheOwnersDevicesHasNoWayOut() throws Exception {
+    String process = java.util.UUID.randomUUID().toString();
+    when(client.submitGraph(any(), anyString(), anyString())).thenReturn(
+        (ObjectNode) json.readTree("{\"nodes\":{\"mission\":\"" + process + "\"}}"));
+    properties.setTaskNetwork(true);
+    properties.setTaskTools(List.of("server/server_status"));
+    properties.setTaskSecrets(List.of("github/agent"));
+    properties.setTaskHint("Clone into repo/.");
+    refuseDevices("internal_eng", "harness"); // the deployment has none
+    properties.setTaskDeviceTools(List.of("device/device_status"));
+    properties.setTaskDeviceHint("No internet.");
+    refuseDevices("personal_vault", "harness");
+    refuseDevices("internal_eng", "claude");
+    verify(client, never()).submitGraph(any(), any(), any());
+
+    send("internal_eng", "harness", ",\"devices\":true}");
+    ArgumentCaptor<ObjectNode> graph = ArgumentCaptor.forClass(ObjectNode.class);
+    verify(client).submitGraph(graph.capture(), eq("form-1"), eq("user-42"));
+    var node = graph.getValue().path("nodes").path(0);
+    assertThat(node.path("authority").toString()).isEqualTo("{\"fs_stage_write\":[\".\"],\"mcp_scopes\":[\"device/device_status\"]}");
+    assertThat(node.at("/spec/inputs/access").asText()).isEqualTo("No internet.");
+  }
+
+  private void refuseDevices(String enclave, String executor) throws Exception {
+    mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "form-1")
+        .content("{\"objective\":\"Look\",\"executor\":\"" + executor + "\",\"enclave\":\"" + enclave + "\",\"devices\":true}"))
+        .andExpect(status().is4xxClientError());
+  }
+
   private void send(String enclave, String executor, String more) throws Exception {
     mvc.perform(post("/api/praxis/processes").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", "form-1")
         .content("{\"objective\":\"Look\",\"executor\":\"" + executor + "\",\"enclave\":\"" + enclave + "\"" + more)).andExpect(status().is2xxSuccessful());
