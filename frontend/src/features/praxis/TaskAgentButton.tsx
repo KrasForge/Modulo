@@ -17,6 +17,10 @@ export interface TaskAgentButtonProps {
   /** A finished task keeps the button only to show what its agent said. */
   done?: boolean;
   className?: string;
+  /** Longer material for the agent, by name. It is sent as it is. */
+  inputs?: Record<string, string>;
+  /** Shown beside the icon. */
+  caption?: string;
 }
 
 function Run({ processId, active, onAgain }: { processId: string; active: boolean; onAgain?: () => void }) {
@@ -35,8 +39,8 @@ function Run({ processId, active, onAgain }: { processId: string; active: boolea
   </div>;
 }
 
-function Start({ reference, title, details, enclave: given, onStarted }:
-  { reference: string; title: string; details?: string; enclave?: TaskEnclave; onStarted: () => void }) {
+function Start({ reference, title, details, enclave: given, inputs, onStarted }:
+  { reference: string; title: string; details?: string; enclave?: TaskEnclave; inputs?: Record<string, string>; onStarted: () => void }) {
   const [text, setText] = useState(() => [title, details?.trim()].filter(Boolean).join('\n\n').slice(0, MOST_INSTRUCTIONS));
   const [enclave, setEnclave] = useState<TaskEnclave>(given ?? 'internal_eng');
   const [key] = useState(() => newRunKey(reference)); // a second click after a lost answer starts nothing twice
@@ -50,7 +54,7 @@ function Start({ reference, title, details, enclave: given, onStarted }:
     setBusy(true);
     setError(null);
     try {
-      await startAgent(key, text, enclave, onDevices);
+      await startAgent(key, text, enclave, onDevices, inputs);
       onStarted();
     } catch (reason) {
       setError(explain(reason));
@@ -95,7 +99,7 @@ function Start({ reference, title, details, enclave: given, onStarted }:
 }
 
 /** Gives a task to an agent, and shows on the task what became of it. The task itself is never ticked off here. */
-export function TaskAgentButton({ source, id, title, details, enclave, done, className }: TaskAgentButtonProps) {
+export function TaskAgentButton({ source, id, title, details, enclave, done, className, inputs, caption }: TaskAgentButtonProps) {
   const { ready, runs } = useTaskRuns();
   const [open, setOpen] = useState(false);
   const [again, setAgain] = useState(false);
@@ -111,13 +115,13 @@ export function TaskAgentButton({ source, id, title, details, enclave, done, cla
         <Button type="button" size="sm" variant="ghost" aria-label={label} title={label}
           className={cn('h-6 gap-1 px-1.5 text-xxs', run ? 'text-primary' : 'text-muted-foreground hover:text-primary', className)}>
           {run?.active ? <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Bot aria-hidden className="size-3.5" />}
-          {run ? (run.active ? 'Working' : 'Answer') : 'Agent'}
+          {run ? (run.active ? 'Working' : 'Answer') : caption ?? 'Agent'}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label={label}
         className="max-h-[var(--radix-popover-content-available-height)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto">
         {run && !again ? <Run processId={run.processId} active={run.active === true} onAgain={done ? undefined : () => setAgain(true)} />
-          : <Start reference={reference} title={title} details={details} enclave={enclave} onStarted={() => setAgain(false)} />}
+          : <Start reference={reference} title={title} details={details} enclave={enclave} inputs={inputs} onStarted={() => setAgain(false)} />}
       </PopoverContent>
     </Popover>
   </span>;

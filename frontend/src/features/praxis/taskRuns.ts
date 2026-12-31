@@ -3,7 +3,8 @@ import { randomId } from '../../lib/randomId';
 import { praxisApi, PRAXIS_MESSAGES, PraxisError, type ProcessView, type Submission } from './praxisApi';
 
 /** The lists that hold tasks. The identifier of a task is unique only within its list. */
-export type TaskSource = 'todo' | 'para' | 'work' | 'mission';
+/** swe builds a work package, which the server allows only over the crest of its hill; swe-plan prepares it. */
+export type TaskSource = 'todo' | 'para' | 'work' | 'mission' | 'swe' | 'swe-plan';
 
 export const AGENT_EXECUTOR = 'harness';
 export const MOST_INSTRUCTIONS = 2000;
@@ -84,9 +85,10 @@ export function useTaskRuns(): TaskRuns {
 
 export const newRunKey = (ref: string) => `task:${ref}:${randomId(16)}`;
 
-export async function startAgent(key: string, instructions: string, enclave: Parameters<typeof praxisApi.submit>[0]['enclave'], devices = false) {
+export async function startAgent(key: string, instructions: string, enclave: Parameters<typeof praxisApi.submit>[0]['enclave'], devices = false,
+  inputs: Record<string, string> = {}) {
   const receipt = await praxisApi.submit({ objective: instructions.trim(), executor: AGENT_EXECUTOR, publish: false, requiredOutputs: [],
-    enclave, inputs: { answer: ANSWER }, ...(devices && { devices }) }, key);
+    enclave, inputs: { ...inputs, answer: ANSWER }, ...(devices && { devices }) }, key);
   await showNewRun();
   return receipt;
 }
