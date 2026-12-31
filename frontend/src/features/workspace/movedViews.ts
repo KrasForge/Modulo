@@ -1,6 +1,10 @@
 /** Views that were merged into another one, with the search parameters that select the old content. */
 const MOVED_VIEWS: Readonly<Record<string, { view: string; params?: Readonly<Record<string, string>> }>> = {
   'group-engineering-software': { view: 'group-software-engineering' },
+  'group-hardware-lab': { view: 'group-electronics-silicon' },
+  // Views that became a lens of a tab in Bench Lab & Test Ops.
+  'electronics-lab': { view: 'bench-bringup', params: { lens: 'log' } },
+  'hobby-audio-dsp': { view: 'bench-dsp', params: { lens: 'workbench' } },
   'exploration-log': { view: 'exploration-history' },
   'exploration-map': { view: 'exploration-history', params: { view: 'map' } },
 };

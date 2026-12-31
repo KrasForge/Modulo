@@ -184,7 +184,8 @@ public class PraxisController {
     // Only intent: Praxis grants publication because Modulo's client holds the publish role.
     if (publish) metadata.putObject("praxis_host").put("publish", true);
 
-    for (PraxisStartCheck check : startChecks) check.check(user.ownerId(), idempotencyKey, body.path("enclave").asText("internal_eng"));
+    for (PraxisStartCheck check : startChecks) check.check(user.ownerId(), idempotencyKey, body.path("enclave").asText("internal_eng"),
+        executor);
     return runs.start(spec, idempotencyKey, user);
   }
 

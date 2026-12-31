@@ -118,18 +118,18 @@ class SweGovernanceServiceTest {
   @Test
   void anAgentBuildsNothingThatIsStillUphill() {
     UUID id = add("1.1", "");
-    refused(409, "package_is_uphill", () -> service.check(1, "task:swe:" + id + ":r", ENG));
-    service.check(1, "task:swe-plan:" + id + ":r", ENG);
-    service.check(1, "task:todo:anything:r", ENG);
+    refused(409, "package_is_uphill", () -> service.check(1, "task:swe:" + id + ":r", ENG, "harness"));
+    service.check(1, "task:swe-plan:" + id + ":r", ENG, "harness");
+    service.check(1, "task:todo:anything:r", ENG, "harness");
     refused(409, "package_is_uphill", () -> service.savePackage(1, ENG, REPO, id, body("{'hill_position_pct':50}")));
     service.savePackage(1, ENG, REPO, id, body("{" + CLEAR + "}"));
-    service.check(1, "task:swe:" + id + ":r", ENG);
-    refused(409, "wrong_enclave", () -> service.check(1, "task:swe:" + id + ":r", "personal_vault"));
-    refused(404, "not_found", () -> service.check(2, "task:swe:" + id + ":r", ENG));
-    refused(404, "not_found", () -> service.check(1, "task:swe:x:r", ENG));
+    service.check(1, "task:swe:" + id + ":r", ENG, "harness");
+    refused(409, "wrong_enclave", () -> service.check(1, "task:swe:" + id + ":r", "personal_vault", "harness"));
+    refused(404, "not_found", () -> service.check(2, "task:swe:" + id + ":r", ENG, "harness"));
+    refused(404, "not_found", () -> service.check(1, "task:swe:x:r", ENG, "harness"));
     // A new question sends it back.
     assertThat(service.savePackage(1, ENG, REPO, id, body("{'open_questions':['Which port?']}")).path("hill_position_pct").asInt()).isEqualTo(45);
-    refused(409, "package_is_uphill", () -> service.check(1, "task:swe:" + id + ":r", ENG));
+    refused(409, "package_is_uphill", () -> service.check(1, "task:swe:" + id + ":r", ENG, "harness"));
   }
 
   @Test

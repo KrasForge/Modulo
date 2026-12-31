@@ -3,8 +3,8 @@ import { randomId } from '../../lib/randomId';
 import { praxisApi, PRAXIS_MESSAGES, PraxisError, type ProcessView, type Submission } from './praxisApi';
 
 /** The lists that hold tasks. The identifier of a task is unique only within its list. */
-/** swe builds a work package, which the server allows only over the crest of its hill; swe-plan prepares it. */
-export type TaskSource = 'todo' | 'para' | 'work' | 'mission' | 'swe' | 'swe-plan';
+/** hw works on a hardware system or block; the server keeps it in the enclave of the system. swe builds a work package, which the server allows only over the crest of its hill; swe-plan prepares it. */
+export type TaskSource = 'todo' | 'para' | 'work' | 'mission' | 'swe' | 'swe-plan' | 'hw';
 
 export const AGENT_EXECUTOR = 'harness';
 export const MOST_INSTRUCTIONS = 2000;

@@ -37,7 +37,9 @@ public class SweGitHub {
   private static final long MOST_SOURCE = 48L << 20;
   private static final int MOST_ENTRIES = 60_000;
   private static final int PAGES = 3;
-  private static final Set<String> SOURCE = Set.of("py", "ts", "tsx", "js", "jsx", "mjs", "java", "rs", "kt", "nix", "lp", "dl", "sql", "sh", "md");
+  private static final Set<String> SOURCE = Set.of("py", "ts", "tsx", "js", "jsx", "mjs", "java", "rs", "kt", "nix", "lp", "dl", "sql", "sh", "md",
+      // Hardware: descriptions, constraints, register maps, formal tasks and generated headers.
+      "vhd", "vhdl", "v", "sv", "svh", "rdl", "sby", "h", "hpp");
   private static final Pattern SKIPPED = Pattern.compile("(^|/)(node_modules|dist|build|target|vendor|third_party|\\.git)/|\\.min\\.js$");
 
   /** The source of one commit: path to text. */
@@ -66,7 +68,7 @@ public class SweGitHub {
     this.json = json;
   }
 
-  static String repo(String name) {
+  public static String repo(String name) {
     if (name == null || !REPO.matcher(name).matches()) throw new SweProblem(400, "invalid_repository");
     return name;
   }
