@@ -71,12 +71,12 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
     String stdout = process.path("result").path("outcome").path("stdout").asText("").trim();
     if (stdout.isEmpty()) return;
 
-    UUID firstId = deterministicUuid(processId, "pkg", 0);
-    if (alreadyIngested(ownerId, firstId)) return;
-
     String enclave = resolveEnclave(process);
     String specTitle = process.path("spec").path("inputs").path("spec_title").asText("").trim();
     String repo = resolveRepo(process, specTitle, specId);
+
+    UUID firstId = deterministicUuid(processId, repo, "pkg", 0);
+    if (alreadyIngested(ownerId, firstId)) return;
 
     ParsedPlan parsed = parsePlan(stdout, specTitle.isEmpty() ? "Imported specification" : specTitle);
     if (parsed.packages().isEmpty()) return;
@@ -118,10 +118,10 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
   }
 
   /** Byte-for-byte identical to {@code deterministicPlanUuid} in {@code swePlanImport.ts}. */
-  public static UUID deterministicUuid(String processId, String kind, int index) {
+  public static UUID deterministicUuid(String processId, String repo, String kind, int index) {
     try {
       MessageDigest sha = MessageDigest.getInstance("SHA-256");
-      byte[] hash = sha.digest(("swe-spec-plan:" + processId + ":" + kind + ":" + index).getBytes(StandardCharsets.UTF_8));
+      byte[] hash = sha.digest(("swe-spec-plan:" + processId + ":" + repo + ":" + kind + ":" + index).getBytes(StandardCharsets.UTF_8));
       hash[6] = (byte) ((hash[6] & 0x0f) | 0x50);
       hash[8] = (byte) ((hash[8] & 0x3f) | 0x80);
       long msb = 0;
@@ -218,9 +218,9 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
       }
       fallbackIndex++;
 
-      int opt = clampInt(item.path("pert_optimistic_min").asInt(30), 5, 100_000);
-      int likely = clampInt(item.path("pert_likely_min").asInt(Math.max(opt, 60)), opt, 200_000);
-      int pess = clampInt(item.path("pert_pessimistic_min").asInt(Math.max(likely, 120)), likely, 600_000);
+      int opt = clampInt(item.path("pert_optimistic_min").asInt(10), 1, 100_000);
+      int likely = clampInt(item.path("pert_likely_min").asInt(Math.max(opt, 20)), opt, 200_000);
+      int pess = clampInt(item.path("pert_pessimistic_min").asInt(Math.max(likely, 35)), likely, 600_000);
 
       int bv = clampInt(item.path("wsjf_business_value").asInt(8), 1, 21);
       int tc = clampInt(item.path("wsjf_time_criticality").asInt(5), 1, 21);
@@ -328,7 +328,7 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
           "WHEN work package " + code + " is delivered, the system SHALL satisfy " + title + ".");
       byCode.put(code, new PackageDraft(
           code, title, "", "Implementation", "v1.0", "", "", "",
-          30, 60, 120, 8, 5, 5, "agent", false, false, null,
+          10, 20, 35, 8, 5, 5, "agent", false, false, null,
           List.of(), List.of(clause), List.of()));
     }
 
@@ -338,7 +338,7 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
           : globalReqs.subList(0, Math.min(5, globalReqs.size()));
       byCode.put("1", new PackageDraft(
           "1", cleanText(fallbackTitle, 300), "", "Implementation", "v1.0", "", "",
-          cleanText(stdout, 3500), 45, 90, 180, 8, 6, 5, "agent", false, false, null,
+          cleanText(stdout, 3500), 15, 30, 50, 8, 6, 5, "agent", false, false, null,
           List.of(), clauses, List.of()));
     }
     return new ParsedPlan(sortByWbs(byCode.values()), List.of());
@@ -391,7 +391,7 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
 
       for (int i = 0; i < parsed.packages().size(); i++) {
         PackageDraft pkg = parsed.packages().get(i);
-        UUID pkgId = deterministicUuid(processId, "pkg", i);
+        UUID pkgId = deterministicUuid(processId, repo, "pkg", i);
         String rebased = rebasedCodes.get(pkg.wbsCode());
         UUID parentId = findParentId(rebased, idByRebasedCode);
         boolean isParent = parentCodes.contains(rebased);
@@ -443,7 +443,7 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
           if (predecessor == null || predecessor.equals(successor)) continue;
           String pairKey = predecessor + "->" + successor;
           if (!seenPairs.add(pairKey)) continue;
-          UUID linkId = deterministicUuid(processId, "link", linkIndex++);
+          UUID linkId = deterministicUuid(processId, repo, "link", linkIndex++);
           ObjectNode linkBody = json.createObjectNode()
               .put("predecessor_id", predecessor.toString())
               .put("successor_id", successor.toString())
@@ -459,7 +459,7 @@ public class SweSpecPlanIngestor implements PraxisFinishHook {
 
       for (int i = 0; i < parsed.risks().size(); i++) {
         RaidDraft risk = parsed.risks().get(i);
-        UUID raidId = deterministicUuid(processId, "raid", i);
+        UUID raidId = deterministicUuid(processId, repo, "raid", i);
         ObjectNode raidBody = json.createObjectNode()
             .put("raid_kind", risk.kind())
             .put("title", risk.title())

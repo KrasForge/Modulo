@@ -66,8 +66,8 @@ function sha256Bytes(input: string): Uint8Array {
 }
 
 /** Byte-for-byte identical to Java's `SweSpecPlanIngestor.deterministicUuid`. */
-export function deterministicPlanUuid(processId: string, kind: 'pkg' | 'link' | 'raid', index: number): string {
-  const hash = sha256Bytes(`swe-spec-plan:${processId}:${kind}:${index}`);
+export function deterministicPlanUuid(processId: string, repo: string, kind: 'pkg' | 'link' | 'raid', index: number): string {
+  const hash = sha256Bytes(`swe-spec-plan:${processId}:${repo}:${kind}:${index}`);
   hash[6] = (hash[6] & 0x0f) | 0x50;
   hash[8] = (hash[8] & 0x3f) | 0x80;
   const hex = Array.from(hash.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -186,9 +186,9 @@ export function parseAgentPlanOutput(stdout: string, fallbackTitle = 'Imported s
       }
       fallbackIdx++;
 
-      const opt = clampInt(item.pert_optimistic_min, 30, 5, 100_000);
-      const likely = clampInt(item.pert_likely_min, Math.max(opt, 60), opt, 200_000);
-      const pess = clampInt(item.pert_pessimistic_min, Math.max(likely, 120), likely, 600_000);
+      const opt = clampInt(item.pert_optimistic_min, 10, 1, 100_000);
+      const likely = clampInt(item.pert_likely_min, Math.max(opt, 20), opt, 200_000);
+      const pess = clampInt(item.pert_pessimistic_min, Math.max(likely, 35), likely, 600_000);
 
       const capsuleRaw = cleanText(item.change_capsule_id, 80).toLowerCase();
       const rawEars = Array.isArray(item.acceptance_ears)
@@ -296,9 +296,9 @@ export function parseAgentPlanOutput(stdout: string, fallbackTitle = 'Imported s
       preconditions: '',
       out_of_scope: '',
       design_note: '',
-      pert_optimistic_min: 30,
-      pert_likely_min: 60,
-      pert_pessimistic_min: 120,
+      pert_optimistic_min: 10,
+      pert_likely_min: 20,
+      pert_pessimistic_min: 35,
       wsjf_business_value: 8,
       wsjf_time_criticality: 5,
       wsjf_risk_reduction: 5,
@@ -327,9 +327,9 @@ export function parseAgentPlanOutput(stdout: string, fallbackTitle = 'Imported s
       preconditions: '',
       out_of_scope: '',
       design_note: cleanText(trimmed, 3500),
-      pert_optimistic_min: 45,
-      pert_likely_min: 90,
-      pert_pessimistic_min: 180,
+      pert_optimistic_min: 15,
+      pert_likely_min: 30,
+      pert_pessimistic_min: 50,
       wsjf_business_value: 8,
       wsjf_time_criticality: 6,
       wsjf_risk_reduction: 5,
@@ -384,7 +384,7 @@ export async function syncCompletedSpecPlan(params: {
   const scope = { enclave, repo: targetRepo };
   const board = await sweApi.board(scope);
   const expectedIds = new Set(
-    parsed.packages.map((_, idx) => deterministicPlanUuid(processId, 'pkg', idx)),
+    parsed.packages.map((_, idx) => deterministicPlanUuid(processId, targetRepo, 'pkg', idx)),
   );
   const existingMatches = board.packages.filter((p) => expectedIds.has(p.package_id));
   if (existingMatches.length > 0) {
@@ -427,7 +427,7 @@ export async function syncCompletedSpecPlan(params: {
 
   for (let i = 0; i < parsed.packages.length; i++) {
     const pkg = parsed.packages[i];
-    const pkgId = deterministicPlanUuid(processId, 'pkg', i);
+    const pkgId = deterministicPlanUuid(processId, targetRepo, 'pkg', i);
     const rebased = rebasedCodes.get(pkg.wbs_code)!;
     const parentId = findParentUuid(rebased, idByRebasedCode);
     const isParent = parentCodes.has(rebased);
@@ -474,7 +474,7 @@ export async function syncCompletedSpecPlan(params: {
       const pair = `${predecessor}->${successor}`;
       if (seenPairs.has(pair)) continue;
       seenPairs.add(pair);
-      const linkId = deterministicPlanUuid(processId, 'link', linkIdx++);
+      const linkId = deterministicPlanUuid(processId, targetRepo, 'link', linkIdx++);
       try {
         await sweApi.saveLink(scope, linkId, {
           predecessor_id: predecessor,
@@ -490,7 +490,7 @@ export async function syncCompletedSpecPlan(params: {
 
   for (let i = 0; i < parsed.risks.length; i++) {
     const risk = parsed.risks[i];
-    const raidId = deterministicPlanUuid(processId, 'raid', i);
+    const raidId = deterministicPlanUuid(processId, targetRepo, 'raid', i);
     await sweApi.save(scope, 'raid', raidId, {
       raid_kind: risk.raid_kind,
       title: risk.title,

@@ -150,9 +150,11 @@ describe('Software Engineering Specs View & Plan Tab Sync', () => {
   });
 
   it('parses structured modulo.swe-plan-v1 JSON and deterministic UUIDs cleanly', () => {
-    const uuidA = deterministicPlanUuid('proc-plan-1', 'pkg', 0);
-    const uuidB = deterministicPlanUuid('proc-plan-1', 'pkg', 0);
+    const uuidA = deterministicPlanUuid('proc-plan-1', 'KrasForge/Modulo', 'pkg', 0);
+    const uuidB = deterministicPlanUuid('proc-plan-1', 'KrasForge/Modulo', 'pkg', 0);
+    const uuidOtherRepo = deterministicPlanUuid('proc-plan-1', 'specs/other', 'pkg', 0);
     expect(uuidA).toBe(uuidB);
+    expect(uuidA).not.toBe(uuidOtherRepo);
     expect(uuidA).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
     const parsed = parseAgentPlanOutput(

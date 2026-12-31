@@ -49,9 +49,9 @@ export const SPEC_PLAN_SCHEMA = JSON.stringify(
         preconditions: 'What must exist first',
         out_of_scope: 'What is excluded',
         design_note: 'Key implementation details and invariants',
-        pert_optimistic_min: 30,
-        pert_likely_min: 60,
-        pert_pessimistic_min: 120,
+        pert_optimistic_min: 10,
+        pert_likely_min: 20,
+        pert_pessimistic_min: 35,
         wsjf_business_value: 13,
         wsjf_time_criticality: 8,
         wsjf_risk_reduction: 8,
@@ -167,7 +167,7 @@ export function buildSpecPlanPrompt(spec: ImportedSpec, targetRepo?: string): st
       ? `Inspect ${repo} (if reachable) and the Markdown specification in input "spec" ("${spec.title}").`
       : `Analyze the Markdown specification in input "spec" ("${spec.title}").`,
     'Do not modify repository code. Produce the complete engineering plan for Modulo’s Plan tab:',
-    '1. Emit a fenced ```json block matching input "plan_schema" (`modulo.swe-plan-v1`) with hierarchical WBS packages (`1`, `1.1`, `1.2`, ...), component paths, story map steps, release slices, PERT estimates (optimistic/likely/pessimistic minutes), WSJF scores (1-21), `depends_on` WBS codes, EARS clauses (`REQ-001`: `WHEN ..., the system SHALL ...`), and RAID `risks`.',
+    '1. Emit a fenced ```json block matching input "plan_schema" (`modulo.swe-plan-v1`) with hierarchical WBS packages (`1`, `1.1`, `1.2`, ...), component paths, story map steps, release slices, PERT estimates (optimistic/likely/pessimistic minutes assuming implementation is done by agentic AI with automated test/build loops, typically 5-60 min per package), WSJF scores (1-21), `depends_on` WBS codes, EARS clauses (`REQ-001`: `WHEN ..., the system SHALL ...`), and RAID `risks`.',
     '2. Follow the JSON block with a concise human-readable architectural summary.',
   ].join('\n');
 }
