@@ -576,7 +576,7 @@ final class HwReports {
       return new Report("Chora", "none", summary);
     }
     if (!data.path("worst_droop_mv").isNumber() || !data.path("peak_junction_c").isNumber()) throw unreadable("no_droop_or_temperature");
-    for (String name : List.of("worst_corner", "worst_droop_mv", "peak_junction_c", "derated_vdd_v")) summary.set(name, data.path(name));
+    for (String name : List.of("worst_corner", "worst_droop_mv", "peak_junction_c", "derated_vdd_v", "droop_margin_ok", "thermal_margin_ok")) summary.set(name, data.path(name));
     boolean ok = data.path("status").asText().equals("pass") && data.path("droop_margin_ok").asBoolean() && data.path("thermal_margin_ok").asBoolean();
     return new Report("Chora", ok ? "pass" : "fail", summary);
   }

@@ -125,17 +125,20 @@ public class SweGovernanceService implements PraxisStartCheck {
   }
 
   public JsonNode saveRegister(long owner, String enclave, String repo, String register, UUID id, JsonNode body) {
+    SweGitHub.repo(repo);
+    return inside(enclave, () -> writeRegister(records, jdbc, owner, enclave, repo, register, id, body));
+  }
+
+  /** @param scope a repository, or {@code hw:<system>} for a hardware system. Runs inside the enclave. */
+  public static JsonNode writeRegister(EnclaveRecords records, JdbcTemplate jdbc, long owner, String enclave, String scope, String register, UUID id, JsonNode body) {
     Table table = register(register);
     if (register.equals("daci")) onlyTheHumanApproves(body);
-    return inside(enclave, () -> {
-      if (register.equals("daci")) save(table, owner, enclave, repo, id, body, Map.of("approver_id", owner));
-      else save(table, owner, enclave, repo, id, body);
-      if (register.equals("raid")) {
-        jdbc.update("update swe_raid_register set history = history || jsonb_build_object('at', clock_timestamp(), 'exposure', "
-            + "case when status='open' then coalesce(likelihood_1_5 * impact_1_5, 0) else 0 end) where raid_id=? and owner_id=?", id, owner);
-      }
-      return one(table, owner, id);
-    });
+    records.save(table, owner, enclave, scope, id, body, register.equals("daci") ? Map.of("approver_id", owner) : Map.of());
+    if (register.equals("raid")) {
+      jdbc.update("update swe_raid_register set history = history || jsonb_build_object('at', clock_timestamp(), 'exposure', "
+          + "case when status='open' then coalesce(likelihood_1_5 * impact_1_5, 0) else 0 end) where raid_id=? and owner_id=?", id, owner);
+    }
+    return records.one(table, owner, id);
   }
 
   /** The schema has no place for a second approver or an agent. A request that names one is refused, not silently corrected. */
@@ -153,7 +156,8 @@ public class SweGovernanceService implements PraxisStartCheck {
     });
   }
 
-  private static Table register(String name) {
+  /** baselines, raid, daci, postmortems or traces. */
+  public static Table register(String name) {
     Table table = REGISTERS.get(name);
     if (table == null) throw new SweProblem(404, "not_found");
     return table;

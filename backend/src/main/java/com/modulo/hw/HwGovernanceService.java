@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.integrations.praxis.PraxisStartCheck;
 import com.modulo.swe.EnclaveRecords;
 import com.modulo.swe.EnclaveRecords.Table;
+import com.modulo.swe.SweGovernanceService;
 import com.modulo.swe.SweProblem;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,6 +36,8 @@ public class HwGovernanceService implements PraxisStartCheck {
       + "detection_1_10:INT design_mitigation verification_test_ref status", UPDATED);
   static final Table TASKS = new Table("hw_tasks", "task_id", "system_id", "title task_kind optimistic_days:NUMBER likely_days:NUMBER pessimistic_days:NUMBER done_on:DATE", UPDATED);
   static final Table TASK_LINKS = new Table("hw_task_links", "link_id", "system_id", "predecessor_id:UUID successor_id:UUID relation_type lag_days:NUMBER", "");
+  /** Kept in the tables of the software workbench, with the system as their scope. */
+  private static final Set<String> REGISTERS = Set.of("raid", "daci", "postmortems", "baselines", "traces");
   static final Table REVIEWS = new Table("hw_gate_reviews", "review_id", "system_id", "gate", "");
   private static final Table EVIDENCE = new Table("hw_evidence", "evidence_id", "system_id", "name", "");
   private static final Table INSTRUMENTS = new Table("hw_instruments", "instrument_id", null, "name kind serial interval_days:INT notes", UPDATED);
@@ -90,8 +93,21 @@ public class HwGovernanceService implements PraxisStartCheck {
       // Long lists of a report come with the report itself.
       board.set("evidence", records.array(jdbc.queryForList("select (to_jsonb(t) - 'owner_id' - 'custody_tier' || jsonb_build_object('summary', t.summary - string_to_array('"
           + DETAILS + "', ' ')))::text from hw_evidence t where owner_id=? and custody_tier=? and system_id=? order by created_at desc limit 500", String.class, owner, enclave, system)));
+      for (String register : List.of("raid", "daci", "postmortems")) {
+        board.set(register, records.rows(SweGovernanceService.register(register), owner, enclave, register(system), "updated_at desc"));
+      }
+      board.set("baselines", records.rows(SweGovernanceService.register("baselines"), owner, enclave, register(system), "created_at desc"));
+      board.set("rollup", rollup(owner, enclave, system, null));
       return board;
     });
+  }
+
+  /** @param revision of the measurements, or null for the one the system is at */
+  ArrayNode rollup(long owner, String enclave, UUID system, String revision) {
+    String at = revision != null ? revision : records.one(SYSTEMS, owner, system).path("revision").asText();
+    ArrayNode reports = records.array(jdbc.queryForList("select distinct on (block_id, kind, name) to_jsonb(t)::text from hw_evidence t where owner_id=? and custody_tier=? and system_id=? "
+        + "and revision=? and block_id is not null and kind in ('timing', 'physics', 'physical') order by block_id, kind, name, created_at desc", String.class, owner, enclave, system, at));
+    return HwBudgets.rollup(json, records.rows(BLOCKS, owner, enclave, system, "code"), reports);
   }
 
   JsonNode system(long owner, String enclave, UUID id) {
@@ -127,6 +143,13 @@ public class HwGovernanceService implements PraxisStartCheck {
 
   /** @param system the system of the record, or null for instruments and their checks */
   public JsonNode save(long owner, String enclave, UUID system, String name, UUID id, JsonNode body) {
+    if (REGISTERS.contains(name)) {
+      if (system == null) throw new SweProblem(400, "no_system");
+      return records.inside(enclave, () -> {
+        system(owner, enclave, system);
+        return SweGovernanceService.writeRegister(records, jdbc, owner, enclave, register(system), name, id, body);
+      });
+    }
     Table table = table(name);
     if (table.scope() != null && system == null) throw new SweProblem(400, "no_system");
     return records.inside(enclave, () -> {
@@ -145,7 +168,7 @@ public class HwGovernanceService implements PraxisStartCheck {
   }
 
   public void delete(long owner, String enclave, String name, UUID id) {
-    Table table = name.equals("evidence") ? EVIDENCE : table(name);
+    Table table = name.equals("evidence") ? EVIDENCE : REGISTERS.contains(name) ? SweGovernanceService.register(name) : table(name);
     records.inside(enclave, () -> {
       if (table == EVIDENCE) refuseFrozen(owner, enclave, records.one(EVIDENCE, owner, id));
       records.delete(table, owner, enclave, id);

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Archive, AudioLines, AudioWaveform, Bot, CalendarRange, ChartSpline, Cpu, ListTree, Mountain, PackageSearch, Scale, Server, ShieldCheck, Zap, type LucideIcon } from 'lucide-react';
+import { Archive, AudioLines, AudioWaveform, Binary, Bot, CalendarRange, ChartSpline, CircuitBoard, ClipboardCheck, Cpu, Factory, Gauge, Layers, ListTree, Mountain, PackageSearch, Scale, Server, ShieldCheck, Zap, type LucideIcon } from 'lucide-react';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
 /**
@@ -20,6 +20,12 @@ export const WORKBENCH_VIEWS: readonly ViewContribution[] = [
   view('swe-worktrees', 'Worktrees & Quota', Bot, 23, 'hobby-stack-deep-tech', async () => (await import('../swe/SweWorktreesQuotaView')).SweWorktreesQuotaView),
   view('swe-flow', 'Flow, Forecast & DORA', ChartSpline, 24, 'hobby-stack-deep-tech', async () => (await import('../swe/SweFlowDoraView')).SweFlowDoraView),
   view('swe-governance', 'Governance, RAID & RTM', Scale, 25, 'hobby-stack-deep-tech', async () => (await import('../swe/SweGovernanceRtmView')).SweGovernanceRtmView),
+  view('hw-system', 'System PBS & TPM Budgets', CircuitBoard, 30, 'hobby-stack-deep-tech', async () => (await import('../hw/HwSystemView')).HwSystemView),
+  view('hw-fab', 'Fab, BOM & Critical Chain', Factory, 31, 'hobby-stack-deep-tech', async () => (await import('../hw/HwFabView')).HwFabView),
+  view('hw-boards', 'PCB Revisions & Freeze Gates', Layers, 32, 'hobby-stack-deep-tech', async () => (await import('../hw/HwBoardsView')).HwBoardsView),
+  view('hw-rtl', 'RTL, Glossa & Formal SVA', Binary, 33, 'hobby-stack-deep-tech', async () => (await import('../hw/HwRtlView')).HwRtlView),
+  view('hw-fpga', 'FPGA, Timing & Physics', Gauge, 34, 'hobby-stack-deep-tech', async () => (await import('../hw/HwFpgaView')).HwFpgaView),
+  view('hw-governance', 'Governance, FMEA & HTM', ClipboardCheck, 35, 'hobby-stack-deep-tech', async () => (await import('../hw/HwGovernanceView')).HwGovernanceView),
   view('homelab-slices', 'Oikos Slices & Locks', Cpu, 10, 'infra', async () => (await homelab()).HomelabSlicesView),
   view('homelab-services', 'Services, NixOS & Mesh', Server, 11, 'infra', async () => (await homelab()).HomelabServicesView),
   view('homelab-custody', 'Custody & Tetragon', ShieldCheck, 12, 'infra', async () => (await homelab()).HomelabCustodyView),

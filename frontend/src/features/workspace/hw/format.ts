@@ -13,3 +13,8 @@ export const wanted = (step: Step) => (typeof step.expected === 'number'
   ? `${step.limit === 'at_most' ? '≤ ' : step.limit === 'at_least' ? '≥ ' : ''}${exact(step.expected)}${step.unit ? ` ${step.unit}` : ''}${!step.limit || step.limit === 'around' ? ` ± ${figure(step.tolerance_pct ?? 0)} %` : ''}` : step.expected_text || '—');
 export const seen = (step: Step) => (typeof step.expected === 'number' ? (typeof step.observed === 'number' ? `${exact(step.observed)}${step.unit ? ` ${step.unit}` : ''}` : '') : step.observed_text ?? '');
 export const OUTCOMES: Record<Outcome, string> = { pass: 'Passed', fail: 'Failed', open: 'Open' };
+
+/** A record without the fields that the server sets itself. */
+export function without<T extends object, K extends keyof T>(one: T, ...keys: K[]): Omit<T, K> {
+  return Object.fromEntries(Object.entries(one).filter(([key]) => !keys.includes(key as K))) as Omit<T, K>;
+}
