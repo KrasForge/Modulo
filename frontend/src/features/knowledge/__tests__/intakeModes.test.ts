@@ -138,3 +138,20 @@ describe('Noesis 10 Information Intake Modes', () => {
     expect(resumed.status).toBe('active');
   });
 });
+
+describe('canonical mode order', () => {
+  // canonical-mode-order/REQ-036
+  it('orders 4. Problem-Solving before 5. Decision Support and dispatches by snake_case slug', () => {
+    expect(INTAKE_MODE_IDS.indexOf('problem_solving')).toBe(3);
+    expect(INTAKE_MODE_IDS.indexOf('decision_support')).toBe(4);
+    const byId = (id: string) => INTAKE_MODES.find((m) => m.id === id)!;
+    expect(byId('problem_solving').order).toBe(4);
+    expect(byId('decision_support').order).toBe(5);
+    expect(INTAKE_MODES.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(INTAKE_MODES[3].label).toBe('Problem-Solving');
+    expect(INTAKE_MODES[4].label).toBe('Decision Support');
+    const verbs = DOMAIN_III_WORKFLOWS.map((w) => w.verb);
+    expect(verbs.indexOf('/resolve')).toBeLessThan(verbs.indexOf('/decide'));
+    for (const w of DOMAIN_III_WORKFLOWS) expect(w.mode).toMatch(/^[a-z]+(_[a-z]+)*$/);
+  });
+});

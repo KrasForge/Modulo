@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("isAuthenticated()")
 public class NoesisIntakeController {
   private static final List<String> V2_MODE_SLUGS = List.of(
-      "awareness", "exploration", "deep_research", "decision_support", "problem_solving",
+      "awareness", "exploration", "deep_research", "problem_solving", "decision_support",
       "creation", "externalization", "internalization", "iteration", "maintenance");
   private static final Set<String> V2_FALLBACK_CODES = Set.of(
       "NOESIS_TOOL_ERROR", "NOESIS_MCP_ERROR", "NOESIS_RESULT_INVALID");
