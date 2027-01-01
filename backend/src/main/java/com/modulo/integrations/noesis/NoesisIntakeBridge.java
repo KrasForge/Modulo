@@ -65,6 +65,10 @@ public class NoesisIntakeBridge {
 
   public static final String DISTILL_TOOL = "distill_session_artifacts";
   public static final String DEFAULT_ENCLAVE = "internal_eng";
+  public static final String DEFAULT_NAMESPACE = "internal_eng";
+  public static final int MAX_REFERENCES = 1000;
+  public static final int MAX_WORKSPACE_LINKS = 20;
+  public static final int MAX_PLUGIN_LINKS = 20;
   public static final Set<String> CANONICAL_ENCLAVES = Set.of(
       "engagement_airgap", "pdk_nda_airgap", "personal_vault", "internal_eng");
   public static final Set<String> RESTRICTED_CUSTODY_TIERS = Set.of(
@@ -249,10 +253,11 @@ public class NoesisIntakeBridge {
     if (arguments == null || !arguments.isObject() || arguments.toString().length() > MAX_ARGUMENTS) {
       throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
     }
+    JsonNode validatedArguments = validateIntakeLedgerArguments(tool, arguments);
     String normalizedEnclave = normalizeEnclave(enclave);
     String token = tokenFor(userId, normalizedEnclave);
     boolean emitRemoteSpan = !RESTRICTED_CUSTODY_TIERS.contains(normalizedEnclave);
-    return invokeTool(token, tool, arguments, emitRemoteSpan);
+    return invokeTool(token, tool, validatedArguments, emitRemoteSpan);
   }
 
   /** Dedicated non-intake path for {@code distill_session_artifacts} preserving custody & TLP fail-closed. */
@@ -400,9 +405,13 @@ public class NoesisIntakeBridge {
         String text = content.get(0).path("text").asText();
         try {
           JsonNode parsed = json.readTree(text);
+          if (toolError) throwIfLedgerError(parsed);
           if (!toolError || parsed.isObject()) return parsed;
         } catch (IOException ignored) {
-          if (toolError) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_TOOL_ERROR");
+          if (toolError) {
+            throwIfLedgerErrorText(text);
+            throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_TOOL_ERROR");
+          }
         }
       }
       if (toolError) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_TOOL_ERROR");
@@ -451,6 +460,69 @@ public class NoesisIntakeBridge {
         }
       }
       throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_RESULT_INVALID");
+    }
+  }
+
+  private JsonNode validateIntakeLedgerArguments(String tool, JsonNode arguments) {
+    if ("start_intake_mode".equals(tool)) {
+      enforceArrayLimit(arguments, "references", "references_json",
+          MAX_REFERENCES, "NOESIS_REFERENCES_LIMIT_EXCEEDED");
+      enforceArrayLimit(arguments, "workspace_links", "workspace_links_json",
+          MAX_WORKSPACE_LINKS, "NOESIS_WORKSPACE_LINKS_LIMIT_EXCEEDED");
+      enforceArrayLimit(arguments, "plugin_links", "plugin_links_json",
+          MAX_PLUGIN_LINKS, "NOESIS_PLUGIN_LINKS_LIMIT_EXCEEDED");
+      JsonNode ns = arguments.get("namespace");
+      if (ns == null || ns.isNull() || (ns.isTextual() && ns.asText("").isBlank())) {
+        ObjectNode copy = ((ObjectNode) arguments).deepCopy();
+        copy.put("namespace", DEFAULT_NAMESPACE);
+        return copy;
+      }
+      return arguments;
+    }
+    if ("command_intake_mode".equals(tool)) {
+      JsonNode expected = arguments.get("expected_revision");
+      if (expected != null && !expected.isNull()) {
+        if (!expected.isIntegralNumber() || !expected.canConvertToInt() || expected.asInt() < 1) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_EXPECTED_REVISION_INVALID");
+        }
+      }
+    }
+    return arguments;
+  }
+
+  private static void enforceArrayLimit(
+      JsonNode arguments, String field, String jsonField, int maxItems, String errorCode) {
+    JsonNode node = arguments.get(field);
+    if (node == null || node.isNull()) {
+      node = arguments.get(jsonField);
+    }
+    if (node == null || node.isNull()) return;
+    if (!node.isArray()) {
+      throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
+    }
+    if (node.size() > maxItems) {
+      throw new BridgeException(HttpStatus.BAD_REQUEST, errorCode);
+    }
+  }
+
+  private static void throwIfLedgerError(JsonNode parsed) {
+    if (parsed == null || !parsed.isObject()) return;
+    JsonNode err = parsed.path("error");
+    String code = err.isTextual() ? err.asText("") : err.path("code").asText("");
+    String msg = err.path("message").asText("");
+    throwIfLedgerErrorText(code + " " + msg);
+  }
+
+  private static void throwIfLedgerErrorText(String text) {
+    if (text == null || text.isBlank()) return;
+    if (text.contains("idempotency_conflict")) {
+      throw new BridgeException(HttpStatus.CONFLICT, "idempotency_conflict");
+    }
+    if (text.contains("revision_conflict")) {
+      throw new BridgeException(HttpStatus.CONFLICT, "revision_conflict");
+    }
+    if (text.contains("budget_cap_exceeded")) {
+      throw new BridgeException(HttpStatus.UNPROCESSABLE_ENTITY, "budget_cap_exceeded");
     }
   }
 
