@@ -78,22 +78,23 @@ export function SweFrame({
     reload,
   );
   const { all } = useTaskRuns();
-  const specRuns = all.filter((r) => r.task?.startsWith('spec:'));
-  const planningActive = specRuns.some((r) => r.active === true);
-  const completedSpecKey = specRuns
+  const planRuns = all.filter((r) => r.task?.startsWith('spec:') || r.task?.startsWith('swe-plan:'));
+  const planningActive = planRuns.some((r) => r.active === true);
+  const completedPlanKey = planRuns
     .filter((r) => r.active === false)
     .map((r) => r.processId)
     .sort()
     .join(',');
-  const prevSpecKey = useRef(completedSpecKey);
+  const prevPlanKey = useRef(completedPlanKey);
   useEffect(() => {
-    if (completedSpecKey && completedSpecKey !== prevSpecKey.current) {
-      prevSpecKey.current = completedSpecKey;
+    if (completedPlanKey && completedPlanKey !== prevPlanKey.current) {
+      prevPlanKey.current = completedPlanKey;
       reload();
+      void deploy.refreshList();
     } else {
-      prevSpecKey.current = completedSpecKey;
+      prevPlanKey.current = completedPlanKey;
     }
-  }, [completedSpecKey, reload]);
+  }, [completedPlanKey, reload, deploy.refreshList]);
 
   const openDeploySheet = useCallback((packageIds?: string[]) => {
     setScopedPackageIds(packageIds && packageIds.length > 0 ? packageIds : undefined);
@@ -196,7 +197,7 @@ export function SweFrame({
             <Alert>
               <AlertDescription className="flex items-center gap-2 text-xs">
                 <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
-                <span>Planning agent is generating work packages — they will appear here automatically as soon as the run finishes.</span>
+                <span>Planning agent is running — resolved questions, EARS clauses, and work packages will sync here automatically when it finishes.</span>
               </AlertDescription>
             </Alert>
           )}
