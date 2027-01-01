@@ -1,5 +1,5 @@
 import { ChevronRight, FastForward, Pause, Play, Zap } from 'lucide-react';
-import { Button } from '@/ui';
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui';
 import type { DeploymentCell, DeploymentRun, WaveHandoffMode } from './sweDeployApi';
 
 const STATUS_LABEL: Record<DeploymentCell['status'], string> = {
@@ -18,11 +18,19 @@ function cellBadgeText(cell: DeploymentCell): string {
   if (cell.mutant_kill_pct != null && (cell.status === 'pr_ready' || cell.status === 'merged')) {
     return `Mutants ${Math.round(cell.mutant_kill_pct)}% ✓`;
   }
+  if (cell.status === 'pr_ready' && cell.pr_number != null) return `PR #${cell.pr_number}`;
   return STATUS_LABEL[cell.status];
+}
+
+function runLabel(run: DeploymentRun): string {
+  const at = run.created_at ? new Date(run.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : run.deployment_id.slice(0, 8);
+  return `${run.selected_pool} · ${run.status.replace('_', ' ')} · ${at}`;
 }
 
 export function SweLiveWaveStrip({
   run,
+  runs = [],
+  onSelectRun,
   busy,
   onSelectPackage,
   onInspectSheet,
@@ -32,6 +40,8 @@ export function SweLiveWaveStrip({
   onSetHandoff,
 }: {
   run: DeploymentRun;
+  runs?: DeploymentRun[];
+  onSelectRun?: (deploymentId: string) => void;
   busy: boolean;
   onSelectPackage?: (packageId: string) => void;
   onInspectSheet?: () => void;
@@ -58,7 +68,14 @@ export function SweLiveWaveStrip({
           <Zap className="size-3.5 text-primary" aria-hidden="true" />
           Wave {run.current_wave_index + 1}/{totalWaves} {run.status.replace('_', ' ')} ({activeCount}/{run.max_active_worktrees} cells)
         </span>
-        <span className="text-muted-foreground">· {run.selected_pool}</span>
+        {runs.length > 1 && onSelectRun ? (
+          <Select value={run.deployment_id} onValueChange={onSelectRun}>
+            <SelectTrigger aria-label="Deployment run" className="h-7 w-auto gap-1 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>{runs.map((one) => <SelectItem key={one.deployment_id} value={one.deployment_id}>{runLabel(one)}</SelectItem>)}</SelectContent>
+          </Select>
+        ) : (
+          <span className="text-muted-foreground">· {run.selected_pool}</span>
+        )}
         <div className="flex flex-wrap items-center gap-1.5">
           {waveCells.map((cell) => (
             <button

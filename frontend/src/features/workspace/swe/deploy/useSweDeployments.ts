@@ -15,6 +15,8 @@ import {
 export interface SweDeploymentsState {
   list: DeploymentListResponse | null;
   activeRun: DeploymentRun | null;
+  openRuns: DeploymentRun[];
+  selectRun: (deploymentId: string) => void;
   preflight: PreflightDeployPlan | null;
   preflighting: boolean;
   launching: boolean;
@@ -30,6 +32,17 @@ export interface SweDeploymentsState {
   clearError: () => void;
 }
 
+const REFRESH_MS = 15_000;
+
+function openRunsOf(list: DeploymentListResponse | null): DeploymentRun[] {
+  return (list?.runs ?? []).filter((r) => r.status === 'running' || r.status === 'quota_parked' || r.status === 'paused');
+}
+
+/** The chosen run, else one that is working, else the newest. */
+export function pickRun(open: DeploymentRun[], chosen: string | null): DeploymentRun | null {
+  return open.find((r) => r.deployment_id === chosen) ?? open.find((r) => r.status === 'running') ?? open[0] ?? null;
+}
+
 export function useSweDeployments(
   enclave: TaskEnclave | null,
   repo: string | null,
@@ -38,6 +51,7 @@ export function useSweDeployments(
   onMutated?: () => void,
 ): SweDeploymentsState {
   const [list, setList] = useState<DeploymentListResponse | null>(null);
+  const [chosenRun, setChosenRun] = useState<string | null>(null);
   const [preflight, setPreflight] = useState<PreflightDeployPlan | null>(null);
   const [preflighting, setPreflighting] = useState(false);
   const [launching, setLaunching] = useState(false);
@@ -163,24 +177,38 @@ export function useSweDeployments(
     }
   }, [enclave, refreshList, onMutated]);
 
-  const activeRun =
-    list?.runs.find((r) => r.status === 'running' || r.status === 'quota_parked' || r.status === 'paused') ?? null;
+  const openRuns = openRunsOf(list);
+  const activeRun = pickRun(openRuns, chosenRun);
+
+  // Waves advance on the server, so an open run is read again while it is on screen.
+  const watching = openRuns.length > 0;
+  useEffect(() => {
+    if (!watching) return undefined;
+    const timer = setInterval(() => {
+      if (!document.hidden) void refreshList();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [watching, refreshList]);
 
   const cellForPackage = useCallback(
     (packageId: string) => {
-      for (const run of list?.runs ?? []) {
-        if (run.status === 'completed' || run.status === 'aborted') continue;
+      const open = openRunsOf(list);
+      const shown = pickRun(open, chosenRun);
+      // The run on screen first: two runs may hold the same package.
+      for (const run of shown ? [shown, ...open.filter((r) => r !== shown)] : []) {
         const cell = run.cells.find((c) => c.package_id === packageId);
         if (cell) return { run, cell };
       }
       return null;
     },
-    [list],
+    [list, chosenRun],
   );
 
   return {
     list,
     activeRun,
+    openRuns,
+    selectRun: setChosenRun,
     preflight,
     preflighting,
     launching,

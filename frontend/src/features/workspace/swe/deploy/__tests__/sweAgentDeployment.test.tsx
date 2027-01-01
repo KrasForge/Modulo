@@ -1,11 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SwePackage } from '../../sweApi';
 import { DeployAgentsToolbarButton } from '../DeployAgentsToolbarButton';
 import { SweAgentDeploySheet } from '../SweAgentDeploySheet';
 import { SweCellSteeringCard } from '../SweCellSteeringCard';
 import { SweLiveWaveStrip } from '../SweLiveWaveStrip';
-import { SweDeployError, type DeploymentRun, type PreflightDeployPlan } from '../sweDeployApi';
+import { useSweDeployments } from '../useSweDeployments';
+import { sweDeployApi, SweDeployError, type DeploymentRun, type PreflightDeployPlan } from '../sweDeployApi';
 
 function makePkg(overrides: Partial<SwePackage> = {}): SwePackage {
   return {
@@ -380,5 +381,42 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
       fireEvent.submit(screen.getByLabelText(/Revision comment/i).closest('form')!);
     });
     expect(onSteer).toHaveBeenCalledWith('request_changes', 'src/governor.rs:42 — Use UnixStream');
+  });
+
+  it('shows the run that works, lets the person choose another, and reads it again', async () => {
+    const gemini = makeRun({ deployment_id: 'dep-gemini', selected_pool: 'gemini' });
+    gemini.cells = [{ ...gemini.cells[0], deployment_id: 'dep-gemini', status: 'pr_ready', pr_number: 199 }];
+    const claude = makeRun({ deployment_id: 'dep-claude', selected_pool: 'claude', status: 'paused' });
+    const done = makeRun({ deployment_id: 'dep-done', status: 'completed' });
+    const list = vi.spyOn(sweDeployApi, 'list').mockResolvedValue({
+      repo: 'KrasForge/Modulo', enclave: 'internal_eng', cloud_pools_locked: false, runs: [claude, done, gemini], active_run_count: 2, active_worktrees: 1,
+    });
+    vi.useFakeTimers();
+    try {
+      const { result, unmount } = renderHook(() => useSweDeployments('internal_eng', 'KrasForge/Modulo'));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(result.current.openRuns.map((r) => r.deployment_id)).toEqual(['dep-claude', 'dep-gemini']);
+      expect(result.current.activeRun?.deployment_id).toBe('dep-gemini');
+      expect(result.current.cellForPackage('pkg-1')?.run.deployment_id).toBe('dep-gemini');
+
+      act(() => result.current.selectRun('dep-claude'));
+      expect(result.current.activeRun?.deployment_id).toBe('dep-claude');
+      expect(result.current.cellForPackage('pkg-1')?.run.deployment_id).toBe('dep-claude');
+
+      const before = list.mock.calls.length;
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(list.mock.calls.length).toBe(before + 1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+      list.mockRestore();
+    }
+
+    const strip = { busy: false, onSelectRun: () => {}, onPauseWave: () => {}, onResumeWave: () => {}, onAdvanceWave: () => {}, onSetHandoff: () => {} };
+    const { rerender } = render(<SweLiveWaveStrip run={gemini} runs={[claude, gemini]} {...strip} />);
+    expect(screen.getByRole('combobox', { name: 'Deployment run' })).toHaveTextContent(/gemini · running/);
+    expect(screen.getByText('PR #199')).toBeInTheDocument();
+    rerender(<SweLiveWaveStrip run={gemini} runs={[gemini]} {...strip} />);
+    expect(screen.queryByRole('combobox', { name: 'Deployment run' })).not.toBeInTheDocument();
   });
 });
