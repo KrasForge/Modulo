@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.integrations.praxis.PraxisClient;
 import com.modulo.integrations.praxis.PraxisIdentity;
+import com.modulo.integrations.praxis.PraxisProperties;
 import com.modulo.integrations.praxis.PraxisRuns;
 import com.modulo.swe.EnclaveRecords;
 import com.modulo.swe.SweGitHub;
@@ -28,8 +29,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -49,6 +54,7 @@ public class SweWaveDeploymentService {
   public static final Set<String> STEER_ACTIONS =
       Set.of("inject_note", "pause", "resume", "retry_verify", "abort_and_bundle", "request_changes", "sign_arbitration");
   public static final int DEFAULT_MAX_TURNS = 12;
+  private static final Logger log = LoggerFactory.getLogger(SweWaveDeploymentService.class);
   private static final String GENESIS_MERKLE = "0".repeat(64);
   private static final String SIGNER_KEY_ID = "modulo-swe-deploy-v1";
 
@@ -57,6 +63,7 @@ public class SweWaveDeploymentService {
   private final SweGitHub github;
   private final ObjectMapper json;
   private final PraxisRuns praxisRuns;
+  private final PraxisProperties praxisProperties;
   private final Function<String, JsonNode> quotaLookup;
 
   @Autowired
@@ -66,8 +73,9 @@ public class SweWaveDeploymentService {
       SweGitHub github,
       ObjectMapper json,
       ObjectProvider<PraxisClient> praxisClients,
-      PraxisRuns praxisRuns) {
-    this(jdbc, transactions, github, json, praxisRuns, onBehalfOf -> {
+      PraxisRuns praxisRuns,
+      ObjectProvider<PraxisProperties> praxisPropertiesProvider) {
+    this(jdbc, transactions, github, json, praxisRuns, praxisPropertiesProvider.getIfAvailable(), onBehalfOf -> {
       PraxisClient client = praxisClients.getIfAvailable();
       if (client == null || onBehalfOf == null || onBehalfOf.isBlank()) return null;
       try {
@@ -86,11 +94,24 @@ public class SweWaveDeploymentService {
       ObjectMapper json,
       PraxisRuns praxisRuns,
       Function<String, JsonNode> quotaLookup) {
+    this(jdbc, transactions, github, json, praxisRuns, null, quotaLookup);
+  }
+
+  /** Package-private test constructor allowing deterministic quota + PraxisProperties injection. */
+  SweWaveDeploymentService(
+      JdbcTemplate jdbc,
+      PlatformTransactionManager transactions,
+      SweGitHub github,
+      ObjectMapper json,
+      PraxisRuns praxisRuns,
+      PraxisProperties praxisProperties,
+      Function<String, JsonNode> quotaLookup) {
     this.jdbc = jdbc;
     this.records = new EnclaveRecords(jdbc, transactions, json);
     this.github = github;
     this.json = json;
     this.praxisRuns = praxisRuns;
+    this.praxisProperties = praxisProperties;
     this.quotaLookup = quotaLookup;
   }
 
@@ -334,10 +355,10 @@ public class SweWaveDeploymentService {
       return new LaunchPersisted(deploymentId, compiled, receipt, wave0ToDispatch);
     });
 
-    // Best-effort Praxis dispatch outside DB transaction when Praxis is configured
+    // Dispatch Wave 0 cells to Praxis outside DB transaction
     if (!quotaParked && praxisRuns != null && praxisRuns.configured() && principal != null) {
       for (DispatchedCell cell : persisted.wave0ToDispatch()) {
-        dispatchCellToPraxis(owner, enclave, repo, pool, principal, cell);
+        dispatchCellToPraxis(owner, enclave, repo, pool, maxTurns, principal, cell, null);
       }
     }
 
@@ -425,28 +446,80 @@ public class SweWaveDeploymentService {
       return new SteerResult(existing.path("praxis_process_id").asText(""), nextStatus);
     });
 
-    // Forward control action to Praxis if linked
-    if (!result.praxisProcessId().isBlank() && praxisRuns != null && praxisRuns.configured() && principal != null) {
-      String praxisOp = switch (action) {
-        case "pause" -> "suspend";
-        case "resume" -> "resume";
-        case "retry_verify" -> "retry";
-        case "abort_and_bundle" -> "cancel";
-        default -> null;
-      };
-      if (praxisOp != null) {
-        try {
-          JsonNode inspected = praxisRuns.inspect(result.praxisProcessId(), principal);
-          String attemptId = inspected.path("attempt_id").asText("");
-          if (!attemptId.isBlank()) {
-            praxisRuns.control(result.praxisProcessId(), attemptId, praxisOp, principal);
+    // Forward control action to Praxis if linked; if resuming/retrying an unstarted cell, dispatch it now
+    if (praxisRuns != null && praxisRuns.configured() && principal != null) {
+      if (result.praxisProcessId().isBlank() && ("resume".equals(action) || "retry_verify".equals(action) || "request_changes".equals(action))) {
+        dispatchSingleCellById(owner, enclave, deploymentId, cellId, principal, "r" + Instant.now().toEpochMilli());
+      } else if (!result.praxisProcessId().isBlank()) {
+        String praxisOp = switch (action) {
+          case "pause" -> "suspend";
+          case "resume", "request_changes" -> "resume";
+          case "retry_verify" -> "retry";
+          case "abort_and_bundle" -> "cancel";
+          default -> null;
+        };
+        if (praxisOp != null) {
+          try {
+            JsonNode inspected = praxisRuns.inspect(result.praxisProcessId(), principal);
+            String attemptId = inspected.path("attempt_id").asText("");
+            if (!attemptId.isBlank()) {
+              praxisRuns.control(result.praxisProcessId(), attemptId, praxisOp, principal);
+            }
+          } catch (RuntimeException controlErr) {
+            log.warn("Praxis control '{}' failed for cell {} (process {}): {}",
+                praxisOp, cellId, result.praxisProcessId(), controlErr.getMessage());
           }
-        } catch (RuntimeException ignored) {
-          // Cell state is already persisted locally; Praxis control failures do not roll back operator steering.
         }
       }
     }
 
+    return records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
+  }
+
+  /** Re-dispatches any cells in the active wave that have no linked Praxis process yet. */
+  public ObjectNode dispatchPendingWaveCells(
+      long owner, PraxisIdentity.Principal principal, String enclaveRaw, UUID deploymentId) {
+    String enclave = requireEnclave(enclaveRaw);
+    JsonNode run = records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
+    int waveIdx = run.path("current_wave_index").asInt(0);
+    String repo = run.path("repo").asText("");
+    String pool = run.path("selected_pool").asText(LOCAL_POOL);
+    int maxTurns = clampMaxTurns(run.path("max_turns").asInt(DEFAULT_MAX_TURNS));
+    String retryNonce = "r" + Instant.now().toEpochMilli();
+
+    List<DispatchedCell> pending = new ArrayList<>();
+    for (JsonNode c : run.path("cells")) {
+      if (c.path("wave_index").asInt(-1) != waveIdx) continue;
+      String status = c.path("status").asText("");
+      String procId = c.path("praxis_process_id").asText("");
+      if (procId.isBlank() && ("running".equals(status) || "failed".equals(status) || "queued".equals(status))) {
+        UUID cellId = UUID.fromString(c.path("cell_id").asText());
+        List<String> files = new ArrayList<>();
+        c.path("predicted_files_json").forEach(f -> files.add(f.asText()));
+        pending.add(new DispatchedCell(cellId, new PlannedCell(
+            c.path("package_id").asText(),
+            c.path("wbs_code").asText(),
+            c.path("package_title").asText(),
+            waveIdx, 0, false, "", files,
+            c.path("worktree_branch").asText(),
+            c.path("parent_branch").asText(),
+            List.of(), List.of()), deploymentId));
+      }
+    }
+
+    if (praxisRuns != null && praxisRuns.configured() && principal != null) {
+      for (DispatchedCell item : pending) {
+        records.inside(enclave, () -> {
+          jdbc.update(
+              "update swe_deployment_cells set status='running', current_stage='edit', "
+                  + "started_at=coalesce(started_at, clock_timestamp()), updated_at=clock_timestamp() "
+                  + "where cell_id=? and deployment_id=? and owner_id=?",
+              item.cellId(), deploymentId, owner);
+          return null;
+        });
+        dispatchCellToPraxis(owner, enclave, repo, pool, maxTurns, principal, item, retryNonce);
+      }
+    }
     return records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
   }
 
@@ -527,9 +600,10 @@ public class SweWaveDeploymentService {
       return toDispatch;
     });
 
+    int maxTurns = clampMaxTurns(runMeta.path("max_turns").asInt(DEFAULT_MAX_TURNS));
     if (!quotaParked && praxisRuns != null && praxisRuns.configured() && principal != null) {
       for (DispatchedCell cell : activated) {
-        dispatchCellToPraxis(owner, enclave, repo, pool, principal, cell);
+        dispatchCellToPraxis(owner, enclave, repo, pool, maxTurns, principal, cell, null);
       }
     }
 
@@ -538,33 +612,236 @@ public class SweWaveDeploymentService {
 
   // ---------------------------------------------------------------- helpers
 
+  /**
+   * One-shot startup recovery: dispatches any active Wave cells left in {@code running} without a
+   * linked {@code praxis_process_id} (e.g. after a crash or prior dispatch failure). Idempotent:
+   * each cell immediately gets either a {@code praxis_process_id} or transitions to {@code failed}.
+   */
+  @EventListener(ApplicationReadyEvent.class)
+  public void recoverUnstartedRunningCells() {
+    if (praxisRuns == null || !praxisRuns.configured()) return;
+    String retryNonce = "boot" + Instant.now().toEpochMilli();
+    for (String enclave : EnclaveRecords.ENCLAVES) {
+      List<JsonNode> stalled;
+      try {
+        stalled = records.inside(enclave, () -> {
+          jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
+          return jdbc.queryForList(
+              "select jsonb_build_object("
+                  + "'owner_id', c.owner_id, "
+                  + "'deployment_id', c.deployment_id, "
+                  + "'cell_id', c.cell_id, "
+                  + "'package_id', c.package_id, "
+                  + "'wbs_code', c.wbs_code, "
+                  + "'package_title', c.package_title, "
+                  + "'wave_index', c.wave_index, "
+                  + "'worktree_branch', c.worktree_branch, "
+                  + "'parent_branch', c.parent_branch, "
+                  + "'predicted_files', c.predicted_files_json, "
+                  + "'repo', r.repo, "
+                  + "'pool', r.selected_pool, "
+                  + "'max_turns', r.max_turns"
+                  + ")::text "
+                  + "from swe_deployment_cells c "
+                  + "join swe_deployment_runs r on r.deployment_id = c.deployment_id "
+                  + "where c.custody_tier=? and c.status='running' and c.praxis_process_id is null "
+                  + "and r.status='running'",
+              String.class, enclave).stream().map(records::read).toList();
+        });
+      } catch (RuntimeException err) {
+        log.warn("Could not scan stalled SWE wave cells in {}: {}", enclave, err.getMessage());
+        continue;
+      }
+      if (stalled.isEmpty()) continue;
+      log.info("Recovering {} unstarted SWE wave cell(s) in enclave {}", stalled.size(), enclave);
+      for (JsonNode row : stalled) {
+        long owner = row.path("owner_id").asLong();
+        UUID depId = UUID.fromString(row.path("deployment_id").asText());
+        UUID cellId = UUID.fromString(row.path("cell_id").asText());
+        List<String> files = new ArrayList<>();
+        row.path("predicted_files").forEach(f -> files.add(f.asText()));
+        DispatchedCell item = new DispatchedCell(cellId, new PlannedCell(
+            row.path("package_id").asText(),
+            row.path("wbs_code").asText(),
+            row.path("package_title").asText(),
+            row.path("wave_index").asInt(0), 0, false, "", files,
+            row.path("worktree_branch").asText(),
+            row.path("parent_branch").asText(),
+            List.of(), List.of()), depId);
+        dispatchCellToPraxis(
+            owner, enclave, row.path("repo").asText(), row.path("pool").asText(LOCAL_POOL),
+            clampMaxTurns(row.path("max_turns").asInt(DEFAULT_MAX_TURNS)),
+            PraxisIdentity.of(owner), item, retryNonce);
+      }
+    }
+  }
+
+  private void dispatchSingleCellById(
+      long owner, String enclave, UUID deploymentId, UUID cellId, PraxisIdentity.Principal principal, String retryNonce) {
+    JsonNode run = records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
+    String repo = run.path("repo").asText("");
+    String pool = run.path("selected_pool").asText(LOCAL_POOL);
+    int maxTurns = clampMaxTurns(run.path("max_turns").asInt(DEFAULT_MAX_TURNS));
+    for (JsonNode c : run.path("cells")) {
+      if (cellId.toString().equals(c.path("cell_id").asText())) {
+        List<String> files = new ArrayList<>();
+        c.path("predicted_files_json").forEach(f -> files.add(f.asText()));
+        DispatchedCell item = new DispatchedCell(cellId, new PlannedCell(
+            c.path("package_id").asText(),
+            c.path("wbs_code").asText(),
+            c.path("package_title").asText(),
+            c.path("wave_index").asInt(0), 0, false, "", files,
+            c.path("worktree_branch").asText(),
+            c.path("parent_branch").asText(),
+            List.of(), List.of()), deploymentId);
+        dispatchCellToPraxis(owner, enclave, repo, pool, maxTurns, principal, item, retryNonce);
+        return;
+      }
+    }
+  }
+
+  ObjectNode buildPraxisCellSpec(
+      String enclave, String repo, String pool, int maxTurns, PlannedCell cell, JsonNode pkgRow) {
+    String changeSlug = pkgRow != null ? SweWavePartitioner.changeId(pkgRow) : cell.worktreeBranch().replaceAll("^agent/", "");
+    String branch = cell.worktreeBranch();
+    String parentBranch = cell.parentBranch() == null || cell.parentBranch().isBlank() ? "main" : cell.parentBranch();
+    String pushBranch = branch.startsWith("agent/") ? branch : "agent/" + branch.replace('/', '-');
+
+    ObjectNode spec = json.createObjectNode();
+    spec.put("executor", "harness");
+    spec.put("objective",
+        "Implement WBS " + cell.wbsCode() + " (" + cell.title() + ") in " + repo + ".\n\n"
+            + "Work package " + cell.wbsCode() + " of " + repo + ". The input \"spec\" is its specification.\n"
+            + "Implement it completely with unit/regression tests. Name each requirement as "
+            + changeSlug + "/REQ-… in a comment of the test that checks it.\n"
+            + "Work on branch " + pushBranch + " (based on " + parentBranch + "), open a pull request, and do not merge it.\n"
+            + "Predicted touch-set: " + String.join(", ", cell.predictedFiles()) + ".\n"
+            + "Answer with the PR URL, verification results, and mutant kill rate if measured.");
+
+    ObjectNode inputs = spec.putObject("inputs");
+    inputs.put("spec", renderPackageSpec(cell, pkgRow));
+    inputs.put("answer",
+        "Give the complete implementation summary, PR URL (e.g. https://github.com/" + repo
+            + "/pull/NNN), tests executed, and any verification metrics as your final answer.");
+
+    ObjectNode metadata = spec.putObject("metadata");
+    ObjectNode moduloMeta = metadata.putObject("modulo");
+    moduloMeta.put("source", "modulo");
+    moduloMeta.put("package_id", cell.packageId());
+    moduloMeta.put("wbs_code", cell.wbsCode());
+
+    ObjectNode harnessMeta = metadata.putObject("harness");
+    harnessMeta.put("enclave", enclave);
+    harnessMeta.put("pool", pool);
+    harnessMeta.put("max_turns", maxTurns);
+    harnessMeta.put("branch", pushBranch);
+    harnessMeta.put("parent_branch", parentBranch);
+
+    // Grant repository/network/secret capabilities only in internal_eng (DEPLOY-INV-05: zero egress in TLP:RED)
+    if ("internal_eng".equals(enclave) && praxisProperties != null) {
+      ArrayNode capabilities = json.createArrayNode();
+      if (praxisProperties.isTaskNetwork()) {
+        capabilities.addObject().put("resource", "network").put("scope", "*").putArray("actions").add("connect");
+      }
+      for (String tool : praxisProperties.getTaskTools()) {
+        capabilities.addObject().put("resource", "executor").put("scope", "mcp:" + tool).putArray("actions").add("execute");
+      }
+      for (String secret : praxisProperties.getTaskSecrets()) {
+        capabilities.addObject().put("resource", "secret").put("scope", secret).putArray("actions").add("read");
+      }
+      if (!capabilities.isEmpty()) {
+        spec.set("capabilities", capabilities);
+      }
+      if (praxisProperties.getTaskHint() != null && !praxisProperties.getTaskHint().isBlank()) {
+        inputs.put("access", praxisProperties.getTaskHint());
+      }
+    }
+    return spec;
+  }
+
+  private static String renderPackageSpec(PlannedCell cell, JsonNode pkg) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("# ").append(cell.title()).append("\n\n");
+    sb.append("Work package: ").append(cell.wbsCode()).append("\n");
+    if (pkg != null) {
+      String capsule = pkg.path("change_capsule_id").asText("").trim();
+      if (!capsule.isEmpty()) sb.append("Change: ").append(capsule).append("\n");
+      String comp = pkg.path("pbs_component_ref").asText("").trim();
+      if (!comp.isEmpty()) sb.append("Component: ").append(comp).append("\n");
+      String rel = pkg.path("release_slice").asText("").trim();
+      if (!rel.isEmpty()) sb.append("Release: ").append(rel).append("\n");
+      JsonNode clauses = pkg.path("acceptance_ears_json");
+      if (clauses.isArray() && !clauses.isEmpty()) {
+        sb.append("\n## Requirements\n\n");
+        for (JsonNode c : clauses) {
+          sb.append("- **").append(c.path("id").asText("REQ")).append("**: ")
+              .append(c.path("text").asText("")).append("\n");
+        }
+      }
+      String pre = pkg.path("preconditions").asText("").trim();
+      if (!pre.isEmpty()) sb.append("\n## Preconditions\n\n").append(pre).append("\n");
+      String oos = pkg.path("out_of_scope").asText("").trim();
+      if (!oos.isEmpty()) sb.append("\n## Out of scope\n\n").append(oos).append("\n");
+      String design = pkg.path("design_note").asText("").trim();
+      if (!design.isEmpty()) sb.append("\n## Design\n\n").append(design).append("\n");
+    }
+    return sb.toString();
+  }
+
   private void dispatchCellToPraxis(
-      long owner, String enclave, String repo, String pool, PraxisIdentity.Principal principal, DispatchedCell item) {
+      long owner, String enclave, String repo, String pool, int maxTurns,
+      PraxisIdentity.Principal principal, DispatchedCell item, String retryNonce) {
     try {
-      ObjectNode spec = json.createObjectNode();
-      spec.put("schema", "praxis.process-spec");
-      spec.put("schema_version", 1);
-      spec.put("objective", "Implement WBS " + item.cell().wbsCode() + " (" + item.cell().title() + ") in " + repo);
-      spec.put("executor", LOCAL_POOL.equals(pool) ? "local" : pool);
-      ObjectNode meta = spec.putObject("metadata").putObject("praxis_host");
-      meta.put("enclave", enclave);
-      meta.put("publish", false);
-      meta.put("deployment_id", item.deploymentId().toString());
-      meta.put("cell_id", item.cellId().toString());
-      meta.put("branch", item.cell().worktreeBranch());
-      meta.put("parent_branch", item.cell().parentBranch());
-      String key = "swe-wave:" + item.deploymentId() + ":" + item.cellId();
+      JsonNode pkgRow = records.inside(enclave, () -> {
+        jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
+        List<String> rows = jdbc.queryForList(
+            "select to_jsonb(t)::text from swe_wbs_packages t where owner_id=? and custody_tier=? and package_id=?",
+            String.class, owner, enclave, UUID.fromString(item.cell().packageId()));
+        return rows.isEmpty() ? null : records.read(rows.get(0));
+      });
+      ObjectNode spec = buildPraxisCellSpec(enclave, repo, pool, maxTurns, item.cell(), pkgRow);
+      spec.withObject("/metadata").withObject("/modulo")
+          .put("deployment_id", item.deploymentId().toString())
+          .put("cell_id", item.cellId().toString());
+      String key = "swe-wave:" + item.deploymentId() + ":" + item.cellId()
+          + (retryNonce == null || retryNonce.isBlank() ? "" : ":" + retryNonce);
       JsonNode receipt = praxisRuns.start(spec, key, principal);
       String processId = receipt.path("process_id").asText("");
       if (!processId.isBlank()) {
         records.inside(enclave, () -> {
-          jdbc.update("update swe_deployment_cells set praxis_process_id=? where cell_id=? and owner_id=?",
+          jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
+          jdbc.update(
+              "update swe_deployment_cells set praxis_process_id=?, status='running', current_stage='edit', "
+                  + "updated_at=clock_timestamp() where cell_id=? and owner_id=?",
               processId, item.cellId(), owner);
+          reconcileRunStatus(owner, enclave, item.deploymentId());
           return null;
         });
+        log.info("Dispatched SWE wave cell {} (WBS {}) to Praxis process {}",
+            item.cellId(), item.cell().wbsCode(), processId);
       }
-    } catch (RuntimeException ignored) {
-      // Praxis dispatch failure leaves the cell tracked in swe_deployment_cells for manual retry/steering.
+    } catch (RuntimeException dispatchErr) {
+      String msg = dispatchErr.getMessage() == null ? dispatchErr.getClass().getSimpleName() : dispatchErr.getMessage();
+      log.warn("Failed to dispatch SWE wave cell {} (WBS {}) to Praxis: {}",
+          item.cellId(), item.cell().wbsCode(), msg);
+      records.inside(enclave, () -> {
+        jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
+        List<String> rows = jdbc.queryForList(
+            "select steering_notes_json::text from swe_deployment_cells where cell_id=? and owner_id=?",
+            String.class, item.cellId(), owner);
+        ArrayNode notes = (!rows.isEmpty() && rows.get(0) != null)
+            ? (ArrayNode) records.read(rows.get(0)) : json.createArrayNode();
+        notes.addObject()
+            .put("at", Instant.now().toString())
+            .put("action", "dispatch_failed")
+            .put("note", msg.length() > 500 ? msg.substring(0, 500) : msg);
+        jdbc.update(
+            "update swe_deployment_cells set status='failed', steering_notes_json=?::jsonb, "
+                + "updated_at=clock_timestamp() where cell_id=? and owner_id=?",
+            notes.toString(), item.cellId(), owner);
+        reconcileRunStatus(owner, enclave, item.deploymentId());
+        return null;
+      });
     }
   }
 

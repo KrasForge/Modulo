@@ -6,6 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.integrations.praxis.PraxisIdentity;
+import com.modulo.integrations.praxis.PraxisProperties;
+import com.modulo.integrations.praxis.PraxisRuns;
+import com.modulo.integrations.praxis.PraxisSubmissions;
 import com.modulo.swe.SweGitHub;
 import com.modulo.swe.SweGovernanceService;
 import com.modulo.swe.SweProblem;
@@ -302,5 +306,71 @@ class SweWaveDeploymentServiceTest {
         "select count(*) from inbox_decision_ledger where gate_plugin_id='swe.diff_arbitrator_048'",
         Integer.class);
     assertThat(arbReceipts).isEqualTo(1);
+  }
+
+  /** Verifies harness ProcessSpec validity (no invalid schema field, harness executor, enclave capabilities) and finish hook. */
+  @Test
+  void buildsValidHarnessSpecEnforcesRedCustodyAndTransitionsOnFinishHook() {
+    PraxisProperties props = new PraxisProperties();
+    props.setTaskNetwork(true);
+    props.setTaskSecrets(List.of("github/agent"));
+    props.setTaskTools(List.of("server/server_status"));
+    props.setTaskHint("Clone from GitHub and push to agent/...");
+    var tx = new DataSourceTransactionManager(source);
+    SweWaveDeploymentService svcWithProps = new SweWaveDeploymentService(
+        jdbc, tx, new SweGitHub("http://127.0.0.1:" + server.getAddress().getPort(),
+            "http://127.0.0.1:" + server.getAddress().getPort(), json),
+        json, null, props, ignored -> null);
+
+    UUID pkgId = savePkg(ENG, "6.1", "Harness dispatch test", "src/a/one.ts", 70, true);
+    var cell = new SweWavePartitioner.PlannedCell(
+        pkgId.toString(), "6.1", "Harness dispatch test", 0, 20.0, false,
+        "src/a/one.ts", List.of("src/a/one.ts"), "agent/wbs-6-1", "main", List.of(), List.of());
+
+    JsonNode pkgRow = governance.board(1L, ENG, REPO).path("packages").get(0);
+    ObjectNode engSpec = svcWithProps.buildPraxisCellSpec(ENG, REPO, "gemini", 12, cell, pkgRow);
+    assertThat(engSpec.has("schema")).isFalse();
+    assertThat(engSpec.path("executor").asText()).isEqualTo("harness");
+    assertThat(engSpec.path("metadata").path("harness").path("enclave").asText()).isEqualTo(ENG);
+    assertThat(engSpec.path("metadata").path("harness").path("pool").asText()).isEqualTo("gemini");
+    assertThat(engSpec.path("inputs").path("spec").asText()).contains("REQ-001");
+    assertThat(engSpec.path("inputs").path("access").asText()).contains("Clone from GitHub");
+    assertThat(engSpec.path("capabilities").size()).isEqualTo(3);
+
+    // TLP:RED enclave grants zero network/secret capabilities (DEPLOY-INV-05)
+    ObjectNode redSpec = svcWithProps.buildPraxisCellSpec(AIRGAP, REPO, "local_llama", 12, cell, pkgRow);
+    assertThat(redSpec.path("capabilities").isMissingNode() || redSpec.path("capabilities").isEmpty()).isTrue();
+    assertThat(redSpec.path("inputs").has("access")).isFalse();
+
+    // SweWaveCellFinishHook transitions completed cell -> pr_ready and WBS package -> arbitration with PR #
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, List.of(pkgId.toString()), 4));
+    JsonNode run = deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(pkgId.toString()), 4,
+        pre.path("capsule_sha256").asText(), pre.path("base_commit_sha").asText(),
+        "gemini", "manual_gate", null));
+    String depId = run.path("deployment_id").asText();
+    String cellId = run.path("cells").get(0).path("cell_id").asText();
+
+    PraxisSubmissions subs = new PraxisSubmissions(jdbc);
+    String procId = "proc-wave-cell-61";
+    subs.record(1L, procId, "swe-wave:" + depId + ":" + cellId + ":r1", "Implement WBS 6.1", "harness", false);
+    SweWaveCellFinishHook hook = new SweWaveCellFinishHook(subs, jdbc, tx, json);
+    ObjectNode completed = json.createObjectNode();
+    completed.put("state", "completed");
+    completed.putObject("metadata").putObject("harness").put("enclave", ENG);
+    completed.putObject("result").putObject("outcome")
+        .put("stdout", "Opened https://github.com/KrasForge/Example/pull/245 — diff mutants: 91.5% killed.");
+
+    hook.onFinished(1L, procId, completed);
+
+    String cellStatus = jdbc.queryForObject(
+        "select status from swe_deployment_cells where cell_id=?", String.class, UUID.fromString(cellId));
+    Integer prNum = jdbc.queryForObject(
+        "select pr_number from swe_deployment_cells where cell_id=?", Integer.class, UUID.fromString(cellId));
+    String pkgStatus = jdbc.queryForObject(
+        "select status from swe_wbs_packages where package_id=?", String.class, pkgId);
+    assertThat(cellStatus).isEqualTo("pr_ready");
+    assertThat(prNum).isEqualTo(245);
+    assertThat(pkgStatus).isEqualTo("arbitration");
   }
 }
