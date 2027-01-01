@@ -14,6 +14,7 @@ vi.mock('../AwarenessAutoFlag', () => ({ AwarenessAutoFlag: () => null }));
 vi.mock('../DecisionReviewDue', () => ({ DecisionReviewDue: () => null }));
 vi.mock('../CitationWatch', () => ({ CitationWatch: () => null }));
 vi.mock('../FlowControls', () => ({ IncomingButton: () => null }));
+vi.mock('../plugins/StageRhythmButton', () => ({ StageRhythmButton: () => null }));
 vi.mock('../../knowledge/IntakeSessionPill', () => ({
   IntakeSessionPill: () => <div data-testid="mock-intake-pill">Intake</div>,
 }));
