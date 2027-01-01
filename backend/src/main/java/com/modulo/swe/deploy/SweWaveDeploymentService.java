@@ -47,7 +47,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 public class SweWaveDeploymentService {
   public static final Set<String> TLP_RED_ENCLAVES =
       Set.of("personal_vault", "engagement_airgap", "pdk_nda_airgap");
-  public static final Set<String> CLOUD_POOLS = Set.of("claude", "codex", "gemini", "auto");
+  public static final Set<String> CLOUD_POOLS =
+      Set.of("claude", "claude_max", "codex", "gemini", "ultra_gemini", "ultra_partner", "auto", "auto_waterfall");
   public static final String LOCAL_POOL = "local_llama";
   public static final int INTERACTIVE_QUOTA_FLOOR_PCT = 20;
   public static final Set<String> HANDOFF_MODES = Set.of("manual_gate", "auto_on_green");
@@ -732,7 +733,10 @@ public class SweWaveDeploymentService {
 
     ObjectNode harnessMeta = metadata.putObject("harness");
     harnessMeta.put("enclave", enclave);
-    harnessMeta.put("pool", pool);
+    String praxisPool = canonicalPraxisPool(enclave, pool);
+    if (praxisPool != null) {
+      harnessMeta.put("pool", praxisPool);
+    }
     harnessMeta.put("max_turns", maxTurns);
     harnessMeta.put("branch", pushBranch);
     harnessMeta.put("parent_branch", parentBranch);
@@ -1054,7 +1058,27 @@ public class SweWaveDeploymentService {
     return true;
   }
 
+  /** Maps Modulo UI pool choices onto live Praxis QuotaGovernor pool IDs (null = auto waterfall). */
+  static String canonicalPraxisPool(String enclave, String pool) {
+    if (TLP_RED_ENCLAVES.contains(enclave)) return LOCAL_POOL;
+    if (pool == null) return null;
+    return switch (pool.trim().toLowerCase()) {
+      case "", "auto", "auto_waterfall" -> null;
+      case "gemini", "ultra_gemini" -> "ultra_gemini";
+      case "claude", "claude_max" -> "claude_max";
+      case "codex", "ultra_partner" -> "ultra_partner";
+      case "local_llama" -> LOCAL_POOL;
+      default -> pool.trim();
+    };
+  }
+
   private static double remainingPercent(JsonNode poolNode) {
+    if (poolNode.has("remaining_5h_pct") || poolNode.has("remaining_weekly_pct")) {
+      double minRem = 100.0;
+      if (poolNode.hasNonNull("remaining_5h_pct")) minRem = Math.min(minRem, poolNode.path("remaining_5h_pct").asDouble(100.0));
+      if (poolNode.hasNonNull("remaining_weekly_pct")) minRem = Math.min(minRem, poolNode.path("remaining_weekly_pct").asDouble(100.0));
+      return minRem;
+    }
     if (poolNode.has("remaining_pct")) return poolNode.path("remaining_pct").asDouble(100.0);
     if (poolNode.has("remaining_percent")) return poolNode.path("remaining_percent").asDouble(100.0);
     if (poolNode.has("used_pct")) return 100.0 - poolNode.path("used_pct").asDouble(0.0);

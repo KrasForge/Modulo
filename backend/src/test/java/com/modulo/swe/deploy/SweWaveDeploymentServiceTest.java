@@ -332,7 +332,9 @@ class SweWaveDeploymentServiceTest {
     assertThat(engSpec.has("schema")).isFalse();
     assertThat(engSpec.path("executor").asText()).isEqualTo("harness");
     assertThat(engSpec.path("metadata").path("harness").path("enclave").asText()).isEqualTo(ENG);
-    assertThat(engSpec.path("metadata").path("harness").path("pool").asText()).isEqualTo("gemini");
+    assertThat(engSpec.path("metadata").path("harness").path("pool").asText()).isEqualTo("ultra_gemini");
+    ObjectNode autoSpec = svcWithProps.buildPraxisCellSpec(ENG, REPO, "auto", 12, cell, pkgRow);
+    assertThat(autoSpec.path("metadata").path("harness").has("pool")).isFalse();
     assertThat(engSpec.path("inputs").path("spec").asText()).contains("REQ-001");
     assertThat(engSpec.path("inputs").path("access").asText()).contains("Clone from GitHub");
     assertThat(engSpec.path("capabilities").size()).isEqualTo(3);
