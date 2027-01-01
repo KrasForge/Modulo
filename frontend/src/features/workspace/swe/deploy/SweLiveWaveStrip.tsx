@@ -1,4 +1,4 @@
-import { FastForward, Pause, Play } from 'lucide-react';
+import { ChevronRight, FastForward, Pause, Play, Zap } from 'lucide-react';
 import { Button } from '@/ui';
 import type { DeploymentCell, DeploymentRun } from './sweDeployApi';
 
@@ -6,17 +6,26 @@ const STATUS_LABEL: Record<DeploymentCell['status'], string> = {
   queued: 'queued',
   running: 'running',
   verifying: 'verifying',
-  pr_ready: 'PR ready',
+  pr_ready: 'arbitration (#048)',
+  merged: 'merged ✓',
   quota_parked: 'quota parked',
   paused: 'paused',
   failed: 'failed',
   aborted: 'aborted',
 };
 
+function cellBadgeText(cell: DeploymentCell): string {
+  if (cell.mutant_kill_pct != null && (cell.status === 'pr_ready' || cell.status === 'merged')) {
+    return `Mutants ${Math.round(cell.mutant_kill_pct)}% ✓`;
+  }
+  return STATUS_LABEL[cell.status];
+}
+
 export function SweLiveWaveStrip({
   run,
   busy,
   onSelectPackage,
+  onInspectSheet,
   onPauseWave,
   onResumeWave,
   onAdvanceWave,
@@ -24,11 +33,13 @@ export function SweLiveWaveStrip({
   run: DeploymentRun;
   busy: boolean;
   onSelectPackage?: (packageId: string) => void;
+  onInspectSheet?: () => void;
   onPauseWave: () => void;
   onResumeWave: () => void;
   onAdvanceWave: () => void;
 }) {
   const waveCells = run.cells.filter((c) => c.wave_index === run.current_wave_index);
+  const activeCount = waveCells.filter((c) => c.status === 'running' || c.status === 'verifying').length;
   const totalWaves = Math.max(1, new Set(run.cells.map((c) => c.wave_index)).size);
   const hasNextWave = run.cells.some((c) => c.wave_index > run.current_wave_index);
   const isPaused = run.status === 'paused';
@@ -40,10 +51,11 @@ export function SweLiveWaveStrip({
       className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-1 text-xs"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="font-medium text-foreground">
-          Wave {run.current_wave_index + 1}/{totalWaves}
+        <span className="inline-flex items-center gap-1 font-medium text-foreground">
+          <Zap className="size-3.5 text-primary" aria-hidden="true" />
+          Wave {run.current_wave_index + 1}/{totalWaves} {run.status.replace('_', ' ')} ({activeCount}/{run.max_active_worktrees} cells)
         </span>
-        <span className="text-muted-foreground">({run.selected_pool} · {run.status.replace('_', ' ')})</span>
+        <span className="text-muted-foreground">· {run.selected_pool}</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {waveCells.map((cell) => (
             <button
@@ -53,8 +65,9 @@ export function SweLiveWaveStrip({
               className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-muted"
               title={`${cell.wbs_code} ${cell.package_title} — ${cell.worktree_branch}`}
             >
+              <span aria-hidden="true" className="text-primary">◈</span>
               <span className="font-medium">{cell.wbs_code}</span>
-              <span className="text-muted-foreground">{STATUS_LABEL[cell.status]}</span>
+              <span className="text-muted-foreground">{cellBadgeText(cell)}</span>
             </button>
           ))}
         </div>
@@ -79,11 +92,16 @@ export function SweLiveWaveStrip({
           className="h-7 px-2 text-xs"
           disabled={busy}
           onClick={onAdvanceWave}
-          title="Advance wave (Shift+R)"
         >
           <FastForward className="mr-1 size-3" aria-hidden="true" />
           {hasNextWave ? 'Advance wave' : 'Complete wave'}
         </Button>
+        {onInspectSheet && (
+          <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={onInspectSheet}>
+            Inspect
+            <ChevronRight className="ml-0.5 size-3" aria-hidden="true" />
+          </Button>
+        )}
       </div>
     </div>
   );

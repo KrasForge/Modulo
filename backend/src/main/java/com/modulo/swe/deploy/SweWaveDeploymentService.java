@@ -47,7 +47,8 @@ public class SweWaveDeploymentService {
   public static final int INTERACTIVE_QUOTA_FLOOR_PCT = 20;
   public static final Set<String> HANDOFF_MODES = Set.of("manual_gate", "auto_on_green");
   public static final Set<String> STEER_ACTIONS =
-      Set.of("inject_note", "pause", "resume", "retry_verify", "abort_and_bundle");
+      Set.of("inject_note", "pause", "resume", "retry_verify", "abort_and_bundle", "request_changes", "sign_arbitration");
+  public static final int DEFAULT_MAX_TURNS = 12;
   private static final String GENESIS_MERKLE = "0".repeat(64);
   private static final String SIGNER_KEY_ID = "modulo-swe-deploy-v1";
 
@@ -110,7 +111,25 @@ public class SweWaveDeploymentService {
       String expectedBaseCommitSha,
       String pool,
       String waveHandoffMode,
-      String approvalNote) {}
+      String approvalNote,
+      Integer maxTurns,
+      Boolean runBasanosReaudit) {
+    /** Backwards-compatible 10-arg constructor for callers omitting maxTurns / runBasanosReaudit. */
+    public LaunchRequest(
+        String enclave,
+        String repo,
+        String releaseSlice,
+        List<String> packageIds,
+        Integer maxWorktrees,
+        String expectedCapsuleSha256,
+        String expectedBaseCommitSha,
+        String pool,
+        String waveHandoffMode,
+        String approvalNote) {
+      this(enclave, repo, releaseSlice, packageIds, maxWorktrees, expectedCapsuleSha256,
+          expectedBaseCommitSha, pool, waveHandoffMode, approvalNote, DEFAULT_MAX_TURNS, Boolean.TRUE);
+    }
+  }
 
   public record SteerRequest(
       String enclave,
@@ -223,12 +242,15 @@ public class SweWaveDeploymentService {
     }
 
     int maxSlots = clampSlots(req.maxWorktrees());
+    int maxTurns = clampMaxTurns(req.maxTurns());
+    boolean runBasanosReaudit = req.runBasanosReaudit() == null || req.runBasanosReaudit();
     SourceContext sourceCtx = loadSourceContext(enclave, repo);
     Set<String> requested = req.packageIds() == null ? Set.of() : new LinkedHashSet<>(req.packageIds());
 
     // Fetch quota before DB transaction so network calls never hold a DB connection
     JsonNode quota = LOCAL_POOL.equals(pool) ? null : fetchQuota(principal);
     boolean quotaParked = !LOCAL_POOL.equals(pool) && isCloudQuotaAtOrBelowFloor(quota, pool);
+    Instant parkedUntil = quotaParked ? resolveParkedUntil(quota) : null;
 
     LaunchPersisted persisted = records.inside(enclave, () -> {
       records.lock(owner);
@@ -273,11 +295,11 @@ public class SweWaveDeploymentService {
           "insert into swe_deployment_runs("
               + "deployment_id, owner_id, custody_tier, repo, plan_id, base_commit_sha, capsule_sha256, "
               + "approval_receipt_id, approval_signature, wave_handoff_mode, selected_pool, max_active_worktrees, "
-              + "status, current_wave_index, wave_plan_json) "
-              + "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb)",
+              + "max_turns, run_basanos_reaudit, status, current_wave_index, wave_plan_json) "
+              + "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb)",
           deploymentId, owner, enclave, repo, compiled.planId(), compiled.baseCommitSha(), compiled.capsuleSha256(),
           receipt.receiptId(), receipt.signature(), handoff, pool, maxSlots,
-          runStatus, 0, toWavesJson(compiled.waves()).toString());
+          maxTurns, runBasanosReaudit, runStatus, 0, toWavesJson(compiled.waves()).toString());
 
       List<DispatchedCell> wave0ToDispatch = new ArrayList<>();
       for (CompiledWave wave : compiled.waves()) {
@@ -286,14 +308,21 @@ public class SweWaveDeploymentService {
           String cellStatus = wave.waveIndex() == 0
               ? (quotaParked ? "quota_parked" : "running")
               : "queued";
+          String cellStage = wave.waveIndex() == 0
+              ? (quotaParked ? "quota_parked" : "edit")
+              : "queued";
+          java.sql.Timestamp parkedTs = ("quota_parked".equals(cellStatus) && parkedUntil != null)
+              ? java.sql.Timestamp.from(parkedUntil)
+              : null;
           jdbc.update(
               "insert into swe_deployment_cells("
                   + "cell_id, deployment_id, owner_id, custody_tier, package_id, wbs_code, package_title, "
-                  + "wave_index, worktree_branch, parent_branch, predicted_files_json, pool_assigned, status, started_at) "
-                  + "values (?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?,case when ?='running' then clock_timestamp() else null end)",
+                  + "wave_index, worktree_branch, parent_branch, predicted_files_json, pool_assigned, "
+                  + "current_stage, status, parked_until_utc, started_at) "
+                  + "values (?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?,?,?,case when ?='running' then clock_timestamp() else null end)",
               cellId, deploymentId, owner, enclave, UUID.fromString(cell.packageId()), cell.wbsCode(), cell.title(),
               wave.waveIndex(), cell.worktreeBranch(), cell.parentBranch(),
-              json.valueToTree(cell.predictedFiles()).toString(), pool, cellStatus, cellStatus);
+              json.valueToTree(cell.predictedFiles()).toString(), pool, cellStage, cellStatus, parkedTs, cellStatus);
 
           if (wave.waveIndex() == 0 && !quotaParked) {
             transitionPackageInProgress(owner, enclave, UUID.fromString(cell.packageId()),
@@ -341,12 +370,22 @@ public class SweWaveDeploymentService {
       if (rows.isEmpty()) throw new SweProblem(404, "not_found");
       JsonNode existing = records.read(rows.get(0));
       String currentStatus = existing.path("status").asText("");
+      String currentStage = existing.path("current_stage").asText("edit");
+      UUID pkgId = UUID.fromString(existing.path("package_id").asText());
       String nextStatus = switch (action) {
         case "pause" -> "paused";
-        case "resume" -> "running";
+        case "resume", "request_changes" -> "running";
         case "retry_verify" -> "verifying";
         case "abort_and_bundle" -> "aborted";
+        case "sign_arbitration" -> "merged";
         default -> currentStatus;
+      };
+      String nextStage = switch (action) {
+        case "resume", "request_changes" -> "edit";
+        case "retry_verify" -> "diff_mutants";
+        case "abort_and_bundle" -> "aborted";
+        case "sign_arbitration" -> "merged";
+        default -> currentStage;
       };
       ArrayNode notes = existing.path("steering_notes_json").isArray()
           ? ((ArrayNode) existing.path("steering_notes_json")).deepCopy()
@@ -356,11 +395,31 @@ public class SweWaveDeploymentService {
           .put("action", action)
           .put("note", noteForLambda);
 
+      String arbitrationReceiptId = existing.path("arbitration_receipt_id").isNull()
+          ? null : existing.path("arbitration_receipt_id").asText(null);
+      if ("sign_arbitration".equals(action)) {
+        String diffDigest = existing.path("diff_sha256").asText("");
+        if (diffDigest.isBlank()) {
+          diffDigest = sha256Hex(deploymentId + "|" + cellId + "|" + existing.path("worktree_branch").asText(""));
+        }
+        Receipt arbReceipt = recordArbitrationReceipt(
+            owner, enclave, deploymentId, cellId, existing.path("wbs_code").asText(""),
+            existing.path("worktree_branch").asText(""), diffDigest, noteForLambda);
+        arbitrationReceiptId = arbReceipt.receiptId();
+        transitionPackageStatus(owner, enclave, pkgId, "merged", "Signed #048 arbitration " + arbitrationReceiptId);
+      } else if ("abort_and_bundle".equals(action)) {
+        // Spec §4.2: Abort & bundle returns the WBS node to Ready
+        transitionPackageStatus(owner, enclave, pkgId, "ready", "Aborted & bundled cell " + cellId);
+      } else if ("request_changes".equals(action)) {
+        transitionPackageStatus(owner, enclave, pkgId, "in_progress", "Requested changes on cell " + cellId);
+      }
+
       jdbc.update(
-          "update swe_deployment_cells set status=?, steering_notes_json=?::jsonb, "
-              + "finished_at=case when ?='aborted' then clock_timestamp() else finished_at end, "
+          "update swe_deployment_cells set status=?, current_stage=?, arbitration_receipt_id=?, "
+              + "steering_notes_json=?::jsonb, "
+              + "finished_at=case when ? in ('aborted','merged') then clock_timestamp() else finished_at end, "
               + "updated_at=clock_timestamp() where cell_id=? and deployment_id=? and owner_id=?",
-          nextStatus, notes.toString(), nextStatus, cellId, deploymentId, owner);
+          nextStatus, nextStage, arbitrationReceiptId, notes.toString(), nextStatus, cellId, deploymentId, owner);
 
       reconcileRunStatus(owner, enclave, deploymentId);
       return new SteerResult(existing.path("praxis_process_id").asText(""), nextStatus);
@@ -411,7 +470,8 @@ public class SweWaveDeploymentService {
 
       // Mark active cells in the completed wave as pr_ready if still running/verifying
       jdbc.update(
-          "update swe_deployment_cells set status='pr_ready', finished_at=coalesce(finished_at, clock_timestamp()), "
+          "update swe_deployment_cells set status='pr_ready', current_stage='arbitration_ready', "
+              + "finished_at=coalesce(finished_at, clock_timestamp()), "
               + "updated_at=clock_timestamp() where deployment_id=? and owner_id=? and wave_index=? and status in ('running','verifying')",
           deploymentId, owner, currentWave);
 
@@ -430,7 +490,9 @@ public class SweWaveDeploymentService {
       }
 
       String nextCellStatus = quotaParked ? "quota_parked" : "running";
+      String nextCellStage = quotaParked ? "quota_parked" : "edit";
       String nextRunStatus = quotaParked ? "quota_parked" : "running";
+      java.sql.Timestamp nextParkedTs = quotaParked ? java.sql.Timestamp.from(resolveParkedUntil(quota)) : null;
       jdbc.update(
           "update swe_deployment_runs set current_wave_index=?, status=?, updated_at=clock_timestamp() "
               + "where deployment_id=? and owner_id=?",
@@ -441,9 +503,10 @@ public class SweWaveDeploymentService {
         UUID cellId = UUID.fromString(cell.path("cell_id").asText());
         UUID pkgId = UUID.fromString(cell.path("package_id").asText());
         jdbc.update(
-            "update swe_deployment_cells set status=?, started_at=case when ?='running' then clock_timestamp() else started_at end, "
+            "update swe_deployment_cells set status=?, current_stage=?, parked_until_utc=?, "
+                + "started_at=case when ?='running' then clock_timestamp() else started_at end, "
                 + "updated_at=clock_timestamp() where cell_id=? and owner_id=?",
-            nextCellStatus, nextCellStatus, cellId, owner);
+            nextCellStatus, nextCellStage, nextParkedTs, nextCellStatus, cellId, owner);
         if (!quotaParked) {
           transitionPackageInProgress(owner, enclave, pkgId, "Wave " + nextWave + " deployment " + deploymentId);
           toDispatch.add(new DispatchedCell(cellId, new PlannedCell(
@@ -519,7 +582,7 @@ public class SweWaveDeploymentService {
       next = "quota_parked";
     } else if (statuses.stream().anyMatch("paused"::equals)) {
       next = "paused";
-    } else if (statuses.stream().allMatch(s -> "pr_ready".equals(s) || "aborted".equals(s))) {
+    } else if (statuses.stream().allMatch(s -> "pr_ready".equals(s) || "merged".equals(s) || "aborted".equals(s))) {
       next = "completed";
     } else {
       next = "paused";
@@ -529,20 +592,62 @@ public class SweWaveDeploymentService {
   }
 
   private void transitionPackageInProgress(long owner, String enclave, UUID packageId, String reason) {
+    transitionPackageStatus(owner, enclave, packageId, "in_progress", reason);
+  }
+
+  private void transitionPackageStatus(long owner, String enclave, UUID packageId, String targetStatus, String reason) {
     List<String> current = jdbc.queryForList(
         "select status from swe_wbs_packages where package_id=? and owner_id=? and custody_tier=?",
         String.class, packageId, owner, enclave);
     if (current.isEmpty()) return;
     String from = current.get(0);
-    if ("in_progress".equals(from) || "merged".equals(from)) return;
+    if (targetStatus.equals(from)) return;
+    if ("in_progress".equals(targetStatus) && "merged".equals(from)) return;
     jdbc.update(
-        "update swe_wbs_packages set status='in_progress', revision=revision+1, updated_at=clock_timestamp() "
+        "update swe_wbs_packages set status=?, revision=revision+1, updated_at=clock_timestamp() "
             + "where package_id=? and owner_id=?",
-        packageId, owner);
+        targetStatus, packageId, owner);
     jdbc.update(
         "insert into swe_package_transitions(owner_id, custody_tier, package_id, from_status, to_status, override_reason) "
             + "values (?,?,?,?,?,?)",
-        owner, enclave, packageId, from, "in_progress", reason);
+        owner, enclave, packageId, from, targetStatus, reason);
+  }
+
+  private Receipt recordArbitrationReceipt(
+      long owner,
+      String enclave,
+      UUID deploymentId,
+      UUID cellId,
+      String wbsCode,
+      String branch,
+      String diffSha256,
+      String note) {
+    List<String> prevRoots = jdbc.queryForList(
+        "select entry_merkle_root from public.inbox_decision_ledger "
+            + "where owner_id=? and custody_tier=? order by seq_no desc limit 1",
+        String.class, owner, enclave);
+    String prevRoot = prevRoots.isEmpty() ? GENESIS_MERKLE : prevRoots.get(0);
+    String receiptId = "swe-arb048-" + cellId.toString().substring(0, 12);
+
+    ObjectNode payload = json.createObjectNode();
+    payload.put("deployment_id", deploymentId.toString());
+    payload.put("cell_id", cellId.toString());
+    payload.put("wbs_code", wbsCode);
+    payload.put("branch", branch);
+    payload.put("diff_sha256", diffSha256);
+    if (note != null && !note.isBlank()) payload.put("note", note.trim());
+    String canonical = payload.toString();
+    String entryRoot = sha256Hex(prevRoot + "|" + receiptId + "|" + diffSha256 + "|" + canonical);
+    String signature = "sig-v1:" + sha256Hex(SIGNER_KEY_ID + "|" + owner + "|" + enclave + "|" + entryRoot);
+
+    jdbc.update(
+        "insert into public.inbox_decision_ledger("
+            + "receipt_id, owner_id, custody_tier, gate_plugin_id, boundary_item_id, verdict, "
+            + "artifact_sha256, canonical_payload, signer_key_id, ed25519_signature, prev_merkle_root, entry_merkle_root) "
+            + "values (?,?,?,?,null,'approved_signed',?,?,?,?,?,?)",
+        receiptId, owner, enclave, "swe.diff_arbitrator_048",
+        diffSha256, canonical, SIGNER_KEY_ID, signature, prevRoot, entryRoot);
+    return new Receipt(receiptId, signature, entryRoot);
   }
 
   private Receipt recordApprovalReceipt(
@@ -753,6 +858,27 @@ public class SweWaveDeploymentService {
   private static int clampSlots(Integer requested) {
     if (requested == null || requested <= 0) return SweWavePartitioner.DEFAULT_MAX_WORKTREES;
     return Math.max(1, Math.min(8, requested));
+  }
+
+  private static int clampMaxTurns(Integer requested) {
+    if (requested == null || requested <= 0) return DEFAULT_MAX_TURNS;
+    return Math.max(1, Math.min(50, requested));
+  }
+
+  private static Instant resolveParkedUntil(JsonNode quota) {
+    if (quota != null && quota.path("pools").isArray()) {
+      for (JsonNode pool : quota.path("pools")) {
+        String raw = pool.path("reset_at").asText(pool.path("window_resets_at").asText(""));
+        if (!raw.isBlank()) {
+          try {
+            return Instant.parse(raw);
+          } catch (RuntimeException ignored) {
+            // Fall through to default 5h window
+          }
+        }
+      }
+    }
+    return Instant.now().plusSeconds(5L * 3600L);
   }
 
   private static String sha256Hex(String input) {

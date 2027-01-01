@@ -8,6 +8,7 @@ import { PackageEditor } from './PackageEditor';
 import { wsjf } from './structure';
 import { NoPackages, Segments, SweFrame } from './SweFrame';
 import { SweWorktreesQuotaView } from './SweWorktreesQuotaView';
+import { useSweDeployContext } from './deploy/SweDeployContext';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { criterion, STAGE_NAMES, STAGES, sweApi, SweError, type Stage, type SwePackage } from './sweApi';
@@ -59,6 +60,7 @@ function Override({ ask, onClose, onMove }: { ask: { item: SwePackage; to: Stage
 }
 
 function Kanban({ swe, selected, pick, waves }: { swe: Swe; selected: string | null; pick: (id: string) => void; waves: ReturnType<typeof stacks> }) {
+  const deploy = useSweDeployContext();
   const [lane, setLane] = useState<Lane>('urgency');
   const [ask, setAsk] = useState<{ item: SwePackage; to: Stage; unmet: string[] } | null>(null);
   const cards = swe.leaves.filter((one) => !one.milestone);
@@ -83,10 +85,20 @@ function Kanban({ swe, selected, pick, waves }: { swe: Swe; selected: string | n
             <PopoverContent className="w-72 text-xs"><p className="mb-1 font-medium">To leave this stage</p><ul className="list-disc space-y-1 pl-4">{stage === 'merged' ? <li>This is the end.</li> : <>{stage === 'verifying' && <li>Every check of the pull request is green, with those for mutants and architecture if the repository has them</li>}{DONE_WHEN[stage].map((one) => <li key={one}>{one === 'wip_limit' ? 'The next stage has room' : criterion(one)}</li>)}</>}</ul></PopoverContent></Popover></th>; })}</tr></thead>
         {lanes.map((name) => <tbody key={name}><tr><th scope="rowgroup" colSpan={STAGES.length} className="pt-1 text-left font-normal text-muted-foreground">{name}</th></tr>
           <tr>{STAGES.map((stage) => <td key={stage} className="h-16 rounded bg-muted/30 p-1 align-top" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const item = cards.find((one) => one.package_id === event.dataTransfer.getData('text/plain')); if (item) move(item, stage); }}>
-            <ul className="max-h-[28rem] space-y-1 overflow-y-auto">{cards.filter((one) => one.status === stage && laneOf(one) === name).sort((a, b) => wsjf(b) - wsjf(a)).map((one) => <li key={one.package_id} draggable onDragStart={(event) => event.dataTransfer.setData('text/plain', one.package_id)} className={cn('rounded border border-border bg-background p-1.5', selected === one.package_id && 'border-primary')}>
-              <button type="button" className="block w-full text-left" onClick={() => pick(one.package_id)}><span className="line-clamp-2">{one.title}</span></button>
-              <span className="mt-1 flex items-center justify-between gap-1 text-muted-foreground">{one.pr_number ? `#${one.pr_number}` : one.wbs_code}
-                <Select value={stage} onValueChange={(to) => move(one, to as Stage)}><SelectTrigger aria-label={`Stage of ${one.title}`} className="h-6 w-auto gap-0.5 border-0 px-1 text-xxs"><SelectValue>Move</SelectValue></SelectTrigger><SelectContent>{STAGES.map((to) => <SelectItem key={to} value={to}>{STAGE_NAMES[to]}</SelectItem>)}</SelectContent></Select></span></li>)}</ul></td>)}</tr></tbody>)}
+            <ul className="max-h-[28rem] space-y-1 overflow-y-auto">{cards.filter((one) => one.status === stage && laneOf(one) === name).sort((a, b) => wsjf(b) - wsjf(a)).map((one) => {
+              const activeCell = deploy?.cellForPackage(one.package_id) ?? null;
+              return <li key={one.package_id} draggable onDragStart={(event) => event.dataTransfer.setData('text/plain', one.package_id)} className={cn('rounded border border-border bg-background p-1.5', selected === one.package_id && 'border-primary')}>
+                <button type="button" className="block w-full text-left" onClick={() => pick(one.package_id)}><span className="line-clamp-2">{one.title}</span></button>
+                {activeCell && (
+                  <div className="mt-1">
+                    <Badge variant={activeCell.cell.status === 'pr_ready' ? 'default' : 'outline'} className="text-[10px]">
+                      ◈ {activeCell.cell.status === 'pr_ready' ? 'Arbitration (#048)' : activeCell.cell.status.replace('_', ' ')}
+                    </Badge>
+                  </div>
+                )}
+                <span className="mt-1 flex items-center justify-between gap-1 text-muted-foreground">{one.pr_number ? `#${one.pr_number}` : one.wbs_code}
+                  <Select value={stage} onValueChange={(to) => move(one, to as Stage)}><SelectTrigger aria-label={`Stage of ${one.title}`} className="h-6 w-auto gap-0.5 border-0 px-1 text-xxs"><SelectValue>Move</SelectValue></SelectTrigger><SelectContent>{STAGES.map((to) => <SelectItem key={to} value={to}>{STAGE_NAMES[to]}</SelectItem>)}</SelectContent></Select></span></li>;
+            })}</ul></td>)}</tr></tbody>)}
       </table>
       <Override ask={ask} onClose={() => setAsk(null)} onMove={(reason) => ask && move(ask.item, ask.to, reason)} />
     </Panel>
@@ -118,7 +130,7 @@ export function SweExecutionHillView(props?: { navigateView?: (view: string) => 
     );
   }
   return (
-    <SweFrame title="Execution and hill chart" lenses={lenses} inspector={(swe) => { const item = swe.leaves.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} />; }}>
+    <SweFrame title="Execution and hill chart" onSelectPackage={pick} lenses={lenses} inspector={(swe) => { const item = swe.leaves.find((one) => one.package_id === selected); return item && <PackageEditor key={item.package_id} swe={swe} item={item} onGone={() => pick(null)} />; }}>
       {(swe) => <Body swe={swe} selected={selected} pick={pick} />}
     </SweFrame>
   );

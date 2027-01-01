@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SwePackage } from '../../sweApi';
 import { DeployAgentsToolbarButton } from '../DeployAgentsToolbarButton';
@@ -149,22 +149,43 @@ function makeRun(overrides: Partial<DeploymentRun> = {}): DeploymentRun {
 }
 
 describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
-  it('renders Deploy agents (N ready) when downhill packages exist and Review blockers when all are uphill', () => {
+  it('renders all four adaptive toolbar states (Compile & deploy, Deploy agents, Review blockers, Agents running)', () => {
     const onOpen = vi.fn();
+    const onToggle = vi.fn();
+
+    // State A: Uncompiled downhill WBS (no change_capsule_id yet)
     const { rerender } = render(
       <DeployAgentsToolbarButton
-        leaves={[makePkg()]}
+        leaves={[makePkg({ change_capsule_id: null })]}
         activeRun={null}
         preflight={null}
         preflighting={false}
         maxSlots={4}
         onOpenSheet={onOpen}
+        onToggleStrip={onToggle}
       />,
     );
-    const btn = screen.getByRole('button', { name: /Deploy agents \(1 ready\)/i });
-    fireEvent.click(btn);
+    const compileBtn = screen.getByRole('button', { name: /Compile & deploy \(1\)/i });
+    fireEvent.click(compileBtn);
     expect(onOpen).toHaveBeenCalledTimes(1);
 
+    // State B: Ready to deploy (compiled capsule present)
+    rerender(
+      <DeployAgentsToolbarButton
+        leaves={[makePkg({ change_capsule_id: 'wbs-1-1-compiler' })]}
+        activeRun={null}
+        preflight={null}
+        preflighting={false}
+        maxSlots={4}
+        onOpenSheet={onOpen}
+        onToggleStrip={onToggle}
+      />,
+    );
+    const deployBtn = screen.getByRole('button', { name: /Deploy agents \(1 ready\)/i });
+    fireEvent.click(deployBtn);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+
+    // State C: Blocked / Uphill only
     rerender(
       <DeployAgentsToolbarButton
         leaves={[makePkg({ hill_position_pct: 25, acceptance_ears_json: [] })]}
@@ -173,15 +194,36 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
         preflighting={false}
         maxSlots={4}
         onOpenSheet={onOpen}
+        onToggleStrip={onToggle}
       />,
     );
     expect(screen.getByRole('button', { name: /Review blockers \(1\)/i })).toBeInTheDocument();
+
+    // State D: Active wave running (click toggles Live Wave Strip)
+    rerender(
+      <DeployAgentsToolbarButton
+        leaves={[makePkg()]}
+        activeRun={makeRun()}
+        preflight={null}
+        preflighting={false}
+        maxSlots={4}
+        onOpenSheet={onOpen}
+        onToggleStrip={onToggle}
+      />,
+    );
+    const liveBtn = screen.getByRole('button', { name: /Agents running \(1\/4\)/i });
+    fireEvent.click(liveBtn);
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('SAB-DEPLOY-04: auto-expands capsule digest and blocks launch on 409 ArtifactDrift', () => {
+  it('SAB-DEPLOY-04: auto-expands capsule digest delta diff and blocks launch on 409 ArtifactDrift', () => {
     const onRefresh = vi.fn();
     const onLaunch = vi.fn(async () => {});
-    const driftErr = new SweDeployError(409, 'ArtifactDrift', {});
+    const driftErr = new SweDeployError(409, 'ArtifactDrift', {
+      expected_capsule_sha256: 'expected-digest-111',
+      actual_capsule_sha256: 'actual-digest-222',
+      actual_base_commit_sha: 'deadbeef1234',
+    });
 
     render(
       <SweAgentDeploySheet
@@ -198,6 +240,8 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
 
     expect(screen.getByText(/Artifact drift detected/i)).toBeInTheDocument();
     expect(screen.getByText(/capsule_sha256:/i)).toBeVisible();
+    expect(screen.getByText(/expected-digest-111/i)).toBeVisible();
+    expect(screen.getByText(/actual-digest-222/i)).toBeVisible();
     expect(screen.getByRole('button', { name: /Approve, Sign & Deploy/i })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: /Re-compile preflight/i }));
@@ -245,13 +289,44 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
     expect(screen.getByText(/quota_parked/i)).toBeInTheDocument();
   });
 
-  it('renders live wave strip and inspector steering card actions', () => {
+  it('supports per-cell selection, maxTurns, and Basanos reaudit-delta toggle in dispatch sheet', async () => {
+    const onLaunch = vi.fn(async () => {});
+    render(
+      <SweAgentDeploySheet
+        open={true}
+        onOpenChange={() => {}}
+        preflight={makePreflight()}
+        preflighting={false}
+        launching={false}
+        error={null}
+        onRefreshPreflight={() => {}}
+        onLaunch={onLaunch}
+      />,
+    );
+
+    // Uncheck second package so only pkg-1 launches
+    fireEvent.click(screen.getByLabelText(/Include 1\.2 Add wave controller/i));
+    fireEvent.change(screen.getByLabelText(/Max turns per cell/i), { target: { value: '16' } });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Approve, Sign & Deploy \(1\)/i }));
+    });
+    expect(onLaunch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        packageIds: ['pkg-1'],
+        maxTurns: 16,
+        runBasanosReaudit: true,
+      }),
+    );
+  });
+
+  it('renders live wave strip, inspector steering card (i shortcut), and inline #048 arbitration', async () => {
     const onSelect = vi.fn();
     const onAdvance = vi.fn();
     const onSteer = vi.fn(async () => {});
     const run = makeRun();
 
-    render(
+    const { rerender } = render(
       <>
         <SweLiveWaveStrip
           run={run}
@@ -271,8 +346,33 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Complete wave/i }));
     expect(onAdvance).toHaveBeenCalledTimes(1);
 
+    // `i` shortcut focuses Steer agent input
+    fireEvent.keyDown(window, { key: 'i' });
+    expect(screen.getByLabelText(/Steer agent/i)).toHaveFocus();
+
     fireEvent.change(screen.getByLabelText(/Steer agent/i), { target: { value: 'Add edge-case test' } });
-    fireEvent.submit(screen.getByLabelText(/Steer agent/i).closest('form')!);
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText(/Steer agent/i).closest('form')!);
+    });
     expect(onSteer).toHaveBeenCalledWith('inject_note', 'Add edge-case test');
+
+    // Inline #048 arbitration when cell is pr_ready
+    const arbCell = { ...run.cells[0], status: 'pr_ready' as const, mutant_kill_pct: 92 };
+    rerender(<SweCellSteeringCard run={run} cell={arbCell} busy={false} onSteer={onSteer} />);
+    expect(screen.getByText(/Mutants 92%/i)).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Sign & merge \(#048\)/i }));
+    });
+    expect(onSteer).toHaveBeenCalledWith('sign_arbitration', 'Signed inline #048 diff arbitration');
+
+    // Shift+R opens line-anchored Request Changes composer
+    fireEvent.keyDown(window, { key: 'R', shiftKey: true });
+    fireEvent.change(screen.getByLabelText(/Line anchor/i), { target: { value: 'src/governor.rs:42' } });
+    fireEvent.change(screen.getByLabelText(/Revision comment/i), { target: { value: 'Use UnixStream' } });
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText(/Revision comment/i).closest('form')!);
+    });
+    expect(onSteer).toHaveBeenCalledWith('request_changes', 'src/governor.rs:42 — Use UnixStream');
   });
 });

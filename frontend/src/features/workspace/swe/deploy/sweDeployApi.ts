@@ -3,7 +3,14 @@ import type { TaskEnclave } from '../../../praxis/praxisApi';
 
 export type WaveHandoffMode = 'manual_gate' | 'auto_on_green';
 export type DeployPool = 'auto' | 'claude' | 'codex' | 'gemini' | 'local_llama';
-export type SteerAction = 'inject_note' | 'pause' | 'resume' | 'retry_verify' | 'abort_and_bundle';
+export type SteerAction =
+  | 'inject_note'
+  | 'pause'
+  | 'resume'
+  | 'retry_verify'
+  | 'abort_and_bundle'
+  | 'request_changes'
+  | 'sign_arbitration';
 
 export interface BlockedPackage {
   package_id: string;
@@ -75,7 +82,12 @@ export interface DeploymentCell {
   predicted_files_json: string[];
   praxis_process_id: string | null;
   pool_assigned: string;
-  status: 'queued' | 'running' | 'verifying' | 'pr_ready' | 'quota_parked' | 'paused' | 'failed' | 'aborted';
+  current_stage?: string | null;
+  mutant_kill_pct?: number | null;
+  diff_sha256?: string | null;
+  arbitration_receipt_id?: string | null;
+  parked_until_utc?: string | null;
+  status: 'queued' | 'running' | 'verifying' | 'pr_ready' | 'merged' | 'quota_parked' | 'paused' | 'failed' | 'aborted';
   pr_number: number | null;
   steering_notes_json: SteeringNote[];
   started_at: string | null;
@@ -94,6 +106,8 @@ export interface DeploymentRun {
   wave_handoff_mode: WaveHandoffMode;
   selected_pool: string;
   max_active_worktrees: number;
+  max_turns?: number;
+  run_basanos_reaudit?: boolean;
   status: 'compiled' | 'running' | 'paused' | 'quota_parked' | 'completed' | 'aborted';
   current_wave_index: number;
   wave_plan_json: CompiledWave[];
@@ -122,6 +136,8 @@ export interface LaunchDeployInput {
   pool: DeployPool;
   waveHandoffMode: WaveHandoffMode;
   approvalNote?: string;
+  maxTurns?: number;
+  runBasanosReaudit?: boolean;
 }
 
 const DEPLOY_MESSAGES: Record<string, string> = {

@@ -246,8 +246,61 @@ class SweWaveDeploymentServiceTest {
     JsonNode parkedRun = deploy.launch(1L, null, new LaunchRequest(
         ENG, REPO, null, List.of(engPkg.toString()), 4,
         engPre.path("capsule_sha256").asText(), engPre.path("base_commit_sha").asText(),
-        "auto", "manual_gate", null));
+        "auto", "manual_gate", null, 15, Boolean.TRUE));
     assertThat(parkedRun.path("status").asText()).isEqualTo("quota_parked");
+    assertThat(parkedRun.path("max_turns").asInt()).isEqualTo(15);
+    assertThat(parkedRun.path("run_basanos_reaudit").asBoolean()).isTrue();
     assertThat(parkedRun.path("cells").get(0).path("status").asText()).isEqualTo("quota_parked");
+    assertThat(parkedRun.path("cells").get(0).path("parked_until_utc").asText()).isNotBlank();
+  }
+
+  /** Verifies abort_and_bundle returns WBS package to ready, and inline #048 arbitration signs and merges. */
+  @Test
+  void steerAbortReturnsReadyAndArbitrationSigns048Receipt() {
+    UUID pkgAbort = savePkg(ENG, "5.1", "Abortable cell", "src/a/one.ts", 70, true);
+    UUID pkgMerge = savePkg(ENG, "5.2", "Arbitrated cell", "src/b/two.ts", 70, true);
+
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    JsonNode run = deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(pkgAbort.toString(), pkgMerge.toString()), 4,
+        pre.path("capsule_sha256").asText(), pre.path("base_commit_sha").asText(),
+        "auto", "manual_gate", "go", 12, Boolean.TRUE));
+
+    UUID depId = UUID.fromString(run.path("deployment_id").asText());
+    UUID abortCellId = null;
+    UUID mergeCellId = null;
+    for (JsonNode c : run.path("cells")) {
+      if (pkgAbort.toString().equals(c.path("package_id").asText())) abortCellId = UUID.fromString(c.path("cell_id").asText());
+      if (pkgMerge.toString().equals(c.path("package_id").asText())) mergeCellId = UUID.fromString(c.path("cell_id").asText());
+    }
+    assertThat(abortCellId).isNotNull();
+    assertThat(mergeCellId).isNotNull();
+
+    // Abort returns WBS package to ready
+    deploy.steerCell(1L, null, depId, abortCellId, new SteerRequest(ENG, "abort_and_bundle", "Cancel cell"));
+    String abortPkgStatus = jdbc.queryForObject(
+        "select status from swe_wbs_packages where package_id=?", String.class, pkgAbort);
+    assertThat(abortPkgStatus).isEqualTo("ready");
+
+    // Request changes resumes cell to running with line-anchored note
+    JsonNode rev = deploy.steerCell(1L, null, depId, mergeCellId,
+        new SteerRequest(ENG, "request_changes", "src/b/two.ts:4 — use UnixStream"));
+    JsonNode mergeCell = null;
+    for (JsonNode c : rev.path("cells")) {
+      if (mergeCellId.toString().equals(c.path("cell_id").asText())) mergeCell = c;
+    }
+    assertThat(mergeCell.path("status").asText()).isEqualTo("running");
+
+    // Inline #048 arbitration signs receipt, merges cell & WBS package, completes run
+    JsonNode signed = deploy.steerCell(1L, null, depId, mergeCellId,
+        new SteerRequest(ENG, "sign_arbitration", "Verified mutants >= 85%"));
+    assertThat(signed.path("status").asText()).isEqualTo("completed");
+    String mergePkgStatus = jdbc.queryForObject(
+        "select status from swe_wbs_packages where package_id=?", String.class, pkgMerge);
+    assertThat(mergePkgStatus).isEqualTo("merged");
+    Integer arbReceipts = jdbc.queryForObject(
+        "select count(*) from inbox_decision_ledger where gate_plugin_id='swe.diff_arbitrator_048'",
+        Integer.class);
+    assertThat(arbReceipts).isEqualTo(1);
   }
 }

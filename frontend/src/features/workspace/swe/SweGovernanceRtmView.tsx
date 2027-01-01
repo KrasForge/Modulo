@@ -9,6 +9,7 @@ import { typst } from './governance';
 import { randomUuid } from './ids';
 import { DaciCanvas, DaciEditor, PostMortemEditor, PostMortems, RaidCanvas, RaidEditor } from './registers';
 import { Segments, SweFrame } from './SweFrame';
+import { useSweDeployContext } from './deploy/SweDeployContext';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { sweApi, SweError, type Matrix, type Requirement } from './sweApi';
@@ -48,8 +49,12 @@ function References({ swe, row, onDone }: { swe: Swe; row: Requirement; onDone: 
 }
 
 function Rtm({ swe, matrix, error, selected, pick }: { swe: Swe; matrix: Matrix | null; error: string | null; selected: string | null; pick: (key: string) => void }) {
+  const deploy = useSweDeployContext();
   if (error) return <NoSource>{error}</NoSource>;
   if (!matrix) return <NoSource>Reading the repository…</NoSource>;
+  const activeCells = deploy?.activeRun?.cells ?? [];
+  const cellForRow = (row: Requirement) =>
+    activeCells.find((c) => row.key.includes(c.wbs_code.replace(/\./g, '-')) || row.key.startsWith(c.worktree_branch.replace(/^agent\//, '')));
   const save = (kind: 'json' | 'typst') => void swe.run(async () => {
     const whole = await sweApi.exportRtm(swe.scope), name = `requirements-${swe.scope.repo.replace('/', '-')}`;
     if (kind === 'json') downloadFile(`${name}.json`, JSON.stringify(whole, null, 2), 'application/json'); else downloadFile(`${name}.typ`, typst(whole, swe.scope.repo), 'text/plain');
@@ -60,9 +65,9 @@ function Rtm({ swe, matrix, error, selected, pick }: { swe: Swe; matrix: Matrix 
       <p className="border-b border-border px-3 py-2 text-xs text-muted-foreground">{matrix.commit ? `Commit ${matrix.commit.slice(0, 7)}. A confirmed row drifts when its clause, code or test changes.` : 'The repository was not read, so nothing can be verified.'}</p>
       {!matrix.rows.length ? <NoSource>No requirements. They come from the acceptance clauses of the packages, and from changes/*/spec.md in the repository.</NoSource>
         : <Table><TableHeader><TableRow>{['Requirement', 'Design', 'Code', 'Tests', 'Status'].map((one) => <TableHead key={one}>{one}</TableHead>)}</TableRow></TableHeader>
-          <TableBody>{matrix.rows.map((row) => { const [name, variant, tone] = STATUS[row.status]; const cell = (list: string[]) => (list.length ? <span title={list.join('\n')} className={cn(list.some((one) => row.reasons.includes(`changed:${one}`)) && 'text-warning')}>{list[0].split('/').pop()}{list.length > 1 && ` +${list.length - 1}`}</span> : <span className="text-destructive">None</span>);
+          <TableBody>{matrix.rows.map((row) => { const [name, variant, tone] = STATUS[row.status]; const liveCell = cellForRow(row); const cell = (list: string[]) => (list.length ? <span title={list.join('\n')} className={cn(list.some((one) => row.reasons.includes(`changed:${one}`)) && 'text-warning')}>{list[0].split('/').pop()}{list.length > 1 && ` +${list.length - 1}`}</span> : <span className="text-destructive">None</span>);
             return <TableRow key={row.key} className={cn(selected === row.key && 'bg-primary/10')}><TableCell className="max-w-72"><button type="button" className="text-left" onClick={() => pick(row.key)}><span className="block text-xs font-medium">{row.key}</span><span className="line-clamp-2 text-xs text-muted-foreground">{row.text}</span></button></TableCell>
-              <TableCell className="max-w-32 truncate text-xs">{row.design || '—'}</TableCell><TableCell className="text-xs">{cell(row.code)}</TableCell><TableCell className="text-xs">{cell(row.tests)}</TableCell><TableCell><Badge variant={variant} className={tone} title={row.code_name}>{name}</Badge></TableCell></TableRow>; })}</TableBody></Table>}
+              <TableCell className="max-w-32 truncate text-xs">{row.design || '—'}</TableCell><TableCell className="text-xs">{cell(row.code)}</TableCell><TableCell className="text-xs">{cell(row.tests)}</TableCell><TableCell><div className="flex flex-wrap items-center gap-1"><Badge variant={variant} className={tone} title={row.code_name}>{name}</Badge>{liveCell && <Badge variant="outline" className="text-[10px]">◈ {liveCell.mutant_kill_pct != null ? `Mutants ${Math.round(liveCell.mutant_kill_pct)}%` : liveCell.status.replace('_', ' ')}</Badge>}</div></TableCell></TableRow>; })}</TableBody></Table>}
     </Panel>
   );
 }

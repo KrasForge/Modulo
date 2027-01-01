@@ -11,6 +11,7 @@ import { randomUuid } from './ids';
 import { schedule, snapshot, time, type Mode } from './plan';
 import { dateAfter, dayStart, fever, workMinutes, zone, type Relation } from './schedule';
 import { NoPackages, Segments, SweFrame } from './SweFrame';
+import { useSweDeployContext } from './deploy/SweDeployContext';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { sweApi, type Baseline } from './sweApi';
@@ -26,6 +27,7 @@ const RELATIONS: { value: Relation; label: string }[] = [{ value: 'FS', label: '
 type Plan = ReturnType<typeof schedule>;
 
 function Gantt({ swe, plan, mode, baseline, selected, pick }: { swe: Swe; plan: Plan; mode: Mode; baseline?: Baseline; selected: string | null; pick: (id: string) => void }) {
+  const deploy = useSweDeployContext();
   const { start, minutesPerDay } = swe.choice, frozen = baseline?.snapshot_json;
   // A baseline has its own start; both lie on one axis of work time.
   const shift = frozen ? (dayStart(frozen.start) < dayStart(start) ? -1 : 1) * workMinutes(dayStart(frozen.start) < dayStart(start) ? frozen.start : start, Math.max(dayStart(frozen.start).getTime(), dayStart(start).getTime()), minutesPerDay) : 0;
@@ -39,12 +41,14 @@ function Gantt({ swe, plan, mode, baseline, selected, pick }: { swe: Swe; plan: 
       <ul className="space-y-1">{rows.map((one) => {
         const from = plan.placement.start.get(one.package_id)!, length = plan.duration(one.package_id), old = frozen?.packages[one.package_id];
         const marked = mode === 'chain' ? chain.has(one.package_id) : plan.network.times.get(one.package_id)!.critical;
+        const activeCell = deploy?.cellForPackage(one.package_id) ?? null;
+        const isLive = Boolean(activeCell && (activeCell.cell.status === 'running' || activeCell.cell.status === 'verifying'));
         return <li key={one.package_id}><button type="button" onClick={() => pick(one.package_id)} className={cn('flex w-full items-center gap-2 rounded text-left text-xs hover:bg-muted/40', selected === one.package_id && 'bg-primary/10')}>
-          <span className={cn('w-42 shrink-0 truncate pl-1', marked && 'font-medium')} style={{ width: '10.5rem' }}>{one.wbs_code} {one.title}</span>
+          <span className={cn('w-42 shrink-0 truncate pl-1', marked && 'font-medium')} style={{ width: '10.5rem' }}>{activeCell ? '◈ ' : ''}{one.wbs_code} {one.title}</span>
           <span className="relative h-7 min-w-0 flex-1 border-l border-border">
             {old && <span className="absolute bottom-0.5 h-1.5 rounded-sm bg-muted-foreground/40" title={`${baseline!.label}: ${time(old.es)} to ${time(old.ef)}`} style={{ left: at(old.es + shift), width: `max(2px, ${at(old.ef - old.es)})` }} />}
             {length === 0 ? <span className={cn('absolute top-1.5 size-3 -translate-x-1/2 rotate-45', marked ? 'bg-destructive' : 'bg-foreground')} style={{ left: at(from) }} title={`Milestone on ${day(dateAfter(start, from, minutesPerDay))}`} />
-              : <span className={cn('absolute top-1 h-3.5 rounded-sm', one.status === 'merged' ? 'bg-success/60' : marked ? 'bg-destructive/70' : 'bg-primary/60')} style={{ left: at(from), width: `max(3px, ${at(length)})` }} title={`${day(dateAfter(start, from + 1, minutesPerDay))} to ${day(dateAfter(start, from + length, minutesPerDay))}, ${time(length)}`} />}
+              : <span className={cn('absolute top-1 h-3.5 rounded-sm', one.status === 'merged' ? 'bg-success/60' : marked ? 'bg-destructive/70' : 'bg-primary/60', isLive && 'animate-pulse ring-1 ring-primary')} style={{ left: at(from), width: `max(3px, ${at(length)})` }} title={`${day(dateAfter(start, from + 1, minutesPerDay))} to ${day(dateAfter(start, from + length, minutesPerDay))}, ${time(length)}`} />}
           </span></button></li>;
       })}
       {mode === 'chain' && plan.chain && <li className="flex items-center gap-2 text-xs"><span className="shrink-0 truncate pl-1" style={{ width: '10.5rem' }}>Project buffer</span><span className="relative h-7 min-w-0 flex-1 border-l border-border"><span className="absolute top-1 h-3.5 rounded-sm border border-dashed border-warning bg-warning/20" style={{ left: at(plan.placement.finish), width: at(buffer) }} title={time(buffer)} /></span></li>}</ul>
@@ -156,7 +160,7 @@ export function SweScheduleCcpmView() {
   const [mode, setMode] = useState<Mode>('cpm');
   const [selected, pick] = useState<string | null>(null);
   return (
-    <SweFrame title="Schedule and critical chain" lenses={<Segments label="Schedule" value={mode} onChange={setMode} options={MODES} />}
+    <SweFrame title="Schedule and critical chain" onSelectPackage={pick} lenses={<Segments label="Schedule" value={mode} onChange={setMode} options={MODES} />}
       actions={(swe) => <Button type="button" size="sm" variant="outline" disabled={!swe.leaves.length} onClick={() => {
         const plan = schedule(swe.board, swe.leaves, swe.choice, mode);
         if (!plan.network.cyclic.length) void swe.save('baselines', null, { label: `${swe.choice.release || 'All releases'}, ${new Date().toLocaleDateString()}`, snapshot_json: snapshot(plan, swe.choice) });

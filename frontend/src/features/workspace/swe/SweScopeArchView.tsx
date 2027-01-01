@@ -11,6 +11,7 @@ import { NoPackages, Segments, SweFrame } from './SweFrame';
 import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { SweScheduleCcpmView } from './SweScheduleCcpmView';
+import { useSweDeployContext } from './deploy/SweDeployContext';
 import { STAGE_NAMES, sweApi, type ModuleGraph, type SwePackage } from './sweApi';
 
 type Lens = 'tree' | 'map' | 'wsjf' | 'dsm' | 'schedule';
@@ -18,13 +19,20 @@ interface Picking { selected: string | null; pick: (id: string | null) => void }
 
 function Branch({ swe, node, depth, selected, pick }: Picking & { swe: Swe; node: Node; depth: number }) {
   const [open, setOpen] = useState(true);
+  const deploy = useSweDeployContext();
   const { item, children } = node, heading = children.length > 0;
+  const activeCell = !heading ? deploy?.cellForPackage(item.package_id) ?? null : null;
   return (
     <li>
       <div className={cn('flex items-center gap-2 py-1.5 pr-2 text-xs hover:bg-muted/40', selected === item.package_id && 'bg-primary/10')} style={{ paddingLeft: `${depth * 1.25 + 0.5}rem` }}>
         {heading ? <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} ${item.title}`} onClick={() => setOpen(!open)}>{open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}</button> : <span className="w-3.5" />}
         <button type="button" onClick={() => pick(item.package_id)} className="flex min-w-0 flex-1 items-center gap-2 text-left"><span className="tabular-nums text-muted-foreground">{item.wbs_code}</span>
           <span className={cn('truncate', heading && 'font-medium')}>{item.title}</span>{item.pbs_component_ref && <code className="hidden truncate text-muted-foreground md:inline">{item.pbs_component_ref}</code>}</button>
+        {activeCell && (
+          <Badge variant={activeCell.cell.status === 'pr_ready' ? 'default' : 'outline'} className="shrink-0 gap-1 text-[11px]">
+            ◈ {activeCell.cell.status === 'pr_ready' ? 'Arbitration (#048)' : activeCell.cell.status.replace('_', ' ')}
+          </Badge>
+        )}
         {heading ? <span className="w-28 shrink-0"><Progress value={(node.merged / node.leaves) * 100} aria-label={`${node.merged} of ${node.leaves} done`} className="h-1.5" /></span> : !item.milestone && <Badge variant="outline">WSJF {wsjf(item).toFixed(1)}</Badge>}
         <span className="w-16 shrink-0 text-right tabular-nums text-muted-foreground">{span(node.effort / 60)}</span>{!heading && <Badge variant="secondary">{item.release_slice}</Badge>}
         <Button type="button" size="icon-sm" variant="ghost" aria-label={`Add a package below ${item.title}`} onClick={() => void addPackage(swe, item).then((id) => id && pick(id))}><Plus className="size-3.5" /></Button>

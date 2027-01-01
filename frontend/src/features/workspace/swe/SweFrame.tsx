@@ -68,6 +68,8 @@ export function SweFrame({
 }) {
   const { choice, choose, scope, board, leaves, error, setError, run, fail, reload } = useSwe();
   const [deployOpen, setDeployOpen] = useState(false);
+  const [scopedPackageIds, setScopedPackageIds] = useState<string[] | undefined>(undefined);
+  const [stripVisible, setStripVisible] = useState(true);
   const deploy = useSweDeployments(
     board && scope.repo ? scope.enclave : null,
     board && scope.repo ? scope.repo : null,
@@ -93,12 +95,17 @@ export function SweFrame({
     }
   }, [completedSpecKey, reload]);
 
-  const openDeploySheet = useCallback(() => {
+  const openDeploySheet = useCallback((packageIds?: string[]) => {
+    setScopedPackageIds(packageIds && packageIds.length > 0 ? packageIds : undefined);
     setDeployOpen(true);
-    void deploy.compilePreflight();
+    void deploy.compilePreflight(packageIds && packageIds.length > 0 ? packageIds : undefined);
   }, [deploy.compilePreflight]);
 
-  // Global workbench shortcuts: Shift+D opens wave deploy sheet, Shift+R advances active wave
+  const toggleStrip = useCallback(() => {
+    setStripVisible((prev) => !prev);
+  }, []);
+
+  // Global workbench shortcut: Shift+D toggles Live Wave Strip when active, or opens wave deploy sheet
   useEffect(() => {
     if (!board || !scope.repo) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -107,15 +114,16 @@ export function SweFrame({
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.shiftKey && event.key === 'D') {
         event.preventDefault();
-        openDeploySheet();
-      } else if (event.shiftKey && event.key === 'R' && deploy.activeRun) {
-        event.preventDefault();
-        void deploy.advanceWave(deploy.activeRun.deployment_id);
+        if (deploy.activeRun) {
+          setStripVisible((prev) => !prev);
+        } else {
+          openDeploySheet();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [board, scope.repo, openDeploySheet, deploy.activeRun, deploy.advanceWave]);
+  }, [board, scope.repo, openDeploySheet, deploy.activeRun]);
 
   const swe: Swe | null = board && scope.repo ? {
     scope, choice, choose, board, leaves, run, fail,
@@ -140,7 +148,7 @@ export function SweFrame({
   };
 
   return (
-    <SweDeployContext.Provider value={deploy}>
+    <SweDeployContext.Provider value={{ ...deploy, openDeploySheet, stripVisible, toggleStrip }}>
       <WorkbenchView title={title} wide={wide}
         toolbar={<>
           <GitBranch className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -163,7 +171,8 @@ export function SweFrame({
                 preflight={deploy.preflight}
                 preflighting={deploy.preflighting}
                 maxSlots={choice.slots}
-                onOpenSheet={openDeploySheet}
+                onOpenSheet={() => openDeploySheet()}
+                onToggleStrip={toggleStrip}
                 onJumpToPackage={onSelectPackage}
                 onMoveToCrest={moveToCrest}
                 onInspectDsm={onInspectDsm}
@@ -171,11 +180,12 @@ export function SweFrame({
             </div>
           )}
         </>}
-        strip={swe && deploy.activeRun && (
+        strip={swe && deploy.activeRun && stripVisible && (
           <SweLiveWaveStrip
             run={deploy.activeRun}
             busy={deploy.steering}
             onSelectPackage={onSelectPackage}
+            onInspectSheet={() => openDeploySheet()}
             onPauseWave={() => pauseOrResumeWave('pause')}
             onResumeWave={() => pauseOrResumeWave('resume')}
             onAdvanceWave={() => void deploy.advanceWave(deploy.activeRun!.deployment_id)}
@@ -200,23 +210,33 @@ export function SweFrame({
         open={deployOpen}
         onOpenChange={(open) => {
           setDeployOpen(open);
-          if (!open) deploy.clearError();
+          if (!open) {
+            setScopedPackageIds(undefined);
+            deploy.clearError();
+          }
         }}
         preflight={deploy.preflight}
         preflighting={deploy.preflighting}
         launching={deploy.launching}
         error={deploy.error}
-        onRefreshPreflight={() => void deploy.compilePreflight()}
-        onLaunch={async ({ pool, waveHandoffMode, approvalNote }) => {
+        onRefreshPreflight={() => void deploy.compilePreflight(scopedPackageIds)}
+        onLaunch={async ({ pool, waveHandoffMode, approvalNote, packageIds, maxTurns, runBasanosReaudit }) => {
           if (!deploy.preflight) return;
           const started = await deploy.launch({
+            packageIds: packageIds ?? scopedPackageIds,
             expectedCapsuleSha256: deploy.preflight.capsule_sha256,
             expectedBaseCommitSha: deploy.preflight.base_commit_sha,
             pool,
             waveHandoffMode,
             approvalNote: approvalNote || undefined,
+            maxTurns,
+            runBasanosReaudit,
           });
-          if (started) setDeployOpen(false);
+          if (started) {
+            setDeployOpen(false);
+            setScopedPackageIds(undefined);
+            setStripVisible(true);
+          }
         }}
       />
     </SweDeployContext.Provider>

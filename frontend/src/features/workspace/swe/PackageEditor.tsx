@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Copy, Plus, Save, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Copy, Lock, Plus, Rocket, Save, X } from 'lucide-react';
 import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, Textarea } from '@/ui';
 import { TaskAgentButton } from '../../praxis/TaskAgentButton';
 import { Choice, ConfirmDelete, Field, Panel } from '../viewkit';
@@ -46,6 +46,54 @@ export function PackageEditor({ swe, item, modules, onGone, onInspect }: { swe: 
   const downhill = item.hill_position_pct >= 50;
   const deploy = useSweDeployContext();
   const activeCell = deploy?.cellForPackage(item.package_id) ?? null;
+  const cellLocked = Boolean(activeCell && (activeCell.cell.status === 'running' || activeCell.cell.status === 'verifying'));
+
+  // Collect ready downhill leaf IDs for contextual deploy CTA (single package or subtree)
+  const deployableIds = useMemo(() => {
+    if (!parent) {
+      if (!item.milestone && item.status !== 'merged' && downhill && item.acceptance_ears_json.length > 0 && item.open_questions.length === 0) {
+        return [item.package_id];
+      }
+      return [];
+    }
+    const childrenByParent = new Map<string, SwePackage[]>();
+    for (const p of swe.board.packages) {
+      if (p.parent_id) {
+        const list = childrenByParent.get(p.parent_id) ?? [];
+        list.push(p);
+        childrenByParent.set(p.parent_id, list);
+      }
+    }
+    const out: string[] = [];
+    const stack = [...(childrenByParent.get(item.package_id) ?? [])];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      const kids = childrenByParent.get(cur.package_id);
+      if (kids && kids.length) {
+        stack.push(...kids);
+      } else if (!cur.milestone && cur.status !== 'merged' && cur.hill_position_pct >= 50 && cur.acceptance_ears_json.length > 0 && cur.open_questions.length === 0) {
+        out.push(cur.package_id);
+      }
+    }
+    return out;
+  }, [parent, item, downhill, swe.board.packages]);
+
+  // Shortcut `r`: open pre-flight dispatch sheet scoped strictly to focused package or subtree
+  useEffect(() => {
+    if (!deploy || deployableIds.length === 0 || cellLocked) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      if (event.key === 'r') {
+        event.preventDefault();
+        deploy.openDeploySheet(deployableIds);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deploy, deployableIds, cellLocked]);
   return (<>
     {activeCell && deploy && (
       <SweCellSteeringCard
@@ -80,15 +128,24 @@ export function PackageEditor({ swe, item, modules, onGone, onInspect }: { swe: 
             <Field layout="stacked" label="Pull request number"><Whole value={draft.pr_number} most={9_999_999} onChange={(value) => set('pr_number', value)} /></Field>
           </div>
           <div className="flex gap-4">{([['expedite', 'Urgent'], ['milestone', 'Milestone']] as const).map(([key, name]) => <div key={key} className="flex items-center gap-2"><Checkbox id={`${key}-${item.package_id}`} checked={draft[key]} onCheckedChange={(on) => set(key, on === true)} /><Label htmlFor={`${key}-${item.package_id}`} className="text-xs">{name}</Label></div>)}</div>
-          <fieldset className="space-y-1.5"><legend className="text-xs font-medium text-muted-foreground">Acceptance clauses</legend>
+          <fieldset className="space-y-1.5" disabled={cellLocked}>
+            <legend className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span>Acceptance clauses</span>
+              {cellLocked && (
+                <span className="inline-flex items-center gap-1 text-xxs font-normal text-warning">
+                  <Lock className="size-3" aria-hidden="true" />
+                  Locked while agent is running (pause cell to edit)
+                </span>
+              )}
+            </legend>
             {draft.acceptance_ears_json.map((clause, index) => {
               const wrong = clauseProblem(clause.text);
               return <div key={clause.id}><div className="flex items-start gap-1"><span className="pt-2 text-xxs tabular-nums text-muted-foreground">{clause.id}</span>
-                <Textarea aria-label={`Clause ${clause.id}`} rows={2} className="min-h-0 text-xs" value={clause.text} onChange={(event) => set('acceptance_ears_json', draft.acceptance_ears_json.map((one, at) => (at === index ? { ...one, text: event.target.value } : one)))} />
-                <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove clause ${clause.id}`} onClick={() => set('acceptance_ears_json', draft.acceptance_ears_json.filter((_, at) => at !== index))}><X className="size-3.5" /></Button></div>
+                <Textarea aria-label={`Clause ${clause.id}`} rows={2} className="min-h-0 text-xs" disabled={cellLocked} value={clause.text} onChange={(event) => set('acceptance_ears_json', draft.acceptance_ears_json.map((one, at) => (at === index ? { ...one, text: event.target.value } : one)))} />
+                <Button type="button" size="icon-sm" variant="ghost" disabled={cellLocked} aria-label={`Remove clause ${clause.id}`} onClick={() => set('acceptance_ears_json', draft.acceptance_ears_json.filter((_, at) => at !== index))}><X className="size-3.5" /></Button></div>
                 {wrong && <p className="pl-14 text-xxs text-warning">{wrong}</p>}</div>;
             })}
-            <Button type="button" size="sm" variant="ghost" onClick={() => set('acceptance_ears_json', [...draft.acceptance_ears_json, { id: nextClause(), text: 'WHEN , the system SHALL ' }])}><Plus className="mr-1 size-3.5" aria-hidden="true" />Add a clause</Button></fieldset>
+            <Button type="button" size="sm" variant="ghost" disabled={cellLocked} onClick={() => set('acceptance_ears_json', [...draft.acceptance_ears_json, { id: nextClause(), text: 'WHEN , the system SHALL ' }])}><Plus className="mr-1 size-3.5" aria-hidden="true" />Add a clause</Button></fieldset>
           <Field layout="stacked" label="Open questions" hint="One on each line. While there is one, the package stays uphill."><Textarea rows={2} value={draft.open_questions.join('\n')} onChange={(event) => set('open_questions', event.target.value === '' ? [] : event.target.value.split('\n'))} /></Field>
           <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">More</summary><div className="mt-2 space-y-3">
             <Field layout="stacked" label="Step of the story map"><Input value={draft.story_backbone_step} onChange={(event) => set('story_backbone_step', event.target.value)} /></Field>
@@ -100,11 +157,25 @@ export function PackageEditor({ swe, item, modules, onGone, onInspect }: { swe: 
         </>}
         <Button type="submit" size="sm" disabled={!dirty}><Save className="mr-1.5 size-3.5" aria-hidden="true" />Save</Button>
       </form>
-      {!parent && <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
-        <Capsule swe={swe} item={item} />
-        {onInspect && item.pbs_component_ref && <Button type="button" size="sm" variant="ghost" onClick={() => onInspect(item.pbs_component_ref)}>Inspect in the matrix</Button>}
-        <AgentButtons swe={swe} item={item} />
-      </div>}
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+        {deploy && deployableIds.length > 0 && !cellLocked && (
+          <Button
+            type="button"
+            size="sm"
+            variant="primary"
+            onClick={() => deploy.openDeploySheet(deployableIds)}
+            title="Open pre-flight dispatch scoped to this selection (r)"
+          >
+            <Rocket className="mr-1.5 size-3.5" aria-hidden="true" />
+            {parent ? `Deploy subtree wave (${deployableIds.length})` : 'Deploy agent on package'}
+          </Button>
+        )}
+        {!parent && <>
+          <Capsule swe={swe} item={item} />
+          {onInspect && item.pbs_component_ref && <Button type="button" size="sm" variant="ghost" onClick={() => onInspect(item.pbs_component_ref)}>Inspect in the matrix</Button>}
+          <AgentButtons swe={swe} item={item} />
+        </>}
+      </div>
     </Panel>
   </>);
 }

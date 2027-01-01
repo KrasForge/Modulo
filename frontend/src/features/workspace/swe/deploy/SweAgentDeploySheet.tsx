@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   Alert,
   AlertDescription,
   Badge,
   Button,
+  Checkbox,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -45,18 +46,32 @@ export function SweAgentDeploySheet({
   launching: boolean;
   error: SweDeployError | null;
   onRefreshPreflight: () => void;
-  onLaunch: (opts: { pool: DeployPool; waveHandoffMode: WaveHandoffMode; approvalNote: string }) => Promise<void>;
+  onLaunch: (opts: {
+    pool: DeployPool;
+    waveHandoffMode: WaveHandoffMode;
+    approvalNote: string;
+    packageIds?: string[];
+    maxTurns: number;
+    runBasanosReaudit: boolean;
+  }) => Promise<void>;
 }) {
   const [pool, setPool] = useState<DeployPool>('auto');
   const [handoff, setHandoff] = useState<WaveHandoffMode>('manual_gate');
   const [note, setNote] = useState('');
+  const [maxTurns, setMaxTurns] = useState(12);
+  const [runBasanosReaudit, setRunBasanosReaudit] = useState(true);
+  const [excludedIds, setExcludedIds] = useState<Set<string>>(() => new Set());
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const cloudLocked = preflight?.cloud_pools_locked ?? false;
   const isDrift = error?.code === 'ArtifactDrift';
 
+  const allCellIds = preflight ? preflight.waves.flatMap((w) => w.cells.map((c) => c.package_id)) : [];
+  const selectedIds = allCellIds.filter((id) => !excludedIds.has(id));
+
   useEffect(() => {
     if (!preflight) return;
+    setExcludedIds(new Set());
     if (preflight.cloud_pools_locked) {
       setPool('local_llama');
     } else if (pool === 'local_llama' && preflight.recommended_pool !== 'local_llama') {
@@ -68,6 +83,28 @@ export function SweAgentDeploySheet({
     if (isDrift) setDetailsOpen(true);
   }, [isDrift]);
 
+  const togglePackage = (packageId: string) => {
+    setExcludedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(packageId)) next.delete(packageId);
+      else next.add(packageId);
+      return next;
+    });
+  };
+
+  const triggerLaunch = () => {
+    if (!preflight || selectedIds.length === 0) return;
+    const isSubset = selectedIds.length < allCellIds.length;
+    void onLaunch({
+      pool: cloudLocked ? 'local_llama' : pool,
+      waveHandoffMode: handoff,
+      approvalNote: note,
+      packageIds: isSubset ? selectedIds : undefined,
+      maxTurns: Math.max(1, Math.min(50, maxTurns || 12)),
+      runBasanosReaudit,
+    });
+  };
+
   // Keyboard shortcuts inside open sheet: r = re-compile preflight, s = sign & deploy
   useEffect(() => {
     if (!open) return;
@@ -78,17 +115,17 @@ export function SweAgentDeploySheet({
       if (event.key === 'r' && !preflighting) {
         event.preventDefault();
         onRefreshPreflight();
-      } else if (event.key === 's' && preflight && preflight.ready_count > 0 && !launching && !isDrift) {
+      } else if (event.key === 's' && preflight && selectedIds.length > 0 && !launching && !isDrift) {
         event.preventDefault();
-        void onLaunch({ pool: cloudLocked ? 'local_llama' : pool, waveHandoffMode: handoff, approvalNote: note });
+        triggerLaunch();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, preflight, preflighting, launching, isDrift, cloudLocked, pool, handoff, note, onRefreshPreflight, onLaunch]);
+  }, [open, preflight, preflighting, launching, isDrift, cloudLocked, pool, handoff, note, maxTurns, runBasanosReaudit, selectedIds.length, onRefreshPreflight]);
 
   const effectivePool: DeployPool = cloudLocked ? 'local_llama' : pool;
-  const canLaunch = Boolean(preflight && preflight.ready_count > 0 && !preflighting && !launching && !isDrift);
+  const canLaunch = Boolean(preflight && selectedIds.length > 0 && !preflighting && !launching && !isDrift);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -151,38 +188,57 @@ export function SweAgentDeploySheet({
                         <span className="tabular-nums text-muted-foreground">{wave.cells.length} cell{wave.cells.length === 1 ? '' : 's'}</span>
                       </div>
                       <ul className="divide-y divide-border">
-                        {wave.cells.map((cell) => (
-                          <li key={cell.package_id} className="space-y-1 px-3 py-2">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className="truncate font-medium text-foreground">
-                                {cell.wbs_code} {cell.title}
-                              </span>
-                              <span className="shrink-0 tabular-nums text-muted-foreground">WSJF {cell.wsjf.toFixed(1)}</span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
-                              <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{cell.worktree_branch}</code>
-                              {cell.stacked_after_wbs.length > 0 && (
-                                <span>stacked after {cell.stacked_after_wbs.join(', ')}</span>
-                              )}
-                              {cell.dependency_wbs.length > 0 && (
-                                <span>depends on {cell.dependency_wbs.join(', ')}</span>
-                              )}
-                            </div>
-                            <p className="truncate text-[11px] text-muted-foreground">
-                              Touch-set: {cell.predicted_files.join(', ')}
-                            </p>
-                          </li>
-                        ))}
+                        {wave.cells.map((cell) => {
+                          const checked = !excludedIds.has(cell.package_id);
+                          return (
+                            <li key={cell.package_id} className={`space-y-1 px-3 py-2 ${checked ? '' : 'opacity-50'}`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="flex min-w-0 cursor-pointer items-center gap-2">
+                                  <Checkbox
+                                    checked={checked}
+                                    aria-label={`Include ${cell.wbs_code} ${cell.title}`}
+                                    onCheckedChange={() => togglePackage(cell.package_id)}
+                                  />
+                                  <span className="truncate font-medium text-foreground">
+                                    {cell.wbs_code} {cell.title}
+                                  </span>
+                                </label>
+                                <span className="shrink-0 tabular-nums text-muted-foreground">WSJF {cell.wsjf.toFixed(1)}</span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-6 text-muted-foreground">
+                                <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{cell.worktree_branch}</code>
+                                {cell.stacked_after_wbs.length > 0 && (
+                                  <span>stacked after {cell.stacked_after_wbs.join(', ')}</span>
+                                )}
+                                {cell.dependency_wbs.length > 0 && (
+                                  <span>depends on {cell.dependency_wbs.join(', ')}</span>
+                                )}
+                              </div>
+                              <p className="truncate pl-6 text-[11px] text-muted-foreground">
+                                Touch-set ({cell.predicted_files.length} {cell.predicted_files.length === 1 ? 'file' : 'files'}): {cell.predicted_files.join(', ')}
+                              </p>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   ))}
                 </div>
               )}
               {preflight.held_back.length > 0 && (
-                <p className="flex items-center gap-1.5 text-muted-foreground">
-                  <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />
-                  <span>{preflight.held_back.length} package{preflight.held_back.length === 1 ? '' : 's'} held back (uphill, missing EARS, or DSM cycle).</span>
-                </p>
+                <div className="space-y-1 rounded-md border border-border bg-muted/20 p-2.5 text-muted-foreground">
+                  <p className="flex items-center gap-1.5 font-medium text-foreground">
+                    <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />
+                    <span>Held back ({preflight.held_back.length} excluded)</span>
+                  </p>
+                  <ul className="space-y-0.5 pl-5 text-[11px]">
+                    {preflight.held_back.map((hb) => (
+                      <li key={hb.package_id}>
+                        {hb.wbs_code} {hb.title} @ {hb.hill_position_pct}% ({hb.reasons.join(', ')})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </section>
 
@@ -264,17 +320,40 @@ export function SweAgentDeploySheet({
                   );
                 })}
               </RadioGroup>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <Label htmlFor="deploy-max-turns" className="text-xs text-muted-foreground">Max turns per cell</Label>
+                <Input
+                  id="deploy-max-turns"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={maxTurns}
+                  onChange={(e) => setMaxTurns(Math.max(1, Math.min(50, Number(e.target.value) || 12)))}
+                  className="h-7 w-20 text-right text-xs tabular-nums"
+                />
+              </div>
             </section>
 
             {/* 4. Definition of Done Verification Funnel */}
-            <section className="space-y-1.5 border-t border-border pt-3">
+            <section className="space-y-2 border-t border-border pt-3">
               <div className="flex items-center gap-1.5 font-medium text-foreground">
                 <ShieldCheck className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                <span>Definition of Done verification</span>
+                <span>Definition-of-Done verification funnel (<code>swe_antislop_gate</code>)</span>
               </div>
-              <p className="text-muted-foreground">
-                Every completed cell runs <code>swe_antislop_gate</code> (unit tests, boundary lint, requirement traceability) and <code>Basanos reaudit-delta</code> before entering PR arbitration.
-              </p>
+              <div className="grid grid-cols-2 gap-1.5 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1"><Check className="size-3 text-primary" aria-hidden="true" />Build &amp; cognitive LSP 0-err</span>
+                <span className="flex items-center gap-1"><Check className="size-3 text-primary" aria-hidden="true" />Unit / prop tests</span>
+                <span className="flex items-center gap-1"><Check className="size-3 text-primary" aria-hidden="true" />Diff mutants (&gt;=85%)</span>
+                <span className="flex items-center gap-1"><Check className="size-3 text-primary" aria-hidden="true" />Logos check-arch</span>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-xs text-foreground">
+                <Checkbox
+                  id="deploy-basanos-reaudit"
+                  checked={runBasanosReaudit}
+                  onCheckedChange={(on) => setRunBasanosReaudit(on === true)}
+                />
+                <span>Run Basanos <code>reaudit-delta</code> on diff</span>
+              </label>
             </section>
 
             {/* 5. Collapsible Verification Details & Capsule Digest */}
@@ -287,6 +366,20 @@ export function SweAgentDeploySheet({
                 <div>plan_id: <span className="text-foreground">{preflight.plan_id}</span></div>
                 <div>base_commit_sha: <span className="text-foreground">{preflight.base_commit_sha}</span></div>
                 <div className="break-all">capsule_sha256: <span className="text-foreground">{preflight.capsule_sha256}</span></div>
+                {isDrift && error?.details && (
+                  <div className="mt-2 space-y-1 border-t border-border pt-2 text-destructive">
+                    <div className="font-sans font-medium">Drift delta (409 ArtifactDrift):</div>
+                    {typeof error.details.expected_capsule_sha256 === 'string' && (
+                      <div className="break-all">- expected capsule: {error.details.expected_capsule_sha256}</div>
+                    )}
+                    {typeof error.details.actual_capsule_sha256 === 'string' && (
+                      <div className="break-all">+ actual capsule:   {error.details.actual_capsule_sha256}</div>
+                    )}
+                    {typeof error.details.actual_base_commit_sha === 'string' && (
+                      <div>actual HEAD: {error.details.actual_base_commit_sha}</div>
+                    )}
+                  </div>
+                )}
               </CollapsibleContent>
             </Collapsible>
 
@@ -311,9 +404,9 @@ export function SweAgentDeploySheet({
                   type="button"
                   size="sm"
                   disabled={!canLaunch}
-                  onClick={() => void onLaunch({ pool: effectivePool, waveHandoffMode: handoff, approvalNote: note })}
+                  onClick={triggerLaunch}
                 >
-                  {launching ? 'Signing & dispatching…' : 'Approve, Sign & Deploy (s)'}
+                  {launching ? 'Signing & dispatching…' : `Approve, Sign & Deploy (${selectedIds.length}) [s]`}
                 </Button>
               </div>
             </section>
