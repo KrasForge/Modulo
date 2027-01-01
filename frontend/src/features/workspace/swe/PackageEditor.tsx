@@ -185,7 +185,7 @@ export function AgentButtons({ swe, item }: { swe: Swe; item: SwePackage }) {
   const downhill = item.hill_position_pct >= 50, about = `Work package ${item.wbs_code} of ${swe.scope.repo}. The input "spec" is its specification.`;
   return <>
     <TaskAgentButton source="swe-plan" id={item.package_id} title={`Plan ${item.title}`} caption="Plan" enclave={swe.scope.enclave} inputs={{ spec: changeSpec(item) }}
-      details={`${about} Read the repository, answer the open questions with evidence, and propose a design and acceptance clauses in EARS form. Change nothing.`} />
+      details={`${about} Read the repository, answer every open question with evidence, and propose a concise design and acceptance clauses in EARS form (REQ-001: WHEN ..., the system SHALL ...). End with a fenced json block containing {"design_note":"...","acceptance_ears":[{"text":"..."}],"open_questions":[]} (list items in open_questions only if truly unanswerable from code). Change nothing.`} />
     {downhill ? <TaskAgentButton source="swe" id={item.package_id} title={`Implement ${item.title}`} caption="Implement" enclave={swe.scope.enclave} inputs={{ spec: changeSpec(item) }} done={item.status === 'merged'}
       details={`${about} Implement it with tests. Name each requirement as ${changeId(item)}/REQ-… in a comment of the test that checks it. Work on a branch agent/${changeId(item)}, open a pull request, and do not merge it. Answer with the link.`} />
       : <Badge variant="outline" title="Write an acceptance clause, answer the open questions and move the package over the crest. Plan or research it first, to save quota.">Still uphill: plan it first</Badge>}
