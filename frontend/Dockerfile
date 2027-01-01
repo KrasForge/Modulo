@@ -4,7 +4,6 @@ FROM --platform=$BUILDPLATFORM node:22.22.2-alpine@sha256:8ea2348b068a9544dae731
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
-COPY smart-contracts/package.json smart-contracts/package.json
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend frontend
 COPY shared shared
