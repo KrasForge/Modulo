@@ -117,6 +117,18 @@ public class SweGitHub {
     return get("/repos/" + repo(repo) + "/pulls/" + number);
   }
 
+  /** The newest pull request of a branch of this repository that is open or merged and not older than {@code since}. */
+  public Integer pullOfBranch(String name, String branch, java.time.Instant since) {
+    String repo = repo(name);
+    String head = java.net.URLEncoder.encode(repo.substring(0, repo.indexOf('/')) + ":" + branch, java.nio.charset.StandardCharsets.UTF_8);
+    for (JsonNode pull : get("/repos/" + repo + "/pulls?state=all&sort=created&direction=desc&per_page=10&head=" + head)) {
+      if (!"open".equals(pull.path("state").asText()) && !pull.hasNonNull("merged_at")) continue;
+      if (since != null && java.time.Instant.parse(pull.path("created_at").asText()).isBefore(since)) continue;
+      return pull.path("number").asInt();
+    }
+    return null;
+  }
+
   /** The checks of a commit by name: success, failure or pending. */
   public Map<String, String> checks(String repo, String sha) {
     if (sha == null || !SHA.matcher(sha).matches()) throw new SweProblem(400, "invalid_commit");

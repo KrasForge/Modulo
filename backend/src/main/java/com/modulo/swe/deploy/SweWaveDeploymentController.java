@@ -66,6 +66,14 @@ public class SweWaveDeploymentController {
     return service.advanceWave(users.requireUserId(), currentPrincipal(), enclave, deploymentId);
   }
 
+  @PostMapping("/{deploymentId}/handoff")
+  public JsonNode setHandoff(
+      @PathVariable UUID deploymentId,
+      @RequestParam(defaultValue = "internal_eng") String enclave,
+      @RequestParam String mode) {
+    return service.setHandoff(users.requireUserId(), enclave, deploymentId, mode);
+  }
+
   @PostMapping("/{deploymentId}/dispatch")
   public JsonNode dispatchPending(
       @PathVariable UUID deploymentId,

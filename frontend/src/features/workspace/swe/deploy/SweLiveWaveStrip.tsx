@@ -1,6 +1,6 @@
 import { ChevronRight, FastForward, Pause, Play, Zap } from 'lucide-react';
 import { Button } from '@/ui';
-import type { DeploymentCell, DeploymentRun } from './sweDeployApi';
+import type { DeploymentCell, DeploymentRun, WaveHandoffMode } from './sweDeployApi';
 
 const STATUS_LABEL: Record<DeploymentCell['status'], string> = {
   queued: 'queued',
@@ -29,6 +29,7 @@ export function SweLiveWaveStrip({
   onPauseWave,
   onResumeWave,
   onAdvanceWave,
+  onSetHandoff,
 }: {
   run: DeploymentRun;
   busy: boolean;
@@ -37,11 +38,13 @@ export function SweLiveWaveStrip({
   onPauseWave: () => void;
   onResumeWave: () => void;
   onAdvanceWave: () => void;
+  onSetHandoff: (mode: WaveHandoffMode) => void;
 }) {
   const waveCells = run.cells.filter((c) => c.wave_index === run.current_wave_index);
   const activeCount = waveCells.filter((c) => c.status === 'running' || c.status === 'verifying').length;
   const totalWaves = Math.max(1, new Set(run.cells.map((c) => c.wave_index)).size);
   const hasNextWave = run.cells.some((c) => c.wave_index > run.current_wave_index);
+  const auto = run.wave_handoff_mode === 'auto_on_green';
   const isPaused = run.status === 'paused';
 
   return (
@@ -74,6 +77,18 @@ export function SweLiveWaveStrip({
       </div>
 
       <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant={auto ? 'secondary' : 'outline'}
+          className="h-7 px-2 text-xs"
+          disabled={busy}
+          aria-pressed={auto}
+          title="Start the next wave when every task of this one has a pull request"
+          onClick={() => onSetHandoff(auto ? 'manual_gate' : 'auto_on_green')}
+        >
+          Auto-advance: {auto ? 'on' : 'off'}
+        </Button>
         {isPaused ? (
           <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={onResumeWave}>
             <Play className="mr-1 size-3" aria-hidden="true" />

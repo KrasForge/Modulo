@@ -9,6 +9,7 @@ import {
   type LaunchDeployInput,
   type PreflightDeployPlan,
   type SteerAction,
+  type WaveHandoffMode,
 } from './sweDeployApi';
 
 export interface SweDeploymentsState {
@@ -24,6 +25,7 @@ export interface SweDeploymentsState {
   launch: (input: Omit<LaunchDeployInput, 'enclave' | 'repo'>) => Promise<DeploymentRun | null>;
   steerCell: (deploymentId: string, cellId: string, action: SteerAction, note?: string) => Promise<DeploymentRun | null>;
   advanceWave: (deploymentId: string) => Promise<DeploymentRun | null>;
+  setHandoff: (deploymentId: string, mode: WaveHandoffMode) => Promise<DeploymentRun | null>;
   cellForPackage: (packageId: string) => { run: DeploymentRun; cell: DeploymentCell } | null;
   clearError: () => void;
 }
@@ -143,6 +145,24 @@ export function useSweDeployments(
     }
   }, [enclave, refreshList, onMutated]);
 
+  const setHandoff = useCallback(async (deploymentId: string, mode: WaveHandoffMode) => {
+    if (!enclave) return null;
+    setSteering(true);
+    setError(null);
+    try {
+      const updated = await sweDeployApi.setHandoff(deploymentId, enclave, mode);
+      await refreshList();
+      onMutated?.();
+      return updated;
+    } catch (err) {
+      const deployErr = err instanceof SweDeployError ? err : new SweDeployError(500, 'server_error', {});
+      setError(deployErr);
+      return null;
+    } finally {
+      setSteering(false);
+    }
+  }, [enclave, refreshList, onMutated]);
+
   const activeRun =
     list?.runs.find((r) => r.status === 'running' || r.status === 'quota_parked' || r.status === 'paused') ?? null;
 
@@ -171,6 +191,7 @@ export function useSweDeployments(
     launch,
     steerCell,
     advanceWave,
+    setHandoff,
     cellForPackage,
     clearError: () => setError(null),
   };
