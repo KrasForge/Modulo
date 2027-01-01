@@ -184,6 +184,8 @@ export function SweFrame({
         strip={swe && deploy.activeRun && stripVisible && (
           <SweLiveWaveStrip
             run={deploy.activeRun}
+            runs={deploy.openRuns}
+            onSelectRun={deploy.selectRun}
             busy={deploy.steering}
             onSelectPackage={onSelectPackage}
             onInspectSheet={() => openDeploySheet()}
