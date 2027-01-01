@@ -66,6 +66,13 @@ public class SweWaveDeploymentController {
     return service.advanceWave(users.requireUserId(), currentPrincipal(), enclave, deploymentId);
   }
 
+  @PostMapping("/{deploymentId}/dispatch")
+  public JsonNode dispatchPending(
+      @PathVariable UUID deploymentId,
+      @RequestParam(defaultValue = "internal_eng") String enclave) {
+    return service.dispatchPendingWaveCells(users.requireUserId(), currentPrincipal(), enclave, deploymentId);
+  }
+
   private PraxisIdentity.Principal currentPrincipal() {
     try {
       return identity.current();
