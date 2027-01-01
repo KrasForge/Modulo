@@ -205,6 +205,10 @@ export const sweDeployApi = {
       body: JSON.stringify({ enclave, action, note }),
     });
   },
+  setHandoff(deploymentId: string, enclave: TaskEnclave, mode: WaveHandoffMode): Promise<DeploymentRun> {
+    const q = new URLSearchParams({ enclave, mode });
+    return requestDeploy(`/api/swe-governance/deployments/${deploymentId}/handoff?${q.toString()}`, { method: 'POST' });
+  },
   advanceWave(deploymentId: string, enclave: TaskEnclave): Promise<DeploymentRun> {
     const q = new URLSearchParams({ enclave });
     return requestDeploy(`/api/swe-governance/deployments/${deploymentId}/advance-wave?${q.toString()}`, {

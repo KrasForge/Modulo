@@ -36,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -310,7 +311,7 @@ public class SweWaveDeploymentService {
 
       // Record signed approval receipt in inbox_decision_ledger (#054 + #044)
       Receipt receipt = recordApprovalReceipt(
-          owner, enclave, deploymentId, repo, compiled.planId(), compiled.capsuleSha256(),
+          owner, enclave, deploymentId, "", repo, compiled.planId(), compiled.capsuleSha256(),
           compiled.baseCommitSha(), pool, handoff, req.approvalNote());
 
       jdbc.update(
@@ -527,20 +528,116 @@ public class SweWaveDeploymentService {
   // ----------------------------------------------------------- advance wave
 
   public ObjectNode advanceWave(long owner, PraxisIdentity.Principal principal, String enclaveRaw, UUID deploymentId) {
+    return advance(owner, principal, requireEnclave(enclaveRaw), deploymentId, false);
+  }
+
+  /**
+   * Starts the next wave of every {@code auto_on_green} run whose current wave is finished: each of
+   * its cells has a pull request or is merged. A sweep rather than a finish hook, so that a restart,
+   * a pull request opened by hand and a quota that recovers are all noticed.
+   */
+  @Scheduled(fixedDelayString = "${modulo.swe.auto-advance-ms:60000}", initialDelayString = "${modulo.swe.auto-advance-ms:60000}")
+  public void advanceFinishedWaves() {
+    if (praxisRuns == null || !praxisRuns.configured()) return;
+    for (String enclave : EnclaveRecords.ENCLAVES) {
+      try {
+        List<JsonNode> runs = asSystem(enclave, () -> jdbc.queryForList(
+            "select jsonb_build_object('owner_id', owner_id, 'deployment_id', deployment_id)::text from swe_deployment_runs "
+                + "where custody_tier=? and wave_handoff_mode='auto_on_green' and status not in ('completed','aborted')",
+            String.class, enclave).stream().map(records::read).toList());
+        for (JsonNode run : runs) {
+          UUID deploymentId = UUID.fromString(run.path("deployment_id").asText());
+          try {
+            advanceIfFinished(run.path("owner_id").asLong(), enclave, deploymentId);
+          } catch (RuntimeException err) {
+            log.warn("Could not auto-advance SWE deployment {}: {}", deploymentId, err.getMessage());
+          }
+        }
+      } catch (RuntimeException err) {
+        log.warn("Could not scan SWE deployments to auto-advance in {}: {}", enclave, err.getMessage());
+      }
+    }
+  }
+
+  void advanceIfFinished(long owner, String enclave, UUID deploymentId) {
+    JsonNode run = asSystem(enclave, () -> loadRun(owner, enclave, deploymentId));
+    int wave = run.path("current_wave_index").asInt();
+    for (JsonNode cell : run.path("cells")) {
+      if (cell.path("wave_index").asInt(-1) != wave || "merged".equals(cell.path("status").asText())) continue;
+      if (!"pr_ready".equals(cell.path("status").asText())) return;
+      if (cell.hasNonNull("pr_number")) continue;
+      // Only the open enclave may ask GitHub; the names of branches stay inside the others.
+      if (!"internal_eng".equals(enclave)) return;
+      Instant since = cell.hasNonNull("started_at")
+          ? java.time.OffsetDateTime.parse(cell.path("started_at").asText()).toInstant() : null;
+      Integer number = github.pullOfBranch(
+          run.path("repo").asText(), pushedBranch(cell.path("worktree_branch").asText()), since);
+      if (number == null) return;
+      asSystem(enclave, () -> jdbc.update(
+          "update swe_deployment_cells set pr_number=?, updated_at=clock_timestamp() where cell_id=? and owner_id=? and pr_number is null",
+          number, UUID.fromString(cell.path("cell_id").asText()), owner));
+    }
+    advance(owner, PraxisIdentity.of(owner), enclave, deploymentId, true);
+  }
+
+  /** Changes how a run goes from wave to wave. The approval named the old mode, so the new one is signed as well. */
+  public ObjectNode setHandoff(long owner, String enclaveRaw, UUID deploymentId, String mode) {
     String enclave = requireEnclave(enclaveRaw);
-    JsonNode runMeta = records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
+    if (mode == null || !HANDOFF_MODES.contains(mode)) throw new SweProblem(400, "invalid_wave_handoff_mode");
+    return records.inside(enclave, () -> {
+      records.lock(owner);
+      JsonNode run = loadRun(owner, enclave, deploymentId);
+      if (mode.equals(run.path("wave_handoff_mode").asText())) return (ObjectNode) run;
+      Receipt receipt = recordApprovalReceipt(
+          owner, enclave, deploymentId, "-handoff-" + Instant.now().toEpochMilli(), run.path("repo").asText(),
+          run.path("plan_id").asText(), run.path("capsule_sha256").asText(), run.path("base_commit_sha").asText(),
+          run.path("selected_pool").asText(), mode, "Wave handoff changed");
+      jdbc.update(
+          "update swe_deployment_runs set wave_handoff_mode=?, approval_receipt_id=?, approval_signature=?, "
+              + "updated_at=clock_timestamp() where deployment_id=? and owner_id=?",
+          mode, receipt.receiptId(), receipt.signature(), deploymentId, owner);
+      return loadRun(owner, enclave, deploymentId);
+    });
+  }
+
+  /** Outside a request there is no current owner, so the statements themselves name it. */
+  private <T> T asSystem(String enclave, java.util.function.Supplier<T> work) {
+    return records.inside(enclave, () -> {
+      jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
+      return work.get();
+    });
+  }
+
+  private ObjectNode advance(
+      long owner, PraxisIdentity.Principal principal, String enclave, UUID deploymentId, boolean auto) {
+    JsonNode runMeta = auto ? asSystem(enclave, () -> loadRun(owner, enclave, deploymentId))
+        : records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
     String pool = runMeta.path("selected_pool").asText(LOCAL_POOL);
     String repo = runMeta.path("repo").asText("");
     JsonNode quota = LOCAL_POOL.equals(pool) ? null : fetchQuota(principal);
     boolean quotaParked = !LOCAL_POOL.equals(pool) && isCloudQuotaAtOrBelowFloor(quota, pool);
+    // Nothing wakes parked cells, so an automatic run waits here and the next sweep asks again.
+    if (auto && quotaParked) return (ObjectNode) runMeta;
 
     List<DispatchedCell> activated = records.inside(enclave, () -> {
+      if (auto) jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
       records.lock(owner);
       Integer currentWave = jdbc.queryForObject(
           "select current_wave_index from swe_deployment_runs where deployment_id=? and owner_id=? and custody_tier=?",
           Integer.class, deploymentId, owner, enclave);
       if (currentWave == null) throw new SweProblem(404, "not_found");
       int nextWave = currentWave + 1;
+      if (auto) {
+        // Asked again under the lock: someone may have advanced, steered or switched the run since.
+        Boolean finished = jdbc.queryForObject(
+            "select r.wave_handoff_mode='auto_on_green' and r.status not in ('completed','aborted') and not exists ("
+                + "select 1 from swe_deployment_cells c where c.deployment_id=r.deployment_id and c.wave_index=r.current_wave_index "
+                + "and not (c.status='merged' or (c.status='pr_ready' and c.pr_number is not null))) "
+                + "from swe_deployment_runs r where r.deployment_id=? and r.owner_id=?",
+            Boolean.class, deploymentId, owner);
+        if (!Boolean.TRUE.equals(finished)) return List.<DispatchedCell>of();
+        log.info("Wave {} of SWE deployment {} is finished, advancing", currentWave, deploymentId);
+      }
 
       // Mark active cells in the completed wave as pr_ready if still running/verifying
       jdbc.update(
@@ -608,7 +705,8 @@ public class SweWaveDeploymentService {
       }
     }
 
-    return records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
+    return auto ? asSystem(enclave, () -> loadRun(owner, enclave, deploymentId))
+        : records.inside(enclave, () -> loadRun(owner, enclave, deploymentId));
   }
 
   // ---------------------------------------------------------------- helpers
@@ -701,12 +799,19 @@ public class SweWaveDeploymentService {
     }
   }
 
+  /** Agents may only push below {@code agent/}. */
+  static String pushedBranch(String branch) {
+    return branch.startsWith("agent/") ? branch : "agent/" + branch.replace('/', '-');
+  }
+
   ObjectNode buildPraxisCellSpec(
       String enclave, String repo, String pool, int maxTurns, PlannedCell cell, JsonNode pkgRow) {
     String changeSlug = pkgRow != null ? SweWavePartitioner.changeId(pkgRow) : cell.worktreeBranch().replaceAll("^agent/", "");
     String branch = cell.worktreeBranch();
-    String parentBranch = cell.parentBranch() == null || cell.parentBranch().isBlank() ? "main" : cell.parentBranch();
-    String pushBranch = branch.startsWith("agent/") ? branch : "agent/" + branch.replace('/', '-');
+    // A stacked cell builds on the branch its parent was pushed as, not on the name in the plan.
+    String parentBranch = cell.parentBranch() == null || cell.parentBranch().isBlank() ? "main"
+        : cell.parentBranch().startsWith("stack/") ? pushedBranch(cell.parentBranch()) : cell.parentBranch();
+    String pushBranch = pushedBranch(branch);
 
     ObjectNode spec = json.createObjectNode();
     spec.put("executor", "harness");
@@ -935,6 +1040,7 @@ public class SweWaveDeploymentService {
       long owner,
       String enclave,
       UUID deploymentId,
+      String receiptSuffix,
       String repo,
       String planId,
       String capsuleSha256,
@@ -947,7 +1053,7 @@ public class SweWaveDeploymentService {
             + "where owner_id=? and custody_tier=? order by seq_no desc limit 1",
         String.class, owner, enclave);
     String prevRoot = prevRoots.isEmpty() ? GENESIS_MERKLE : prevRoots.get(0);
-    String receiptId = "swe-deploy-" + deploymentId.toString().substring(0, 12);
+    String receiptId = "swe-deploy-" + deploymentId.toString().substring(0, 12) + receiptSuffix;
 
     ObjectNode payload = json.createObjectNode();
     payload.put("deployment_id", deploymentId.toString());

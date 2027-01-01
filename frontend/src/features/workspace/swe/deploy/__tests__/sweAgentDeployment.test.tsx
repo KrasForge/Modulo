@@ -316,6 +316,7 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
         packageIds: ['pkg-1'],
         maxTurns: 16,
         runBasanosReaudit: true,
+        waveHandoffMode: 'auto_on_green',
       }),
     );
   });
@@ -323,6 +324,7 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
   it('renders live wave strip, inspector steering card (i shortcut), and inline #048 arbitration', async () => {
     const onSelect = vi.fn();
     const onAdvance = vi.fn();
+    const onSetHandoff = vi.fn();
     const onSteer = vi.fn(async () => {});
     const run = makeRun();
 
@@ -335,6 +337,7 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
           onPauseWave={() => {}}
           onResumeWave={() => {}}
           onAdvanceWave={onAdvance}
+          onSetHandoff={onSetHandoff}
         />
         <SweCellSteeringCard run={run} cell={run.cells[0]} busy={false} onSteer={onSteer} />
       </>,
@@ -345,6 +348,9 @@ describe('SWE Agent Wave Deployment UI (PR #168-C)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Complete wave/i }));
     expect(onAdvance).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Auto-advance: off/i }));
+    expect(onSetHandoff).toHaveBeenCalledWith('auto_on_green');
 
     // `i` shortcut focuses Steer agent input
     fireEvent.keyDown(window, { key: 'i' });

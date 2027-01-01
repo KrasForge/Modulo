@@ -375,4 +375,80 @@ class SweWaveDeploymentServiceTest {
     assertThat(prNum).isEqualTo(245);
     assertThat(pkgStatus).isEqualTo("arbitration");
   }
+
+  private void finish(String cellId, String status, Integer pr) {
+    jdbc.update("update swe_deployment_cells set status=?, pr_number=? where cell_id=?", status, pr, UUID.fromString(cellId));
+  }
+
+  private int wave(UUID deployment) {
+    return jdbc.queryForObject("select current_wave_index from swe_deployment_runs where deployment_id=?", Integer.class, deployment);
+  }
+
+  /** An automatic run goes on only when every cell of the wave has a pull request, and a manual one never does. */
+  @Test
+  void advancesAFinishedWaveOnlyInAutomaticMode() {
+    savePkg(ENG, "7.1", "First touch", "src/a/one.ts", 70, true);
+    savePkg(ENG, "7.2", "Second overlapping touch", "src/a/one.ts", 70, true);
+    savePkg(ENG, "7.3", "Disjoint touch", "src/b/two.ts", 70, true);
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    JsonNode run = deploy.launch(1L, null, new LaunchRequest(ENG, REPO, null, null, 4,
+        pre.path("capsule_sha256").asText(), pre.path("base_commit_sha").asText(), "gemini", "manual_gate", null));
+    UUID id = UUID.fromString(run.path("deployment_id").asText());
+    JsonNode one = run.path("cells").get(0);
+    JsonNode two = run.path("cells").get(1);
+    assertThat(two.path("wave_index").asInt()).isZero();
+    finish(one.path("cell_id").asText(), "pr_ready", 11);
+    finish(two.path("cell_id").asText(), "pr_ready", 12);
+
+    deploy.advanceIfFinished(1L, ENG, id);
+    assertThat(wave(id)).as("manual gate").isZero();
+
+    String approved = run.path("approval_receipt_id").asText();
+    JsonNode switched = deploy.setHandoff(1L, ENG, id, "auto_on_green");
+    assertThat(switched.path("wave_handoff_mode").asText()).isEqualTo("auto_on_green");
+    assertThat(switched.path("approval_receipt_id").asText()).isNotEqualTo(approved);
+
+    for (String unfinished : List.of("running", "failed", "aborted", "paused")) {
+      finish(two.path("cell_id").asText(), unfinished, 12);
+      deploy.advanceIfFinished(1L, ENG, id);
+      assertThat(wave(id)).as(unfinished).isZero();
+    }
+
+    // Done without a pull request: GitHub knows none, then only an old one, then the right one.
+    finish(two.path("cell_id").asText(), "pr_ready", null);
+    String branch = SweWaveDeploymentService.pushedBranch(two.path("worktree_branch").asText());
+    String asked = "/repos/" + REPO + "/pulls?state=all&sort=created&direction=desc&per_page=10&head="
+        + java.net.URLEncoder.encode("KrasForge:" + branch, StandardCharsets.UTF_8);
+    answers.put(asked, "[{\"number\":5,\"state\":\"open\",\"created_at\":\"2020-01-01T00:00:00Z\"}]");
+    deploy.advanceIfFinished(1L, ENG, id);
+    assertThat(wave(id)).as("old pull request").isZero();
+
+    SweGitHub fresh = new SweGitHub("http://127.0.0.1:" + server.getAddress().getPort(), "http://127.0.0.1", json);
+    SweWaveDeploymentService later = new SweWaveDeploymentService(
+        jdbc, new DataSourceTransactionManager(source), fresh, json, null, ignored -> quotaSnapshot.get());
+    answers.put(asked, "[{\"number\":13,\"state\":\"open\",\"created_at\":\"2999-01-01T00:00:00Z\"}]");
+
+    quotaSnapshot.set(json.createObjectNode());
+    later.advanceIfFinished(1L, ENG, id);
+    assertThat(wave(id)).isEqualTo(1);
+    assertThat(jdbc.queryForObject("select pr_number from swe_deployment_cells where cell_id=?", Integer.class,
+        UUID.fromString(two.path("cell_id").asText()))).isEqualTo(13);
+
+    later.advanceIfFinished(1L, ENG, id);
+    assertThat(wave(id)).as("the new wave is still running").isEqualTo(1);
+
+    jdbc.update("update swe_deployment_cells set status='pr_ready', pr_number=14 where deployment_id=? and wave_index=1", id);
+    later.advanceIfFinished(1L, ENG, id);
+    assertThat(jdbc.queryForObject("select status from swe_deployment_runs where deployment_id=?", String.class, id))
+        .isEqualTo("completed");
+  }
+
+  @Test
+  void stackedCellBuildsOnTheBranchItsParentWasPushedAs() {
+    var cell = new SweWavePartitioner.PlannedCell(UUID.randomUUID().toString(), "8.1", "Stacked", 2, 20.0, false,
+        "src/a/one.ts", List.of("src/a/one.ts"), "stack/example/wave-2/b", "stack/example/wave-1/a", List.of(), List.of());
+    JsonNode harness = deploy.buildPraxisCellSpec(ENG, REPO, "gemini", 12, cell, null).path("metadata").path("harness");
+    assertThat(harness.path("parent_branch").asText()).isEqualTo("agent/stack-example-wave-1-a");
+    assertThat(harness.path("branch").asText()).isEqualTo("agent/stack-example-wave-2-b");
+  }
 }

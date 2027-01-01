@@ -56,7 +56,7 @@ export function SweAgentDeploySheet({
   }) => Promise<void>;
 }) {
   const [pool, setPool] = useState<DeployPool>('auto');
-  const [handoff, setHandoff] = useState<WaveHandoffMode>('manual_gate');
+  const [handoff, setHandoff] = useState<WaveHandoffMode>('auto_on_green');
   const [note, setNote] = useState('');
   const [maxTurns, setMaxTurns] = useState(12);
   const [runBasanosReaudit, setRunBasanosReaudit] = useState(true);
@@ -262,8 +262,8 @@ export function SweAgentDeploySheet({
                 >
                   <RadioGroupItem id="handoff-auto" value="auto_on_green" className="mt-0.5" />
                   <span>
-                    <span className="block font-medium text-foreground">Auto on green</span>
-                    <span className="text-muted-foreground">Advance when checks pass</span>
+                    <span className="block font-medium text-foreground">Auto-advance</span>
+                    <span className="text-muted-foreground">Next wave starts when every task has a PR</span>
                   </span>
                 </Label>
               </RadioGroup>

@@ -190,6 +190,7 @@ export function SweFrame({
             onPauseWave={() => pauseOrResumeWave('pause')}
             onResumeWave={() => pauseOrResumeWave('resume')}
             onAdvanceWave={() => void deploy.advanceWave(deploy.activeRun!.deployment_id)}
+            onSetHandoff={(mode) => void deploy.setHandoff(deploy.activeRun!.deployment_id, mode)}
           />
         )}
         notice={<>
