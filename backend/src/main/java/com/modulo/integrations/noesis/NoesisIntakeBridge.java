@@ -2,6 +2,7 @@ package com.modulo.integrations.noesis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.observability.HttpTracing;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,13 +17,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.time.Duration;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 /** One authenticated Noesis MCP session per request; credentials never reach the browser. */
@@ -56,13 +62,33 @@ public class NoesisIntakeBridge {
       "start_intake_iteration", "record_intake_iteration_outcome",
       "propose_intake_playbook_revision", "accept_intake_playbook_revision",
       "review_intake_iteration_stability");
+
+  public static final String DISTILL_TOOL = "distill_session_artifacts";
+  public static final String DEFAULT_ENCLAVE = "internal_eng";
+  public static final Set<String> CANONICAL_ENCLAVES = Set.of(
+      "engagement_airgap", "pdk_nda_airgap", "personal_vault", "internal_eng");
+  public static final Set<String> RESTRICTED_CUSTODY_TIERS = Set.of(
+      "engagement_airgap", "pdk_nda_airgap", "personal_vault");
+  public static final Set<PosixFilePermission> OWNER_ONLY_PERMISSIONS = Set.of(
+      PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+  private static final Map<String, Integer> TLP_ORDER = Map.of(
+      "TLP:CLEAR", 0,
+      "TLP:GREEN", 1,
+      "TLP:AMBER", 2,
+      "TLP:AMBER+STRICT", 3,
+      "TLP:RED", 4);
+  private static final List<String> CLOUD_PROFILE_HINTS = List.of(
+      "cloud", "external", "remote", "openai", "anthropic", "gemini", "claude", "gpt", "saas");
+
   private static final String PROTOCOL = "2025-03-26";
   private static final int MAX_RESPONSE = 8_388_608;
   private static final int MAX_CREDENTIALS = 262_144;
+  private static final int MAX_ARGUMENTS = 256_000;
   private final ObjectMapper json;
   private final HttpClient http;
   private final URI endpoint;
   private final Path credentialsFile;
+  private final String defaultEnclave;
   private final AtomicInteger ids = new AtomicInteger();
 
   @Autowired
@@ -71,18 +97,32 @@ public class NoesisIntakeBridge {
       @Value("${noesis.intake.credentials-file:}") String credentialsFile,
       @Value("${noesis.intake.ca-file:${noesis.tls.ca-file:}}") String caFile,
       @Value("${noesis.intake.client-cert-file:${noesis.tls.cert-file:}}") String certFile,
-      @Value("${noesis.intake.client-key-file:${noesis.tls.key-file:}}") String keyFile) {
-    this(new ObjectMapper(), url, credentialsFile, new NoesisTls.Settings(caFile, certFile, keyFile));
+      @Value("${noesis.intake.client-key-file:${noesis.tls.key-file:}}") String keyFile,
+      @Value("${noesis.intake.default-enclave:internal_eng}") String defaultEnclave) {
+    this(new ObjectMapper(), url, credentialsFile, new NoesisTls.Settings(caFile, certFile, keyFile),
+        defaultEnclave);
+  }
+
+  public NoesisIntakeBridge(
+      String url, String credentialsFile, String caFile, String certFile, String keyFile) {
+    this(new ObjectMapper(), url, credentialsFile, new NoesisTls.Settings(caFile, certFile, keyFile),
+        DEFAULT_ENCLAVE);
   }
 
   NoesisIntakeBridge(ObjectMapper json, String url, String credentialsFile) {
-    this(json, url, credentialsFile, NoesisTls.Settings.NONE);
+    this(json, url, credentialsFile, NoesisTls.Settings.NONE, DEFAULT_ENCLAVE);
   }
 
   NoesisIntakeBridge(ObjectMapper json, String url, String credentialsFile, NoesisTls.Settings tls) {
+    this(json, url, credentialsFile, tls, DEFAULT_ENCLAVE);
+  }
+
+  NoesisIntakeBridge(
+      ObjectMapper json, String url, String credentialsFile, NoesisTls.Settings tls, String defaultEnclave) {
     this.json = json;
     this.endpoint = validateEndpoint(url);
     this.credentialsFile = credentialsFile == null || credentialsFile.isBlank() ? null : Path.of(credentialsFile);
+    this.defaultEnclave = normalizeDefaultEnclave(defaultEnclave);
     HttpClient.Builder builder = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NEVER)
@@ -96,13 +136,51 @@ public class NoesisIntakeBridge {
     this.http = builder.build();
   }
 
+  private static String normalizeDefaultEnclave(String raw) {
+    if (raw == null || raw.isBlank()) return DEFAULT_ENCLAVE;
+    String normalized = raw.trim().toLowerCase(Locale.ROOT);
+    if (!CANONICAL_ENCLAVES.contains(normalized)) {
+      throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_CONFIG_INVALID");
+    }
+    return normalized;
+  }
+
+  public static String normalizeEnclave(String raw) {
+    if (raw == null || raw.isBlank()) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_ENCLAVE_INVALID");
+    }
+    String normalized = raw.trim().toLowerCase(Locale.ROOT);
+    if (!CANONICAL_ENCLAVES.contains(normalized)) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_ENCLAVE_INVALID");
+    }
+    return normalized;
+  }
+
+  /** Derives the active enclave strictly from trusted server-side security context or config. */
+  public String resolveServerEnclave() {
+    return resolveServerEnclave(SecurityContextHolder.getContext().getAuthentication(), this.defaultEnclave);
+  }
+
+  public static String resolveServerEnclave(Authentication auth, String configuredDefault) {
+    if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
+      String claim = jwt.getClaimAsString("enclave");
+      if (claim == null || claim.isBlank()) {
+        claim = jwt.getClaimAsString("modulo_enclave");
+      }
+      if (claim != null && !claim.isBlank()) {
+        return normalizeEnclave(claim);
+      }
+    }
+    return normalizeEnclave(configuredDefault);
+  }
+
   private static URI validateEndpoint(String url) {
     if (url == null || url.isBlank()) return null;
     URI uri;
     try { uri = URI.create(url); }
     catch (IllegalArgumentException e) { throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_CONFIG_INVALID"); }
     boolean local = uri.getHost() != null &&
-        Set.of("localhost", "127.0.0.1", "::1").contains(uri.getHost().toLowerCase());
+        Set.of("localhost", "127.0.0.1", "::1").contains(uri.getHost().toLowerCase(Locale.ROOT));
     if (uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null ||
         !("https".equals(uri.getScheme()) || (local && "http".equals(uri.getScheme())))) {
       throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_CONFIG_INVALID");
@@ -112,26 +190,45 @@ public class NoesisIntakeBridge {
 
   public boolean configured() { return endpoint != null && credentialsFile != null; }
 
-  private String tokenFor(long userId) {
+  private String tokenFor(long userId, String enclave) {
     if (!configured()) throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_NOT_CONFIGURED");
+    String normalizedEnclave = normalizeEnclave(enclave);
     try {
       if (!Files.isRegularFile(credentialsFile) || Files.size(credentialsFile) > MAX_CREDENTIALS) {
         throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_CREDENTIALS_UNAVAILABLE");
       }
       try {
         Set<PosixFilePermission> permissions = Files.getPosixFilePermissions(credentialsFile);
-        if (permissions.contains(PosixFilePermission.GROUP_READ) ||
-            permissions.contains(PosixFilePermission.GROUP_WRITE) ||
-            permissions.contains(PosixFilePermission.OTHERS_READ) ||
-            permissions.contains(PosixFilePermission.OTHERS_WRITE)) {
+        if (!OWNER_ONLY_PERMISSIONS.equals(permissions)) {
           throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_CREDENTIALS_INSECURE");
         }
-      } catch (UnsupportedOperationException ignored) {
-        // POSIX permissions are unavailable on this filesystem.
+      } catch (UnsupportedOperationException e) {
+        throw new BridgeException(HttpStatus.SERVICE_UNAVAILABLE, "NOESIS_CREDENTIALS_INSECURE");
       }
       JsonNode root = json.readTree(Files.readAllBytes(credentialsFile));
-      JsonNode entry = root.path(Long.toString(userId));
-      String token = entry.path("token").asText("");
+      if (root == null || !root.isObject()) {
+        throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_CREDENTIALS_SCHEMA_INVALID");
+      }
+      Iterator<Map.Entry<String, JsonNode>> fields = root.fields();
+      while (fields.hasNext()) {
+        JsonNode candidate = fields.next().getValue();
+        if (!candidate.isObject() || candidate.has("token")) {
+          throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_LEGACY_CREDENTIALS_REJECTED");
+        }
+      }
+      JsonNode userEntry = root.path(Long.toString(userId));
+      if (!userEntry.isObject()) {
+        throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_USER_NOT_MAPPED");
+      }
+      JsonNode enclaveEntry = userEntry.path(normalizedEnclave);
+      if (!enclaveEntry.isObject()) {
+        throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_ENCLAVE_NOT_MAPPED");
+      }
+      JsonNode tokenNode = enclaveEntry.path("token");
+      if (!tokenNode.isTextual()) {
+        throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_USER_NOT_MAPPED");
+      }
+      String token = tokenNode.asText("");
       if (token.length() < 32 || token.length() > 4096) {
         throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_USER_NOT_MAPPED");
       }
@@ -144,26 +241,153 @@ public class NoesisIntakeBridge {
   }
 
   public JsonNode call(long userId, String tool, JsonNode arguments) {
+    return call(userId, resolveServerEnclave(), tool, arguments);
+  }
+
+  public JsonNode call(long userId, String enclave, String tool, JsonNode arguments) {
     if (!TOOLS.contains(tool)) throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_TOOL_UNSUPPORTED");
-    if (arguments == null || !arguments.isObject() || arguments.toString().length() > 256_000) {
+    if (arguments == null || !arguments.isObject() || arguments.toString().length() > MAX_ARGUMENTS) {
       throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
     }
-    String token = tokenFor(userId);
+    String normalizedEnclave = normalizeEnclave(enclave);
+    String token = tokenFor(userId, normalizedEnclave);
+    boolean emitRemoteSpan = !RESTRICTED_CUSTODY_TIERS.contains(normalizedEnclave);
+    return invokeTool(token, tool, arguments, emitRemoteSpan);
+  }
+
+  /** Dedicated non-intake path for {@code distill_session_artifacts} preserving custody & TLP fail-closed. */
+  public JsonNode distill(long userId, String enclave, JsonNode request) {
+    if (request == null || !request.isObject() || request.toString().length() > MAX_ARGUMENTS) {
+      throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
+    }
+    JsonNode rawBundle = request.path("session_bundle");
+    if (!rawBundle.isObject() || rawBundle.path("session_id").asText("").isBlank()) {
+      throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
+    }
+    String sourceTier = requireCustodyTier(rawBundle.path("custody_tier"));
+    String minTlp = RESTRICTED_CUSTODY_TIERS.contains(sourceTier) ? "TLP:RED" : "TLP:AMBER";
+    String sourceTlp = resolveSourceTlp(rawBundle, minTlp);
+
+    String requestedTargetTier = firstText(request, rawBundle, "target_custody_tier");
+    if (requestedTargetTier != null) {
+      String normalizedTargetTier = requireCustodyTier(requestedTargetTier);
+      if (!sourceTier.equals(normalizedTargetTier)) {
+        throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+      }
+    }
+
+    String requestedTargetTlp = firstText(request, rawBundle, "target_tlp");
+    if (requestedTargetTlp != null) {
+      String normalizedTargetTlp = normalizeTlp(requestedTargetTlp);
+      if (TLP_ORDER.get(normalizedTargetTlp) < TLP_ORDER.get(sourceTlp)) {
+        throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+      }
+      requestedTargetTlp = normalizedTargetTlp;
+    }
+
+    boolean allowCloud = request.path("allow_cloud_llm").asBoolean(false)
+        || rawBundle.path("allow_cloud_llm").asBoolean(false);
+    String modelProfile = firstText(request, rawBundle, "model_profile");
+    boolean restricted = RESTRICTED_CUSTODY_TIERS.contains(sourceTier);
+    if (restricted && (allowCloud || isCloudModelProfile(modelProfile))) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+    }
+
+    String normalizedEnclave = normalizeEnclave(enclave);
+    String token = tokenFor(userId, normalizedEnclave);
+
+    ObjectNode bundleCopy = ((ObjectNode) rawBundle).deepCopy();
+    bundleCopy.put("custody_tier", sourceTier);
+    bundleCopy.put("tlp_level", sourceTlp);
+    if (restricted) {
+      bundleCopy.put("allow_cloud_llm", false);
+    }
+
+    ObjectNode outbound = json.createObjectNode();
+    outbound.set("session_bundle", bundleCopy);
+    outbound.put("target_custody_tier", sourceTier);
+    if (requestedTargetTlp != null) outbound.put("target_tlp", requestedTargetTlp);
+    if (modelProfile != null) outbound.put("model_profile", modelProfile);
+    outbound.put("allow_cloud_llm", !restricted && allowCloud);
+
+    // OBS-INV-02: never emit a remote OTLP span for restricted custody tiers.
+    boolean emitRemoteSpan = !restricted && !RESTRICTED_CUSTODY_TIERS.contains(normalizedEnclave);
+    return invokeTool(token, DISTILL_TOOL, outbound, emitRemoteSpan);
+  }
+
+  private static String requireCustodyTier(JsonNode node) {
+    if (!node.isTextual()) throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+    return requireCustodyTier(node.asText());
+  }
+
+  private static String requireCustodyTier(String raw) {
+    if (raw == null || raw.isBlank()) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+    }
+    String normalized = raw.trim().toLowerCase(Locale.ROOT);
+    if (!CANONICAL_ENCLAVES.contains(normalized)) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+    }
+    return normalized;
+  }
+
+  private static String resolveSourceTlp(JsonNode bundle, String minTlp) {
+    String raw = null;
+    if (bundle.hasNonNull("tlp_level")) raw = bundle.path("tlp_level").asText("");
+    else if (bundle.hasNonNull("source_tlp")) raw = bundle.path("source_tlp").asText("");
+    if (raw == null || raw.isBlank()) return minTlp;
+    String normalized = normalizeTlp(raw);
+    if (TLP_ORDER.get(normalized) < TLP_ORDER.get(minTlp)) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+    }
+    return normalized;
+  }
+
+  private static String normalizeTlp(String raw) {
+    String upper = raw.trim().toUpperCase(Locale.ROOT);
+    if (!TLP_ORDER.containsKey(upper)) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "CUSTODY_EGRESS_DENIED");
+    }
+    return upper;
+  }
+
+  private static String firstText(JsonNode primary, JsonNode secondary, String field) {
+    if (primary.hasNonNull(field) && primary.path(field).isTextual()) {
+      String value = primary.path(field).asText().trim();
+      if (!value.isEmpty()) return value;
+    }
+    if (secondary.hasNonNull(field) && secondary.path(field).isTextual()) {
+      String value = secondary.path(field).asText().trim();
+      if (!value.isEmpty()) return value;
+    }
+    return null;
+  }
+
+  private static boolean isCloudModelProfile(String modelProfile) {
+    if (modelProfile == null || modelProfile.isBlank()) return false;
+    String lower = modelProfile.trim().toLowerCase(Locale.ROOT);
+    for (String hint : CLOUD_PROFILE_HINTS) {
+      if (lower.contains(hint)) return true;
+    }
+    return false;
+  }
+
+  private JsonNode invokeTool(String token, String tool, JsonNode arguments, boolean emitRemoteSpan) {
     int initializeId = ids.incrementAndGet();
     int callId = ids.incrementAndGet();
     try {
       JsonNode initialized = send(token, null, Map.of(
           "jsonrpc", "2.0", "id", initializeId, "method", "initialize",
           "params", Map.of("protocolVersion", PROTOCOL, "capabilities", Map.of(),
-              "clientInfo", Map.of("name", "Modulo", "version", "1.0"))));
+              "clientInfo", Map.of("name", "Modulo", "version", "1.0"))), emitRemoteSpan);
       if (initialized.path("result").path("protocolVersion").asText("").isBlank()) {
         throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_HANDSHAKE_FAILED");
       }
       String sessionId = lastSessionId.get();
-      send(token, sessionId, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"));
+      send(token, sessionId, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"), emitRemoteSpan);
       JsonNode response = send(token, sessionId, Map.of(
           "jsonrpc", "2.0", "id", callId, "method", "tools/call",
-          "params", Map.of("name", tool, "arguments", arguments)));
+          "params", Map.of("name", tool, "arguments", arguments)), emitRemoteSpan);
       if (!response.path("error").isMissingNode()) {
         throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_MCP_ERROR");
       }
@@ -197,7 +421,8 @@ public class NoesisIntakeBridge {
 
   private final ThreadLocal<String> lastSessionId = new ThreadLocal<>();
 
-  private JsonNode send(String token, String sessionId, Object body) throws IOException, InterruptedException {
+  private JsonNode send(String token, String sessionId, Object body, boolean emitRemoteSpan)
+      throws IOException, InterruptedException {
     HttpRequest.Builder request = HttpRequest.newBuilder(endpoint)
         .timeout(Duration.ofSeconds(20))
         .header("Authorization", "Bearer " + token)
@@ -205,9 +430,10 @@ public class NoesisIntakeBridge {
         .header("Accept", "application/json, text/event-stream")
         .header("MCP-Protocol-Version", PROTOCOL);
     if (sessionId != null && !sessionId.isBlank()) request.header("Mcp-Session-Id", sessionId);
-    HttpResponse<InputStream> response = HttpTracing.send(http,
-        request.POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(),
-        HttpResponse.BodyHandlers.ofInputStream());
+    HttpRequest built = request.POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build();
+    HttpResponse<InputStream> response = emitRemoteSpan
+        ? HttpTracing.send(http, built, HttpResponse.BodyHandlers.ofInputStream())
+        : http.send(built, HttpResponse.BodyHandlers.ofInputStream());
     try (InputStream input = response.body()) {
       byte[] bytes = input.readNBytes(MAX_RESPONSE + 1);
       if (bytes.length > MAX_RESPONSE) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_RESPONSE_TOO_LARGE");
