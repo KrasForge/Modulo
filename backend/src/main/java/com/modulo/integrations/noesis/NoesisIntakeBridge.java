@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.observability.HttpTracing;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.URI;
@@ -249,10 +250,125 @@ public class NoesisIntakeBridge {
     if (arguments == null || !arguments.isObject() || arguments.toString().length() > MAX_ARGUMENTS) {
       throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
     }
+    validateGroupBArguments(tool, arguments);
     String normalizedEnclave = normalizeEnclave(enclave);
     String token = tokenFor(userId, normalizedEnclave);
     boolean emitRemoteSpan = !RESTRICTED_CUSTODY_TIERS.contains(normalizedEnclave);
-    return invokeTool(token, tool, arguments, emitRemoteSpan);
+    return enforceGroupBResponse(tool, invokeTool(token, tool, arguments, emitRemoteSpan));
+  }
+
+  private static final Set<String> PROBLEM_STEP_KINDS = Set.of(
+      "hypothesis", "proposal", "reported_attempt", "verification");
+  private static final Set<String> CREATION_BLOCK_KINDS = Set.of(
+      "cited_fact", "quote", "derived_figure", "author_thesis", "open_question");
+  private static final Set<String> CREATION_EVIDENCE_KINDS = Set.of(
+      "cited_fact", "quote", "derived_figure");
+  private static final Set<String> NO_PUBLISH_TOOLS = Set.of(
+      "start_intake_creation", "command_intake_creation", "export_intake_creation",
+      "promote_problem_playbook", "start_guided_playbook_run", "command_guided_playbook_run");
+
+  static void validateGroupBArguments(String tool, JsonNode arguments) {
+    if (arguments == null || !arguments.isObject()) return;
+    if ("record_problem_step".equals(tool) && arguments.has("kind") && !arguments.get("kind").isNull()) {
+      String kind = arguments.get("kind").asText("");
+      if (!PROBLEM_STEP_KINDS.contains(kind)) {
+        throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_PROBLEM_STEP_KIND");
+      }
+      boolean hasObservation = arguments.has("observation") && !arguments.get("observation").isNull();
+      boolean hasPassed = arguments.has("passed") && !arguments.get("passed").isNull();
+      if ("hypothesis".equals(kind) || "proposal".equals(kind)) {
+        if (hasObservation || hasPassed) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_PROBLEM_STEP_FIELDS");
+        }
+      } else {
+        if (!hasObservation || arguments.get("observation").asText("").isBlank()) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_PROBLEM_STEP_FIELDS");
+        }
+        if ("verification".equals(kind) && (!hasPassed || !arguments.get("passed").isBoolean())) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_PROBLEM_STEP_FIELDS");
+        }
+        if ("reported_attempt".equals(kind) && hasPassed) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_PROBLEM_STEP_FIELDS");
+        }
+      }
+    }
+    if ("calculate_decision_sensitivity".equals(tool) || "revise_research_decision".equals(tool)) {
+      JsonNode weights = arguments.path("weights");
+      if (weights.isObject()) {
+        Iterator<Map.Entry<String, JsonNode>> fields = weights.fields();
+        while (fields.hasNext()) {
+          JsonNode value = fields.next().getValue();
+          if (!isValidDecimalNode(value)) {
+            throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_DECIMAL_INPUT");
+          }
+        }
+      }
+    }
+    if (NO_PUBLISH_TOOLS.contains(tool)
+        && arguments.has("publication_authorized")
+        && arguments.get("publication_authorized").asBoolean(false)) {
+      throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_PUBLICATION_FORBIDDEN");
+    }
+    if ("start_intake_creation".equals(tool) || "command_intake_creation".equals(tool)) {
+      JsonNode blocks = arguments.path("composition").path("blocks");
+      if (blocks.isArray()) {
+        for (JsonNode block : blocks) {
+          if (!block.isObject()) {
+            throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_COMPOSITION_BLOCK_KIND");
+          }
+          String kind = block.path("kind").asText("");
+          if (!CREATION_BLOCK_KINDS.contains(kind)) {
+            throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_INVALID_COMPOSITION_BLOCK_KIND");
+          }
+          if (CREATION_EVIDENCE_KINDS.contains(kind) && !hasBlockProvenance(block)) {
+            throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_UNCITED_EVIDENCE_BLOCK");
+          }
+        }
+      }
+    }
+  }
+
+  private static boolean isValidDecimalNode(JsonNode node) {
+    if (node == null || node.isNull() || node.isBoolean()) return false;
+    if (node.isNumber()) return Double.isFinite(node.asDouble());
+    if (node.isTextual()) {
+      try {
+        BigDecimal parsed = new BigDecimal(node.asText().trim());
+        return parsed.scale() <= 100 && parsed.abs().compareTo(new BigDecimal("1e100")) <= 0;
+      } catch (NumberFormatException ignored) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasBlockProvenance(JsonNode block) {
+    if (hasNonBlankText(block.path("citation"))) return true;
+    if (hasNonBlankText(block.path("source"))) return true;
+    if (hasNonBlankText(block.path("run_id"))) return true;
+    JsonNode citations = block.path("citations");
+    if (citations.isArray() && citations.size() > 0) {
+      for (JsonNode entry : citations) {
+        if (hasNonBlankText(entry)) return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasNonBlankText(JsonNode node) {
+    return node != null && node.isTextual() && !node.asText().isBlank();
+  }
+
+  static JsonNode enforceGroupBResponse(String tool, JsonNode result) {
+    if (result != null && result.isObject() && NO_PUBLISH_TOOLS.contains(tool)) {
+      if (result.path("publication_authorized").asBoolean(false)) {
+        throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_PUBLICATION_UNAUTHORIZED_RESPONSE");
+      }
+      if (!result.has("publication_authorized") || result.get("publication_authorized").isNull()) {
+        ((ObjectNode) result).put("publication_authorized", false);
+      }
+    }
+    return result;
   }
 
   /** Dedicated non-intake path for {@code distill_session_artifacts} preserving custody & TLP fail-closed. */
