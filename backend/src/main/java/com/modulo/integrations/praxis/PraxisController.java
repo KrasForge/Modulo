@@ -358,7 +358,8 @@ public class PraxisController {
     String policy = body.path("policy").asText("self");
     if (!"self".equals(policy) && !"tree".equals(policy)) throw new IllegalArgumentException("invalid_policy");
     PraxisClient client = client();
-    String onBehalfOf = identity.current().onBehalfOf();
+    PraxisIdentity.Principal user = identity.current();
+    String onBehalfOf = user.onBehalfOf();
     // Refuse before calling Praxis when the executor cannot perform the operation.
     ObjectNode current = (ObjectNode) client.inspect(id, onBehalfOf);
     Map<String, Object> allowed = PraxisControls.of(current.path("spec").path("executor").asText(""),
@@ -367,7 +368,9 @@ public class PraxisController {
       throw new PraxisException(409, "control_unsupported_by_executor", null, null);
     }
     if (mode != null) return client.quotaResume(id, attemptId, mode, onBehalfOf);
-    return client.control(id, attemptId, operation, signal, policy, onBehalfOf);
+    JsonNode answer = client.control(id, attemptId, operation, signal, policy, onBehalfOf);
+    if ("retry".equals(operation)) streamStore.reopen(user.ownerId(), id);
+    return answer;
   }
 
   private static boolean parked(JsonNode process) {

@@ -169,6 +169,47 @@ class PraxisStreamBridgeTest {
     assertThat(delivered).containsExactly(1L, 2L, 3L, 4L, 5L, 6L);
   }
 
+  /** The bridge stops at the end of an attempt. After a retry it has to read on, and tell the hooks how that one ended. */
+  @Test
+  void aRetriedProcessIsFollowedAgainFromItsLastCursor() throws Exception {
+    var process = new java.util.concurrent.atomic.AtomicReference<>("failed");
+    server.createContext("/v1/processes/p-1", exchange -> {
+      byte[] body = ("{\"process_id\":\"p-1\",\"attempt_id\":\"a-1\",\"state\":\"" + process.get() + "\"}").getBytes(StandardCharsets.UTF_8);
+      exchange.getResponseHeaders().add("Content-Type", "application/json");
+      exchange.sendResponseHeaders(200, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    List<String> ends = new CopyOnWriteArrayList<>();
+    PraxisFinishHook hook = new PraxisFinishHook() {
+      @Override public void onFinished(long ownerId, String processId, com.fasterxml.jackson.databind.JsonNode ended) {
+        ends.add("finished " + ownerId + " " + processId);
+      }
+
+      @Override public void onFailed(long ownerId, String processId, com.fasterxml.jackson.databind.JsonNode ended) {
+        ends.add("failed " + ownerId + " " + processId);
+      }
+    };
+    PraxisStreamBridge bridge = bridge(mock(SimpMessagingTemplate.class));
+    bridge.setFinishHooks(List.of(hook));
+    bridge.supervise();
+    await(() -> ends.size() == 1);
+    bridge.supervise();                              // the attempt ended: nobody reads the stream now
+    assertThat(requestedAfter).containsExactly(0L);
+
+    process.set("completed");
+    store.reopen(8, "p-1");                          // not this user's process
+    assertThat(state()).isEqualTo("finished");
+    store.reopen(7, "p-1");
+    bridge.supervise();
+    await(() -> ends.size() == 2);
+
+    assertThat(ends).containsExactly("failed 7 p-1", "finished 7 p-1");
+    assertThat(requestedAfter).containsExactly(0L, 6L);
+    assertThat(storedCursors()).containsExactly(1L, 2L, 3L, 4L, 5L, 6L);
+    assertThat(state()).isEqualTo("finished");
+  }
+
   /** An effect as Praxis' effect_service writes it: the effect itself is JSON in a string. */
   String effect(String type, String id, String target) throws Exception {
     String effect = json.writeValueAsString(Map.of("effect_id", id, "process_id", "p-1", "attempt_id", "a-1", "kind", "file_write",

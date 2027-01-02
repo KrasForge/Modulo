@@ -2,6 +2,10 @@ package com.modulo.swe.deploy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -374,6 +378,68 @@ class SweWaveDeploymentServiceTest {
     assertThat(cellStatus).isEqualTo("pr_ready");
     assertThat(prNum).isEqualTo(245);
     assertThat(pkgStatus).isEqualTo("arbitration");
+  }
+
+  /** A process that fails must not leave its cell "running" for ever, and a retry that completes has to count. */
+  @Test
+  void aFailedCellShowsAsFailedAndARetryCanStillFinishIt() {
+    var tx = new DataSourceTransactionManager(source);
+    UUID pkgId = savePkg(ENG, "6.2", "Failed and retried", "src/a/one.ts", 70, true);
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, List.of(pkgId.toString()), 4));
+    JsonNode run = deploy.launch(1L, null, new LaunchRequest(
+        ENG, REPO, null, List.of(pkgId.toString()), 4,
+        pre.path("capsule_sha256").asText(), pre.path("base_commit_sha").asText(), "gemini", "manual_gate", null));
+    UUID depId = UUID.fromString(run.path("deployment_id").asText());
+    UUID cellId = UUID.fromString(run.path("cells").get(0).path("cell_id").asText());
+    String procId = "proc-wave-cell-62";
+    PraxisSubmissions subs = new PraxisSubmissions(jdbc);
+    subs.record(1L, procId, "swe-wave:" + depId + ":" + cellId, "Implement WBS 6.2", "harness", false);
+    subs.record(1L, "proc-older", "swe-wave:" + depId + ":" + cellId + ":r1", "Implement WBS 6.2", "harness", false);
+    jdbc.update("update swe_deployment_cells set status='running', praxis_process_id=? where cell_id=?", procId, cellId);
+    SweWaveCellFinishHook hook = new SweWaveCellFinishHook(subs, jdbc, tx, json);
+    ObjectNode failed = json.createObjectNode().put("state", "failed");
+    failed.putObject("result").putObject("outcome").put("reason", "harness_model_error");
+
+    hook.onFailed(1L, "proc-older", failed);          // a process the cell no longer follows says nothing about it
+    assertThat(cellStatus(cellId)).isEqualTo("running");
+
+    hook.onFailed(1L, procId, failed);
+    assertThat(cellStatus(cellId)).isEqualTo("failed");
+    assertThat(runStatus(depId)).isEqualTo("paused");
+    assertThat(jdbc.queryForObject("select steering_notes_json->-1->>'note' from swe_deployment_cells where cell_id=?",
+        String.class, cellId)).isEqualTo("harness_model_error");
+
+    PraxisRuns praxis = mock(PraxisRuns.class);
+    var user = PraxisIdentity.of(1L);
+    when(praxis.configured()).thenReturn(true);
+    when(praxis.inspect(procId, user)).thenReturn(json.createObjectNode().put("attempt_id", "a-1").put("state", "failed"));
+    SweWaveDeploymentService live = new SweWaveDeploymentService(jdbc, tx, null, json, praxis, ignored -> null);
+    when(praxis.control(procId, "a-1", "retry", user)).thenThrow(new IllegalStateException("retry_exhausted"));
+    live.steerCell(1L, user, depId, cellId, new SteerRequest(ENG, "retry_verify", "again"));
+    assertThat(cellStatus(cellId)).isEqualTo("failed");    // Praxis refused: nothing runs
+
+    reset(praxis);
+    when(praxis.configured()).thenReturn(true);
+    when(praxis.inspect(procId, user)).thenReturn(json.createObjectNode().put("attempt_id", "a-1").put("state", "failed"));
+    live.steerCell(1L, user, depId, cellId, new SteerRequest(ENG, "retry_verify", "again"));
+    verify(praxis).control(procId, "a-1", "retry", user);
+    assertThat(cellStatus(cellId)).isEqualTo("verifying");
+    assertThat(runStatus(depId)).isEqualTo("running");
+
+    ObjectNode completed = json.createObjectNode().put("state", "completed");
+    completed.putObject("result").putObject("outcome").put("stdout", "https://github.com/KrasForge/Example/pull/246");
+    hook.onFinished(1L, procId, completed);
+    assertThat(cellStatus(cellId)).isEqualTo("pr_ready");
+    hook.onFailed(1L, procId, failed);                // too late: the cell has its pull request
+    assertThat(cellStatus(cellId)).isEqualTo("pr_ready");
+  }
+
+  private String cellStatus(UUID cellId) {
+    return jdbc.queryForObject("select status from swe_deployment_cells where cell_id=?", String.class, cellId);
+  }
+
+  private String runStatus(UUID deploymentId) {
+    return jdbc.queryForObject("select status from swe_deployment_runs where deployment_id=?", String.class, deploymentId);
   }
 
   private void finish(String cellId, String status, Integer pr) {

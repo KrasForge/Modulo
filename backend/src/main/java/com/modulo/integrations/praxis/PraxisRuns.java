@@ -87,6 +87,8 @@ public class PraxisRuns {
   public JsonNode control(String processId, String attemptId, String operation, PraxisIdentity.Principal user) {
     PraxisClient client = clients.getIfAvailable();
     if (client == null) throw new PraxisException(503, "praxis_not_configured", null, null);
-    return client.control(processId, attemptId, operation, null, "self", user.onBehalfOf());
+    JsonNode answer = client.control(processId, attemptId, operation, null, "self", user.onBehalfOf());
+    if ("retry".equals(operation)) streams.reopen(user.ownerId(), processId);
+    return answer;
   }
 }

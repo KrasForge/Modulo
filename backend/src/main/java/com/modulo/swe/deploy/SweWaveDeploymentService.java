@@ -465,7 +465,19 @@ public class SweWaveDeploymentService {
             JsonNode inspected = praxisRuns.inspect(result.praxisProcessId(), principal);
             String attemptId = inspected.path("attempt_id").asText("");
             if (!attemptId.isBlank()) {
-              praxisRuns.control(result.praxisProcessId(), attemptId, praxisOp, principal);
+              try {
+                praxisRuns.control(result.praxisProcessId(), attemptId, praxisOp, principal);
+              } catch (RuntimeException refused) {
+                // A failed process that Praxis will not start again must not look like a running one.
+                if ("retry".equals(praxisOp) && "failed".equals(inspected.path("state").asText())) {
+                  records.inside(enclave, () -> {
+                    markCellFailed(jdbc, records, owner, enclave, deploymentId, cellId, result.praxisProcessId(),
+                        "retry_refused", refused.getMessage());
+                    return null;
+                  });
+                }
+                throw refused;
+              }
             }
           } catch (RuntimeException controlErr) {
             log.warn("Praxis control '{}' failed for cell {} (process {}): {}",
@@ -954,7 +966,37 @@ public class SweWaveDeploymentService {
     }
   }
 
+  /**
+   * Shows a cell whose Praxis process ended without a result as failed, with the reason in its steering log. Only the
+   * process the cell is linked to now may do so, and only while the cell still waits for it. Call inside the enclave.
+   */
+  static boolean markCellFailed(
+      JdbcTemplate jdbc, EnclaveRecords records, long owner, String enclave, UUID deploymentId, UUID cellId,
+      String processId, String action, String reason) {
+    List<String> rows = jdbc.queryForList(
+        "select steering_notes_json::text from swe_deployment_cells where owner_id=? and custody_tier=? "
+            + "and deployment_id=? and cell_id=? and praxis_process_id=? and status in ('running','verifying','paused') for update",
+        String.class, owner, enclave, deploymentId, cellId, processId);
+    if (rows.isEmpty()) return false;
+    String note = reason == null ? "" : reason;
+    ArrayNode notes = (ArrayNode) records.read(rows.get(0));
+    notes.addObject()
+        .put("at", Instant.now().toString())
+        .put("action", action)
+        .put("note", note.length() > 500 ? note.substring(0, 500) : note);
+    jdbc.update(
+        "update swe_deployment_cells set status='failed', steering_notes_json=?::jsonb, updated_at=clock_timestamp() "
+            + "where cell_id=? and deployment_id=? and owner_id=?",
+        notes.toString(), cellId, deploymentId, owner);
+    reconcileRunStatus(jdbc, owner, enclave, deploymentId);
+    return true;
+  }
+
   private void reconcileRunStatus(long owner, String enclave, UUID deploymentId) {
+    reconcileRunStatus(jdbc, owner, enclave, deploymentId);
+  }
+
+  private static void reconcileRunStatus(JdbcTemplate jdbc, long owner, String enclave, UUID deploymentId) {
     List<String> statuses = jdbc.queryForList(
         "select status from swe_deployment_cells where deployment_id=? and owner_id=? and custody_tier=?",
         String.class, deploymentId, owner, enclave);
