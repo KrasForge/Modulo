@@ -533,7 +533,7 @@ function PurchaseDossier({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:text-destructive"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:text-destructive coarse:opacity-100"
                       aria-label={`Remove ${entry.title}`}
                       onClick={() => onUpdate((c) => ({ ...c, checklist: c.checklist.filter((e) => e.id !== entry.id) }))}
                     >

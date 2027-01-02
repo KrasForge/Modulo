@@ -737,7 +737,7 @@ function TripDossier({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:text-destructive"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:text-destructive coarse:opacity-100"
                       aria-label={`Remove ${step.title}`}
                       onClick={() => onUpdate((c) => ({ ...c, log: c.log.filter((e) => e.id !== step.id) }))}
                     >
@@ -783,7 +783,7 @@ function TripDossier({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:text-destructive"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:text-destructive coarse:opacity-100"
                       aria-label={`Remove ${item.title}`}
                       onClick={() => onUpdate((c) => ({ ...c, checklist: c.checklist.filter((e) => e.id !== item.id) }))}
                     >

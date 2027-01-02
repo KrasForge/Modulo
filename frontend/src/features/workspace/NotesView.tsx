@@ -87,11 +87,18 @@ import type { WorkspaceData } from './useCoreWorkspace';
 import { usePhoneImmersive } from './mobile/phoneScreen';
 import { usePhoneLayout } from './mobile/usePhoneLayout';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { deviceDocuments } from '../../services/deviceDocuments';
+import { orderedDeviceWriter } from '../../services/deviceDocumentWriter';
+import { claimLegacyDeviceValue } from '../../services/legacy/legacyDeviceTransfer';
 import type {
   EditorActionContribution,
   NoteFenceContribution,
   NotePanelContribution,
 } from './plugins/types';
+
+const INSPECTOR_DOCUMENT = 'preference.notes-inspector-open';
+const LEGACY_INSPECTOR_KEY = 'modulo-notes-inspector-open';
+const storeInspectorOpen = orderedDeviceWriter(INSPECTOR_DOCUMENT);
 
 const LinkCanvas = lazy(() => import('../chora/LinkCanvas'));
 
@@ -167,23 +174,22 @@ export function NotesView({
     if (selectedId !== null) setMobileDetailOpen(true);
   }, [selectedId]);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [desktopInspectorOpen, setDesktopInspectorOpen] = useState(() => {
-    try {
-      return localStorage.getItem('modulo-notes-inspector-open') !== 'false';
-    } catch {
-      return true;
-    }
-  });
+  const [desktopInspectorOpen, setDesktopInspectorOpen] = useState(true);
+  const inspectorChosen = useRef(false);
+  useEffect(() => {
+    let active = true;
+    const documents = deviceDocuments();
+    void documents.get<boolean>(INSPECTOR_DOCUMENT)
+      .then((saved) => saved ?? claimLegacyDeviceValue(LEGACY_INSPECTOR_KEY, INSPECTOR_DOCUMENT, documents, (raw) => raw !== 'false'))
+      .then((saved) => { if (active && saved !== undefined && !inspectorChosen.current) setDesktopInspectorOpen(saved); })
+      .catch(() => { /* Unreadable device storage leaves the inspector open. */ });
+    return () => { active = false; };
+  }, []);
   const toggleDesktopInspector = () => {
-    setDesktopInspectorOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('modulo-notes-inspector-open', String(next));
-      } catch {
-        /* ignore storage errors */
-      }
-      return next;
-    });
+    const next = !desktopInspectorOpen;
+    inspectorChosen.current = true;
+    setDesktopInspectorOpen(next);
+    void storeInspectorOpen(next);
   };
   const [trashTarget, setTrashTarget] = useState<CoreNote | null>(null);
   const [contextMenu, setContextMenu] = useState<{ note: CoreNote; x: number; y: number } | null>(null);

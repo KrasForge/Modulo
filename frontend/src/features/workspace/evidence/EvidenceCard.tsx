@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { Database, GraduationCap } from 'lucide-react';
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/ui';
 import {
@@ -197,9 +197,9 @@ export function EvidenceCard({
   onOpenKb,
 }: NoteFenceProps & { stageDraftHook?: StageDraftHook; onOpenKb?: (kbId: string, assertionId?: string) => void }) {
   const { claim, area, kbId, assertionId } = parseEvidenceFence(source);
-  const routing: EvidenceKbRouting | undefined = kbId || assertionId
+  const routing = useMemo<EvidenceKbRouting | undefined>(() => (kbId || assertionId
     ? { ...(kbId ? { kbId } : {}), ...(assertionId ? { assertionId } : {}) }
-    : undefined;
+    : undefined), [kbId, assertionId]);
   const [found, setFound] = useState<{ mayCheck: boolean; card: Evidence | null } | null>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -215,7 +215,7 @@ export function EvidenceCard({
     const req = routing ? evidenceApi.find(claim, area, routing) : evidenceApi.find(claim, area);
     req.then((f) => current && setFound(f), (e: Error) => current && setProblem(e.message));
     return () => { current = false; };
-  }, [claim, area, kbId, assertionId]);
+  }, [claim, area, routing]);
 
   if (!claim) return <p className="mb-4 text-sm text-warning">This evidence block needs a line “claim: …” with one plain sentence.</p>;
 

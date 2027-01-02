@@ -1494,7 +1494,7 @@ export function WorkProjectHub({
                                 type="button"
                                 aria-label={`Delete ${task.title}`}
                                 onClick={() => handleDeleteTask(task.id)}
-                                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+                                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100 coarse:opacity-100"
                               >
                                 <Trash2 className="size-3.5" />
                               </button>
@@ -1786,7 +1786,7 @@ export function WorkProjectHub({
                                       type="button"
                                       aria-label={`Remove ${link.title}`}
                                       onClick={() => handleRemoveProjectLink(link.id)}
-                                      className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/item:opacity-100"
+                                      className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/item:opacity-100 coarse:opacity-100"
                                     >
                                       <Trash2 className="size-3" />
                                     </button>

@@ -7,7 +7,9 @@ import { ToolPage } from '../workspaceTools/ToolPage';
 import type { ModeInfo } from '../plugins/modes';
 import type { ViewContribution, WorkspaceViewProps } from '../plugins/types';
 
-vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => ({ preferences: undefined }) }));
+vi.mock('../plugins/pluginsContext', () => ({ usePlugins: () => ({ preferences: undefined, workspaceState }) }));
+// The stores stay in their loading state; these tests are about the frame around them.
+const workspaceState = vi.hoisted(() => () => new Promise(() => {}));
 vi.mock('../mobile/phoneScreen', () => ({ usePhoneScreen: () => false }));
 vi.mock('../FlowCaptureProcessor', () => ({ FlowCaptureProcessor: () => null }));
 vi.mock('../AwarenessAutoFlag', () => ({ AwarenessAutoFlag: () => null }));
@@ -159,7 +161,7 @@ describe('HubView section headings', () => {
     expect(onSelectTab).toHaveBeenCalledWith('exploration-history');
   });
 
-  it('renders Work & Missions as the full-bleed 3-Altitude Composite Perspective with drill-in cockpits', () => {
+  it('renders Work & Missions as the project hub, whose sidebar stays while a cockpit is open', () => {
     localStorage.clear();
     const WORK = { id: 'work', label: 'Work & Missions', icon: BookOpen, order: 3 } as ModeInfo;
     const flightDeck = { id: 'flight-deck', label: 'Flight Deck', icon: BookOpen, order: 0, mode: 'builtin', component: () => null } as unknown as ViewContribution;
@@ -172,36 +174,30 @@ describe('HubView section headings', () => {
         mode={WORK}
         tabs={[flightDeck, audit, studio]}
         activeTab={flightDeck}
-        viewProps={{} as WorkspaceViewProps}
+        viewProps={{ data: { notes: [] } } as unknown as WorkspaceViewProps}
         onSelectTab={onSelectTab}
       />,
     );
 
-    // Standard w-52 Work & Missions sidebar + calm Overview without stacked Parts sub-tabs
+    // One sidebar of the hub itself, without the stacked sub-tabs of the other hubs
     expect(screen.queryByRole('navigation', { name: 'Parts of Work & Missions' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('work-hub-sidebar')).toBeInTheDocument();
-    expect(screen.getByTestId('work-missions-perspective')).toHaveAttribute('data-perspective-id', 'perspective.work_missions');
-    expect(screen.getByTestId('physics-custody-ribbon')).toBeInTheDocument();
-    expect(screen.getByTestId('altitude-flight-deck')).toBeInTheDocument();
-
-    // Expanding Tools in the sidebar opens a domain tool while keeping the exact same sidebar
-    fireEvent.click(screen.getByTestId('cockpits-launcher-btn'));
-    const menu = screen.getByRole('menu', { name: 'Work & Missions views' });
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Finding Tracker' }));
-    expect(onSelectTab).toHaveBeenCalledWith('findings');
+    expect(screen.getByTestId('work-project-hub')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Work & Missions navigation' })).toBeInTheDocument();
+    expect(screen.getByTestId('workspaces-dashboard')).toBeInTheDocument();
 
     rerender(
       <HubView
         mode={WORK}
         tabs={[flightDeck, audit, studio]}
         activeTab={audit}
-        viewProps={{} as WorkspaceViewProps}
+        viewProps={{ data: { notes: [] } } as unknown as WorkspaceViewProps}
         onSelectTab={onSelectTab}
       />,
     );
-    expect(screen.getByTestId('work-hub-sidebar')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Work & Missions navigation' })).toBeInTheDocument();
     expect(screen.getByText('Audit Cockpit Body')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('altitude-btn-flight_deck'));
+    expect(screen.queryByTestId('workspaces-dashboard')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sidebar-top-workspaces-btn'));
     expect(onSelectTab).toHaveBeenCalledWith('flight-deck');
   });
 });

@@ -6,6 +6,9 @@ import { newLearningRecord } from '../workspace/learningTools';
 import type { LifeRecord } from '../workspace/lifeStore';
 import { dayKey } from '../workspace/noteDates';
 import { spanAddress } from '../workspace/shell/omnibar';
+import { deviceDocuments } from '../../services/deviceDocuments';
+import { orderedDeviceWriter } from '../../services/deviceDocumentWriter';
+import { claimLegacyDeviceValue } from '../../services/legacy/legacyDeviceTransfer';
 
 export interface AskesisFsrsSchedule {
   stability: number;
@@ -266,32 +269,39 @@ export function toFlashcardLifeRecord(card: AskesisFsrsCard, now = new Date()): 
 
 // ── Non-destructive Askesis Draft Queue Store ────────────────────────────────
 
-let draftQueue: readonly AskesisDraftItem[] = loadDraftQueue();
+let draftQueue: readonly AskesisDraftItem[] = [];
+let queueLoaded = false;
+let clearedBeforeLoad = false;
 const queueListeners = new Set<() => void>();
+const storeDraftQueue = orderedDeviceWriter(DRAFT_QUEUE_STORAGE_KEY);
 
-function loadDraftQueue(): readonly AskesisDraftItem[] {
+/** Resolves once the queue stored on this device has been added to the one in memory. */
+export const askesisDraftQueueLoaded: Promise<void> = loadDraftQueue();
+
+async function loadDraftQueue(): Promise<void> {
+  let saved: readonly AskesisDraftItem[] = [];
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return [];
-    const raw = window.localStorage.getItem(DRAFT_QUEUE_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as AskesisDraftItem[]) : [];
+    const documents = deviceDocuments();
+    const stored = await documents.get<unknown>(DRAFT_QUEUE_STORAGE_KEY)
+      ?? await claimLegacyDeviceValue(DRAFT_QUEUE_STORAGE_KEY, DRAFT_QUEUE_STORAGE_KEY, documents, (raw) => {
+        const parsed: unknown = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : undefined;
+      });
+    if (Array.isArray(stored)) saved = stored as AskesisDraftItem[];
   } catch {
-    return [];
+    // Unreadable device storage: start with what is in memory.
   }
+  queueLoaded = true;
+  const inMemory = new Set(draftQueue.map((item) => item.id));
+  const restored = clearedBeforeLoad ? [] : saved.filter((item) => !inMemory.has(item.id));
+  if (restored.length || draftQueue.length || clearedBeforeLoad) saveDraftQueue([...draftQueue, ...restored]);
 }
 
 function saveDraftQueue(next: readonly AskesisDraftItem[]) {
   draftQueue = next;
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(DRAFT_QUEUE_STORAGE_KEY, JSON.stringify(next));
-    }
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(ASKESIS_DRAFTS_EVENT, { detail: { count: next.length } }));
-    }
-  } catch {
-    // Ignore storage quota or SSR issues.
+  if (queueLoaded) void storeDraftQueue(next);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(ASKESIS_DRAFTS_EVENT, { detail: { count: next.length } }));
   }
   for (const listener of queueListeners) listener();
 }
@@ -301,6 +311,7 @@ export function getAskesisDraftQueue(): readonly AskesisDraftItem[] {
 }
 
 export function clearAskesisDraftQueue(): void {
+  if (!queueLoaded) clearedBeforeLoad = true;
   saveDraftQueue([]);
 }
 

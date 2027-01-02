@@ -30,6 +30,7 @@ import {
 import { Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
 import {
   Choice,
+  ChoiceInline,
   ConfirmDelete,
   DashboardEmpty,
   EmptyPanel,
@@ -350,9 +351,9 @@ export function MusicProjectsView() {
       data-testid="music-track-lab-studio"
       className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background"
     >
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
         {/* LEFT PANE: Track Tree */}
-        <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface/30">
+        <aside className="flex max-h-72 w-full shrink-0 flex-col border-b sm:max-h-none sm:w-64 sm:border-b-0 sm:border-r border-border bg-surface/30">
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
             <div className="flex min-w-0 items-center gap-2">
               <Disc3 className="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -483,7 +484,7 @@ export function MusicProjectsView() {
         </aside>
 
         {/* CENTER PANE: Active Track Studio */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 min-h-96 flex-1 flex-col overflow-hidden sm:min-h-0">
           {!activeProject ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
               <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-border bg-surface/60 text-primary">
@@ -544,7 +545,7 @@ export function MusicProjectsView() {
                         })
                       }
                       className={cn(
-                        'shrink-0 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'shrink-0 rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeProject.status === 'Archived'
                           ? 'border-warning/40 bg-warning/15 text-warning'
                           : 'border-border bg-surface/40 text-muted-foreground hover:text-foreground',
@@ -577,7 +578,7 @@ export function MusicProjectsView() {
                             type="button"
                             onClick={() => patchProject(activeProject.id, { status: stage })}
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-all',
+                              'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xxs font-medium transition-all',
                               isCurrent
                                 ? stage === 'Released'
                                   ? 'border-success/50 bg-success/20 text-success ring-1 ring-success/30'
@@ -613,22 +614,9 @@ export function MusicProjectsView() {
                       <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                         Type
                       </span>
-                      <select
-                        aria-label="Track type"
-                        value={activeProject.type}
-                        onChange={(e) =>
-                          patchProject(activeProject.id, {
-                            type: e.target.value as MusicProject['type'],
-                          })
-                        }
-                        className="bg-transparent text-xs font-medium text-foreground outline-none"
-                      >
-                        {MUSIC_PROJECT_TYPES.map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
+                      <ChoiceInline label="Track type" value={activeProject.type} onChange={(next) => patchProject(activeProject.id, {
+                            type: next as MusicProject['type'],
+                          })} options={MUSIC_PROJECT_TYPES} className="text-xs font-medium" />
                     </label>
 
                     {/* BPM numeric pill */}
@@ -707,7 +695,7 @@ export function MusicProjectsView() {
                           target="_blank"
                           rel="noreferrer"
                           aria-label="Open bounce link"
-                          className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                          className="inline-flex shrink-0 items-center gap-1 text-xxs font-medium text-primary hover:underline"
                         >
                           <span>Open</span>
                           <ExternalLink className="size-3" />
@@ -773,7 +761,7 @@ export function MusicProjectsView() {
                 {/* Live Release / Mix Notes */}
                 <section className="overflow-hidden rounded-xl border border-border bg-surface/25">
                   <div className="flex items-center justify-between border-b border-border/70 bg-surface/50 px-3.5 py-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                    <span className="text-xxs font-semibold uppercase tracking-wider text-foreground">
                       Release / Mix Notes
                     </span>
                     <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
@@ -795,12 +783,12 @@ export function MusicProjectsView() {
 
         {/* RIGHT PANE: Collaborators, Linked Library Assets & Two-Step Inline Delete */}
         {activeProject && (
-          <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-surface/25">
+          <aside className="flex w-full shrink-0 flex-col border-t sm:w-72 sm:border-l sm:border-t-0 border-border bg-surface/25">
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3.5">
               {/* Collaborators */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                  <div className="flex items-center gap-1.5 text-xxs font-semibold uppercase tracking-wider text-foreground">
                     <Users className="size-3.5 text-primary" aria-hidden="true" />
                     <span>Collaborators</span>
                   </div>
@@ -814,7 +802,7 @@ export function MusicProjectsView() {
                     {activeProject.collaborators.map((person) => (
                       <span
                         key={person}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] text-foreground"
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-xxs text-foreground"
                       >
                         <span>{person}</span>
                         <button
@@ -829,7 +817,7 @@ export function MusicProjectsView() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">Solo project</p>
+                  <p className="text-xxs text-muted-foreground">Solo project</p>
                 )}
 
                 <div className="flex items-center gap-1.5">
@@ -862,7 +850,7 @@ export function MusicProjectsView() {
               {/* Linked Library Assets */}
               <section className="space-y-2 border-t border-border/70 pt-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                  <div className="flex items-center gap-1.5 text-xxs font-semibold uppercase tracking-wider text-foreground">
                     <LibraryBig className="size-3.5 text-primary" aria-hidden="true" />
                     <span>Linked Assets</span>
                   </div>
@@ -876,7 +864,7 @@ export function MusicProjectsView() {
                 </div>
 
                 {linkedAssets.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xxs text-muted-foreground">
                     No samples, patches, or stems linked to this track yet.
                   </p>
                 ) : (
@@ -937,11 +925,11 @@ export function MusicProjectsView() {
                         onChange={(e) => setAssetSearch(e.target.value)}
                         placeholder="Browse vault assets…"
                         aria-label="Browse library assets to link"
-                        className="h-7 bg-background pl-6 text-[11px]"
+                        className="h-7 bg-background pl-6 text-xxs"
                       />
                     </div>
                     {browseableAssets.length === 0 ? (
-                      <p className="py-2 text-center text-[11px] text-muted-foreground">
+                      <p className="py-2 text-center text-xxs text-muted-foreground">
                         {data.assets.length === 0
                           ? 'Library vault is empty.'
                           : 'No unlinked assets match.'}
@@ -955,7 +943,7 @@ export function MusicProjectsView() {
                               key={asset.id}
                               type="button"
                               onClick={() => linkAssetToActive(asset.id)}
-                              className="flex w-full items-center justify-between gap-2 rounded-md border border-transparent bg-background px-2 py-1.5 text-left text-[11px] transition-colors hover:border-primary/40"
+                              className="flex w-full items-center justify-between gap-2 rounded-md border border-transparent bg-background px-2 py-1.5 text-left text-xxs transition-colors hover:border-primary/40"
                             >
                               <div className="flex min-w-0 items-center gap-1.5">
                                 <Icon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -976,7 +964,7 @@ export function MusicProjectsView() {
             <div className="shrink-0 border-t border-border p-3">
               {confirmDeleteId === activeProject.id ? (
                 <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs">
-                  <p className="text-[11px] text-foreground">
+                  <p className="text-xxs text-foreground">
                     Delete <span className="font-semibold">{activeProject.title}</span>? Linked assets stay in the library as shared assets.
                   </p>
                   <div className="flex items-center gap-2">
@@ -1365,7 +1353,7 @@ export function MusicAssetsView() {
               {data.assets.length}
             </span>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xxs text-muted-foreground">
             Press Enter in any field to add &amp; inspect immediately
           </span>
         </div>
@@ -1384,18 +1372,7 @@ export function MusicAssetsView() {
             aria-label="New asset title"
             className="h-8 bg-background text-xs"
           />
-          <select
-            aria-label="New asset type"
-            value={qaType}
-            onChange={(e) => setQaType(e.target.value as MusicAsset['type'])}
-            className="h-8 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground outline-none focus:border-primary"
-          >
-            {MUSIC_ASSET_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+          <ChoiceInline label="New asset type" value={qaType} onChange={(next) => setQaType(next as MusicAsset['type'])} options={MUSIC_ASSET_TYPES} className="h-8 text-xs font-medium" />
           <Input
             value={qaTags}
             onChange={(e) => setQaTags(e.target.value)}
@@ -1464,7 +1441,7 @@ export function MusicAssetsView() {
                       type="button"
                       onClick={() => setTypeFilter(t)}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         typeFilter === t
                           ? 'border-primary/40 bg-primary/15 text-primary'
                           : 'border-border/70 bg-background text-muted-foreground hover:text-foreground',
@@ -1676,7 +1653,7 @@ export function MusicAssetsView() {
                         type="button"
                         onClick={() => patchAsset(activeAsset.id, { type: t })}
                         className={cn(
-                          'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                          'rounded-md border px-2 py-0.5 text-xxs font-medium transition-colors',
                           activeAsset.type === t
                             ? 'border-primary/40 bg-primary/15 text-primary'
                             : 'border-border/70 bg-background text-muted-foreground hover:text-foreground',
@@ -1690,27 +1667,10 @@ export function MusicAssetsView() {
 
                 {/* Linked Track */}
                 <div className="space-y-1">
-                  <label
-                    htmlFor="inspector-asset-project"
-                    className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Linked Track
-                  </label>
-                  <select
-                    id="inspector-asset-project"
-                    value={activeAsset.projectId ?? ''}
-                    onChange={(e) =>
-                      patchAsset(activeAsset.id, { projectId: e.target.value || undefined })
-                    }
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="">Shared asset (all tracks)</option>
-                    {data.projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title || 'Untitled track'}
-                      </option>
-                    ))}
-                  </select>
+                  </span>
+                  <ChoiceInline label="Linked Track" value={activeAsset.projectId ?? ''} onChange={(next) => patchAsset(activeAsset.id, { projectId: next || undefined })} options={data.projects.map((p) => ({ value: p.id, label: p.title || 'Untitled track' }))} clearable clearLabel="Shared asset (all tracks)" className="h-8 w-full min-w-0 text-xs" />
                 </div>
 
                 {/* Tags */}
@@ -1856,7 +1816,7 @@ export function MusicAssetsView() {
               <div className="shrink-0 border-t border-border p-3">
                 {confirmDeleteId === activeAsset.id ? (
                   <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs">
-                    <p className="text-[11px] text-foreground">
+                    <p className="text-xxs text-foreground">
                       Delete <span className="font-semibold">{activeAsset.title}</span> from the vault?
                     </p>
                     <div className="flex items-center gap-2">

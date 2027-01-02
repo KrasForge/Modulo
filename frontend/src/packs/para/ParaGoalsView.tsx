@@ -414,7 +414,7 @@ export function ParaGoalsView() {
                   <div className="mt-auto flex items-center gap-2 pt-1">
                     <Progress value={goal.progress} className="h-1.5 flex-1" />
                     <span className="w-9 text-right text-xs font-medium tabular-nums text-foreground">{goal.progress}%</span>
-                    <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 coarse:opacity-100">
                       <button
                         type="button"
                         aria-label={`Decrease ${goal.title} progress`}

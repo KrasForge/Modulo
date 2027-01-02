@@ -22,6 +22,7 @@ import { Badge, Button, Input, Table, TableBody, TableCell, TableHead, TableHead
 import { DAY_BLOCKS, type DayBlockId } from './dayBlocks';
 import { CareerAutomation, PrepareApplication } from './CareerAutomation';
 import { isoDate } from './planner';
+import { ChoiceInline } from './viewkit';
 import { useJobApplicationsStore } from './usePluginDataStores';
 import {
   APPLICATION_STAGES,
@@ -261,7 +262,7 @@ function DocumentSlot({
         <Button
           size="sm"
           variant={files.length ? 'ghost' : 'outline'}
-          className="h-6 px-2 text-[11px]"
+          className="h-6 px-2 text-xxs"
           disabled={busy}
           onClick={() => input.current?.click()}
         >
@@ -283,7 +284,7 @@ function DocumentSlot({
       </div>
 
       {files.length === 0 ? (
-        <p className={cn('text-[11px]', missing ? 'text-warning' : 'text-muted-foreground')}>
+        <p className={cn('text-xxs', missing ? 'text-warning' : 'text-muted-foreground')}>
           {missing ? `No ${kind} attached yet.` : 'Nothing attached.'}
         </p>
       ) : (
@@ -342,7 +343,7 @@ function DocumentSlot({
         </ul>
       )}
       {message && (
-        <p className="text-[11px] text-destructive" role="alert">
+        <p className="text-xxs text-destructive" role="alert">
           {message}
         </p>
       )}
@@ -385,7 +386,7 @@ function InlineTimeline({
   return (
     <section className="space-y-2" aria-label="Activity timeline">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
           <History className="size-3" aria-hidden="true" />
           <span>Activity Timeline</span>
         </div>
@@ -394,18 +395,7 @@ function InlineTimeline({
 
       <div className="space-y-1.5 rounded-lg border border-border/80 bg-background/70 p-2">
         <div className="grid grid-cols-2 gap-1.5">
-          <select
-            aria-label="Event type"
-            value={kind}
-            onChange={(event) => setKind(event.target.value as EventKind)}
-            className="h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-          >
-            {EVENT_KINDS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+          <ChoiceInline label="Event type" value={kind} onChange={(next) => setKind(next as EventKind)} options={EVENT_KINDS} className="h-7 text-xs" />
           <input
             type="date"
             aria-label="Event date"
@@ -428,7 +418,7 @@ function InlineTimeline({
             }}
             className="h-7 bg-background text-xs"
           />
-          <Button size="sm" variant="outline" className="h-7 shrink-0 px-2 text-[11px]" onClick={add}>
+          <Button size="sm" variant="outline" className="h-7 shrink-0 px-2 text-xxs" onClick={add}>
             <Plus className="size-3" aria-hidden="true" />
             Log event
           </Button>
@@ -436,7 +426,7 @@ function InlineTimeline({
       </div>
 
       {events.length === 0 ? (
-        <p className="px-1 text-[11px] text-muted-foreground">No events logged yet.</p>
+        <p className="px-1 text-xxs text-muted-foreground">No events logged yet.</p>
       ) : (
         <ol className="ml-1.5 flex flex-col gap-1.5 border-l border-border pl-3">
           {events.map((event) => (
@@ -450,13 +440,13 @@ function InlineTimeline({
                   <span className="font-medium text-foreground">{event.kind}</span>
                   <span className="font-mono text-[10px] tabular-nums text-muted-foreground">{event.date}</span>
                 </div>
-                {event.note && <p className="mt-0.5 break-words text-[11px] text-muted-foreground">{event.note}</p>}
+                {event.note && <p className="mt-0.5 break-words text-xxs text-muted-foreground">{event.note}</p>}
               </div>
               <button
                 type="button"
                 aria-label={`Remove ${event.kind} on ${event.date}`}
                 onClick={() => persist(removeEvent(application.id, event.id))}
-                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100 focus:opacity-100"
+                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100 focus:opacity-100 coarse:opacity-100"
               >
                 <Trash2 className="size-3" />
               </button>
@@ -513,7 +503,7 @@ function BoardCard({
           <div className="truncate text-xs font-semibold text-foreground">
             {application.company || 'Unknown company'}
           </div>
-          <div className="line-clamp-2 text-[11px] text-muted-foreground">
+          <div className="line-clamp-2 text-xxs text-muted-foreground">
             {[application.role, application.location, application.workModel].filter(Boolean).join(' · ') || '—'}
           </div>
         </button>
@@ -641,7 +631,7 @@ function PipelineBoard({
             </header>
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
               {items.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/50 py-6 text-[11px] text-muted-foreground">
+                <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/50 py-6 text-xxs text-muted-foreground">
                   No roles
                 </div>
               ) : (
@@ -697,7 +687,7 @@ function SortHead({
         type="button"
         onClick={() => onSort(column.key)}
         className={cn(
-          'inline-flex items-center gap-1 rounded text-[11px] font-semibold uppercase tracking-wide hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'inline-flex items-center gap-1 rounded text-xxs font-semibold uppercase tracking-wide hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
@@ -810,21 +800,10 @@ function PipelineTable({
                   </span>
                 </TableCell>
                 <TableCell className="px-2 py-1">
-                  <select
-                    aria-label={`Status of ${label(item)}`}
-                    value={item.status}
-                    onChange={(event) => persist(setStatus(item.id, event.target.value as ApplicationStatus, today))}
-                    className={cn(
-                      'h-7 w-full min-w-[7.75rem] rounded-md border px-2 text-[11px] font-medium outline-none focus:border-primary',
+                  <ChoiceInline label={`Status of ${label(item)}`} value={item.status} onChange={(next) => persist(setStatus(item.id, next as ApplicationStatus, today))} options={APPLICATION_STATUSES} className={cn(
+                      'h-7 w-full min-w-0 min-w-[7.75rem] text-xxs font-medium',
                       STATUS_TONE[item.status],
-                    )}
-                  >
-                    {APPLICATION_STATUSES.map((status) => (
-                      <option key={status} value={status} className="bg-background text-foreground">
-                        {status}
-                      </option>
-                    ))}
-                  </select>
+                    )} />
                 </TableCell>
                 <TableCell className="whitespace-nowrap px-2.5 py-1.5 tabular-nums">
                   {deadlineState(item, today) !== 'none' ? (
@@ -943,14 +922,14 @@ function ApplicationInspector({
                     setConfirmDelete(false);
                     void onDelete(application);
                   }}
-                  className="text-[11px] font-semibold text-destructive hover:underline"
+                  className="text-xxs font-semibold text-destructive hover:underline"
                 >
                   Confirm delete
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="text-[11px] text-muted-foreground hover:text-foreground"
+                  className="text-xxs text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -1001,7 +980,7 @@ function ApplicationInspector({
                   aria-pressed={active}
                   onClick={() => persist(setStatus(application.id, status, today))}
                   className={cn(
-                    'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                    'rounded-md border px-2 py-0.5 text-xxs font-medium transition-colors',
                     active
                       ? STATUS_TONE[status]
                       : 'border-border/70 bg-background text-muted-foreground hover:bg-surface hover:text-foreground',
@@ -1041,41 +1020,17 @@ function ApplicationInspector({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Work model</span>
-              <select
-                value={application.workModel ?? ''}
-                onChange={(event) => patch({ workModel: (event.target.value || undefined) as WorkModel | undefined })}
-                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-              >
-                <option value="">Not set</option>
-                {WORK_MODELS.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
+              <ChoiceInline label="Work model" value={application.workModel ?? ''} onChange={(next) => patch({ workModel: (next || undefined) as WorkModel | undefined })} options={WORK_MODELS} clearable clearLabel="Not set" className="h-7 w-full min-w-0 text-xs" />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Employment</span>
-              <select
-                value={application.employmentType ?? ''}
-                onChange={(event) =>
-                  patch({ employmentType: (event.target.value || undefined) as EmploymentType | undefined })
-                }
-                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-              >
-                <option value="">Not set</option>
-                {EMPLOYMENT_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+              <ChoiceInline label="Employment" value={application.employmentType ?? ''} onChange={(next) => patch({ employmentType: (next || undefined) as EmploymentType | undefined })} options={EMPLOYMENT_TYPES} clearable clearLabel="Not set" className="h-7 w-full min-w-0 text-xs" />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Salary</span>
               <Input
                 value={application.salary ?? ''}
@@ -1085,7 +1040,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Location</span>
               <Input
                 value={application.location ?? ''}
@@ -1095,7 +1050,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Deadline</span>
               <input
                 type="date"
@@ -1105,7 +1060,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Applied on</span>
               <input
                 type="date"
@@ -1115,7 +1070,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="col-span-2 space-y-1 text-[11px]">
+            <label className="col-span-2 space-y-1 text-xxs">
               <span className="flex items-center justify-between text-muted-foreground">
                 <span>Posting URL</span>
                 {url && (
@@ -1140,7 +1095,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Next step</span>
               <Input
                 value={application.nextAction ?? ''}
@@ -1150,7 +1105,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Next step on</span>
               <input
                 type="date"
@@ -1160,39 +1115,17 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Day block</span>
-              <select
-                value={application.blockId ?? ''}
-                onChange={(event) => patch({ blockId: (event.target.value || undefined) as DayBlockId | undefined })}
-                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-              >
-                <option value="">Not in calendar</option>
-                {DAY_BLOCKS.map((block) => (
-                  <option key={block.id} value={block.id}>
-                    {block.label}
-                  </option>
-                ))}
-              </select>
+              <ChoiceInline label="Day block" value={application.blockId ?? ''} onChange={(next) => patch({ blockId: (next || undefined) as DayBlockId | undefined })} options={DAY_BLOCKS.map((block) => ({ value: block.id, label: block.label }))} clearable clearLabel="Not in calendar" className="h-7 w-full min-w-0 text-xs" />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Found via</span>
-              <select
-                value={application.source ?? ''}
-                onChange={(event) => patch({ source: event.target.value || undefined })}
-                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-              >
-                <option value="">Not set</option>
-                {SOURCES.map((source) => (
-                  <option key={source} value={source}>
-                    {source}
-                  </option>
-                ))}
-              </select>
+              <ChoiceInline label="Found via" value={application.source ?? ''} onChange={(next) => patch({ source: next || undefined })} options={SOURCES} clearable clearLabel="Not set" className="h-7 w-full min-w-0 text-xs" />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Reference</span>
               <Input
                 value={application.reference ?? ''}
@@ -1202,7 +1135,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Contact name</span>
               <Input
                 value={application.contactName ?? ''}
@@ -1212,7 +1145,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Contact email</span>
               <Input
                 type="email"
@@ -1222,7 +1155,7 @@ function ApplicationInspector({
               />
             </label>
 
-            <label className="space-y-1 text-[11px]">
+            <label className="space-y-1 text-xxs">
               <span className="text-muted-foreground">Contact phone</span>
               <Input
                 type="tel"
@@ -1365,13 +1298,13 @@ export function JobApplicationsView() {
 
           {/* Live Pipeline Metrics */}
           <div className="hidden items-center gap-1.5 sm:flex" aria-label="Pipeline metrics">
-            <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-background px-2 py-0.5 text-[11px]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-background px-2 py-0.5 text-xxs">
               <span className="text-muted-foreground">Open</span>
               <span className="font-mono font-semibold tabular-nums text-foreground">{stats.active}</span>
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]',
+                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xxs',
                 stats.interviews > 0
                   ? 'border-primary/35 bg-primary/10 text-primary'
                   : 'border-border/80 bg-background text-muted-foreground',
@@ -1382,7 +1315,7 @@ export function JobApplicationsView() {
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]',
+                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xxs',
                 stats.offers > 0
                   ? 'border-success/35 bg-success/10 text-success'
                   : 'border-border/80 bg-background text-muted-foreground',
@@ -1393,7 +1326,7 @@ export function JobApplicationsView() {
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]',
+                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xxs',
                 stats.followUps > 0
                   ? 'border-warning/45 bg-warning/10 text-warning'
                   : 'border-border/80 bg-background text-muted-foreground',
@@ -1419,7 +1352,7 @@ export function JobApplicationsView() {
                 aria-pressed={scope === option.value}
                 onClick={() => setScope(option.value)}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+                  'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xxs font-medium transition-colors',
                   scope === option.value
                     ? 'bg-primary/15 text-primary'
                     : 'text-muted-foreground hover:text-foreground',
@@ -1441,7 +1374,7 @@ export function JobApplicationsView() {
               aria-pressed={layout === 'board'}
               onClick={() => setLayout('board')}
               className={cn(
-                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xxs font-medium transition-colors',
                 layout === 'board'
                   ? 'bg-primary/15 text-primary'
                   : 'text-muted-foreground hover:text-foreground',
@@ -1469,7 +1402,7 @@ export function JobApplicationsView() {
               aria-pressed={layout === 'table'}
               onClick={() => setLayout('table')}
               className={cn(
-                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xxs font-medium transition-colors',
                 layout === 'table'
                   ? 'bg-primary/15 text-primary'
                   : 'text-muted-foreground hover:text-foreground',
@@ -1625,7 +1558,7 @@ export function JobApplicationsView() {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-xs font-medium text-foreground">{label(item)}</div>
-                            <div className="truncate text-[11px] text-muted-foreground">
+                            <div className="truncate text-xxs text-muted-foreground">
                               {[
                                 item.appliedOn ? `applied ${item.appliedOn}` : undefined,
                                 item.location,
@@ -1672,7 +1605,7 @@ export function JobApplicationsView() {
                 <BriefcaseBusiness className="size-4" aria-hidden="true" />
               </div>
               <p className="text-xs font-medium text-foreground">Select an application</p>
-              <p className="mt-1 max-w-[15rem] text-[11px] text-muted-foreground">
+              <p className="mt-1 max-w-[15rem] text-xxs text-muted-foreground">
                 Click any row or Kanban card to edit terms, upload CV &amp; Anschreiben, and log activity inline.
               </p>
             </div>

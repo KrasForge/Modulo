@@ -86,21 +86,22 @@ export function SweFrame({
     .sort()
     .join(',');
   const prevPlanKey = useRef(completedPlanKey);
+  const { refreshList, compilePreflight } = deploy;
   useEffect(() => {
     if (completedPlanKey && completedPlanKey !== prevPlanKey.current) {
       prevPlanKey.current = completedPlanKey;
       reload();
-      void deploy.refreshList();
+      void refreshList();
     } else {
       prevPlanKey.current = completedPlanKey;
     }
-  }, [completedPlanKey, reload, deploy.refreshList]);
+  }, [completedPlanKey, reload, refreshList]);
 
   const openDeploySheet = useCallback((packageIds?: string[]) => {
     setScopedPackageIds(packageIds && packageIds.length > 0 ? packageIds : undefined);
     setDeployOpen(true);
-    void deploy.compilePreflight(packageIds && packageIds.length > 0 ? packageIds : undefined);
-  }, [deploy.compilePreflight]);
+    void compilePreflight(packageIds && packageIds.length > 0 ? packageIds : undefined);
+  }, [compilePreflight]);
 
   const toggleStrip = useCallback(() => {
     setStripVisible((prev) => !prev);
