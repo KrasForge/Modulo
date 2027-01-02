@@ -67,6 +67,7 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
     ref,
   ) => {
     const [open, setOpen] = React.useState(false);
+    const list = React.useRef<HTMLDivElement>(null);
     const selected = options.find((opt) => opt.value === value);
     const showSearch = searchable ?? options.length > 6;
 
@@ -99,8 +100,18 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
         <PopoverContent
           align={align}
           className={cn('w-[--radix-popover-trigger-width] min-w-[12rem] p-0', contentClassName)}
+          onOpenAutoFocus={(event) => {
+            if (showSearch) return;
+            // Without a search field nothing in the list takes the focus, and the arrow keys would do nothing.
+            event.preventDefault();
+            list.current?.focus();
+          }}
         >
-          <Command>
+          <Command
+            ref={list}
+            className="outline-none"
+            defaultValue={selected ? `${selected.label} ${selected.value}` : undefined}
+          >
             {showSearch && <CommandInput placeholder={searchPlaceholder} className="h-8 text-xs" />}
             <CommandList>
               <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">

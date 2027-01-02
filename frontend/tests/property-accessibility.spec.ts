@@ -35,7 +35,7 @@ test('keyboard opens properties, changes a choice and saves at mobile width', as
   await tabTo(page, choice);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('option', { name: 'Closed' })).toBeVisible();
-  await page.keyboard.type('Closed');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(choice).toContainText('Closed');
   await expect(choice).toBeFocused();
