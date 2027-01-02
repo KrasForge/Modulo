@@ -3,7 +3,7 @@ import {
   DOMAIN_III_WORKFLOWS,
   routeIntakeMode,
 } from '../../knowledge/intakeModes';
-import { routeAndStartIntakeSession, startIntakeSession } from '../../knowledge/useIntakeSession';
+import { startIntakeSession, submitIntakeStart } from '../../knowledge/useIntakeSession';
 import type { ContextActions } from '../contexts/useFocusContexts';
 import { missionsApi, readMissionText, type Mission } from '../missions/missionsApi';
 import { drillPath } from '../drills/drillSources';
@@ -20,7 +20,19 @@ function buildDomainIIIWorkflows({ navigate, notify }: Pick<Shell, 'navigate' | 
       const trimmed = rest.trim();
       if (workflow.verb === '/intake') {
         const routed = routeIntakeMode(trimmed);
-        routeAndStartIntakeSession(trimmed);
+        void submitIntakeStart({
+          prompt: trimmed,
+          mode: routed.mode,
+          workflow: routed.workflow,
+          decimalPacks: routed.decimalPacks,
+        }).then((result) => {
+          if (result.status === 'blocked') {
+            notify(
+              `Intake preflight blocked: ${routed.definition.label}`,
+              result.preflight.blockers.map((b) => b.detail).join(' · '),
+            );
+          }
+        });
         const params = new URLSearchParams({
           mode: routed.mode,
           workflow: routed.workflow,
