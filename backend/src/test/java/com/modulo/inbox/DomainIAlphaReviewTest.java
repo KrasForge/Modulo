@@ -1,5 +1,6 @@
 package com.modulo.inbox;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,7 +35,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -114,7 +114,7 @@ class DomainIAlphaReviewTest {
             verifier,
             new BasanosDisclosureGuard(),
             domainICards);
-    mvc = MockMvcBuilders.standaloneSetup(controller).build();
+    mvc = StandaloneMvc.of(controller).build();
   }
 
   private ObjectNode validBundle(String specId) throws Exception {

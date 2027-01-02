@@ -1,5 +1,6 @@
 package com.modulo.cti;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -24,7 +25,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.*;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
@@ -155,7 +155,7 @@ class CtiConnectivityTest {
   @SuppressWarnings("unchecked")
   void taxiiServerScopesTokensToOneTlpCappedCollection() throws Exception {
     CtiTaxiiService taxii = new CtiTaxiiService(jdbc, exports, credentials, this::fetch);
-    MockMvc mvc = MockMvcBuilders.standaloneSetup(new TaxiiController(taxii, "https://modulo.example", true))
+    MockMvc mvc = StandaloneMvc.of(new TaxiiController(taxii, "https://modulo.example", true))
         .defaultRequest(get("/").accept(MediaType.ALL)).build();
     create(1, "actor", "TronzitVeca", "green", attrs());
     create(1, "indicator", null, "green", attrs("indicatorType", "domain", "value", "evil.example.ink"));

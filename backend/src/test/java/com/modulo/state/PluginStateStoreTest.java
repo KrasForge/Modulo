@@ -1,5 +1,6 @@
 package com.modulo.state;
 
+import com.modulo.testsupport.StandaloneMvc;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.modulo.security.AuthenticatedUserService;
 import org.junit.jupiter.api.*;
@@ -204,8 +205,7 @@ class PluginStateStoreTest {
         } finally { jdbc.execute("ALTER TABLE plugin_state_events DROP CONSTRAINT reject_event"); }
     }
     @Test void httpCrudReturnsEtagsAndMachineReadableConflicts() throws Exception {
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
-                .standaloneSetup(new PluginStateController(store))
+        var mvc = StandaloneMvc.of(new PluginStateController(store))
                 .defaultRequest(get("/").header("X-Modulo-State-Generation", jdbc.queryForObject("SELECT generation::text FROM plugin_state_storage", String.class))).build();
         String endpoint = "/api/workspaces/personal/plugin-state/canvas/http";
         String body = "{\"expectedVersion\":0,\"schemaId\":\"test\",\"schemaVersion\":1,\"value\":{\"x\":1}}";
@@ -223,8 +223,7 @@ class PluginStateStoreTest {
         mvc.perform(get(endpoint)).andExpect(status().isNotFound());
     }
     @Test void httpRejectsMissingVersionDuplicatesInvalidUtf8AndOversizedBody() throws Exception {
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
-                .standaloneSetup(new PluginStateController(store))
+        var mvc = StandaloneMvc.of(new PluginStateController(store))
                 .defaultRequest(get("/").header("X-Modulo-State-Generation", jdbc.queryForObject("SELECT generation::text FROM plugin_state_storage", String.class))).build();
         String endpoint = "/api/workspaces/personal/plugin-state/canvas/http";
         for (String body : List.of("{}", "{\"expectedVersion\":0,\"schemaId\":\"s\",\"schemaVersion\":1,\"value\":{\"a\":1,\"a\":2}}")) {
@@ -242,8 +241,7 @@ class PluginStateStoreTest {
     @Test void httpUnknownAccountCannotReadState() throws Exception {
         put("private", 0, "1");
         when(users.requireUserId()).thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "unprovisioned"));
-        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
-                .standaloneSetup(new PluginStateController(store))
+        var mvc = StandaloneMvc.of(new PluginStateController(store))
                 .defaultRequest(get("/").header("X-Modulo-State-Generation", jdbc.queryForObject("SELECT generation::text FROM plugin_state_storage", String.class))).build();
         mvc.perform(get("/api/workspaces/personal/plugin-state/canvas/private"))
                 .andExpect(status().isForbidden());

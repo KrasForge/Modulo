@@ -1,5 +1,6 @@
 package com.modulo.cti;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,7 +18,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
 
 class CtiControllerTest {
@@ -29,7 +29,7 @@ class CtiControllerTest {
   @BeforeEach
   void setUp() {
     when(users.requireUserId()).thenReturn(7L);
-    mvc = MockMvcBuilders.standaloneSetup(new CtiController(cti, exports, mock(CtiCsvImport.class),
+    mvc = StandaloneMvc.of(new CtiController(cti, exports, mock(CtiCsvImport.class),
             mock(CtiEnrichmentService.class), mock(CtiTaxiiService.class), users))
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
   }

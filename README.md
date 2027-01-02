@@ -144,7 +144,7 @@ flowchart LR
     mcp[MCP server<br/>tools/modulo_mcp]
   end
   kc[Sign-in provider<br/>OIDC + PKCE]
-  api[Backend<br/>Spring Boot 3.5]
+  api[Backend<br/>Spring Boot 4.1]
   pg[(PostgreSQL<br/>source of truth)]
   sbx[QuickJS-on-WASM<br/>sandbox]
   ext[External plugins<br/>containers, gRPC]
@@ -325,7 +325,7 @@ Modulo/
 │       ├── core/      #   @modulo/core — the only API feature code may use
 │       ├── features/  #   workspace shell, notes, blueprint, executions, approvals, packs, knowledge, …
 │       └── packs/     #   one folder per domain pack; packs may not import each other
-├── backend/           # Spring Boot 3.5 / Java 21: REST, STOMP, gRPC, Blueprint interpreter, workflow engine
+├── backend/           # Spring Boot 4.1 / Java 21: REST, STOMP, gRPC, Blueprint interpreter, workflow engine
 ├── shared/            # pack manifests and approval canonicalization shared by both sides
 ├── desktop/           # Electron shell (standalone package)
 ├── mobile/            # Android app (Capacitor) and device testing

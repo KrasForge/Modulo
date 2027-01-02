@@ -92,7 +92,7 @@ class PraxisClientTest {
       HttpTracing.use(OpenTelemetry.noop());
     }
     assertThat(requests.get(0).headers().getFirst("traceparent"))
-        .isEqualTo("00-" + parent.getSpanContext().getTraceId() + "-" + recorded.spans.get(0).getSpanId() + "-01");
+        .isEqualTo("00-" + parent.getSpanContext().getTraceId() + "-" + recorded.spans.get(0).getSpanId() + "-" + parent.getSpanContext().getTraceFlags().asHex());
   }
 
   @Test

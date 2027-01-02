@@ -1,5 +1,6 @@
 package com.modulo.integrations.praxis;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -31,7 +32,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class PraxisControllerTest {
   private final ObjectMapper json = new ObjectMapper();
@@ -53,7 +53,7 @@ class PraxisControllerTest {
     when(submissions.owns(eq(42L), anyString())).thenReturn(true);
     controller = new PraxisController(clients, identity, submissions, properties, json,
         new PraxisApprovals(clients, identity, submissions, audit, json, null, null), streams);
-    mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PraxisErrors())
+    mvc = StandaloneMvc.of(controller).setControllerAdvice(new PraxisErrors())
         .defaultRequest(get("/").accept(MediaType.APPLICATION_JSON)).build();
   }
 
@@ -333,7 +333,7 @@ class PraxisControllerTest {
   void aDisabledIntegrationSaysSo() throws Exception {
     @SuppressWarnings("unchecked")
     ObjectProvider<PraxisClient> none = mock(ObjectProvider.class);
-    MockMvc disabled = MockMvcBuilders.standaloneSetup(
+    MockMvc disabled = StandaloneMvc.of(
         new PraxisController(none, identity, submissions, new PraxisProperties(), json,
             new PraxisApprovals(none, identity, submissions, audit, json, null, null), streams))
         .setControllerAdvice(new PraxisErrors())
