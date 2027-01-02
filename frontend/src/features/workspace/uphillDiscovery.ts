@@ -92,7 +92,6 @@ export type UphillAdvancementResult =
       reason: 'not_completed' | 'mode_not_eligible' | 'missing_workspace_link';
     };
 
-const PENDING_LINKS_KEY = 'modulo.uphill-discovery.pending-links.v1';
 const HEX64_RE = /^[0-9a-f]{64}$/i;
 const SHA256_PREFIX_RE = /^sha256:([0-9a-f]{64})$/i;
 
@@ -208,58 +207,20 @@ function mapToIntakeModeId(mode: 'Problem-Solving' | 'Decision Support' | 'Deep 
   return 'problem_solving';
 }
 
-function persistPendingLinks(): void {
-  try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
-    const entries = [...pendingLinksMemory.entries()];
-    window.sessionStorage.setItem(PENDING_LINKS_KEY, JSON.stringify(entries));
-  } catch {
-    // Ignore storage quota or private mode failures.
-  }
-}
-
-function hydratePendingLinks(): void {
-  if (pendingLinksMemory.size > 0) return;
-  try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
-    const raw = window.sessionStorage.getItem(PENDING_LINKS_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as [string, PendingUphillLinkRecord][];
-    if (!Array.isArray(parsed)) return;
-    for (const [key, value] of parsed) {
-      if (typeof key === 'string' && value && typeof value === 'object') {
-        pendingLinksMemory.set(key, value);
-      }
-    }
-  } catch {
-    // Ignore malformed storage data.
-  }
-}
-
 export function registerPendingUphillLink(record: PendingUphillLinkRecord): void {
   pendingLinksMemory.set(record.packageId, record);
-  persistPendingLinks();
 }
 
 export function getPendingUphillLink(packageId: string): PendingUphillLinkRecord | undefined {
-  hydratePendingLinks();
   return pendingLinksMemory.get(packageId);
 }
 
 export function clearPendingUphillLink(packageId: string): void {
   pendingLinksMemory.delete(packageId);
-  persistPendingLinks();
 }
 
 export function resetPendingUphillLinks(): void {
   pendingLinksMemory.clear();
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.removeItem(PENDING_LINKS_KEY);
-    }
-  } catch {
-    // Ignore storage failures.
-  }
 }
 
 export async function startUphillDiscoverySession(
