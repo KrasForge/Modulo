@@ -101,11 +101,14 @@ public class PraxisStreamBridge {
       store.finish(instance, cursor);
       if (!finishHooks.isEmpty()) {
         try {
-          var completed = client.inspect(cursor.processId(), cursor.onBehalfOf());
-          if ("completed".equals(completed.path("state").asText())) {
+          var ended = client.inspect(cursor.processId(), cursor.onBehalfOf());
+          String state = ended.path("state").asText();
+          boolean completed = "completed".equals(state);
+          if (completed || "failed".equals(state) || "cancelled".equals(state)) {
             for (PraxisFinishHook hook : finishHooks) {
               try {
-                hook.onFinished(cursor.ownerId(), cursor.processId(), completed);
+                if (completed) hook.onFinished(cursor.ownerId(), cursor.processId(), ended);
+                else hook.onFailed(cursor.ownerId(), cursor.processId(), ended);
               } catch (RuntimeException hookFailure) {
                 org.slf4j.LoggerFactory.getLogger(PraxisStreamBridge.class)
                     .warn("Finish hook failed for process {}: {}", cursor.processId(), hookFailure.toString());

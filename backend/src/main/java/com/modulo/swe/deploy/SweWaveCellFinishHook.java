@@ -20,6 +20,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * Transitions {@code swe_deployment_cells} and linked {@code swe_wbs_packages} to arbitration
  * ({@code pr_ready} / {@code arbitration}) once a dispatched {@code swe-wave:<depId>:<cellId>}
  * Praxis process completes, capturing any pull request number and mutant kill percentage reported.
+ * When the process fails instead, the cell shows as {@code failed} and can be retried.
  */
 @Component
 public class SweWaveCellFinishHook implements PraxisFinishHook {
@@ -97,6 +98,27 @@ public class SweWaveCellFinishHook implements PraxisFinishHook {
 
       log.info("Wave cell {} (deployment {}, process {}) completed -> pr_ready (PR={}, mutants={}%)",
           cellId, deploymentId, processId, prNumber, mutantPct);
+      return null;
+    });
+  }
+
+  @Override
+  public void onFailed(long ownerId, String processId, JsonNode process) {
+    if (process == null) return;
+    Matcher matcher = WAVE_KEY.matcher(submissions.idempotencyKey(ownerId, processId).orElse(""));
+    if (!matcher.matches()) return;
+    UUID deploymentId = UUID.fromString(matcher.group(1));
+    UUID cellId = UUID.fromString(matcher.group(2));
+    String enclave = resolveEnclave(process);
+    String state = process.path("state").asText("failed");
+    String reason = process.path("result").path("outcome").path("reason").asText("");
+
+    records.inside(enclave, () -> {
+      jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
+      if (SweWaveDeploymentService.markCellFailed(jdbc, records, ownerId, enclave, deploymentId, cellId, processId,
+          SweWaveDeploymentService.WAITING, "agent_failed", reason.isBlank() ? state : reason)) {
+        log.warn("Wave cell {} (deployment {}, process {}) ended as {}: {}", cellId, deploymentId, processId, state, reason);
+      }
       return null;
     });
   }

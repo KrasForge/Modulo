@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.modulo.integrations.praxis.PraxisClient;
+import com.modulo.integrations.praxis.PraxisException;
 import com.modulo.integrations.praxis.PraxisIdentity;
 import com.modulo.integrations.praxis.PraxisProperties;
 import com.modulo.integrations.praxis.PraxisRuns;
@@ -18,6 +19,7 @@ import com.modulo.swe.deploy.SweWavePartitioner.CompiledWave;
 import com.modulo.swe.deploy.SweWavePartitioner.PlannedCell;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -52,13 +54,22 @@ public class SweWaveDeploymentService {
       Set.of("claude", "claude_max", "codex", "gemini", "ultra_gemini", "ultra_partner", "auto", "auto_waterfall");
   public static final String LOCAL_POOL = "local_llama";
   public static final int INTERACTIVE_QUOTA_FLOOR_PCT = 20;
-  public static final Set<String> HANDOFF_MODES = Set.of("manual_gate", "auto_on_green");
+  private static final String AUTOMATIC = "auto_on_green";
+  public static final Set<String> HANDOFF_MODES = Set.of("manual_gate", AUTOMATIC);
   public static final Set<String> STEER_ACTIONS =
       Set.of("inject_note", "pause", "resume", "retry_verify", "abort_and_bundle", "request_changes", "sign_arbitration");
   public static final int DEFAULT_MAX_TURNS = 12;
   private static final Logger log = LoggerFactory.getLogger(SweWaveDeploymentService.class);
   private static final String GENESIS_MERKLE = "0".repeat(64);
   private static final String SIGNER_KEY_ID = "modulo-swe-deploy-v1";
+  /** How long a failed cell of an automatic run rests before each new attempt. After the last one it stays failed. */
+  static final List<Duration> RETRY_AFTER = List.of(
+      Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15), Duration.ofMinutes(30), Duration.ofMinutes(60));
+  /** A click or a dispatch that is still under way must not be mistaken for a stall. */
+  private static final Duration SETTLE = Duration.ofSeconds(30);
+  private static final Duration START_GRACE = Duration.ofMinutes(5);
+  static final String WAITING = "running,verifying,paused";
+  private static final Duration PULL_GRACE = Duration.ofMinutes(10);
 
   private final JdbcTemplate jdbc;
   private final EnclaveRecords records;
@@ -67,6 +78,12 @@ public class SweWaveDeploymentService {
   private final PraxisRuns praxisRuns;
   private final PraxisProperties praxisProperties;
   private final Function<String, JsonNode> quotaLookup;
+  private SweWaveCellFinishHook cellHook;
+
+  @Autowired(required = false)
+  void setCellHook(SweWaveCellFinishHook hook) {
+    cellHook = hook;
+  }
 
   @Autowired
   public SweWaveDeploymentService(
@@ -465,7 +482,19 @@ public class SweWaveDeploymentService {
             JsonNode inspected = praxisRuns.inspect(result.praxisProcessId(), principal);
             String attemptId = inspected.path("attempt_id").asText("");
             if (!attemptId.isBlank()) {
-              praxisRuns.control(result.praxisProcessId(), attemptId, praxisOp, principal);
+              try {
+                praxisRuns.control(result.praxisProcessId(), attemptId, praxisOp, principal);
+              } catch (RuntimeException refused) {
+                // A failed process that Praxis will not start again must not look like a running one.
+                if ("retry".equals(praxisOp) && "failed".equals(inspected.path("state").asText())) {
+                  records.inside(enclave, () -> {
+                    markCellFailed(jdbc, records, owner, enclave, deploymentId, cellId, result.praxisProcessId(),
+                        WAITING, "retry_refused", refused.getMessage());
+                    return null;
+                  });
+                }
+                throw refused;
+              }
             }
           } catch (RuntimeException controlErr) {
             log.warn("Praxis control '{}' failed for cell {} (process {}): {}",
@@ -532,9 +561,10 @@ public class SweWaveDeploymentService {
   }
 
   /**
-   * Starts the next wave of every {@code auto_on_green} run whose current wave is finished: each of
-   * its cells has a pull request or is merged. A sweep rather than a finish hook, so that a restart,
-   * a pull request opened by hand and a quota that recovers are all noticed.
+   * Keeps every open run going. First it repairs the cells of the current wave, see {@link #tendCells}. Then it starts
+   * the next wave of an {@code auto_on_green} run whose current wave is finished: each of its cells has a pull request
+   * or is merged. A sweep rather than a finish hook, so that a restart, a pull request opened by hand and a quota that
+   * recovers are all noticed.
    */
   @Scheduled(fixedDelayString = "${modulo.swe.auto-advance-ms:60000}", initialDelayString = "${modulo.swe.auto-advance-ms:60000}")
   public void advanceFinishedWaves() {
@@ -542,12 +572,14 @@ public class SweWaveDeploymentService {
     for (String enclave : EnclaveRecords.ENCLAVES) {
       try {
         List<JsonNode> runs = asSystem(enclave, () -> jdbc.queryForList(
-            "select jsonb_build_object('owner_id', owner_id, 'deployment_id', deployment_id)::text from swe_deployment_runs "
-                + "where custody_tier=? and wave_handoff_mode='auto_on_green' and status not in ('completed','aborted')",
+            "select jsonb_build_object('owner_id', owner_id, 'deployment_id', deployment_id, 'mode', wave_handoff_mode)::text "
+                + "from swe_deployment_runs where custody_tier=? and status not in ('completed','aborted')",
             String.class, enclave).stream().map(records::read).toList());
         for (JsonNode run : runs) {
           UUID deploymentId = UUID.fromString(run.path("deployment_id").asText());
           try {
+            tendCells(run.path("owner_id").asLong(), enclave, deploymentId);
+            if (!AUTOMATIC.equals(run.path("mode").asText())) continue;
             advanceIfFinished(run.path("owner_id").asLong(), enclave, deploymentId);
           } catch (RuntimeException err) {
             log.warn("Could not auto-advance SWE deployment {}: {}", deploymentId, err.getMessage());
@@ -559,6 +591,194 @@ public class SweWaveDeploymentService {
     }
   }
 
+  /**
+   * Repairs what would stop a run without anyone noticing. In every run: a process that ended while Modulo did not
+   * listen. In an automatic run also: a cell that failed, never started, waits for quota that is back, or ended without
+   * a pull request. What the user paused, aborted or cancelled stays as it is.
+   */
+  void tendCells(long owner, String enclave, UUID deploymentId) {
+    JsonNode run = asSystem(enclave, () -> loadRun(owner, enclave, deploymentId));
+    boolean auto = AUTOMATIC.equals(run.path("wave_handoff_mode").asText());
+    for (JsonNode cell : run.path("cells")) {
+      if (cell.path("wave_index").asInt(-1) != run.path("current_wave_index").asInt()) continue;
+      try {
+        switch (cell.path("status").asText()) {
+          case "running", "verifying" -> followCell(owner, enclave, run, cell, auto);
+          case "failed" -> {
+            if (auto) retryCell(owner, enclave, run, cell);
+          }
+          case "quota_parked" -> {
+            if (auto && !quotaShort(owner, run) && claim(owner, enclave, run, cell, "quota_recovered", "")) {
+              dispatchAgain(owner, enclave, run, cell);
+            }
+          }
+          case "pr_ready" -> {
+            if (auto) missPullRequest(owner, enclave, run, cell);
+          }
+          default -> { }
+        }
+      } catch (RuntimeException err) {
+        log.warn("Could not tend SWE wave cell {}: {}", cell.path("cell_id").asText(), err.getMessage());
+      }
+    }
+  }
+
+  private void followCell(long owner, String enclave, JsonNode run, JsonNode cell, boolean auto) {
+    String processId = cell.path("praxis_process_id").asText("");
+    if (processId.isBlank()) {
+      if (auto && quietFor(cell, START_GRACE) && claim(owner, enclave, run, cell, "auto_retry", "never_started")) {
+        dispatchAgain(owner, enclave, run, cell);
+      }
+      return;
+    }
+    if (cellHook == null || !quietFor(cell, SETTLE)) return;
+    JsonNode process = praxisRuns.inspect(processId, PraxisIdentity.of(owner));
+    String state = process.path("state").asText();
+    if ("failed".equals(state) || "cancelled".equals(state)) {
+      cellHook.onFailed(owner, processId, process);
+    } else if ("completed".equals(state) && !"request_changes".equals(lastAction(cell))) {
+      // After "request changes" the earlier result no longer counts.
+      cellHook.onFinished(owner, processId, process);
+    }
+  }
+
+  private void retryCell(long owner, String enclave, JsonNode run, JsonNode cell) {
+    int used = automaticRetries(cell);
+    if (used >= RETRY_AFTER.size()) {
+      if (!"gave_up".equals(lastAction(cell))) {
+        addNote(owner, enclave, cell, "gave_up", "Failed " + (used + 1) + " times. Retry it by hand once the cause is fixed.");
+      }
+      return;
+    }
+    if (!quietFor(cell, RETRY_AFTER.get(used)) || quotaShort(owner, run)) return;
+    PraxisIdentity.Principal user = PraxisIdentity.of(owner);
+    String processId = cell.path("praxis_process_id").asText("");
+    String why = "Attempt " + (used + 2) + " of " + (RETRY_AFTER.size() + 1);
+    JsonNode process = null;
+    if (!processId.isBlank()) {
+      try {
+        process = praxisRuns.inspect(processId, user); // an unreachable Praxis ends this sweep, not an attempt
+      } catch (PraxisException gone) {
+        if (gone.status() != 404) throw gone;
+      }
+    }
+    String state = process == null ? "" : process.path("state").asText();
+    switch (state) {
+      case "cancelled" -> { return; }
+      case "completed" -> {
+        if (!"no_pull_request".equals(lastAction(cell))) {
+          if (cellHook != null) cellHook.onFinished(owner, processId, process);
+          return;
+        }
+      }
+      case "", "failed" -> { }
+      default -> { // it runs again already, started by someone else
+        claim(owner, enclave, run, cell, "already_running", "");
+        return;
+      }
+    }
+    if (!claim(owner, enclave, run, cell, "auto_retry", why)) return;
+    if ("failed".equals(state)) {
+      try {
+        praxisRuns.control(processId, process.path("attempt_id").asText(), "retry", user);
+        return;
+      } catch (RuntimeException refused) {
+        log.info("Praxis does not retry process {} ({}), starting a new one", processId, refused.getMessage());
+      }
+    }
+    dispatchAgain(owner, enclave, run, cell);
+  }
+
+  /** The agent said it was done, but there is nothing to review. */
+  private void missPullRequest(long owner, String enclave, JsonNode run, JsonNode cell) {
+    if (cell.hasNonNull("pr_number") || !"internal_eng".equals(enclave) || !quietFor(cell, PULL_GRACE)) return;
+    if (findPullRequest(run, cell) != null) return; // advanceIfFinished records it
+    asSystem(enclave, () -> markCellFailed(jdbc, records, owner, enclave, UUID.fromString(run.path("deployment_id").asText()),
+        UUID.fromString(cell.path("cell_id").asText()), cell.path("praxis_process_id").asText(""), "pr_ready",
+        "no_pull_request", "The agent finished without a pull request."));
+  }
+
+  private Integer findPullRequest(JsonNode run, JsonNode cell) {
+    Instant since = cell.hasNonNull("started_at")
+        ? java.time.OffsetDateTime.parse(cell.path("started_at").asText()).toInstant() : null;
+    return github.pullOfBranch(run.path("repo").asText(), pushedBranch(cell.path("worktree_branch").asText()), since);
+  }
+
+  /**
+   * Takes a cell for a new attempt. False when it, its wave or the mode of its run changed since it was read, so a click
+   * of the user always wins over the sweep.
+   */
+  private boolean claim(long owner, String enclave, JsonNode run, JsonNode cell, String action, String note) {
+    UUID deploymentId = UUID.fromString(run.path("deployment_id").asText());
+    return asSystem(enclave, () -> {
+      records.lock(owner);
+      int taken = jdbc.update(
+          "update swe_deployment_cells c set status='running', current_stage='edit', parked_until_utc=null, finished_at=null, "
+              + "started_at=coalesce(c.started_at, clock_timestamp()), updated_at=clock_timestamp(), "
+              + "steering_notes_json=c.steering_notes_json || jsonb_build_array(jsonb_build_object('at', ?::text, 'action', ?::text, 'note', ?::text)) "
+              + "from swe_deployment_runs r where c.cell_id=?::uuid and c.owner_id=? and c.status=? and c.updated_at=?::timestamptz "
+              + "and r.deployment_id=c.deployment_id and r.wave_handoff_mode='auto_on_green' and r.status not in ('completed','aborted') "
+              + "and r.current_wave_index=c.wave_index",
+          Instant.now().toString(), action, note, cell.path("cell_id").asText(), owner, cell.path("status").asText(),
+          cell.path("updated_at").asText());
+      if (taken == 0) return false;
+      transitionPackageInProgress(owner, enclave, UUID.fromString(cell.path("package_id").asText()),
+          "Automatic run " + deploymentId + ": " + action);
+      reconcileRunStatus(owner, enclave, deploymentId);
+      log.info("SWE wave cell {} (WBS {}): {} {}", cell.path("cell_id").asText(), cell.path("wbs_code").asText(), action, note);
+      return true;
+    });
+  }
+
+  private void addNote(long owner, String enclave, JsonNode cell, String action, String note) {
+    asSystem(enclave, () -> jdbc.update(
+        "update swe_deployment_cells set steering_notes_json=steering_notes_json || "
+            + "jsonb_build_array(jsonb_build_object('at', ?::text, 'action', ?::text, 'note', ?::text)) "
+            + "where cell_id=?::uuid and owner_id=? and updated_at=?::timestamptz",
+        Instant.now().toString(), action, note, cell.path("cell_id").asText(), owner, cell.path("updated_at").asText()));
+  }
+
+  private void dispatchAgain(long owner, String enclave, JsonNode run, JsonNode cell) {
+    List<String> files = new ArrayList<>();
+    cell.path("predicted_files_json").forEach(f -> files.add(f.asText()));
+    dispatchCellToPraxis(owner, enclave, run.path("repo").asText(), run.path("selected_pool").asText(LOCAL_POOL),
+        clampMaxTurns(run.path("max_turns").asInt(DEFAULT_MAX_TURNS)), PraxisIdentity.of(owner),
+        new DispatchedCell(UUID.fromString(cell.path("cell_id").asText()), new PlannedCell(
+            cell.path("package_id").asText(), cell.path("wbs_code").asText(), cell.path("package_title").asText(),
+            cell.path("wave_index").asInt(0), 0, false, "", files, cell.path("worktree_branch").asText(),
+            cell.path("parent_branch").asText(), List.of(), List.of()), UUID.fromString(run.path("deployment_id").asText())),
+        "auto" + Instant.now().toEpochMilli());
+  }
+
+  private boolean quotaShort(long owner, JsonNode run) {
+    String pool = run.path("selected_pool").asText(LOCAL_POOL);
+    return !LOCAL_POOL.equals(pool) && isCloudQuotaAtOrBelowFloor(fetchQuota(PraxisIdentity.of(owner)), pool);
+  }
+
+  private static boolean quietFor(JsonNode cell, Duration time) {
+    return java.time.OffsetDateTime.parse(cell.path("updated_at").asText()).toInstant().plus(time).isBefore(Instant.now());
+  }
+
+  private static String lastAction(JsonNode cell) {
+    JsonNode notes = cell.path("steering_notes_json");
+    for (int i = notes.size() - 1; i >= 0; i--) {
+      String action = notes.get(i).path("action").asText();
+      if (!"inject_note".equals(action)) return action;
+    }
+    return "";
+  }
+
+  /** Automatic attempts since the user last acted on the cell: a retry by hand starts the count again. */
+  static int automaticRetries(JsonNode cell) {
+    int used = 0;
+    for (JsonNode note : cell.path("steering_notes_json")) {
+      String action = note.path("action").asText();
+      if ("auto_retry".equals(action)) used++;
+      else if (STEER_ACTIONS.contains(action) && !"inject_note".equals(action)) used = 0;
+    }
+    return used;
+  }
+
   void advanceIfFinished(long owner, String enclave, UUID deploymentId) {
     JsonNode run = asSystem(enclave, () -> loadRun(owner, enclave, deploymentId));
     int wave = run.path("current_wave_index").asInt();
@@ -568,10 +788,7 @@ public class SweWaveDeploymentService {
       if (cell.hasNonNull("pr_number")) continue;
       // Only the open enclave may ask GitHub; the names of branches stay inside the others.
       if (!"internal_eng".equals(enclave)) return;
-      Instant since = cell.hasNonNull("started_at")
-          ? java.time.OffsetDateTime.parse(cell.path("started_at").asText()).toInstant() : null;
-      Integer number = github.pullOfBranch(
-          run.path("repo").asText(), pushedBranch(cell.path("worktree_branch").asText()), since);
+      Integer number = findPullRequest(run, cell);
       if (number == null) return;
       asSystem(enclave, () -> jdbc.update(
           "update swe_deployment_cells set pr_number=?, updated_at=clock_timestamp() where cell_id=? and owner_id=? and pr_number is null",
@@ -616,7 +833,7 @@ public class SweWaveDeploymentService {
     String repo = runMeta.path("repo").asText("");
     JsonNode quota = LOCAL_POOL.equals(pool) ? null : fetchQuota(principal);
     boolean quotaParked = !LOCAL_POOL.equals(pool) && isCloudQuotaAtOrBelowFloor(quota, pool);
-    // Nothing wakes parked cells, so an automatic run waits here and the next sweep asks again.
+    // An automatic run waits here and the next sweep asks again.
     if (auto && quotaParked) return (ObjectNode) runMeta;
 
     List<DispatchedCell> activated = records.inside(enclave, () -> {
@@ -821,6 +1038,7 @@ public class SweWaveDeploymentService {
             + "Implement it completely with unit/regression tests. Name each requirement as "
             + changeSlug + "/REQ-… in a comment of the test that checks it.\n"
             + "Work on branch " + pushBranch + " (based on " + parentBranch + "), open a pull request, and do not merge it.\n"
+            + "If that branch is already on the remote, an earlier attempt pushed it: continue from it and use its pull request.\n"
             + "Predicted touch-set: " + String.join(", ", cell.predictedFiles()) + ".\n"
             + "Answer with the PR URL, verification results, and mutant kill rate if measured.");
 
@@ -954,7 +1172,37 @@ public class SweWaveDeploymentService {
     }
   }
 
+  /**
+   * Shows a cell whose Praxis process ended without a result as failed, with the reason in its steering log. Only the
+   * process the cell is linked to now may do so, and only from one of the statuses {@code from}. Call inside the enclave.
+   */
+  static boolean markCellFailed(
+      JdbcTemplate jdbc, EnclaveRecords records, long owner, String enclave, UUID deploymentId, UUID cellId,
+      String processId, String from, String action, String reason) {
+    List<String> rows = jdbc.queryForList(
+        "select steering_notes_json::text from swe_deployment_cells where owner_id=? and custody_tier=? "
+            + "and deployment_id=? and cell_id=? and praxis_process_id=? and status=any(string_to_array(?, ',')) for update",
+        String.class, owner, enclave, deploymentId, cellId, processId, from);
+    if (rows.isEmpty()) return false;
+    String note = reason == null ? "" : reason;
+    ArrayNode notes = (ArrayNode) records.read(rows.get(0));
+    notes.addObject()
+        .put("at", Instant.now().toString())
+        .put("action", action)
+        .put("note", note.length() > 500 ? note.substring(0, 500) : note);
+    jdbc.update(
+        "update swe_deployment_cells set status='failed', steering_notes_json=?::jsonb, updated_at=clock_timestamp() "
+            + "where cell_id=? and deployment_id=? and owner_id=?",
+        notes.toString(), cellId, deploymentId, owner);
+    reconcileRunStatus(jdbc, owner, enclave, deploymentId);
+    return true;
+  }
+
   private void reconcileRunStatus(long owner, String enclave, UUID deploymentId) {
+    reconcileRunStatus(jdbc, owner, enclave, deploymentId);
+  }
+
+  private static void reconcileRunStatus(JdbcTemplate jdbc, long owner, String enclave, UUID deploymentId) {
     List<String> statuses = jdbc.queryForList(
         "select status from swe_deployment_cells where deployment_id=? and owner_id=? and custody_tier=?",
         String.class, deploymentId, owner, enclave);

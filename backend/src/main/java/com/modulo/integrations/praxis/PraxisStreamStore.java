@@ -46,6 +46,16 @@ public class PraxisStreamStore {
         + "ON CONFLICT (owner_id, process_id) DO NOTHING", ownerId, processId, onBehalfOf);
   }
 
+  /**
+   * Follows a process again after a retry: the bridge stopped when the earlier attempt ended. Reading goes on after
+   * {@code last_cursor}, so no event is stored twice.
+   */
+  public void reopen(long ownerId, String processId) {
+    jdbc.update("UPDATE praxis_stream_cursors SET state='active', attempts=0, last_error=NULL, lease_owner=NULL, "
+        + "leased_until=NULL, next_attempt_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP "
+        + "WHERE owner_id=? AND process_id=? AND state<>'active'", ownerId, processId);
+  }
+
   /** Leases up to {@code limit} due active cursors whose lease is free or expired. */
   public List<Cursor> claim(String instance, int limit, long leaseSeconds) {
     if (limit <= 0) return List.of();
