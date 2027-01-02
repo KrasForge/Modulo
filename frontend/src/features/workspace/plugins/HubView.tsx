@@ -13,6 +13,7 @@ import { InboxCommandPerspective } from '../inboxHub/InboxCommandPerspective';
 import type { HostStatus } from '../shell/hostStatus';
 import { STAGE_GUIDES, stageGuideText } from './stageGuides';
 import { IncomingButton } from '../FlowControls';
+import { StageRhythmButton } from './StageRhythmButton';
 import { FlowCaptureProcessor } from '../FlowCaptureProcessor';
 import { AwarenessAutoFlag } from '../AwarenessAutoFlag';
 import { DecisionReviewDue } from '../DecisionReviewDue';
@@ -404,6 +405,7 @@ export function HubView({
                   className="rounded-none border-0 bg-transparent px-0 py-0"
                 />
                 {stage && isStage(stage) && <IncomingButton stage={stage} onOpen={onSelectTab} />}
+                {stage && <StageRhythmButton stage={stage} />}
               </div>
             )}
           </div>
