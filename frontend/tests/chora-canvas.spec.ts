@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 async function open(page: Page, part: string) {
@@ -18,6 +18,11 @@ async function accessible(page: Page) {
     }, theme);
     expect(found, theme).toEqual([]);
   }
+}
+/** Chooses in a combobox: the options are in a layer above the page. */
+async function choose(field: Locator, option: string) {
+  await field.click();
+  await field.page().getByRole('option', { name: option, exact: true }).click();
 }
 /** An empty canvas makes a small PNG, a picture a larger one. */
 const drawn = (page: Page) => page.locator('canvas').first().screenshot().then((png) => png.length);
@@ -39,9 +44,9 @@ test('a graph is read with the keyboard, the pointer and the table', async ({ pa
   await expect(status).toContainText('nodes within 1 step');
   await page.keyboard.press('Escape');
   await expect(status).toContainText('400 nodes');
-  await page.getByLabel('Cluster').selectOption('2');
+  await choose(page.getByLabel('Cluster'), '2 (100 nodes)');
   await expect(status).toContainText('100 nodes');
-  await page.getByLabel('Cluster').selectOption('all');
+  await choose(page.getByLabel('Cluster'), 'all');
 
   await page.getByRole('button', { name: 'Table' }).click();
   await page.getByRole('button', { name: 'Node 6', exact: true }).click();
@@ -60,8 +65,8 @@ test('a drawing becomes a model that runs, without a pointer', async ({ page }) 
   const form = page.getByRole('form', { name: 'Add an element' });
   await form.getByLabel('Name and value').fill('Water = 20');
   await page.keyboard.press('Enter');
-  await form.getByLabel('Element').selectOption('Flow');
-  await form.getByLabel('From').selectOption('Water = 20');
+  await choose(form.getByLabel('Element'), 'Flow');
+  await choose(form.getByLabel('From'), 'Water = 20');
   await form.getByLabel('Name and value').fill('drain = 0.05');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'stock water' })).toBeVisible();
@@ -110,7 +115,7 @@ test('the model can be drawn, corrected and scrubbed with the pointer', async ({
   await page.getByRole('textbox', { name: 'Text of box-1' }).fill('Sewer = 1');
   await expect(page.getByRole('button', { name: 'stock sewer' })).toBeVisible();
 
-  await page.getByText('Model', { exact: true }).click();
+  await page.getByText('Model source (chora.model-v2)').click();
   const model = page.getByLabel(/^What was read/);
   await model.fill('{ "schema": ');
   await page.getByRole('button', { name: 'Use this model' }).click();
@@ -120,7 +125,7 @@ test('the model can be drawn, corrected and scrubbed with the pointer', async ({
 
 test('recordings of Laplace and Praxis go on the same timeline', async ({ page }) => {
   await open(page, 'recordings');
-  const file = page.getByLabel(/^File/);
+  const file = page.getByLabel('Recording file');
   const slider = page.getByRole('slider', { name: /^Position in/ });
   const answer = (epoch: number) => `last write at epoch=${epoch} offset=3 insn=9 pid=1 rip=0x401000`;
   await file.setInputFiles({ name: 'writes.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ writes: [{ addr: '0x10', len: 4, answer: answer(7) }, { addr: '0x20', len: 4, answer: answer(2) }] })) });
