@@ -365,8 +365,22 @@ export interface IntakeSession {
   /** Populated when spawned from another intake session (e.g. Awareness -> Deep Research) without mutating parent. */
   readonly originSessionId?: string;
   readonly originMode?: IntakeModeId;
+  /** Typed workspace links binding this session to Modulo WBS packages, missions, RAID, or RTM items (REQ-046). */
+  readonly workspaceLinks?: readonly IntakeWorkspaceLink[];
+  /** Discovery trail steps preserved across park/resume cycles (REQ-047). */
+  readonly trail?: readonly string[];
+  /** Enclave custody tier bound when the session started or was parked (REQ-047). */
+  readonly enclaveCustody?: string;
   readonly startedAt: string;
   readonly updatedAt: string;
+}
+
+export interface IntakeWorkspaceLink {
+  readonly system: 'modulo';
+  readonly workspace_id: string;
+  readonly kind: string;
+  readonly id: string;
+  readonly version: number;
 }
 
 export interface CreateIntakeSessionInput {
@@ -377,6 +391,9 @@ export interface CreateIntakeSessionInput {
   workflow?: string;
   originSessionId?: string;
   originMode?: IntakeModeId;
+  workspaceLinks?: readonly IntakeWorkspaceLink[];
+  trail?: readonly string[];
+  enclaveCustody?: string;
   sessionId?: string;
   now?: Date;
 }
@@ -540,6 +557,9 @@ export function createIntakeSession(input: CreateIntakeSessionInput): IntakeSess
     workflow: input.workflow ?? def.boundSlashWorkflows[0] ?? '/intake',
     ...(input.originSessionId ? { originSessionId: input.originSessionId } : {}),
     ...(input.originMode ? { originMode: input.originMode } : {}),
+    ...(input.workspaceLinks?.length ? { workspaceLinks: input.workspaceLinks.map((l) => ({ ...l })) } : {}),
+    ...(input.trail?.length ? { trail: [...input.trail] } : {}),
+    ...(input.enclaveCustody ? { enclaveCustody: input.enclaveCustody } : {}),
     startedAt: nowIso,
     updatedAt: nowIso,
   };

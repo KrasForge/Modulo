@@ -328,6 +328,8 @@ export interface MissionEntityV1 {
   vault_note_id?: number;
   revision?: number;
   logged_focus_minutes?: number;
+  /** Optional Hill Chart position (0-100); <50 is uphill and eligible for Uphill Discovery (REQ-046). */
+  hill_position_pct?: number;
 }
 
 export type SystemGateState =
