@@ -85,6 +85,9 @@ class NoesisIntakeControllerTest {
     JsonNode readiness = (JsonNode) body.get("readiness");
     assertEquals("noesis_v2_engine", readiness.path("source_mode").asText());
     assertEquals(10, readiness.path("modes").size());
+    // canonical-mode-order/REQ-036: 4. Problem-Solving precedes 5. Decision Support, dispatched by snake_case slug
+    assertEquals("problem_solving", readiness.path("modes").get(3).path("mode").asText());
+    assertEquals("decision_support", readiness.path("modes").get(4).path("mode").asText());
     JsonNode maintenance = readiness.path("modes").get(9);
     assertEquals("Maintenance", maintenance.path("mode").asText());
     assertEquals(false, maintenance.path("native_start_possible").asBoolean());
