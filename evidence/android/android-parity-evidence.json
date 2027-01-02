@@ -2,10 +2,10 @@
   "generatedBy": "frontend/scripts/phoneParity.mjs",
   "note": "Phone-viewport (412x883, touch) sweep of every contributed view with the whole catalog installed against an in-memory plugin-state API. Device runs are recorded by the android-emulator CI job.",
   "summary": {
-    "views": 311,
+    "views": 513,
     "failed": 0,
     "recordViews": 52,
-    "persisted": 18
+    "persisted": 16
   },
   "results": [
     {
@@ -13,7 +13,7 @@
       "plugin": "audit-core-browser",
       "rendered": true,
       "title": "Core Browser",
-      "shown": "audit-core-browser",
+      "shown": "group-audit-engagement",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -23,7 +23,7 @@
       "plugin": "audit-core-findings",
       "rendered": true,
       "title": "Output Findings",
-      "shown": "audit-core-findings",
+      "shown": "group-audit-findings",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -33,7 +33,7 @@
       "plugin": "audit-core-overview",
       "rendered": true,
       "title": "Phases",
-      "shown": "audit-core-overview",
+      "shown": "group-audit-engagement",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -43,7 +43,7 @@
       "plugin": "audit-core-remediation",
       "rendered": true,
       "title": "Remediation",
-      "shown": "audit-core-remediation",
+      "shown": "group-audit-delivery",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -53,7 +53,7 @@
       "plugin": "audit-core-report",
       "rendered": true,
       "title": "Generated Report",
-      "shown": "audit-core-report",
+      "shown": "group-audit-delivery",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -63,7 +63,7 @@
       "plugin": "audit-core-scope",
       "rendered": true,
       "title": "Scope",
-      "shown": "audit-core-scope",
+      "shown": "group-audit-engagement",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -73,7 +73,7 @@
       "plugin": "audit-core-tests",
       "rendered": true,
       "title": "Tests & Exploits",
-      "shown": "audit-core-tests",
+      "shown": "group-audit-findings",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -83,7 +83,7 @@
       "plugin": "audit-core-threats",
       "rendered": true,
       "title": "Threats",
-      "shown": "audit-core-threats",
+      "shown": "group-audit-engagement",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -93,7 +93,7 @@
       "plugin": "audit-reports",
       "rendered": true,
       "title": "Report Builder",
-      "shown": "audit-reports",
+      "shown": "group-audit-delivery",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -113,7 +113,7 @@
       "plugin": "business-contracts",
       "rendered": true,
       "title": "Contracts",
-      "shown": "business-contracts",
+      "shown": "group-business-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -133,7 +133,7 @@
       "plugin": "business-directory",
       "rendered": true,
       "title": "Directory",
-      "shown": "business-directory",
+      "shown": "group-business-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -143,7 +143,7 @@
       "plugin": "business-obligations",
       "rendered": true,
       "title": "Obligations",
-      "shown": "business-obligations",
+      "shown": "group-business-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -153,18 +153,20 @@
       "plugin": "business-operations",
       "rendered": true,
       "title": "Operations",
-      "shown": "business-operations",
+      "shown": "group-business-ops",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "business-reconciliation",
       "plugin": "business-reconciliation",
       "rendered": true,
       "title": "Reconciliation",
-      "shown": "business-reconciliation",
+      "shown": "group-business-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -184,7 +186,7 @@
       "plugin": "calendar-view",
       "rendered": true,
       "title": "Calendar",
-      "shown": "planner",
+      "shown": "calendar",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -198,7 +200,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Add note",
+      "namespaces": []
     },
     {
       "view": "career-dashboard",
@@ -215,7 +219,7 @@
       "plugin": "career-opportunities",
       "rendered": true,
       "title": "Applications",
-      "shown": "career-opportunities",
+      "shown": "group-career",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -225,7 +229,17 @@
       "plugin": "career-portfolio",
       "rendered": true,
       "title": "CV",
-      "shown": "career-portfolio",
+      "shown": "group-career",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "career-records",
+      "plugin": "career-portfolio",
+      "rendered": true,
+      "title": "Records",
+      "shown": "group-career",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -235,7 +249,7 @@
       "plugin": "career-profiles",
       "rendered": true,
       "title": "Profiles",
-      "shown": "career-profiles",
+      "shown": "group-career",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -245,7 +259,7 @@
       "plugin": "career-projects",
       "rendered": true,
       "title": "Portfolio",
-      "shown": "career-projects",
+      "shown": "group-career",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -261,11 +275,291 @@
       "overflow": []
     },
     {
+      "view": "comms.calendar_scheduling_links",
+      "plugin": "comms.calendar_scheduling_links",
+      "rendered": true,
+      "title": "Calendar Scheduling Links",
+      "shown": "comms.calendar_scheduling_links",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.contact_dedup_enrichment",
+      "plugin": "comms.contact_dedup_enrichment",
+      "rendered": true,
+      "title": "Contact Dedup Enrichment",
+      "shown": "comms.contact_dedup_enrichment",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.correspondence_archive",
+      "plugin": "comms.correspondence_archive",
+      "rendered": true,
+      "title": "Correspondence Archive",
+      "shown": "comms.correspondence_archive",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.discourse_forum_watcher",
+      "plugin": "comms.discourse_forum_watcher",
+      "rendered": true,
+      "title": "Discourse Forum Watcher",
+      "shown": "comms.discourse_forum_watcher",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.email_jmap_imap_bridge",
+      "plugin": "comms.email_jmap_imap_bridge",
+      "rendered": true,
+      "title": "Email JMAP IMAP Bridge",
+      "shown": "comms.email_jmap_imap_bridge",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.encrypted_drop_portal",
+      "plugin": "comms.encrypted_drop_portal",
+      "rendered": true,
+      "title": "Encrypted Drop Portal",
+      "shown": "comms.encrypted_drop_portal",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.matrix_chat_bridge",
+      "plugin": "comms.matrix_chat_bridge",
+      "rendered": true,
+      "title": "Matrix Chat Bridge",
+      "shown": "comms.matrix_chat_bridge",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.newsletter_digest_compiler",
+      "plugin": "comms.newsletter_digest_compiler",
+      "rendered": true,
+      "title": "Newsletter Digest Compiler",
+      "shown": "comms.newsletter_digest_compiler",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.personal_crm_rolodex",
+      "plugin": "comms.personal_crm_rolodex",
+      "rendered": true,
+      "title": "Personal CRM Rolodex",
+      "shown": "comms.personal_crm_rolodex",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.rss_atom_reader",
+      "plugin": "comms.rss_atom_reader",
+      "rendered": true,
+      "title": "RSS Atom Reader",
+      "shown": "comms.rss_atom_reader",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.signal_telegram_ingest",
+      "plugin": "comms.signal_telegram_ingest",
+      "rendered": true,
+      "title": "Signal Telegram Ingest",
+      "shown": "comms.signal_telegram_ingest",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.social_posse_syndicator",
+      "plugin": "comms.social_posse_syndicator",
+      "rendered": true,
+      "title": "Social Posse Syndicator",
+      "shown": "comms.social_posse_syndicator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.survey_form_collector",
+      "plugin": "comms.survey_form_collector",
+      "rendered": true,
+      "title": "Survey Form Collector",
+      "shown": "comms.survey_form_collector",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "comms.voice_transcription_memo",
+      "plugin": "comms.voice_transcription_memo",
+      "rendered": true,
+      "title": "Voice Transcription Memo",
+      "shown": "comms.voice_transcription_memo",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.caldav_carddav_sync",
+      "plugin": "core_ops.caldav_carddav_sync",
+      "rendered": true,
+      "title": "Caldav Carddav Sync",
+      "shown": "core_ops.caldav_carddav_sync",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.command_palette_omnibar",
+      "plugin": "core_ops.command_palette_omnibar",
+      "rendered": true,
+      "title": "Command Palette Omnibar",
+      "shown": "core_ops.command_palette_omnibar",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.credentials_secret_broker",
+      "plugin": "core_ops.credentials_secret_broker",
+      "rendered": true,
+      "title": "Credentials Secret Broker",
+      "shown": "core_ops.credentials_secret_broker",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.custom_entity_builder",
+      "plugin": "core_ops.custom_entity_builder",
+      "rendered": true,
+      "title": "Custom Entity Builder",
+      "shown": "core_ops.custom_entity_builder",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.digital_estate_deadman",
+      "plugin": "core_ops.digital_estate_deadman",
+      "rendered": true,
+      "title": "Digital Estate Deadman",
+      "shown": "core_ops.digital_estate_deadman",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.key_keyring_custody",
+      "plugin": "core_ops.key_keyring_custody",
+      "rendered": true,
+      "title": "Key Keyring Custody",
+      "shown": "core_ops.key_keyring_custody",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.legal_identity_dossier",
+      "plugin": "core_ops.legal_identity_dossier",
+      "rendered": true,
+      "title": "Legal Identity Dossier",
+      "shown": "core_ops.legal_identity_dossier",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.mobile_offline_crdt_sync",
+      "plugin": "core_ops.mobile_offline_crdt_sync",
+      "rendered": true,
+      "title": "Mobile Offline CRDT Sync",
+      "shown": "core_ops.mobile_offline_crdt_sync",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.plugin_pack_manager",
+      "plugin": "core_ops.plugin_pack_manager",
+      "rendered": true,
+      "title": "Plugin Pack Manager",
+      "shown": "core_ops.plugin_pack_manager",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.self_audit_telemetry",
+      "plugin": "core_ops.self_audit_telemetry",
+      "rendered": true,
+      "title": "Self Audit Telemetry",
+      "shown": "core_ops.self_audit_telemetry",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.storage_s3_webdav_git_ipfs",
+      "plugin": "core_ops.storage_s3_webdav_git_ipfs",
+      "rendered": true,
+      "title": "Storage S3 Webdav GIT Ipfs",
+      "shown": "core_ops.storage_s3_webdav_git_ipfs",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.tlp_custody_firewall",
+      "plugin": "core_ops.tlp_custody_firewall",
+      "rendered": true,
+      "title": "TLP Custody Firewall",
+      "shown": "core_ops.tlp_custody_firewall",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.universal_export_archiver",
+      "plugin": "core_ops.universal_export_archiver",
+      "rendered": true,
+      "title": "Universal Export Archiver",
+      "shown": "core_ops.universal_export_archiver",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "core_ops.universal_importer_migrator",
+      "plugin": "core_ops.universal_importer_migrator",
+      "rendered": true,
+      "title": "Universal Importer Migrator",
+      "shown": "core_ops.universal_importer_migrator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "cti-actors",
       "plugin": "cti-actors",
       "rendered": true,
       "title": "Actors",
-      "shown": "cti-actors",
+      "shown": "group-cti-entities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -275,7 +569,7 @@
       "plugin": "cti-campaigns",
       "rendered": true,
       "title": "Campaigns",
-      "shown": "cti-campaigns",
+      "shown": "group-cti-entities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -295,7 +589,7 @@
       "plugin": "cti-dashboard",
       "rendered": true,
       "title": "Graph",
-      "shown": "cti-graph",
+      "shown": "group-cti-analysis",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -305,7 +599,7 @@
       "plugin": "cti-dashboard",
       "rendered": true,
       "title": "ATT&CK",
-      "shown": "cti-attack",
+      "shown": "group-cti-analysis",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -315,7 +609,7 @@
       "plugin": "cti-dashboard",
       "rendered": true,
       "title": "STIX / MISP / CSV",
-      "shown": "cti-exchange",
+      "shown": "group-cti-reporting",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -325,7 +619,7 @@
       "plugin": "cti-dashboard",
       "rendered": true,
       "title": "TAXII",
-      "shown": "cti-taxii",
+      "shown": "group-cti-reporting",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -335,7 +629,7 @@
       "plugin": "cti-disclosures",
       "rendered": true,
       "title": "Disclosures",
-      "shown": "cti-disclosures",
+      "shown": "group-cti-reporting",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -345,7 +639,7 @@
       "plugin": "cti-enrichment",
       "rendered": true,
       "title": "Enrichment",
-      "shown": "cti-enrichment",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -355,7 +649,7 @@
       "plugin": "cti-findings",
       "rendered": true,
       "title": "Findings",
-      "shown": "cti-findings",
+      "shown": "group-cti-reporting",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -365,7 +659,7 @@
       "plugin": "cti-identities",
       "rendered": true,
       "title": "Identities",
-      "shown": "cti-identities",
+      "shown": "group-cti-entities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -375,7 +669,7 @@
       "plugin": "cti-indicators",
       "rendered": true,
       "title": "Indicators",
-      "shown": "cti-indicators",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -385,7 +679,7 @@
       "plugin": "cti-infrastructure",
       "rendered": true,
       "title": "Infrastructure",
-      "shown": "cti-infrastructure",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -395,7 +689,7 @@
       "plugin": "cti-leads",
       "rendered": true,
       "title": "Leads",
-      "shown": "cti-leads",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -405,7 +699,7 @@
       "plugin": "cti-malware",
       "rendered": true,
       "title": "Malware",
-      "shown": "cti-malware",
+      "shown": "group-cti-entities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -415,7 +709,7 @@
       "plugin": "cti-tasks",
       "rendered": true,
       "title": "Tasks",
-      "shown": "cti-tasks",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -425,7 +719,7 @@
       "plugin": "cti-transactions",
       "rendered": true,
       "title": "Transactions",
-      "shown": "cti-transactions",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -435,7 +729,7 @@
       "plugin": "cti-victims",
       "rendered": true,
       "title": "Victims",
-      "shown": "cti-victims",
+      "shown": "group-cti-entities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -445,7 +739,7 @@
       "plugin": "cti-watches",
       "rendered": true,
       "title": "Watches",
-      "shown": "cti-watches",
+      "shown": "group-cti-observables",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -471,11 +765,131 @@
       "overflow": []
     },
     {
+      "view": "data_science.bayesian_forecast_tracker",
+      "plugin": "data_science.bayesian_forecast_tracker",
+      "rendered": true,
+      "title": "Bayesian Forecast Tracker",
+      "shown": "data_science.bayesian_forecast_tracker",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.benchmark_ab_evaluator",
+      "plugin": "data_science.benchmark_ab_evaluator",
+      "rendered": true,
+      "title": "Benchmark Ab Evaluator",
+      "shown": "data_science.benchmark_ab_evaluator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.duckdb_sql_workbench",
+      "plugin": "data_science.duckdb_sql_workbench",
+      "rendered": true,
+      "title": "Duckdb SQL Workbench",
+      "shown": "data_science.duckdb_sql_workbench",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.feature_embedding_atlas",
+      "plugin": "data_science.feature_embedding_atlas",
+      "rendered": true,
+      "title": "Feature Embedding Atlas",
+      "shown": "data_science.feature_embedding_atlas",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.local_model_eval_arena",
+      "plugin": "data_science.local_model_eval_arena",
+      "rendered": true,
+      "title": "Local Model Eval Arena",
+      "shown": "data_science.local_model_eval_arena",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.optimization_solver_desk",
+      "plugin": "data_science.optimization_solver_desk",
+      "rendered": true,
+      "title": "Optimization Solver Desk",
+      "shown": "data_science.optimization_solver_desk",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.parquet_etl_compactor",
+      "plugin": "data_science.parquet_etl_compactor",
+      "rendered": true,
+      "title": "Parquet Etl Compactor",
+      "shown": "data_science.parquet_etl_compactor",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.reactive_notebook_studio",
+      "plugin": "data_science.reactive_notebook_studio",
+      "rendered": true,
+      "title": "Reactive Notebook Studio",
+      "shown": "data_science.reactive_notebook_studio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.symbolic_math_cas",
+      "plugin": "data_science.symbolic_math_cas",
+      "rendered": true,
+      "title": "Symbolic Math Cas",
+      "shown": "data_science.symbolic_math_cas",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.synthetic_fixture_gen",
+      "plugin": "data_science.synthetic_fixture_gen",
+      "rendered": true,
+      "title": "Synthetic Fixture Gen",
+      "shown": "data_science.synthetic_fixture_gen",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.tabular_profiler_cleaner",
+      "plugin": "data_science.tabular_profiler_cleaner",
+      "rendered": true,
+      "title": "Tabular Profiler Cleaner",
+      "shown": "data_science.tabular_profiler_cleaner",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "data_science.timeseries_anomaly_lab",
+      "plugin": "data_science.timeseries_anomaly_lab",
+      "rendered": true,
+      "title": "Timeseries Anomaly Lab",
+      "shown": "data_science.timeseries_anomaly_lab",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "decision-journal",
       "plugin": "decision-journal",
       "rendered": true,
       "title": "Decision Journal",
-      "shown": "decision-journal",
+      "shown": "group-decision-support",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -485,7 +899,7 @@
       "plugin": "education-assignments",
       "rendered": true,
       "title": "Assignments",
-      "shown": "education-core",
+      "shown": "education-assignments",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -495,7 +909,7 @@
       "plugin": "education-core",
       "rendered": true,
       "title": "Courses",
-      "shown": "education-core",
+      "shown": "group-learning-tracks",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -510,7 +924,7 @@
       "plugin": "education-curriculum",
       "rendered": true,
       "title": "Curriculum",
-      "shown": "education-core",
+      "shown": "education-curriculum",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -520,7 +934,7 @@
       "plugin": "education-dashboard",
       "rendered": true,
       "title": "Dashboard",
-      "shown": "education-core",
+      "shown": "education-dashboard",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -530,7 +944,7 @@
       "plugin": "education-study",
       "rendered": true,
       "title": "Study",
-      "shown": "education-core",
+      "shown": "education-study",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -549,30 +963,34 @@
       "view": "electronics-lab",
       "plugin": "electronics-lab",
       "rendered": true,
-      "title": "Build & Test",
-      "shown": "electronics-lab",
+      "title": "Bench & DSP",
+      "shown": "group-bench-lab-ops",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "electronics-fpga",
       "plugin": "electronics-lab",
       "rendered": true,
-      "title": "FPGA builds",
-      "shown": "group-hardware-design",
+      "title": "Silicon & FPGA",
+      "shown": "group-electronics-silicon",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "electronics-parts",
       "plugin": "electronics-parts",
       "rendered": true,
-      "title": "Parts & BOM",
-      "shown": "group-electronics-parts",
+      "title": "Stock",
+      "shown": "group-bench-lab-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -581,8 +999,8 @@
       "view": "electronics-orders",
       "plugin": "electronics-parts",
       "rendered": true,
-      "title": "BOM & orders",
-      "shown": "group-electronics-parts",
+      "title": "Stock",
+      "shown": "group-bench-lab-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -591,8 +1009,8 @@
       "view": "electronics-projects",
       "plugin": "electronics-projects",
       "rendered": true,
-      "title": "Electronics projects",
-      "shown": "group-electronics-projects",
+      "title": "System & Boards",
+      "shown": "group-electronics-silicon",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -601,8 +1019,168 @@
       "view": "electronics-boards",
       "plugin": "electronics-projects",
       "rendered": true,
-      "title": "PCB revisions",
-      "shown": "group-electronics-projects",
+      "title": "PCB Revisions",
+      "shown": "group-electronics-silicon",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.api_protocol_playground",
+      "plugin": "engineering.api_protocol_playground",
+      "rendered": true,
+      "title": "API Protocol Playground",
+      "shown": "engineering.api_protocol_playground",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.basanos_audit_cockpit",
+      "plugin": "engineering.basanos_audit_cockpit",
+      "rendered": true,
+      "title": "Basanos Audit Cockpit",
+      "shown": "engineering.basanos_audit_cockpit",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.basanos_cpg_explorer",
+      "plugin": "engineering.basanos_cpg_explorer",
+      "rendered": true,
+      "title": "Basanos Cpg Explorer",
+      "shown": "engineering.basanos_cpg_explorer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.chora_sweep_dashboard",
+      "plugin": "engineering.chora_sweep_dashboard",
+      "rendered": true,
+      "title": "Chora Sweep Dashboard",
+      "shown": "engineering.chora_sweep_dashboard",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.dependency_sbom_watch",
+      "plugin": "engineering.dependency_sbom_watch",
+      "rendered": true,
+      "title": "Dependency Sbom Watch",
+      "shown": "engineering.dependency_sbom_watch",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.git_forge_projector",
+      "plugin": "engineering.git_forge_projector",
+      "rendered": true,
+      "title": "GIT Forge Projector",
+      "shown": "engineering.git_forge_projector",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.glossa_lowering_diff",
+      "plugin": "engineering.glossa_lowering_diff",
+      "rendered": true,
+      "title": "Glossa Lowering Diff",
+      "shown": "engineering.glossa_lowering_diff",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.incident_postmortem_desk",
+      "plugin": "engineering.incident_postmortem_desk",
+      "rendered": true,
+      "title": "Incident Postmortem Desk",
+      "shown": "engineering.incident_postmortem_desk",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.laplace_trace_viewer",
+      "plugin": "engineering.laplace_trace_viewer",
+      "rendered": true,
+      "title": "Laplace Trace Viewer",
+      "shown": "engineering.laplace_trace_viewer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.logos_proof_workbench",
+      "plugin": "engineering.logos_proof_workbench",
+      "rendered": true,
+      "title": "Logos Proof Workbench",
+      "shown": "engineering.logos_proof_workbench",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.mev_opportunity_desk",
+      "plugin": "engineering.mev_opportunity_desk",
+      "rendered": true,
+      "title": "MEV Opportunity Desk",
+      "shown": "engineering.mev_opportunity_desk",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.morphe_eda_viewport",
+      "plugin": "engineering.morphe_eda_viewport",
+      "rendered": true,
+      "title": "Morphe EDA Viewport",
+      "shown": "engineering.morphe_eda_viewport",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.oikos_fleet_status",
+      "plugin": "engineering.oikos_fleet_status",
+      "rendered": true,
+      "title": "Oikos Fleet Status",
+      "shown": "engineering.oikos_fleet_status",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.oikos_telemetry_lens",
+      "plugin": "engineering.oikos_telemetry_lens",
+      "rendered": true,
+      "title": "Oikos Telemetry Lens",
+      "shown": "engineering.oikos_telemetry_lens",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.praxis_graph_monitor",
+      "plugin": "engineering.praxis_graph_monitor",
+      "rendered": true,
+      "title": "Praxis Graph Monitor",
+      "shown": "engineering.praxis_graph_monitor",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "engineering.techne_session_inspector",
+      "plugin": "engineering.techne_session_inspector",
+      "rendered": true,
+      "title": "Techne Session Inspector",
+      "shown": "engineering.techne_session_inspector",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -612,7 +1190,7 @@
       "plugin": "euer-datev",
       "rendered": true,
       "title": "Bookkeeping",
-      "shown": "books",
+      "shown": "group-accounting",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -625,7 +1203,7 @@
       "plugin": "evidence-claims",
       "rendered": true,
       "title": "Claims",
-      "shown": "evidence-claims",
+      "shown": "group-research-evidence",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -645,7 +1223,7 @@
       "plugin": "evidence-library",
       "rendered": true,
       "title": "Sources",
-      "shown": "evidence-library",
+      "shown": "group-research-evidence",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -655,7 +1233,7 @@
       "plugin": "evidence-reproducibility",
       "rendered": true,
       "title": "Reproducibility",
-      "shown": "evidence-reproducibility",
+      "shown": "group-research-evidence",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -665,7 +1243,147 @@
       "plugin": "executable-runbooks",
       "rendered": true,
       "title": "Executable Runbooks",
-      "shown": "executable-runbooks",
+      "shown": "group-procedures",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.clingo_cycle_planner",
+      "plugin": "execution.clingo_cycle_planner",
+      "rendered": true,
+      "title": "Clingo Cycle Planner",
+      "shown": "execution.clingo_cycle_planner",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.decision_journal",
+      "plugin": "execution.decision_journal",
+      "rendered": true,
+      "title": "Decision Journal",
+      "shown": "execution.decision_journal",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.deep_work_timer",
+      "plugin": "execution.deep_work_timer",
+      "rendered": true,
+      "title": "Deep Work Timer",
+      "shown": "execution.deep_work_timer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.delegation_waiting_for",
+      "plugin": "execution.delegation_waiting_for",
+      "rendered": true,
+      "title": "Delegation Waiting For",
+      "shown": "execution.delegation_waiting_for",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.gantt_critical_path",
+      "plugin": "execution.gantt_critical_path",
+      "rendered": true,
+      "title": "Gantt Critical Path",
+      "shown": "execution.gantt_critical_path",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.habit_ritual_tracker",
+      "plugin": "execution.habit_ritual_tracker",
+      "rendered": true,
+      "title": "Habit Ritual Tracker",
+      "shown": "execution.habit_ritual_tracker",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.kanban_sprint_board",
+      "plugin": "execution.kanban_sprint_board",
+      "rendered": true,
+      "title": "Kanban Sprint Board",
+      "shown": "execution.kanban_sprint_board",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.meeting_agenda_minutes",
+      "plugin": "execution.meeting_agenda_minutes",
+      "rendered": true,
+      "title": "Meeting Agenda Minutes",
+      "shown": "execution.meeting_agenda_minutes",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.okr_goal_alignment",
+      "plugin": "execution.okr_goal_alignment",
+      "rendered": true,
+      "title": "OKR Goal Alignment",
+      "shown": "execution.okr_goal_alignment",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.project_portfolio",
+      "plugin": "execution.project_portfolio",
+      "rendered": true,
+      "title": "Project Portfolio",
+      "shown": "execution.project_portfolio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.review_retrospective",
+      "plugin": "execution.review_retrospective",
+      "rendered": true,
+      "title": "Review Retrospective",
+      "shown": "execution.review_retrospective",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.risk_premortem_register",
+      "plugin": "execution.risk_premortem_register",
+      "rendered": true,
+      "title": "Risk Premortem Register",
+      "shown": "execution.risk_premortem_register",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.task_ledger",
+      "plugin": "execution.task_ledger",
+      "rendered": true,
+      "title": "Task Ledger",
+      "shown": "execution.task_ledger",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "execution.unified_calendar",
+      "plugin": "execution.unified_calendar",
+      "rendered": true,
+      "title": "Unified Calendar",
+      "shown": "execution.unified_calendar",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -675,7 +1393,7 @@
       "plugin": "feeds-reading-inbox",
       "rendered": true,
       "title": "Feeds & Reading Inbox",
-      "shown": "feeds-reading-inbox",
+      "shown": "group-awareness-feeds",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -685,7 +1403,147 @@
       "plugin": "finance-subscriptions",
       "rendered": true,
       "title": "Subscriptions & contracts",
-      "shown": "finance-subscriptions",
+      "shown": "group-finance-recurring",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.bank_feed_ingestor",
+      "plugin": "finance.bank_feed_ingestor",
+      "rendered": true,
+      "title": "Bank Feed Ingestor",
+      "shown": "finance.bank_feed_ingestor",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.budget_cashflow_envelope",
+      "plugin": "finance.budget_cashflow_envelope",
+      "rendered": true,
+      "title": "Budget Cashflow Envelope",
+      "shown": "finance.budget_cashflow_envelope",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.double_entry_ledger",
+      "plugin": "finance.double_entry_ledger",
+      "rendered": true,
+      "title": "Double Entry Ledger",
+      "shown": "finance.double_entry_ledger",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.invoicing_receivables",
+      "plugin": "finance.invoicing_receivables",
+      "rendered": true,
+      "title": "Invoicing Receivables",
+      "shown": "finance.invoicing_receivables",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.multi_entity_intercompany",
+      "plugin": "finance.multi_entity_intercompany",
+      "rendered": true,
+      "title": "Multi Entity Intercompany",
+      "shown": "finance.multi_entity_intercompany",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.onchain_watch_only",
+      "plugin": "finance.onchain_watch_only",
+      "rendered": true,
+      "title": "Onchain Watch Only",
+      "shown": "finance.onchain_watch_only",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.portfolio_net_worth",
+      "plugin": "finance.portfolio_net_worth",
+      "rendered": true,
+      "title": "Portfolio Net Worth",
+      "shown": "finance.portfolio_net_worth",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.price_fx_oracle_cache",
+      "plugin": "finance.price_fx_oracle_cache",
+      "rendered": true,
+      "title": "Price Fx Oracle Cache",
+      "shown": "finance.price_fx_oracle_cache",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.real_estate_mortgage_calc",
+      "plugin": "finance.real_estate_mortgage_calc",
+      "rendered": true,
+      "title": "Real Estate Mortgage Calc",
+      "shown": "finance.real_estate_mortgage_calc",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.receipt_document_ocr",
+      "plugin": "finance.receipt_document_ocr",
+      "rendered": true,
+      "title": "Receipt Document OCR",
+      "shown": "finance.receipt_document_ocr",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.scenario_monte_carlo",
+      "plugin": "finance.scenario_monte_carlo",
+      "rendered": true,
+      "title": "Scenario Monte Carlo",
+      "shown": "finance.scenario_monte_carlo",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.subscription_recurring_audit",
+      "plugin": "finance.subscription_recurring_audit",
+      "rendered": true,
+      "title": "Subscription Recurring Audit",
+      "shown": "finance.subscription_recurring_audit",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.tax_lot_jurisdiction_prep",
+      "plugin": "finance.tax_lot_jurisdiction_prep",
+      "rendered": true,
+      "title": "Tax Lot Jurisdiction Prep",
+      "shown": "finance.tax_lot_jurisdiction_prep",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "finance.transaction_classifier",
+      "plugin": "finance.transaction_classifier",
+      "rendered": true,
+      "title": "Transaction Classifier",
+      "shown": "finance.transaction_classifier",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -695,7 +1553,7 @@
       "plugin": "findings-tracker",
       "rendered": true,
       "title": "Finding Tracker",
-      "shown": "findings",
+      "shown": "group-audit-findings",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -705,7 +1563,7 @@
       "plugin": "flashcards-spaced-repetition",
       "rendered": true,
       "title": "Flashcards & Spaced Repetition",
-      "shown": "flashcards-spaced-repetition",
+      "shown": "group-active-recall",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -723,7 +1581,7 @@
       "errors": [],
       "overflow": [],
       "create": "no-write",
-      "control": "Start",
+      "control": "Start focus",
       "namespaces": []
     },
     {
@@ -735,18 +1593,22 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "vault",
       "plugin": "gobd-vault",
       "rendered": true,
       "title": "Vault",
-      "shown": "vault",
+      "shown": "group-accounting",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "graph-stats",
@@ -767,14 +1629,16 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "health-tracker",
       "plugin": "health-tracker",
       "rendered": true,
-      "title": "Measurements",
-      "shown": "health-tracker",
+      "title": "Health profile",
+      "shown": "health-profile",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -783,8 +1647,8 @@
       "view": "health-medications",
       "plugin": "health-tracker",
       "rendered": true,
-      "title": "Medications",
-      "shown": "health-medications",
+      "title": "Health profile",
+      "shown": "health-profile",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -793,8 +1657,8 @@
       "view": "health-symptoms",
       "plugin": "health-tracker",
       "rendered": true,
-      "title": "Symptoms",
-      "shown": "health-symptoms",
+      "title": "Health profile",
+      "shown": "health-profile",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -803,8 +1667,8 @@
       "view": "health-appointments",
       "plugin": "health-tracker",
       "rendered": true,
-      "title": "Appointments",
-      "shown": "health-appointments",
+      "title": "Health profile",
+      "shown": "health-profile",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -823,8 +1687,8 @@
       "view": "health-care-items",
       "plugin": "health-tracker",
       "rendered": true,
-      "title": "Care items",
-      "shown": "health-care-items",
+      "title": "Health profile",
+      "shown": "health-profile",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -883,8 +1747,8 @@
       "view": "hobby-audio-dsp",
       "plugin": "hobby-audio-dsp",
       "rendered": true,
-      "title": "Audio DSP & synthesis",
-      "shown": "hobby-audio-dsp",
+      "title": "DSP Benchmarks",
+      "shown": "group-bench-lab-ops",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -894,7 +1758,7 @@
       "plugin": "hobby-charta",
       "rendered": true,
       "title": "Charta",
-      "shown": "group-style",
+      "shown": "hobby-charta",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1014,7 +1878,7 @@
       "plugin": "hobby-full-stack",
       "rendered": true,
       "title": "Full-stack & homelab",
-      "shown": "hobby-full-stack",
+      "shown": "group-software-engineering",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1034,7 +1898,7 @@
       "plugin": "hobby-go",
       "rendered": true,
       "title": "Go",
-      "shown": "hobby-go",
+      "shown": "group-video-games",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1063,8 +1927,8 @@
       "view": "hobby-hardware-design",
       "plugin": "hobby-hardware-design",
       "rendered": true,
-      "title": "Hardware design",
-      "shown": "group-hardware-design",
+      "title": "RTL & Formal",
+      "shown": "group-electronics-silicon",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1104,7 +1968,7 @@
       "plugin": "hobby-low-level",
       "rendered": true,
       "title": "Low-level programming",
-      "shown": "hobby-low-level",
+      "shown": "group-software-engineering",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1194,7 +2058,7 @@
       "plugin": "hobby-rock-bands",
       "rendered": true,
       "title": "Rock bands",
-      "shown": "hobby-rock-bands",
+      "shown": "group-cinema",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1214,7 +2078,7 @@
       "plugin": "hobby-running",
       "rendered": true,
       "title": "Running",
-      "shown": "hobby-running",
+      "shown": "group-training",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1224,7 +2088,7 @@
       "plugin": "hobby-security-research",
       "rendered": true,
       "title": "Security research",
-      "shown": "hobby-security-research",
+      "shown": "group-software-engineering",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1248,7 +2112,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "hobby-studio",
@@ -1285,7 +2151,7 @@
       "plugin": "hobby-weightlifting",
       "rendered": true,
       "title": "Weightlifting",
-      "shown": "hobby-weightlifting",
+      "shown": "group-training",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1315,7 +2181,7 @@
       "plugin": "home-inventory",
       "rendered": true,
       "title": "Inventory",
-      "shown": "home-inventory",
+      "shown": "group-home-items",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1325,7 +2191,7 @@
       "plugin": "home-maintenance",
       "rendered": true,
       "title": "Maintenance",
-      "shown": "home-maintenance",
+      "shown": "group-home-utilities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1335,7 +2201,7 @@
       "plugin": "home-maintenance",
       "rendered": true,
       "title": "Meters & utilities",
-      "shown": "home-meters",
+      "shown": "group-home-utilities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1345,7 +2211,7 @@
       "plugin": "home-maintenance",
       "rendered": true,
       "title": "Housing",
-      "shown": "home-housing",
+      "shown": "group-home-utilities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1355,7 +2221,7 @@
       "plugin": "home-maintenance",
       "rendered": true,
       "title": "Supplies",
-      "shown": "home-supplies",
+      "shown": "group-home-items",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1365,7 +2231,7 @@
       "plugin": "home-maintenance",
       "rendered": true,
       "title": "Emergency sheet",
-      "shown": "home-emergency",
+      "shown": "group-home-utilities",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1375,7 +2241,7 @@
       "plugin": "home-maintenance",
       "rendered": true,
       "title": "Documents & IDs",
-      "shown": "home-documents",
+      "shown": "group-home-documents",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1384,8 +2250,8 @@
       "view": "homelab-assets",
       "plugin": "homelab-assets",
       "rendered": true,
-      "title": "Homelab infrastructure",
-      "shown": "homelab-assets",
+      "title": "Cluster",
+      "shown": "group-homelab-oikos",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1405,18 +2271,140 @@
       "plugin": "homelab-operations",
       "rendered": true,
       "title": "Homelab operations",
-      "shown": "homelab-operations",
+      "shown": "group-homelab-oikos",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "New asset type",
+      "namespaces": []
+    },
+    {
+      "view": "inbox.audit_decision_ledger",
+      "plugin": "inbox.audit_decision_ledger",
+      "rendered": true,
+      "title": "Audit Decision Ledger",
+      "shown": "inbox.audit_decision_ledger",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.basanos_severity_judge",
+      "plugin": "inbox.basanos_severity_judge",
+      "rendered": true,
+      "title": "Basanos Severity Judge",
+      "shown": "inbox.basanos_severity_judge",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.change_capsule_approver",
+      "plugin": "inbox.change_capsule_approver",
+      "rendered": true,
+      "title": "Change Capsule Approver",
+      "shown": "inbox.change_capsule_approver",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.code_diff_arbitrator",
+      "plugin": "inbox.code_diff_arbitrator",
+      "rendered": true,
+      "title": "Code Diff Arbitrator",
+      "shown": "inbox.code_diff_arbitrator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.ed25519_signer_gate",
+      "plugin": "inbox.ed25519_signer_gate",
+      "rendered": true,
+      "title": "ED25519 Signer Gate",
+      "shown": "inbox.ed25519_signer_gate",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.epistemic_publish_gate",
+      "plugin": "inbox.epistemic_publish_gate",
+      "rendered": true,
+      "title": "Epistemic Publish Gate",
+      "shown": "inbox.epistemic_publish_gate",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.financial_commitment_gate",
+      "plugin": "inbox.financial_commitment_gate",
+      "rendered": true,
+      "title": "Financial Commitment Gate",
+      "shown": "inbox.financial_commitment_gate",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.mev_alpha_promoter",
+      "plugin": "inbox.mev_alpha_promoter",
+      "rendered": true,
+      "title": "MEV Alpha Promoter",
+      "shown": "inbox.mev_alpha_promoter",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.morphe_layout_reviewer",
+      "plugin": "inbox.morphe_layout_reviewer",
+      "rendered": true,
+      "title": "Morphe Layout Reviewer",
+      "shown": "inbox.morphe_layout_reviewer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.oikos_rollout_gate",
+      "plugin": "inbox.oikos_rollout_gate",
+      "rendered": true,
+      "title": "Oikos Rollout Gate",
+      "shown": "inbox.oikos_rollout_gate",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.outbound_comms_gate",
+      "plugin": "inbox.outbound_comms_gate",
+      "rendered": true,
+      "title": "Outbound Comms Gate",
+      "shown": "inbox.outbound_comms_gate",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "inbox.unified_triage_queue",
+      "plugin": "inbox.unified_triage_queue",
+      "rendered": true,
+      "title": "Unified Triage Queue",
+      "shown": "inbox.unified_triage_queue",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
     },
     {
       "view": "information-intake",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Explore",
-      "shown": "information-intake",
+      "shown": "group-exploration-session",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -1432,70 +2420,72 @@
       "plugin": "information-intake",
       "rendered": true,
       "title": "History",
-      "shown": "exploration-history",
+      "shown": "group-exploration-session",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "persisted",
+      "create": "no-write",
       "control": "Start exploring",
-      "namespaces": [
-        "workspace-settings"
-      ]
+      "namespaces": []
     },
     {
       "view": "exploration-questions",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Questions",
-      "shown": "exploration-questions",
+      "shown": "group-exploration-session",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "persisted",
-      "control": "Add to Planner (weekly)",
-      "namespaces": [
-        "workspace-life-collections"
-      ]
+      "create": "no-write",
+      "control": "Start",
+      "namespaces": []
     },
     {
       "view": "deep-research-projects",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Research projects",
-      "shown": "deep-research-projects",
+      "shown": "group-research-projects",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "problem-board",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Problems",
-      "shown": "problem-board",
+      "shown": "group-problem-solving",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "noesis-decision",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Decide with Noesis",
-      "shown": "noesis-decision",
+      "shown": "group-decision-support",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "noesis-problem",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Solve a problem",
-      "shown": "noesis-problem",
+      "shown": "group-problem-solving",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -1508,22 +2498,26 @@
       "plugin": "information-intake",
       "rendered": true,
       "title": "Playbooks",
-      "shown": "noesis-playbooks",
+      "shown": "group-procedures",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "noesis-practice",
       "plugin": "information-intake",
       "rendered": true,
       "title": "Retrieval practice",
-      "shown": "noesis-practice",
+      "shown": "group-active-recall",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "noesis-creation",
@@ -1547,11 +2541,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "persisted",
-      "control": "Add to Planner (monthly)",
-      "namespaces": [
-        "workspace-life-collections"
-      ]
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "noesis-iteration",
@@ -1562,7 +2554,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "journal-reflection",
@@ -1579,17 +2573,19 @@
       "plugin": "kanban",
       "rendered": true,
       "title": "Pipeline",
-      "shown": "pipeline",
+      "shown": "group-audit-engagement",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "knowledge-flow",
       "plugin": "knowledge-flow",
       "rendered": true,
-      "title": "Knowledge flow",
+      "title": "Home",
       "shown": "knowledge-flow",
       "interactive": true,
       "errors": [],
@@ -1610,7 +2606,7 @@
       "plugin": "knowledge-flow",
       "rendered": true,
       "title": "Literature",
-      "shown": "literature-search",
+      "shown": "group-research-projects",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1620,7 +2616,7 @@
       "plugin": "knowledge-flow",
       "rendered": true,
       "title": "Reviewer comments",
-      "shown": "review-comments",
+      "shown": "group-writing",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1630,7 +2626,7 @@
       "plugin": "knowledge-flow",
       "rendered": true,
       "title": "Analysis decisions",
-      "shown": "analysis-decisions",
+      "shown": "group-decision-support",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1640,7 +2636,7 @@
       "plugin": "knowledge-flow",
       "rendered": true,
       "title": "Recurring problems",
-      "shown": "recurring-problems",
+      "shown": "group-problem-solving",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1650,7 +2646,7 @@
       "plugin": "knowledge-flow",
       "rendered": true,
       "title": "Personal curriculum",
-      "shown": "personal-curriculum",
+      "shown": "group-learning-tracks",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1660,7 +2656,7 @@
       "plugin": "knowledge-flow",
       "rendered": true,
       "title": "Watched pages",
-      "shown": "watched-pages",
+      "shown": "group-awareness-watch",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1676,6 +2672,306 @@
       "overflow": []
     },
     {
+      "view": "knowledge.bibliography_manager",
+      "plugin": "knowledge.bibliography_manager",
+      "rendered": true,
+      "title": "Bibliography Manager",
+      "shown": "knowledge.bibliography_manager",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.chora_graph_explorer",
+      "plugin": "knowledge.chora_graph_explorer",
+      "rendered": true,
+      "title": "Chora Graph Explorer",
+      "shown": "knowledge.chora_graph_explorer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.claim_argument_mapper",
+      "plugin": "knowledge.claim_argument_mapper",
+      "rendered": true,
+      "title": "Claim Argument Mapper",
+      "shown": "knowledge.claim_argument_mapper",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.concept_drill_generator",
+      "plugin": "knowledge.concept_drill_generator",
+      "rendered": true,
+      "title": "Concept Drill Generator",
+      "shown": "knowledge.concept_drill_generator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.contradiction_belief_diff",
+      "plugin": "knowledge.contradiction_belief_diff",
+      "rendered": true,
+      "title": "Contradiction Belief Diff",
+      "shown": "knowledge.contradiction_belief_diff",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.dataset_datasheet_catalog",
+      "plugin": "knowledge.dataset_datasheet_catalog",
+      "rendered": true,
+      "title": "Dataset Datasheet Catalog",
+      "shown": "knowledge.dataset_datasheet_catalog",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.document_annotator",
+      "plugin": "knowledge.document_annotator",
+      "rendered": true,
+      "title": "Document Annotator",
+      "shown": "knowledge.document_annotator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.neo4j_cypher_lens",
+      "plugin": "knowledge.neo4j_cypher_lens",
+      "rendered": true,
+      "title": "Neo4j Cypher Lens",
+      "shown": "knowledge.neo4j_cypher_lens",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.noesis_research_bridge",
+      "plugin": "knowledge.noesis_research_bridge",
+      "rendered": true,
+      "title": "Noesis Research Bridge",
+      "shown": "knowledge.noesis_research_bridge",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.ontology_taxonomy_registry",
+      "plugin": "knowledge.ontology_taxonomy_registry",
+      "rendered": true,
+      "title": "Ontology Taxonomy Registry",
+      "shown": "knowledge.ontology_taxonomy_registry",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.skill_competency_tree",
+      "plugin": "knowledge.skill_competency_tree",
+      "rendered": true,
+      "title": "Skill Competency Tree",
+      "shown": "knowledge.skill_competency_tree",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.spaced_repetition",
+      "plugin": "knowledge.spaced_repetition",
+      "rendered": true,
+      "title": "Spaced Repetition",
+      "shown": "knowledge.spaced_repetition",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.translation_glossary",
+      "plugin": "knowledge.translation_glossary",
+      "rendered": true,
+      "title": "Translation Glossary",
+      "shown": "knowledge.translation_glossary",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "knowledge.web_archive_wayback",
+      "plugin": "knowledge.web_archive_wayback",
+      "rendered": true,
+      "title": "Web Archive Wayback",
+      "shown": "knowledge.web_archive_wayback",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "lab_bench.logic_serial_jtag_desk",
+      "plugin": "lab_bench.logic_serial_jtag_desk",
+      "rendered": true,
+      "title": "Logic Serial JTAG Desk",
+      "shown": "lab_bench.logic_serial_jtag_desk",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "lab_bench.mechatronics_fab_notebook",
+      "plugin": "lab_bench.mechatronics_fab_notebook",
+      "rendered": true,
+      "title": "Mechatronics Fab Notebook",
+      "shown": "lab_bench.mechatronics_fab_notebook",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "lab_bench.parts_bom_fab_manager",
+      "plugin": "lab_bench.parts_bom_fab_manager",
+      "rendered": true,
+      "title": "Parts BOM Fab Manager",
+      "shown": "lab_bench.parts_bom_fab_manager",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "lab_bench.scpi_power_instrument_rig",
+      "plugin": "lab_bench.scpi_power_instrument_rig",
+      "rendered": true,
+      "title": "SCPI Power Instrument Rig",
+      "shown": "lab_bench.scpi_power_instrument_rig",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "lab_bench.sdr_rf_spectrum_lens",
+      "plugin": "lab_bench.sdr_rf_spectrum_lens",
+      "rendered": true,
+      "title": "Sdr Rf Spectrum Lens",
+      "shown": "lab_bench.sdr_rf_spectrum_lens",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "lab_bench.sidechannel_fault_rig",
+      "plugin": "lab_bench.sidechannel_fault_rig",
+      "rendered": true,
+      "title": "Sidechannel Fault Rig",
+      "shown": "lab_bench.sidechannel_fault_rig",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.cap_table_equity_waterfall",
+      "plugin": "legal_gov.cap_table_equity_waterfall",
+      "rendered": true,
+      "title": "Cap Table Equity Waterfall",
+      "shown": "legal_gov.cap_table_equity_waterfall",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.civic_bureaucracy_dossier",
+      "plugin": "legal_gov.civic_bureaucracy_dossier",
+      "rendered": true,
+      "title": "Civic Bureaucracy Dossier",
+      "shown": "legal_gov.civic_bureaucracy_dossier",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.contract_clause_lifecycle",
+      "plugin": "legal_gov.contract_clause_lifecycle",
+      "rendered": true,
+      "title": "Contract Clause Lifecycle",
+      "shown": "legal_gov.contract_clause_lifecycle",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.corporate_minute_book",
+      "plugin": "legal_gov.corporate_minute_book",
+      "rendered": true,
+      "title": "Corporate Minute Book",
+      "shown": "legal_gov.corporate_minute_book",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.insurance_policy_claims",
+      "plugin": "legal_gov.insurance_policy_claims",
+      "rendered": true,
+      "title": "Insurance Policy Claims",
+      "shown": "legal_gov.insurance_policy_claims",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.ip_patent_prior_art",
+      "plugin": "legal_gov.ip_patent_prior_art",
+      "rendered": true,
+      "title": "IP Patent Prior Art",
+      "shown": "legal_gov.ip_patent_prior_art",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.notary_timestamp_anchor",
+      "plugin": "legal_gov.notary_timestamp_anchor",
+      "rendered": true,
+      "title": "Notary Timestamp Anchor",
+      "shown": "legal_gov.notary_timestamp_anchor",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.oss_license_compliance",
+      "plugin": "legal_gov.oss_license_compliance",
+      "rendered": true,
+      "title": "Oss License Compliance",
+      "shown": "legal_gov.oss_license_compliance",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.redline_semantic_diff",
+      "plugin": "legal_gov.redline_semantic_diff",
+      "rendered": true,
+      "title": "Redline Semantic Diff",
+      "shown": "legal_gov.redline_semantic_diff",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "legal_gov.regulatory_framework_mapper",
+      "plugin": "legal_gov.regulatory_framework_mapper",
+      "rendered": true,
+      "title": "Regulatory Framework Mapper",
+      "shown": "legal_gov.regulatory_framework_mapper",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "life-os-dashboard",
       "plugin": "life-os-dashboard",
       "rendered": true,
@@ -1684,7 +2980,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "life-os-explorer",
@@ -1771,7 +3069,7 @@
       "plugin": "meal-planner",
       "rendered": true,
       "title": "Meals",
-      "shown": "meal-planner",
+      "shown": "group-kitchen",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -1786,7 +3084,7 @@
       "plugin": "media-albums",
       "rendered": true,
       "title": "Albums",
-      "shown": "media-family-listened",
+      "shown": "media-albums",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1796,7 +3094,7 @@
       "plugin": "media-animation",
       "rendered": true,
       "title": "Animation",
-      "shown": "media-family-watched",
+      "shown": "media-animation",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1806,7 +3104,7 @@
       "plugin": "media-architecture",
       "rendered": true,
       "title": "Architecture",
-      "shown": "media-family-seen",
+      "shown": "media-architecture",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1816,7 +3114,7 @@
       "plugin": "media-args",
       "rendered": true,
       "title": "ARGs",
-      "shown": "media-family-played",
+      "shown": "media-args",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1826,7 +3124,7 @@
       "plugin": "media-articles",
       "rendered": true,
       "title": "Articles",
-      "shown": "media-family-written",
+      "shown": "media-articles",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1836,7 +3134,7 @@
       "plugin": "media-audiobooks",
       "rendered": true,
       "title": "Audiobooks",
-      "shown": "media-family-listened",
+      "shown": "media-audiobooks",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1846,7 +3144,7 @@
       "plugin": "media-board-games",
       "rendered": true,
       "title": "Board games",
-      "shown": "media-family-played",
+      "shown": "media-board-games",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1856,7 +3154,7 @@
       "plugin": "media-books",
       "rendered": true,
       "title": "Books",
-      "shown": "media-family-written",
+      "shown": "media-books",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1866,7 +3164,7 @@
       "plugin": "media-card-games",
       "rendered": true,
       "title": "Card games",
-      "shown": "media-family-played",
+      "shown": "media-card-games",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1876,7 +3174,7 @@
       "plugin": "media-circus",
       "rendered": true,
       "title": "Circus & physical theatre",
-      "shown": "media-family-live",
+      "shown": "media-circus",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1886,7 +3184,7 @@
       "plugin": "media-comics-graphic-novels",
       "rendered": true,
       "title": "Comics & graphic novels",
-      "shown": "media-family-written",
+      "shown": "media-comics-graphic-novels",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1896,7 +3194,7 @@
       "plugin": "media-commercials-titles",
       "rendered": true,
       "title": "Commercials & title sequences",
-      "shown": "media-family-watched",
+      "shown": "media-commercials-titles",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1906,7 +3204,7 @@
       "plugin": "media-concerts",
       "rendered": true,
       "title": "Concerts",
-      "shown": "media-family-live",
+      "shown": "media-concerts",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1916,7 +3214,7 @@
       "plugin": "media-courses",
       "rendered": true,
       "title": "Courses",
-      "shown": "media-family-watched",
+      "shown": "media-courses",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1926,7 +3224,7 @@
       "plugin": "media-dance",
       "rendered": true,
       "title": "Ballet & dance",
-      "shown": "media-family-live",
+      "shown": "media-dance",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1936,7 +3234,7 @@
       "plugin": "media-debates",
       "rendered": true,
       "title": "Debates & dialogues",
-      "shown": "media-family-spoken",
+      "shown": "media-debates",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1956,7 +3254,7 @@
       "plugin": "media-dj-mixes",
       "rendered": true,
       "title": "DJ mixes & mixtapes",
-      "shown": "media-family-listened",
+      "shown": "media-dj-mixes",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1966,7 +3264,7 @@
       "plugin": "media-documentaries",
       "rendered": true,
       "title": "Documentaries",
-      "shown": "media-family-watched",
+      "shown": "media-documentaries",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1976,7 +3274,7 @@
       "plugin": "media-ebooks",
       "rendered": true,
       "title": "Ebooks",
-      "shown": "media-family-written",
+      "shown": "media-ebooks",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1986,7 +3284,7 @@
       "plugin": "media-essays",
       "rendered": true,
       "title": "Essays",
-      "shown": "media-family-written",
+      "shown": "media-essays",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -1996,7 +3294,7 @@
       "plugin": "media-experimental-film",
       "rendered": true,
       "title": "Experimental film & video art",
-      "shown": "media-family-watched",
+      "shown": "media-experimental-film",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2006,7 +3304,7 @@
       "plugin": "media-graphic-design",
       "rendered": true,
       "title": "Graphic design & posters",
-      "shown": "media-family-seen",
+      "shown": "media-graphic-design",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2016,7 +3314,7 @@
       "plugin": "media-illustration",
       "rendered": true,
       "title": "Illustration",
-      "shown": "media-family-seen",
+      "shown": "media-illustration",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2026,7 +3324,7 @@
       "plugin": "media-interviews",
       "rendered": true,
       "title": "Interviews & conversations",
-      "shown": "media-family-spoken",
+      "shown": "media-interviews",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2055,7 +3353,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "media-family-seen",
@@ -2084,7 +3384,7 @@
       "create": "persisted",
       "control": "Add media",
       "namespaces": [
-        "workspace-settings"
+        "workspace-media-library"
       ]
     },
     {
@@ -2152,7 +3452,7 @@
       "plugin": "media-live-performances",
       "rendered": true,
       "title": "Live performances",
-      "shown": "media-family-live",
+      "shown": "media-live-performances",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2162,7 +3462,7 @@
       "plugin": "media-live-recordings",
       "rendered": true,
       "title": "Live recordings",
-      "shown": "media-family-listened",
+      "shown": "media-live-recordings",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2172,7 +3472,7 @@
       "plugin": "media-magazines-zines",
       "rendered": true,
       "title": "Magazines & zines",
-      "shown": "media-family-written",
+      "shown": "media-magazines-zines",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2182,7 +3482,7 @@
       "plugin": "media-magic",
       "rendered": true,
       "title": "Magic & illusion",
-      "shown": "media-family-live",
+      "shown": "media-magic",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2192,7 +3492,7 @@
       "plugin": "media-manga",
       "rendered": true,
       "title": "Manga",
-      "shown": "media-family-written",
+      "shown": "media-manga",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2202,7 +3502,7 @@
       "plugin": "media-movies",
       "rendered": true,
       "title": "Movies",
-      "shown": "media-family-watched",
+      "shown": "media-movies",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2212,7 +3512,7 @@
       "plugin": "media-music-videos",
       "rendered": true,
       "title": "Music videos",
-      "shown": "media-family-watched",
+      "shown": "media-music-videos",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2222,7 +3522,7 @@
       "plugin": "media-musicals",
       "rendered": true,
       "title": "Musicals",
-      "shown": "media-family-live",
+      "shown": "media-musicals",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2232,7 +3532,7 @@
       "plugin": "media-novellas",
       "rendered": true,
       "title": "Novellas",
-      "shown": "media-family-written",
+      "shown": "media-novellas",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2242,7 +3542,7 @@
       "plugin": "media-opera",
       "rendered": true,
       "title": "Opera",
-      "shown": "media-family-live",
+      "shown": "media-opera",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2252,7 +3552,7 @@
       "plugin": "media-oral-histories",
       "rendered": true,
       "title": "Oral histories",
-      "shown": "media-family-spoken",
+      "shown": "media-oral-histories",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2262,7 +3562,7 @@
       "plugin": "media-performance-art",
       "rendered": true,
       "title": "Performance art",
-      "shown": "media-family-live",
+      "shown": "media-performance-art",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2272,7 +3572,7 @@
       "plugin": "media-photography",
       "rendered": true,
       "title": "Photography",
-      "shown": "media-family-seen",
+      "shown": "media-photography",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2282,7 +3582,7 @@
       "plugin": "media-podcasts",
       "rendered": true,
       "title": "Podcasts",
-      "shown": "media-family-listened",
+      "shown": "media-podcasts",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2292,7 +3592,7 @@
       "plugin": "media-poetry",
       "rendered": true,
       "title": "Poetry",
-      "shown": "media-family-written",
+      "shown": "media-poetry",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2302,7 +3602,7 @@
       "plugin": "media-product-design",
       "rendered": true,
       "title": "Industrial & product design",
-      "shown": "media-family-seen",
+      "shown": "media-product-design",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2312,7 +3612,7 @@
       "plugin": "media-puzzles",
       "rendered": true,
       "title": "Puzzles",
-      "shown": "media-family-played",
+      "shown": "media-puzzles",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2322,7 +3622,7 @@
       "plugin": "media-radio-documentaries",
       "rendered": true,
       "title": "Radio documentaries & features",
-      "shown": "media-family-listened",
+      "shown": "media-radio-documentaries",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2332,7 +3632,7 @@
       "plugin": "media-radio-drama",
       "rendered": true,
       "title": "Radio drama & audio fiction",
-      "shown": "media-family-listened",
+      "shown": "media-radio-drama",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2342,7 +3642,7 @@
       "plugin": "media-readings",
       "rendered": true,
       "title": "Readings",
-      "shown": "media-family-spoken",
+      "shown": "media-readings",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2352,7 +3652,7 @@
       "plugin": "media-short-films",
       "rendered": true,
       "title": "Short films",
-      "shown": "media-family-watched",
+      "shown": "media-short-films",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2362,7 +3662,7 @@
       "plugin": "media-short-stories",
       "rendered": true,
       "title": "Short stories",
-      "shown": "media-family-written",
+      "shown": "media-short-stories",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2372,7 +3672,7 @@
       "plugin": "media-songs",
       "rendered": true,
       "title": "Songs",
-      "shown": "media-family-listened",
+      "shown": "media-songs",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2382,7 +3682,7 @@
       "plugin": "media-speeches-lectures",
       "rendered": true,
       "title": "Speeches & lectures",
-      "shown": "media-family-spoken",
+      "shown": "media-speeches-lectures",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2392,7 +3692,7 @@
       "plugin": "media-standup",
       "rendered": true,
       "title": "Stand-up",
-      "shown": "media-family-live",
+      "shown": "media-standup",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2402,7 +3702,7 @@
       "plugin": "media-theatre",
       "rendered": true,
       "title": "Theatre",
-      "shown": "media-family-live",
+      "shown": "media-theatre",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2412,7 +3712,7 @@
       "plugin": "media-ttrpgs",
       "rendered": true,
       "title": "TTRPGs",
-      "shown": "media-family-played",
+      "shown": "media-ttrpgs",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2422,7 +3722,7 @@
       "plugin": "media-tv-series",
       "rendered": true,
       "title": "TV series",
-      "shown": "media-family-watched",
+      "shown": "media-tv-series",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2432,7 +3732,7 @@
       "plugin": "media-video-games",
       "rendered": true,
       "title": "Video games",
-      "shown": "media-family-played",
+      "shown": "media-video-games",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2442,7 +3742,7 @@
       "plugin": "media-visual-art",
       "rendered": true,
       "title": "Painting & visual art",
-      "shown": "media-family-seen",
+      "shown": "media-visual-art",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2452,7 +3752,7 @@
       "plugin": "media-web-series",
       "rendered": true,
       "title": "Web series",
-      "shown": "media-family-watched",
+      "shown": "media-web-series",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2462,7 +3762,127 @@
       "plugin": "media-youtube-videos",
       "rendered": true,
       "title": "YouTube videos",
-      "shown": "media-family-watched",
+      "shown": "media-youtube-videos",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.cad_3d_mesh_viewer",
+      "plugin": "media.cad_3d_mesh_viewer",
+      "rendered": true,
+      "title": "CAD 3D Mesh Viewer",
+      "shown": "media.cad_3d_mesh_viewer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.cultural_backlog_log",
+      "plugin": "media.cultural_backlog_log",
+      "rendered": true,
+      "title": "Cultural Backlog Log",
+      "shown": "media.cultural_backlog_log",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.diagram_chart_studio",
+      "plugin": "media.diagram_chart_studio",
+      "rendered": true,
+      "title": "Diagram Chart Studio",
+      "shown": "media.diagram_chart_studio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.digital_asset_dam",
+      "plugin": "media.digital_asset_dam",
+      "rendered": true,
+      "title": "Digital Asset DAM",
+      "shown": "media.digital_asset_dam",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.ebook_comics_shelf",
+      "plugin": "media.ebook_comics_shelf",
+      "rendered": true,
+      "title": "Ebook Comics Shelf",
+      "shown": "media.ebook_comics_shelf",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.font_theme_design_tokens",
+      "plugin": "media.font_theme_design_tokens",
+      "rendered": true,
+      "title": "Font Theme Design Tokens",
+      "shown": "media.font_theme_design_tokens",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.music_synthesis_rack",
+      "plugin": "media.music_synthesis_rack",
+      "rendered": true,
+      "title": "Music Synthesis Rack",
+      "shown": "media.music_synthesis_rack",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.podcast_audiobook_player",
+      "plugin": "media.podcast_audiobook_player",
+      "rendered": true,
+      "title": "Podcast Audiobook Player",
+      "shown": "media.podcast_audiobook_player",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.score_notation_engraver",
+      "plugin": "media.score_notation_engraver",
+      "rendered": true,
+      "title": "Score Notation Engraver",
+      "shown": "media.score_notation_engraver",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.screen_session_recorder",
+      "plugin": "media.screen_session_recorder",
+      "rendered": true,
+      "title": "Screen Session Recorder",
+      "shown": "media.screen_session_recorder",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.slide_presentation_stage",
+      "plugin": "media.slide_presentation_stage",
+      "rendered": true,
+      "title": "Slide Presentation Stage",
+      "shown": "media.slide_presentation_stage",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "media.transcode_ffmpeg_worker",
+      "plugin": "media.transcode_ffmpeg_worker",
+      "rendered": true,
+      "title": "Transcode Ffmpeg Worker",
+      "shown": "media.transcode_ffmpeg_worker",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2496,14 +3916,16 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "music-library",
       "plugin": "music-studio-library",
       "rendered": true,
       "title": "Library & Studio",
-      "shown": "music-library",
+      "shown": "group-music-production",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2523,7 +3945,7 @@
       "plugin": "newsletter-inbox",
       "rendered": true,
       "title": "Newsletter Inbox",
-      "shown": "newsletter-inbox",
+      "shown": "group-awareness-feeds",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2546,11 +3968,151 @@
       ]
     },
     {
+      "view": "notes.block_outliner",
+      "plugin": "notes.block_outliner",
+      "rendered": true,
+      "title": "Block Outliner",
+      "shown": "notes.block_outliner",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.canvas_whiteboard",
+      "plugin": "notes.canvas_whiteboard",
+      "rendered": true,
+      "title": "Canvas Whiteboard",
+      "shown": "notes.canvas_whiteboard",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.capture_clipper",
+      "plugin": "notes.capture_clipper",
+      "rendered": true,
+      "title": "Capture Clipper",
+      "shown": "notes.capture_clipper",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.daily_journal",
+      "plugin": "notes.daily_journal",
+      "rendered": true,
+      "title": "Daily Journal",
+      "shown": "notes.daily_journal",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.encrypted_share",
+      "plugin": "notes.encrypted_share",
+      "rendered": true,
+      "title": "Encrypted Share",
+      "shown": "notes.encrypted_share",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.fulltext_hybrid_search",
+      "plugin": "notes.fulltext_hybrid_search",
+      "rendered": true,
+      "title": "Fulltext Hybrid Search",
+      "shown": "notes.fulltext_hybrid_search",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.linter_hygiene",
+      "plugin": "notes.linter_hygiene",
+      "rendered": true,
+      "title": "Linter Hygiene",
+      "shown": "notes.linter_hygiene",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.longform_manuscript",
+      "plugin": "notes.longform_manuscript",
+      "rendered": true,
+      "title": "Longform Manuscript",
+      "shown": "notes.longform_manuscript",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.markdown_editor",
+      "plugin": "notes.markdown_editor",
+      "rendered": true,
+      "title": "Markdown Editor",
+      "shown": "notes.markdown_editor",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.static_publisher",
+      "plugin": "notes.static_publisher",
+      "rendered": true,
+      "title": "Static Publisher",
+      "shown": "notes.static_publisher",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.structured_databases",
+      "plugin": "notes.structured_databases",
+      "rendered": true,
+      "title": "Structured Databases",
+      "shown": "notes.structured_databases",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.template_engine",
+      "plugin": "notes.template_engine",
+      "rendered": true,
+      "title": "Template Engine",
+      "shown": "notes.template_engine",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.typst_latex_typesetter",
+      "plugin": "notes.typst_latex_typesetter",
+      "rendered": true,
+      "title": "Typst Latex Typesetter",
+      "shown": "notes.typst_latex_typesetter",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "notes.version_time_machine",
+      "plugin": "notes.version_time_machine",
+      "rendered": true,
+      "title": "Version Time Machine",
+      "shown": "notes.version_time_machine",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "paperless-records",
       "plugin": "paperless",
       "rendered": true,
       "title": "Records",
-      "shown": "paperless-records",
+      "shown": "group-home-documents",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2574,7 +4136,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "para-areas",
@@ -2585,7 +4149,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "para-resources",
@@ -2596,7 +4162,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "para-archive",
@@ -2607,7 +4175,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "para-dashboard",
@@ -2684,13 +4254,93 @@
       "plugin": "personal-sops",
       "rendered": true,
       "title": "Personal SOPs",
-      "shown": "personal-sops",
+      "shown": "group-procedures",
       "interactive": true,
       "errors": [],
       "overflow": [],
       "create": "no-write",
       "control": "New procedure",
       "namespaces": []
+    },
+    {
+      "view": "physical.asset_spatial_inventory",
+      "plugin": "physical.asset_spatial_inventory",
+      "rendered": true,
+      "title": "Asset Spatial Inventory",
+      "shown": "physical.asset_spatial_inventory",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.geospatial_timeline_atlas",
+      "plugin": "physical.geospatial_timeline_atlas",
+      "rendered": true,
+      "title": "Geospatial Timeline Atlas",
+      "shown": "physical.geospatial_timeline_atlas",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.home_iot_energy_bridge",
+      "plugin": "physical.home_iot_energy_bridge",
+      "rendered": true,
+      "title": "Home IOT Energy Bridge",
+      "shown": "physical.home_iot_energy_bridge",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.logistics_consumables_stock",
+      "plugin": "physical.logistics_consumables_stock",
+      "rendered": true,
+      "title": "Logistics Consumables Stock",
+      "shown": "physical.logistics_consumables_stock",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.maintenance_mobility_cmms",
+      "plugin": "physical.maintenance_mobility_cmms",
+      "rendered": true,
+      "title": "Maintenance Mobility Cmms",
+      "shown": "physical.maintenance_mobility_cmms",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.network_lan_topology",
+      "plugin": "physical.network_lan_topology",
+      "rendered": true,
+      "title": "Network Lan Topology",
+      "shown": "physical.network_lan_topology",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.travel_itinerary_dossier",
+      "plugin": "physical.travel_itinerary_dossier",
+      "rendered": true,
+      "title": "Travel Itinerary Dossier",
+      "shown": "physical.travel_itinerary_dossier",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "physical.weather_environmental_feed",
+      "plugin": "physical.weather_environmental_feed",
+      "rendered": true,
+      "title": "Weather Environmental Feed",
+      "shown": "physical.weather_environmental_feed",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
     },
     {
       "view": "places-library",
@@ -2737,7 +4387,7 @@
       "plugin": "rechnung",
       "rendered": true,
       "title": "Invoices",
-      "shown": "invoices",
+      "shown": "group-accounting",
       "interactive": true,
       "errors": [],
       "overflow": [],
@@ -2752,7 +4402,7 @@
       "plugin": "reminders-notifications",
       "rendered": true,
       "title": "Reminders & Notifications",
-      "shown": "planner",
+      "shown": "reminders-notifications",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2796,6 +4446,126 @@
       "namespaces": [
         "saved-searches"
       ]
+    },
+    {
+      "view": "security_intel.attack_tree_modeler",
+      "plugin": "security_intel.attack_tree_modeler",
+      "rendered": true,
+      "title": "Attack Tree Modeler",
+      "shown": "security_intel.attack_tree_modeler",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.binary_firmware_triage",
+      "plugin": "security_intel.binary_firmware_triage",
+      "rendered": true,
+      "title": "Binary Firmware Triage",
+      "shown": "security_intel.binary_firmware_triage",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.bounty_program_radar",
+      "plugin": "security_intel.bounty_program_radar",
+      "rendered": true,
+      "title": "Bounty Program Radar",
+      "shown": "security_intel.bounty_program_radar",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.crypto_ceremony_desk",
+      "plugin": "security_intel.crypto_ceremony_desk",
+      "rendered": true,
+      "title": "Crypto Ceremony Desk",
+      "shown": "security_intel.crypto_ceremony_desk",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.cve_exploit_feed",
+      "plugin": "security_intel.cve_exploit_feed",
+      "rendered": true,
+      "title": "CVE Exploit Feed",
+      "shown": "security_intel.cve_exploit_feed",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.disclosure_coordinator",
+      "plugin": "security_intel.disclosure_coordinator",
+      "rendered": true,
+      "title": "Disclosure Coordinator",
+      "shown": "security_intel.disclosure_coordinator",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.engagement_enclave_mgr",
+      "plugin": "security_intel.engagement_enclave_mgr",
+      "rendered": true,
+      "title": "Engagement Enclave Mgr",
+      "shown": "security_intel.engagement_enclave_mgr",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.ioc_stix_graph",
+      "plugin": "security_intel.ioc_stix_graph",
+      "rendered": true,
+      "title": "Ioc STIX Graph",
+      "shown": "security_intel.ioc_stix_graph",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.onchain_incident_tracer",
+      "plugin": "security_intel.onchain_incident_tracer",
+      "rendered": true,
+      "title": "Onchain Incident Tracer",
+      "shown": "security_intel.onchain_incident_tracer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.privacy_opsec_auditor",
+      "plugin": "security_intel.privacy_opsec_auditor",
+      "rendered": true,
+      "title": "Privacy Opsec Auditor",
+      "shown": "security_intel.privacy_opsec_auditor",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.redteam_campaign_log",
+      "plugin": "security_intel.redteam_campaign_log",
+      "rendered": true,
+      "title": "Redteam Campaign Log",
+      "shown": "security_intel.redteam_campaign_log",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "security_intel.yara_sigma_rule_studio",
+      "plugin": "security_intel.yara_sigma_rule_studio",
+      "rendered": true,
+      "title": "Yara Sigma Rule Studio",
+      "shown": "security_intel.yara_sigma_rule_studio",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
     },
     {
       "view": "security-dashboard",
@@ -2862,11 +4632,15 @@
       "plugin": "style-studio",
       "rendered": true,
       "title": "Style Studio",
-      "shown": "style-studio",
+      "shown": "group-style",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "persisted",
+      "control": "Save a look",
+      "namespaces": [
+        "workspace-wardrobe"
+      ]
     },
     {
       "view": "tags",
@@ -2908,7 +4682,7 @@
       "plugin": "topic-watchlists",
       "rendered": true,
       "title": "Topic Watchlists",
-      "shown": "topic-watchlists",
+      "shown": "group-awareness-watch",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2928,7 +4702,7 @@
       "plugin": "travel-mobility",
       "rendered": true,
       "title": "Vehicles",
-      "shown": "mobility-vehicles",
+      "shown": "group-vehicles",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2938,7 +4712,7 @@
       "plugin": "travel-mobility",
       "rendered": true,
       "title": "Operations",
-      "shown": "mobility-operations",
+      "shown": "group-vehicles",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -2992,7 +4766,9 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "ttrpg-world",
@@ -3025,6 +4801,146 @@
       "overflow": []
     },
     {
+      "view": "vitality.cgm_metabolic_lens",
+      "plugin": "vitality.cgm_metabolic_lens",
+      "rendered": true,
+      "title": "Cgm Metabolic Lens",
+      "shown": "vitality.cgm_metabolic_lens",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.culinary_recipe_prep",
+      "plugin": "vitality.culinary_recipe_prep",
+      "rendered": true,
+      "title": "Culinary Recipe Prep",
+      "shown": "vitality.culinary_recipe_prep",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.emergency_ice_card",
+      "plugin": "vitality.emergency_ice_card",
+      "rendered": true,
+      "title": "Emergency Ice Card",
+      "shown": "vitality.emergency_ice_card",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.endurance_power_telemetry",
+      "plugin": "vitality.endurance_power_telemetry",
+      "rendered": true,
+      "title": "Endurance Power Telemetry",
+      "shown": "vitality.endurance_power_telemetry",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.ergonomics_break_guardian",
+      "plugin": "vitality.ergonomics_break_guardian",
+      "rendered": true,
+      "title": "Ergonomics Break Guardian",
+      "shown": "vitality.ergonomics_break_guardian",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.lab_biomarker_vault",
+      "plugin": "vitality.lab_biomarker_vault",
+      "rendered": true,
+      "title": "Lab Biomarker Vault",
+      "shown": "vitality.lab_biomarker_vault",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.medical_records_immunization",
+      "plugin": "vitality.medical_records_immunization",
+      "rendered": true,
+      "title": "Medical Records Immunization",
+      "shown": "vitality.medical_records_immunization",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.n_of_1_experiment_lab",
+      "plugin": "vitality.n_of_1_experiment_lab",
+      "rendered": true,
+      "title": "N Of 1 Experiment Lab",
+      "shown": "vitality.n_of_1_experiment_lab",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.nutrition_macro_micro",
+      "plugin": "vitality.nutrition_macro_micro",
+      "rendered": true,
+      "title": "Nutrition Macro Micro",
+      "shown": "vitality.nutrition_macro_micro",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.protocol_supplement_stack",
+      "plugin": "vitality.protocol_supplement_stack",
+      "rendered": true,
+      "title": "Protocol Supplement Stack",
+      "shown": "vitality.protocol_supplement_stack",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.sleep_circadian_analyzer",
+      "plugin": "vitality.sleep_circadian_analyzer",
+      "rendered": true,
+      "title": "Sleep Circadian Analyzer",
+      "shown": "vitality.sleep_circadian_analyzer",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.strength_conditioning_log",
+      "plugin": "vitality.strength_conditioning_log",
+      "rendered": true,
+      "title": "Strength Conditioning Log",
+      "shown": "vitality.strength_conditioning_log",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.symptom_mood_affect",
+      "plugin": "vitality.symptom_mood_affect",
+      "rendered": true,
+      "title": "Symptom Mood Affect",
+      "shown": "vitality.symptom_mood_affect",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "vitality.wearable_biometrics_sync",
+      "plugin": "vitality.wearable_biometrics_sync",
+      "rendered": true,
+      "title": "Wearable Biometrics Sync",
+      "shown": "vitality.wearable_biometrics_sync",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
       "view": "vuln-kb",
       "plugin": "vuln-kb",
       "rendered": true,
@@ -3039,7 +4955,7 @@
       "plugin": "wardrobe-closet",
       "rendered": true,
       "title": "Wardrobe",
-      "shown": "wardrobe-closet",
+      "shown": "group-style",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3059,7 +4975,7 @@
       "plugin": "wealth-balance-sheet",
       "rendered": true,
       "title": "Net worth",
-      "shown": "wealth-balance-sheet",
+      "shown": "group-finance-wealth",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3069,7 +4985,7 @@
       "plugin": "wealth-cashflow",
       "rendered": true,
       "title": "Review",
-      "shown": "finance-review",
+      "shown": "group-finance-cashflow",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3079,7 +4995,7 @@
       "plugin": "wealth-cashflow",
       "rendered": true,
       "title": "Transactions",
-      "shown": "wealth-cashflow",
+      "shown": "group-finance-cashflow",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3089,7 +5005,7 @@
       "plugin": "wealth-cashflow",
       "rendered": true,
       "title": "Bank ledger",
-      "shown": "finance-ledger",
+      "shown": "group-finance-cashflow",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3099,7 +5015,7 @@
       "plugin": "wealth-cashflow",
       "rendered": true,
       "title": "Budget",
-      "shown": "finance-budget",
+      "shown": "group-finance-cashflow",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3109,7 +5025,7 @@
       "plugin": "wealth-cashflow",
       "rendered": true,
       "title": "Tax & business",
-      "shown": "finance-tax",
+      "shown": "group-accounting",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3129,7 +5045,7 @@
       "plugin": "wealth-investments-goals",
       "rendered": true,
       "title": "Investments",
-      "shown": "wealth-investments-goals",
+      "shown": "group-finance-wealth",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3139,7 +5055,7 @@
       "plugin": "wealth-investments-goals",
       "rendered": true,
       "title": "Savings goals",
-      "shown": "finance-goals",
+      "shown": "group-finance-wealth",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3153,14 +5069,156 @@
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "wishlist-purchases",
       "plugin": "wishlist-purchases",
       "rendered": true,
       "title": "Wishlist",
-      "shown": "wishlist-purchases",
+      "shown": "group-finance-recurring",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.batch_map_reduce",
+      "plugin": "workflows.batch_map_reduce",
+      "rendered": true,
+      "title": "Batch Map Reduce",
+      "shown": "workflows.batch_map_reduce",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.cron_temporal_triggers",
+      "plugin": "workflows.cron_temporal_triggers",
+      "rendered": true,
+      "title": "Cron Temporal Triggers",
+      "shown": "workflows.cron_temporal_triggers",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.eventbus_nats_router",
+      "plugin": "workflows.eventbus_nats_router",
+      "rendered": true,
+      "title": "Eventbus NATS Router",
+      "shown": "workflows.eventbus_nats_router",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.filesystem_vault_watcher",
+      "plugin": "workflows.filesystem_vault_watcher",
+      "rendered": true,
+      "title": "Filesystem Vault Watcher",
+      "shown": "workflows.filesystem_vault_watcher",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.http_graphql_client",
+      "plugin": "workflows.http_graphql_client",
+      "rendered": true,
+      "title": "HTTP Graphql Client",
+      "shown": "workflows.http_graphql_client",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.json_jq_schema_transform",
+      "plugin": "workflows.json_jq_schema_transform",
+      "rendered": true,
+      "title": "Json Jq Schema Transform",
+      "shown": "workflows.json_jq_schema_transform",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.local_llm_structured_op",
+      "plugin": "workflows.local_llm_structured_op",
+      "rendered": true,
+      "title": "Local LLM Structured Op",
+      "shown": "workflows.local_llm_structured_op",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.notification_dispatcher",
+      "plugin": "workflows.notification_dispatcher",
+      "rendered": true,
+      "title": "Notification Dispatcher",
+      "shown": "workflows.notification_dispatcher",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.rate_limiter_circuit_breaker",
+      "plugin": "workflows.rate_limiter_circuit_breaker",
+      "rendered": true,
+      "title": "Rate Limiter Circuit Breaker",
+      "shown": "workflows.rate_limiter_circuit_breaker",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.state_machine_saga",
+      "plugin": "workflows.state_machine_saga",
+      "rendered": true,
+      "title": "State Machine Saga",
+      "shown": "workflows.state_machine_saga",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.test_fixture_recorder",
+      "plugin": "workflows.test_fixture_recorder",
+      "rendered": true,
+      "title": "Test Fixture Recorder",
+      "shown": "workflows.test_fixture_recorder",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.visual_dag_canvas",
+      "plugin": "workflows.visual_dag_canvas",
+      "rendered": true,
+      "title": "Visual DAG Canvas",
+      "shown": "workflows.visual_dag_canvas",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.wasm_polyglot_runner",
+      "plugin": "workflows.wasm_polyglot_runner",
+      "rendered": true,
+      "title": "WASM Polyglot Runner",
+      "shown": "workflows.wasm_polyglot_runner",
+      "interactive": true,
+      "errors": [],
+      "overflow": []
+    },
+    {
+      "view": "workflows.webhook_ingress_gateway",
+      "plugin": "workflows.webhook_ingress_gateway",
+      "rendered": true,
+      "title": "Webhook Ingress Gateway",
+      "shown": "workflows.webhook_ingress_gateway",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3170,11 +5228,13 @@
       "plugin": "workout-planner",
       "rendered": true,
       "title": "Workouts",
-      "shown": "workout-planner",
+      "shown": "group-training",
       "interactive": true,
       "errors": [],
       "overflow": [],
-      "create": "no-create-control"
+      "create": "no-write",
+      "control": "Capture",
+      "namespaces": []
     },
     {
       "view": "workspace-briefings",
@@ -3231,7 +5291,7 @@
       "plugin": "writing-editorial",
       "rendered": true,
       "title": "Editorial Workflow",
-      "shown": "writing-editorial",
+      "shown": "group-writing",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3241,7 +5301,7 @@
       "plugin": "writing-manuscripts",
       "rendered": true,
       "title": "Manuscripts",
-      "shown": "writing-manuscripts",
+      "shown": "group-writing",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3251,7 +5311,7 @@
       "plugin": "writing-publishing",
       "rendered": true,
       "title": "Publishing",
-      "shown": "writing-publishing",
+      "shown": "group-writing",
       "interactive": true,
       "errors": [],
       "overflow": []
@@ -3261,7 +5321,7 @@
       "plugin": "zeiterfassung",
       "rendered": true,
       "title": "Time",
-      "shown": "time",
+      "shown": "group-business-ops",
       "interactive": true,
       "errors": [],
       "overflow": [],
