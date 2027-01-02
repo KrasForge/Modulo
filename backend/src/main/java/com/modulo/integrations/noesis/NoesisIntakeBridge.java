@@ -405,7 +405,11 @@ public class NoesisIntakeBridge {
         String text = content.get(0).path("text").asText();
         try {
           JsonNode parsed = json.readTree(text);
-          if (toolError) throwIfLedgerError(parsed);
+          if (toolError) {
+            throwIfLedgerError(parsed);
+            // Text such as "403 unauthorized: …" parses as the number 403.
+            if (!parsed.isObject()) throwIfLedgerErrorText(text);
+          }
           if (!toolError || parsed.isObject()) return parsed;
         } catch (IOException ignored) {
           if (toolError) {
