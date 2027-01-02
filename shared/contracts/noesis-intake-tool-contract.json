@@ -9,65 +9,81 @@
       "name": "accept_intake_playbook_revision",
       "handler_module": "src/kb/intake_iteration.py",
       "handler_symbol": "IntakeIterationStore.accept",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/iteration.py",
+      "packaged_symbol": "IterationStore.accept"
     },
     {
       "name": "annotate_exploration_source",
       "handler_module": "src/kb/intake_exploration.py",
       "handler_symbol": "IntakeExplorationStore.annotate_source",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/exploration.py",
+      "packaged_symbol": "ExplorationStage.annotate_source"
     },
     {
       "name": "annotate_intake_feed_item",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.annotate",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.annotate_item"
     },
     {
       "name": "assess_maintenance_health",
       "handler_module": "src/kb/intake_maintenance.py",
       "handler_symbol": "IntakeMaintenanceStore.assess_health",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/maintenance.py",
+      "packaged_symbol": "MaintenanceStore.assess_health"
     },
     {
       "name": "calculate_decision_sensitivity",
       "handler_module": "src/kb/decisions.py",
       "handler_symbol": "DecisionStore.sensitivity",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/decision_support.py",
+      "packaged_symbol": "DecisionSupportStage.calculate_sensitivity"
     },
     {
       "name": "capture_exploration_page",
       "handler_module": "src/kb/intake_exploration.py",
       "handler_symbol": "IntakeExplorationStore.capture",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/exploration.py",
+      "packaged_symbol": "ExplorationStage.capture"
     },
     {
       "name": "command_guided_playbook_run",
       "handler_module": "src/kb/intake_playbooks.py",
       "handler_symbol": "IntakePlaybookStore.command_run",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/mcp/intake_stages.py",
+      "packaged_symbol": "register_intake_stage_tools"
     },
     {
       "name": "command_intake_creation",
       "handler_module": "src/kb/intake_creation.py",
       "handler_symbol": "IntakeCreationStore.command",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/creation.py",
+      "packaged_symbol": "CreationStage.update_composition"
     },
     {
       "name": "command_intake_mode",
@@ -76,71 +92,89 @@
       "status": "exposed",
       "mcp_server_registered": true,
       "required_scope": "knowledge:intake:write",
-      "accepted_legacy_scope": "knowledge:reviews:write"
+      "accepted_legacy_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "command_intake_mode"
     },
     {
       "name": "command_practice_review",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.command_review",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.command_review"
     },
     {
       "name": "create_practice_pack",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.create_pack",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.create_pack"
     },
     {
       "name": "create_research_decision",
       "handler_module": "src/kb/decisions.py",
       "handler_symbol": "DecisionStore.create",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/decision_support.py",
+      "packaged_symbol": "DecisionSupportStage.create_decision"
     },
     {
       "name": "decide_exploration_suggestion",
       "handler_module": "src/kb/intake_exploration.py",
       "handler_symbol": "IntakeExplorationStore.decide_related_source",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/exploration.py",
+      "packaged_symbol": "ExplorationStage.decide_related_source"
     },
     {
       "name": "decide_intake_feed_item",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.decide",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.decide_item"
     },
     {
       "name": "discover_intake_modes",
       "handler_module": "src/kb/intake_modes.py",
       "handler_symbol": "discover_modes",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/mcp/intake_stages.py",
+      "packaged_symbol": "register_intake_stage_tools"
     },
     {
       "name": "export_intake_creation",
       "handler_module": "src/kb/intake_creation.py",
       "handler_symbol": "IntakeCreationStore.export",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/creation.py",
+      "packaged_symbol": "CreationStage.export_project"
     },
     {
       "name": "export_intake_mode",
       "handler_module": "src/kb/intake_modes.py",
       "handler_symbol": "IntakeStore.export",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "export_intake_mode"
     },
     {
       "name": "export_modulo_intake_handoff",
@@ -148,143 +182,179 @@
       "handler_symbol": "export_modulo_intake_handoff",
       "status": "exposed",
       "mcp_server_registered": true,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "export_modulo_intake_handoff"
     },
     {
       "name": "export_practice_pack",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.export_pack",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.export_pack"
     },
     {
       "name": "inspect_exploration_source",
       "handler_module": "src/kb/intake_exploration.py",
       "handler_symbol": "IntakeExplorationStore.inspect_source",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/exploration.py",
+      "packaged_symbol": "ExplorationStage.inspect_source"
     },
     {
       "name": "inspect_guided_playbook_run",
       "handler_module": "src/kb/intake_playbooks.py",
       "handler_symbol": "IntakePlaybookStore.inspect_run",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/externalization.py",
+      "packaged_symbol": "ExternalizationStage.inspect_run"
     },
     {
       "name": "inspect_intake_creation",
       "handler_module": "src/kb/intake_creation.py",
       "handler_symbol": "IntakeCreationStore.inspect",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/creation.py",
+      "packaged_symbol": "CreationStage.inspect_project"
     },
     {
       "name": "inspect_intake_feed_item",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.inspect",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.inspect_item"
     },
     {
       "name": "inspect_intake_mode",
       "handler_module": "src/kb/intake_modes.py",
       "handler_symbol": "IntakeStore.inspect",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "inspect_intake_mode"
     },
     {
       "name": "inspect_intake_playbook",
       "handler_module": "src/kb/intake_playbooks.py",
       "handler_symbol": "IntakePlaybookStore.inspect",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/externalization.py",
+      "packaged_symbol": "ExternalizationStage.inspect_playbook"
     },
     {
       "name": "inspect_practice_pack",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.inspect_pack",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.inspect_pack"
     },
     {
       "name": "inspect_practice_review",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.inspect_review",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.inspect_review"
     },
     {
       "name": "inspect_research_decision",
       "handler_module": "src/kb/decisions.py",
       "handler_symbol": "DecisionStore.inspect",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/decision_support.py",
+      "packaged_symbol": "DecisionSupportStage.inspect_decision"
     },
     {
       "name": "inspect_research_project",
       "handler_module": "src/kb/research_projects.py",
       "handler_symbol": "ResearchProjectStore.inspect",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/deep_research.py",
+      "packaged_symbol": "DeepResearchStage.inspect_project"
     },
     {
       "name": "list_due_practice",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.due",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.due"
     },
     {
       "name": "list_intake_feed_inbox",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.list",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.list_items"
     },
     {
       "name": "list_intake_feed_signal_rules",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.signal_rules",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.list_signal_rules"
     },
     {
       "name": "list_intake_feed_subscriptions",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.subscriptions",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.list_subscriptions"
     },
     {
       "name": "list_intake_modes",
       "handler_module": "src/kb/intake_modes.py",
       "handler_symbol": "IntakeStore.list",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "list_intake_modes"
     },
     {
       "name": "mark_intake_feed_read",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.mark_read",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.mark_read"
     },
     {
       "name": "preflight_intake_mode",
@@ -292,111 +362,139 @@
       "handler_symbol": "preflight_intake_mode",
       "status": "exposed",
       "mcp_server_registered": true,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "preflight_intake_mode"
     },
     {
       "name": "preview_intake_feed_signal_rule",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.preview_signal_rule",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.preview_signal_rule"
     },
     {
       "name": "preview_intake_feed_signals",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.signal_preview",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.suggest_awareness_item"
     },
     {
       "name": "promote_awareness_item",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.promote_awareness_item",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.promote_awareness_item"
     },
     {
       "name": "promote_problem_playbook",
       "handler_module": "src/kb/intake_playbooks.py",
       "handler_symbol": "IntakePlaybookStore.promote_problem",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/externalization.py",
+      "packaged_symbol": "ExternalizationStage.promote_problem"
     },
     {
       "name": "propose_intake_playbook_revision",
       "handler_module": "src/kb/intake_iteration.py",
       "handler_symbol": "IntakeIterationStore.propose",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/iteration.py",
+      "packaged_symbol": "IterationStore.propose"
     },
     {
       "name": "record_intake_iteration_outcome",
       "handler_module": "src/kb/intake_iteration.py",
       "handler_symbol": "IntakeIterationStore.record_outcome",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/iteration.py",
+      "packaged_symbol": "IterationStore.record_outcome"
     },
     {
       "name": "record_maintenance_finding",
       "handler_module": "src/kb/intake_maintenance.py",
       "handler_symbol": "IntakeMaintenanceStore.record_finding",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/maintenance.py",
+      "packaged_symbol": "MaintenanceStore.record_finding"
     },
     {
       "name": "record_problem_step",
       "handler_module": "src/kb/intake_problem.py",
       "handler_symbol": "IntakeProblemStore.record_step",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/problem_solving.py",
+      "packaged_symbol": "ProblemSolvingStage.record_step"
     },
     {
       "name": "refresh_intake_feed_inbox",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.refresh",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:subscriptions:write"
+      "required_scope": "knowledge:subscriptions:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.ingest_item"
     },
     {
       "name": "review_intake_iteration_stability",
       "handler_module": "src/kb/intake_iteration.py",
       "handler_symbol": "IntakeIterationStore.review_stability",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/iteration.py",
+      "packaged_symbol": "IterationStore.review_stability"
     },
     {
       "name": "revise_intake_playbook",
       "handler_module": "src/kb/intake_playbooks.py",
       "handler_symbol": "IntakePlaybookStore.revise",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/externalization.py",
+      "packaged_symbol": "ExternalizationStage.promote_work"
     },
     {
       "name": "revise_practice_pack",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.revise_pack",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.revise_pack"
     },
     {
       "name": "revise_research_decision",
       "handler_module": "src/kb/decisions.py",
       "handler_symbol": "DecisionStore.revise",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/decision_support.py",
+      "packaged_symbol": "DecisionSupportStage.revise_decision"
     },
     {
       "name": "route_intake_mode",
@@ -404,63 +502,79 @@
       "handler_symbol": "route_intake_mode",
       "status": "exposed",
       "mcp_server_registered": true,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "route_intake_mode"
     },
     {
       "name": "save_intake_feed_signal_rule",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.save_signal_rule",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:subscriptions:write"
+      "required_scope": "knowledge:subscriptions:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.save_signal_rule"
     },
     {
       "name": "scan_intake_maintenance",
       "handler_module": "src/kb/intake_maintenance.py",
       "handler_symbol": "IntakeMaintenanceStore.scan",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/maintenance.py",
+      "packaged_symbol": "MaintenanceStore.scan"
     },
     {
       "name": "start_awareness_from_inbox",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.start_awareness",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.triage_awareness"
     },
     {
       "name": "start_guided_playbook_run",
       "handler_module": "src/kb/intake_playbooks.py",
       "handler_symbol": "IntakePlaybookStore.start_run",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/mcp/intake_stages.py",
+      "packaged_symbol": "register_intake_stage_tools"
     },
     {
       "name": "start_intake_creation",
       "handler_module": "src/kb/intake_creation.py",
       "handler_symbol": "IntakeCreationStore.create",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/creation.py",
+      "packaged_symbol": "CreationStage.create_project"
     },
     {
       "name": "start_intake_iteration",
       "handler_module": "src/kb/intake_iteration.py",
       "handler_symbol": "IntakeIterationStore.start",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/iteration.py",
+      "packaged_symbol": "IterationStore.start"
     },
     {
       "name": "start_intake_maintenance",
       "handler_module": "src/kb/intake_maintenance.py",
       "handler_symbol": "IntakeMaintenanceStore.start",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/maintenance.py",
+      "packaged_symbol": "MaintenanceStore.start"
     },
     {
       "name": "start_intake_mode",
@@ -469,87 +583,109 @@
       "status": "exposed",
       "mcp_server_registered": true,
       "required_scope": "knowledge:intake:write",
-      "accepted_legacy_scope": "knowledge:reviews:write"
+      "accepted_legacy_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "start_intake_mode"
     },
     {
       "name": "start_intake_research_topic",
       "handler_module": "src/kb/intake_research_topic.py",
       "handler_symbol": "start_research_topic",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/deep_research.py",
+      "packaged_symbol": "DeepResearchStage.start_research_topic"
     },
     {
       "name": "start_practice_review",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "IntakePracticeStore.start_review",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "PracticeStore.start_review"
     },
     {
       "name": "start_problem_session",
       "handler_module": "src/kb/intake_problem.py",
       "handler_symbol": "IntakeProblemStore.start",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/problem_solving.py",
+      "packaged_symbol": "ProblemSolvingStage.start_session"
     },
     {
       "name": "subscribe_intake_feed",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.subscribe",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:subscriptions:write"
+      "required_scope": "knowledge:subscriptions:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.subscribe"
     },
     {
       "name": "suggest_exploration_sources",
       "handler_module": "src/kb/intake_exploration.py",
       "handler_symbol": "IntakeExplorationStore.related_sources",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/exploration.py",
+      "packaged_symbol": "ExplorationStage.suggest_related_sources"
     },
     {
       "name": "triage_awareness_batch",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.triage_awareness_batch",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.triage_awareness_batch"
     },
     {
       "name": "triage_awareness_item",
       "handler_module": "src/kb/intake_inbox.py",
       "handler_symbol": "IntakeInboxStore.triage_awareness",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:reviews:write"
+      "required_scope": "knowledge:reviews:write",
+      "packaged_module": "src/noesis/stages/awareness.py",
+      "packaged_symbol": "AwarenessStage.triage_awareness"
     },
     {
       "name": "verify_intake_mode_export",
       "handler_module": "src/kb/intake_modes.py",
       "handler_symbol": "verify_export",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/control/intake.py",
+      "packaged_symbol": "verify_intake_mode_export"
     },
     {
       "name": "verify_practice_export",
       "handler_module": "src/kb/intake_practice.py",
       "handler_symbol": "verify_practice_export",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:read"
+      "required_scope": "knowledge:read",
+      "packaged_module": "src/noesis/stages/internalization.py",
+      "packaged_symbol": "verify_practice_export"
     },
     {
       "name": "visit_exploration_feed_item",
       "handler_module": "src/kb/intake_exploration.py",
       "handler_symbol": "IntakeExplorationStore.link_feed_item",
-      "status": "unexposed_store_backed",
+      "status": "exposed",
       "mcp_server_registered": false,
-      "required_scope": "knowledge:intake:write"
+      "required_scope": "knowledge:intake:write",
+      "packaged_module": "src/noesis/stages/exploration.py",
+      "packaged_symbol": "ExplorationStage.link_feed_item"
     }
   ],
   "separate_endpoint": [
@@ -664,12 +800,12 @@
       ]
     },
     "D4": {
-      "summary": "tools/knowledge_engine_mcp/intake.py and intake_migration.py were removed in Noesis. 63 store-backed tools in src/kb/*.py remain to be wired into src/noesis/mcp/server.py before test_intake_cross_mode_mcp_journey.py, test_intake_mcp_resources.py, and test_intake_modulo_migration.py pass without legacy imports.",
-      "status": "pending_noesis_wiring",
-      "affected_tests": [
+      "summary": "All 68 allowlisted tools are mounted on src/noesis/mcp/server.py (+ src/noesis/mcp/intake_stages.py) with 0 src/kb/ imports, and the dangling tools.knowledge_engine_mcp.intake import in tests/unit/kb/test_intake_cross_mode_mcp_journey.py is fixed in KrasForge/Noesis#3054.",
+      "status": "reconciled",
+      "companion_pr": "https://github.com/KrasForge/Noesis/pull/3054",
+      "resolved_tests": [
         "tests/unit/kb/test_intake_cross_mode_mcp_journey.py",
-        "tests/unit/kb/test_intake_mcp_resources.py",
-        "tests/unit/kb/test_intake_modulo_migration.py"
+        "tests/engine/test_intake_stages_mcp.py"
       ]
     }
   },

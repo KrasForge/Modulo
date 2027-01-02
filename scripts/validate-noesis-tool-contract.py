@@ -141,6 +141,9 @@ def validate_contract(manifest_path: Path, modulo_root: Path, noesis_root: Path 
             errors.append(f"REQ-002: missing {server_py}")
         else:
             server_defs = set(re.findall(r"\bdef ([a-z_][a-z0-9_]*)\(", server_py.read_text(encoding="utf-8")))
+            intake_stages_py = noesis_root / "src/noesis/mcp/intake_stages.py"
+            if intake_stages_py.exists():
+                server_defs |= set(re.findall(r"\bdef ([a-z_][a-z0-9_]*)\(", intake_stages_py.read_text(encoding="utf-8")))
             for e in entries:
                 if e.get("status") == "exposed" and e.get("name") not in server_defs:
                     errors.append(f"REQ-002: exposed tool {e['name']} missing from {server_py}")
@@ -153,6 +156,17 @@ def validate_contract(manifest_path: Path, modulo_root: Path, noesis_root: Path 
                 errors.append(f"REQ-001: missing handler module {mod_path} for {e['name']}")
             elif not _symbol_exists(mod_path, e["handler_symbol"]):
                 errors.append(f"REQ-001: missing handler symbol {e['handler_symbol']} in {mod_path} for {e['name']}")
+            pkg_mod = e.get("packaged_module")
+            pkg_sym = e.get("packaged_symbol")
+            if pkg_mod:
+                if not pkg_mod.startswith("src/noesis/"):
+                    errors.append(f"REQ-028: packaged_module for {e['name']} must reside under src/noesis/, got {pkg_mod}")
+                else:
+                    pm_path = noesis_root / pkg_mod
+                    if not pm_path.exists():
+                        errors.append(f"REQ-028: missing packaged module {pm_path} for {e['name']}")
+                    elif pkg_sym and not _symbol_exists(pm_path, pkg_sym):
+                        errors.append(f"REQ-028: missing packaged symbol {pkg_sym} in {pm_path} for {e['name']}")
 
         intake_py = noesis_root / "src/noesis/control/intake.py"
         if intake_py.exists():
