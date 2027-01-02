@@ -376,11 +376,15 @@ public class NoesisIntakeBridge {
     if (arguments == null || !arguments.isObject() || arguments.toString().length() > MAX_ARGUMENTS) {
       throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
     }
-    JsonNode validatedArguments = validateIntakeLedgerArguments(tool, arguments);
     String normalizedEnclave = normalizeEnclave(enclave);
+    JsonNode validatedArguments = validateIntakeLedgerArguments(tool, arguments, normalizedEnclave);
     String token = tokenFor(userId, normalizedEnclave, requiredScopeFor(tool));
     boolean emitRemoteSpan = !RESTRICTED_CUSTODY_TIERS.contains(normalizedEnclave);
-    return invokeTool(token, tool, validatedArguments, emitRemoteSpan);
+    JsonNode result = invokeTool(token, tool, validatedArguments, emitRemoteSpan);
+    if ("list_intake_modes".equals(tool)) {
+      return filterListIntakeModesResult(result, normalizedEnclave);
+    }
+    return result;
   }
 
   /** Dedicated non-intake path for {@code distill_session_artifacts} preserving custody & TLP fail-closed. */
@@ -737,6 +741,24 @@ public class NoesisIntakeBridge {
     return target;
   }
 
+  private JsonNode filterListIntakeModesResult(JsonNode result, String activeEnclave) {
+    if (result == null || !result.isObject() || !result.has("sessions")) {
+      return result;
+    }
+    JsonNode sessions = result.get("sessions");
+    if (!sessions.isArray()) {
+      return result;
+    }
+    ObjectNode copy = ((ObjectNode) result).deepCopy();
+    ArrayNode filtered = copy.putArray("sessions");
+    for (JsonNode session : sessions) {
+      if (!session.isObject() || isSessionInEnclave(session, activeEnclave)) {
+        filtered.add(session);
+      }
+    }
+    return copy;
+  }
+
   private static boolean isSessionInEnclave(JsonNode session, String activeEnclave) {
     for (String field : List.of("namespace", "enclave", "custody_tier")) {
       JsonNode value = session.path(field);
@@ -867,7 +889,53 @@ public class NoesisIntakeBridge {
     }
   }
 
-  private JsonNode validateIntakeLedgerArguments(String tool, JsonNode arguments) {
+  private JsonNode validateIntakeLedgerArguments(
+      String tool, JsonNode arguments, String normalizedEnclave) {
+    if ("list_intake_modes".equals(tool)) {
+      JsonNode enclaveArg = arguments.get("enclave");
+      if (enclaveArg != null && !enclaveArg.isNull()) {
+        if (!enclaveArg.isTextual()) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
+        }
+        String declaredEnclave = enclaveArg.asText("").trim().toLowerCase(Locale.ROOT);
+        if (!declaredEnclave.isEmpty() && !normalizedEnclave.equals(declaredEnclave)) {
+          throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_ENCLAVE_MISMATCH");
+        }
+      }
+      JsonNode cursor = arguments.get("cursor");
+      if (cursor != null && !cursor.isNull()) {
+        if (!cursor.isTextual() || cursor.asText("").isBlank()) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_CURSOR_INVALID");
+        }
+      }
+      JsonNode limit = arguments.get("limit");
+      if (limit != null && !limit.isNull()) {
+        if (!limit.isIntegralNumber()
+            || !limit.canConvertToInt()
+            || limit.asInt() < 1
+            || limit.asInt() > 100) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_LIMIT_INVALID");
+        }
+      }
+      JsonNode ns = arguments.get("namespace");
+      if (ns != null && !ns.isNull()) {
+        if (!ns.isTextual()) {
+          throw new BridgeException(HttpStatus.BAD_REQUEST, "NOESIS_ARGUMENTS_INVALID");
+        }
+        String declaredNs = ns.asText("").trim().toLowerCase(Locale.ROOT);
+        if (!declaredNs.isEmpty()) {
+          if (!normalizedEnclave.equals(declaredNs)) {
+            throw new BridgeException(HttpStatus.FORBIDDEN, "NOESIS_ENCLAVE_MISMATCH");
+          }
+          if (normalizedEnclave.equals(ns.asText())) {
+            return arguments;
+          }
+        }
+      }
+      ObjectNode copy = ((ObjectNode) arguments).deepCopy();
+      copy.put("namespace", normalizedEnclave);
+      return copy;
+    }
     if ("start_intake_mode".equals(tool)) {
       enforceArrayLimit(arguments, "references", "references_json",
           MAX_REFERENCES, "NOESIS_REFERENCES_LIMIT_EXCEEDED");

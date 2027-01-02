@@ -1,6 +1,6 @@
 // Problem-Solving: every problem at once. Open ones with how long they have been open and how many
 // hypotheses are ruled out; resolved ones searchable by symptom, environment, fix and root cause.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KanbanSquare, Loader2, Plus, RefreshCw } from 'lucide-react';
 import { Button, cn } from '@/ui';
@@ -10,35 +10,117 @@ import { FilterTabs } from '../../workspaceTools/ToolPage';
 import { useLifeCollection } from '../../useLifeCollection';
 import { hypothesisLog, type ProblemStepLike } from '../../batchThreeInsights';
 import { formatMinutes, metaFromRecord, metaId, problemType, stuckState, type ProblemMeta } from '../../problemSupport';
-import { intakeCall } from './noesisIntakeApi';
+import { listIntakeModesPage } from './noesisIntakeApi';
 import { useIntakeNamespace } from './useExplorationHistory';
 
 interface Session { session_id: string; status: string; created_at_ms?: number; updated_at_ms?: number; inputs: { symptom?: string; environment?: string }; data: { problem_trail?: ProblemStepLike[] } }
 const PAGE = 100;
+const MAX_CURSOR_PAGES = 1000;
+
+function isAbortError(cause: unknown): boolean {
+  return cause instanceof Error && cause.name === 'AbortError';
+}
+
+function mergeBySessionId(existing: Session[], incoming: Session[]): Session[] {
+  const byId = new Map<string, Session>();
+  for (const item of existing) byId.set(item.session_id, item);
+  for (const item of incoming) byId.set(item.session_id, item);
+  return Array.from(byId.values());
+}
+
+function sortSessionsDesc(items: Session[]): Session[] {
+  return items.sort((a, b) => (b.updated_at_ms ?? b.created_at_ms ?? 0) - (a.updated_at_ms ?? a.created_at_ms ?? 0));
+}
 
 export function ProblemBoardView() {
-  const { namespace, ready } = useIntakeNamespace();
+  const { namespace, enclave, ready } = useIntakeNamespace();
+  const activeEnclave = enclave ?? namespace;
   const [sessions, setSessions] = useState<Session[]>();
   const [error, setError] = useState('');
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [accessDegraded, setAccessDegraded] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Open');
   const [metaData] = useLifeCollection('problem-meta');
+  const sequenceRef = useRef(0);
+  const seenCursorsRef = useRef<Set<string>>(new Set());
+  const abortRef = useRef<AbortController | null>(null);
+
   useEffect(() => {
     if (!ready) return;
-    let active = true; setError('');
-    void (async () => {
-      const all: Session[] = [];
-      for (let page = 0; page < 5; page += 1) {
-        const result = await intakeCall<{ sessions: Session[] }>('list_intake_modes', { namespace, mode: 'Problem-Solving', limit: PAGE, offset: page * PAGE });
-        const batch = Array.isArray(result.sessions) ? result.sessions : [];
-        all.push(...batch);
-        if (batch.length < PAGE) break;
+    const sequence = ++sequenceRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    seenCursorsRef.current = new Set();
+    setError('');
+    setNextCursor(null);
+    setLoadingMore(false);
+    setAccessDegraded(false);
+    setSessions(undefined);
+
+    void listIntakeModesPage<Session>({
+      enclave: activeEnclave,
+      mode: 'Problem-Solving',
+      limit: PAGE,
+      signal: controller.signal,
+    }).then((page) => {
+      if (sequence !== sequenceRef.current || controller.signal.aborted) return;
+      setSessions(sortSessionsDesc(mergeBySessionId([], page.sessions)));
+      setAccessDegraded(page.accessDegraded);
+      setNextCursor(page.nextCursor);
+    }).catch((cause) => {
+      if (sequence !== sequenceRef.current || controller.signal.aborted || isAbortError(cause)) return;
+      setError(cause instanceof Error ? cause.message : String(cause));
+      setSessions([]);
+      setNextCursor(null);
+    });
+
+    return () => {
+      controller.abort();
+      sequenceRef.current += 1;
+    };
+  }, [activeEnclave, ready, refresh]);
+
+  const loadMore = useCallback(async () => {
+    if (!ready || !nextCursor || loadingMore) return;
+    const cursor = nextCursor;
+    if (seenCursorsRef.current.has(cursor) || seenCursorsRef.current.size >= MAX_CURSOR_PAGES) {
+      setNextCursor(null);
+      setError('Pagination cursor repeated; stopped loading more problems.');
+      return;
+    }
+    const sequence = sequenceRef.current;
+    seenCursorsRef.current.add(cursor);
+    setLoadingMore(true);
+    setError('');
+    try {
+      const page = await listIntakeModesPage<Session>({
+        enclave: activeEnclave,
+        mode: 'Problem-Solving',
+        limit: PAGE,
+        cursor,
+        signal: abortRef.current?.signal,
+      });
+      if (sequence !== sequenceRef.current) return;
+      setSessions((current) => sortSessionsDesc(mergeBySessionId(current ?? [], page.sessions)));
+      setAccessDegraded((current) => current || page.accessDegraded);
+      if (page.nextCursor && (seenCursorsRef.current.has(page.nextCursor) || seenCursorsRef.current.size >= MAX_CURSOR_PAGES)) {
+        setNextCursor(null);
+        setError('Pagination cursor repeated; stopped loading more problems.');
+      } else {
+        setNextCursor(page.nextCursor);
       }
-      if (active) setSessions(all.sort((a, b) => (b.updated_at_ms ?? b.created_at_ms ?? 0) - (a.updated_at_ms ?? a.created_at_ms ?? 0)));
-    })().catch((cause) => { if (active) { setError(cause instanceof Error ? cause.message : String(cause)); setSessions([]); } });
-    return () => { active = false; };
-  }, [namespace, ready, refresh]);
+    } catch (cause) {
+      seenCursorsRef.current.delete(cursor);
+      if (sequence !== sequenceRef.current || isAbortError(cause)) return;
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      if (sequence === sequenceRef.current) setLoadingMore(false);
+    }
+  }, [activeEnclave, ready, nextCursor, loadingMore]);
 
   const metaOf = (session: Session): ProblemMeta | undefined => { const record = metaData.records.find((item) => item.id === metaId(session.session_id)); return record ? metaFromRecord(record) : undefined; };
   const rows = (sessions ?? []).map((session) => {
@@ -54,12 +136,13 @@ export function ProblemBoardView() {
   const shown = rows.filter((row) => (filter === 'All' || (filter === 'Open' ? row.open : filter === 'Stuck' ? row.open && row.stuck.stuck : !row.open))
     && query.trim().toLowerCase().split(/\s+/).every((word) => row.text.includes(word)));
 
-  return <ToolPage title="Problems" icon={KanbanSquare} wide description={`${counts.Open} open · ${counts.Resolved} resolved · namespace ${namespace}`}
+  return <ToolPage title="Problems" icon={KanbanSquare} wide description={`${counts.Open} open · ${counts.Resolved} resolved · enclave ${activeEnclave}`}
     actions={<><Button size="sm" asChild><Link to="/app/noesis-problem?new=1"><Plus />New problem</Link></Button>
       <Button size="sm" variant="ghost" aria-label="Reload" onClick={() => setRefresh((value) => value + 1)}><RefreshCw /></Button></>}
     toolbar={<><FilterTabs label="Problem filter" value={filter} onChange={setFilter} options={(['Open', 'Stuck', 'Resolved', 'All'] as const).map((value) => ({ value, label: value, count: counts[value] }))} />
       <SearchInput className="ml-auto" value={query} onChange={setQuery} label="Search problems" /></>}>
     {error && <p role="alert" className="text-sm text-destructive">Noesis: {error}</p>}
+    {accessDegraded && <p role="status" className="text-xs text-muted-foreground">Some linked records in enclave {activeEnclave} are redacted due to scope restrictions.</p>}
     {!sessions ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading problems…</p>
       : !shown.length ? <ToolEmpty icon={KanbanSquare} title={rows.length ? 'Nothing matches' : 'No problems yet'}>{rows.length ? 'Try another filter or fewer words.' : 'Start one in Solve a problem; every problem you work on shows up here.'}</ToolEmpty>
         : <ul className="grid gap-2 md:grid-cols-2">{shown.map(({ session, meta, log, stuck, fix, open }) => {
@@ -76,5 +159,10 @@ export function ProblemBoardView() {
             {meta?.parked && open && <p className="text-xs"><span className="text-muted-foreground">Stopped at: </span>{meta.parked.slice(0, 160)}</p>}
           </Link></li>;
         })}</ul>}
+    {nextCursor && <div className="pt-2">
+      <Button size="sm" variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
+        {loadingMore ? 'Loading more…' : 'Load more'}
+      </Button>
+    </div>}
   </ToolPage>;
 }

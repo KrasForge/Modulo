@@ -23,8 +23,9 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 const when = (ms?: number) => (ms ? new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 export function ExplorationHistoryView({ navigateView }: WorkspaceViewProps) {
-  const { namespace, ready, lastSessionId } = useIntakeNamespace();
-  const { sessions, error, reload } = useExplorationSessions(namespace, ready);
+  const { namespace, enclave, ready, lastSessionId } = useIntakeNamespace();
+  const activeEnclave = enclave ?? namespace;
+  const { sessions, error, reload, hasMore = false, loadingMore = false, loadMore, accessDegraded = false } = useExplorationSessions(activeEnclave, ready);
   const outcomeOf = usePageOutcomes();
   const { marks } = useDeadEnds();
   const [params, setParams] = useSearchParams();
@@ -81,6 +82,7 @@ export function ExplorationHistoryView({ navigateView }: WorkspaceViewProps) {
       </div>
     </> : undefined}>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {accessDegraded && <p role="status" className="text-xs text-muted-foreground">Some linked records in enclave {activeEnclave} are redacted due to scope restrictions.</p>}
     {overview.themes.length > 0 && <section aria-label="Recurring themes" className="flex flex-wrap items-center gap-1.5 text-xs">
       <span className="mr-1 font-semibold">Recurring themes</span>
       {overview.themes.map((theme) => <button key={theme.term} type="button" className="rounded-full border border-border px-2 py-0.5 hover:border-primary coarse:min-h-touch coarse:px-3"
@@ -102,6 +104,11 @@ export function ExplorationHistoryView({ navigateView }: WorkspaceViewProps) {
       : <ul className="max-w-4xl space-y-2">{shown.map((session) => <SessionCard key={session.session_id} session={session} current={session.session_id === lastSessionId} hidden={hidden}
         outcomeOf={outcomeOf} deadEnds={marks} open={openId === session.session_id} onToggle={() => show('list', openId === session.session_id ? null : session.session_id, true)}
         showOnMap={() => show('map', session.session_id)} navigateView={navigateView} />)}</ul>}
+    {hasMore && loadMore && <div className="pt-2">
+      <Button size="sm" variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
+        {loadingMore ? 'Loading more…' : 'Load more'}
+      </Button>
+    </div>}
   </ToolPage>;
 }
 
