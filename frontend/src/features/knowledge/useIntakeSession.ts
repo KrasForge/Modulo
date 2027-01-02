@@ -32,7 +32,7 @@ export type IntakeToolName =
   | 'start_intake_mode'
   | 'command_intake_mode';
 
-export type PendingIntakeOpKind = 'start' | 'pause' | 'resume' | 'extend' | 'promote' | 'park';
+export type PendingIntakeOpKind = 'start' | 'pause' | 'resume' | 'extend' | 'promote' | 'park' | 'complete';
 
 export interface PendingIntakeOp {
   readonly request_key: string;
@@ -153,7 +153,7 @@ export type SubmitIntakeStartResult =
     readonly error: string;
   };
 
-export type SubmitIntakeCommandKind = 'pause' | 'resume' | 'extend' | 'promote' | 'park';
+export type SubmitIntakeCommandKind = 'pause' | 'resume' | 'extend' | 'promote' | 'park' | 'complete';
 
 export interface SubmitIntakeCommandOptions {
   durationMinutes?: number;
@@ -170,6 +170,8 @@ export type SubmitIntakeCommandResult =
     readonly status: 'ok';
     readonly session: IntakeSession;
     readonly idempotent: boolean;
+    readonly exitGatePassed?: boolean;
+    readonly raw?: Record<string, unknown>;
   }
   | {
     readonly status: 'no_session';
@@ -206,7 +208,7 @@ export type ReplayPendingIntakeResult =
 const STORAGE_KEY = 'modulo-noesis-intake-sessions-v1';
 const MODE_SET = new Set<string>(INTAKE_MODE_IDS);
 const VALID_STATUSES = new Set<IntakeSessionStatus>(['active', 'paused', 'parked', 'completed']);
-const VALID_PENDING_KINDS = new Set<PendingIntakeOpKind>(['start', 'pause', 'resume', 'extend', 'promote', 'park']);
+const VALID_PENDING_KINDS = new Set<PendingIntakeOpKind>(['start', 'pause', 'resume', 'extend', 'promote', 'park', 'complete']);
 
 const EMPTY_STATE: IntakeSessionStoreState = {
   activeSessionId: null,
@@ -383,6 +385,46 @@ function getBackend(): IntakeSessionBackend {
 
 export function configureIntakeSessionBackend(backend: IntakeSessionBackend | null): void {
   activeBackend = backend;
+}
+
+export async function callIntakeTool<T extends Record<string, unknown> = Record<string, unknown>>(
+  tool: IntakeToolName,
+  args: Record<string, unknown>,
+): Promise<T> {
+  return getBackend().callTool<T>(tool, args);
+}
+
+function extractRawUnmetChecksFromResponse(payload: Record<string, unknown>): unknown[] {
+  const exitGate = isRecord(payload.exit_gate) ? payload.exit_gate : null;
+  const sources = [
+    payload.unmet_checks,
+    payload.unmet_completion_checks,
+    exitGate?.unmet_checks,
+    exitGate?.unmet_completion_checks,
+  ];
+  const collected: unknown[] = [];
+  for (const src of sources) {
+    if (Array.isArray(src)) collected.push(...src);
+  }
+  if (Array.isArray(payload.checks)) {
+    for (const item of payload.checks) {
+      if (!isRecord(item)) continue;
+      const status = typeof item.status === 'string' ? item.status.trim().toLowerCase() : '';
+      if (item.passed === false || item.ok === false || item.met === false
+        || status === 'unmet' || status === 'failed' || status === 'fail') {
+        collected.push(item);
+      }
+    }
+  }
+  return collected;
+}
+
+function isExitGatePassed(payload: Record<string, unknown>): boolean {
+  const unmet = extractRawUnmetChecksFromResponse(payload);
+  if (unmet.length > 0) return false;
+  if (payload.exit_gate_passed === false) return false;
+  const status = typeof payload.status === 'string' ? payload.status.trim().toLowerCase() : '';
+  return payload.exit_gate_passed === true || status === 'completed';
 }
 
 export function setIntakeEnclave(enclave: string): void {
@@ -890,11 +932,14 @@ async function executeCommandOp(
   const res = await backend.callTool<Record<string, unknown>>('command_intake_mode', commandArgs);
   const existing = getIntakeSessionById(sessionId);
   const now = new Date();
+  const completeExitGatePassed = op.kind === 'complete' ? isExitGatePassed(res) : undefined;
   const nextStatus: IntakeSessionStatus = op.kind === 'pause'
     ? 'paused'
     : op.kind === 'park'
       ? 'parked'
-      : 'active';
+      : op.kind === 'complete'
+        ? (completeExitGatePassed ? 'completed' : (existing?.status && existing.status !== 'completed' ? existing.status : 'active'))
+        : 'active';
 
   let sessions = state.sessions;
   let activeSessionId = state.activeSessionId;
@@ -967,13 +1012,26 @@ async function executeCommandOp(
     targetSession = op.kind === 'extend' && typeof res.remaining_seconds !== 'number' && extendedRemaining !== undefined
       ? { ...reconciled.session, remainingSeconds: extendedRemaining }
       : reconciled.session;
+    if (op.kind === 'complete' && !completeExitGatePassed && targetSession.status === 'completed') {
+      // Fail-closed: never transition to terminal completed when exit gate fails.
+      targetSession = {
+        ...targetSession,
+        status: existing?.status && existing.status !== 'completed' ? existing.status : 'active',
+      };
+    }
     const serverRev = normalizePositiveInt(res.revision);
     revisions = {
       ...revisions,
-      [targetSession.sessionId]: serverRev ?? expectedRevision + 1,
+      [targetSession.sessionId]: op.kind === 'complete' && !completeExitGatePassed
+        ? (serverRev ?? expectedRevision)
+        : (serverRev ?? expectedRevision + 1),
     };
     sessions = upsertSession(sessions, targetSession);
-    activeSessionId = targetSession.sessionId;
+    if (op.kind === 'complete' && completeExitGatePassed) {
+      activeSessionId = activeSessionId === targetSession.sessionId ? null : activeSessionId;
+    } else {
+      activeSessionId = targetSession.sessionId;
+    }
     if (op.kind === 'park') {
       nextLastParkedAt = now.toISOString();
     }
@@ -1002,6 +1060,7 @@ async function executeCommandOp(
     status: 'ok',
     session: targetSession,
     idempotent: Boolean(res.idempotent),
+    ...(op.kind === 'complete' ? { exitGatePassed: completeExitGatePassed, raw: res } : {}),
   };
 }
 
@@ -1347,6 +1406,7 @@ export function useIntakeSession() {
     park: parkActiveIntakeSession,
     parkAsync: (options?: SubmitIntakeCommandOptions) => submitIntakeCommand('park', options),
     complete: completeActiveIntakeSession,
+    submitComplete: (options?: SubmitIntakeCommandOptions) => submitIntakeCommand('complete', options),
     replayPending: replayPendingIntakeOp,
     dismissPending: dismissPendingIntakeOp,
     clearPreflightBlockers,

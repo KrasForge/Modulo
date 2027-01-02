@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
+  CheckCircle2,
   CircleParking,
   Clock,
   Compass,
@@ -29,7 +30,11 @@ import {
   type IntakeModeId,
   type IntakeSession,
 } from './intakeModes';
-import { useIntakeSession, type PreflightBlockerState } from './useIntakeSession';
+import {
+  IntakeCompletionDrawer,
+  type IntakeCompletionDrawerProps,
+} from './IntakeCompletionDrawer';
+import { callIntakeTool, useIntakeSession, type PreflightBlockerState } from './useIntakeSession';
 
 export interface IntakeSessionPillProps {
   /** Optional controlled session (defaults to the shared `useIntakeSession` store). */
@@ -40,6 +45,14 @@ export interface IntakeSessionPillProps {
   onPromoteToDeepResearch?: (parent: IntakeSession) => void;
   /** Integrated with `Alt+Shift+S` Park to Context. */
   onParkToContext?: (session: IntakeSession) => void;
+  /** Optional observer fired when the user clicks Complete. */
+  onComplete?: (session: IntakeSession) => void;
+  /** Optional custom executor for `command_intake_mode(action=complete)`. */
+  onCompleteExecute?: IntakeCompletionDrawerProps['onExecuteComplete'];
+  /** Optional inline remediation handler forwarded to `IntakeCompletionDrawer`. */
+  onInlineRemediate?: IntakeCompletionDrawerProps['onInlineRemediate'];
+  /** Optional jump navigation handler forwarded to `IntakeCompletionDrawer`. */
+  onJumpToRemediation?: IntakeCompletionDrawerProps['onJump'];
   /** Optional controlled preflight blocker state (defaults to the shared store). */
   preflightBlockers?: PreflightBlockerState | null;
   compact?: boolean;
@@ -74,6 +87,10 @@ export function IntakeSessionPill({
   onExtend,
   onPromoteToDeepResearch,
   onParkToContext,
+  onComplete,
+  onCompleteExecute,
+  onInlineRemediate,
+  onJumpToRemediation,
   preflightBlockers: controlledBlockers,
   compact = false,
   className,
@@ -86,6 +103,14 @@ export function IntakeSessionPill({
   const [selectedMode, setSelectedMode] = useState<IntakeModeId>('exploration');
   const [prompt, setPrompt] = useState('');
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [completionOpen, setCompletionOpen] = useState(false);
+  const [completionTarget, setCompletionTarget] = useState<{
+    sessionId: string;
+    mode: IntakeModeId;
+    label: string;
+    enclave: string;
+    expectedRevision: number;
+  } | null>(null);
 
   const launchStart = (mode: IntakeModeId, trimmedPrompt: string, decimalPacks?: string[], workflow?: string) => {
     if (onStart) {
@@ -145,6 +170,66 @@ export function IntakeSessionPill({
       void store.parkAsync({ onParked: dispatchAltShiftS });
     }
   };
+
+  const handleComplete = () => {
+    if (!session) return;
+    onComplete?.(session);
+    setCompletionTarget({
+      sessionId: session.sessionId,
+      mode: session.mode,
+      label: session.label,
+      enclave: store.enclave,
+      expectedRevision: store.revisions[session.sessionId] ?? 1,
+    });
+    setCompletionOpen(true);
+  };
+
+  const executeCompletion: NonNullable<IntakeCompletionDrawerProps['onExecuteComplete']> = async ({
+    sessionId,
+    enclave,
+    expectedRevision,
+    requestKey,
+  }) => {
+    if (onCompleteExecute) {
+      return onCompleteExecute({ sessionId, enclave, expectedRevision, requestKey });
+    }
+    const inStore = store.sessions.some((s) => s.sessionId === sessionId);
+    if (inStore && store.session?.sessionId === sessionId) {
+      const res = await store.submitComplete({ enclave, requestKey });
+      if (res.status === 'ok' && res.raw) return res.raw;
+      if (res.status === 'error' || res.status === 'pending_retry') {
+        throw new Error(res.error);
+      }
+      throw new Error('No active session to complete');
+    }
+    return callIntakeTool<Record<string, unknown>>('command_intake_mode', {
+      namespace: enclave,
+      session_id: sessionId,
+      command_key: requestKey,
+      request_key: requestKey,
+      expected_revision: expectedRevision ?? 1,
+      action: 'complete',
+      payload: null,
+    });
+  };
+
+  const completionDrawer = (
+    <IntakeCompletionDrawer
+      open={completionOpen}
+      onOpenChange={(nextOpen) => {
+        setCompletionOpen(nextOpen);
+        if (!nextOpen) setCompletionTarget(null);
+      }}
+      sessionId={completionTarget?.sessionId ?? null}
+      enclave={completionTarget?.enclave ?? store.enclave}
+      mode={completionTarget?.mode}
+      expectedRevision={completionTarget?.expectedRevision}
+      title={completionTarget?.label}
+      onExecuteComplete={executeCompletion}
+      onInlineRemediate={onInlineRemediate}
+      onJump={onJumpToRemediation}
+    />
+  );
 
   const handleRetryPreflight = () => {
     if (!blockers) return;
@@ -256,6 +341,7 @@ export function IntakeSessionPill({
 
   if (!session) {
     return (
+      <>
       <Popover
         open={Boolean(blockers)}
         onOpenChange={(open) => {
@@ -360,6 +446,8 @@ export function IntakeSessionPill({
         </PopoverAnchor>
         {blockerPopover}
       </Popover>
+      {completionDrawer}
+      </>
     );
   }
 
@@ -370,6 +458,7 @@ export function IntakeSessionPill({
   const originLabel = session.originMode ? getIntakeMode(session.originMode).label : null;
 
   return (
+    <>
     <Popover
       open={Boolean(blockers)}
       onOpenChange={(open) => {
@@ -464,6 +553,19 @@ export function IntakeSessionPill({
               Park to Context
             </Button>
 
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-6 px-2 text-xs"
+              disabled={store.isPending}
+              data-testid="intake-complete-button"
+              onClick={handleComplete}
+            >
+              <CheckCircle2 className="size-3" aria-hidden="true" />
+              Complete
+            </Button>
+
             {store.pendingOp && !store.isPending && (
               <Button
                 type="button"
@@ -482,5 +584,7 @@ export function IntakeSessionPill({
       </PopoverAnchor>
       {blockerPopover}
     </Popover>
+    {completionDrawer}
+    </>
   );
 }

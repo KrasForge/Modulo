@@ -291,4 +291,80 @@ describe('IntakeSessionPill', () => {
     expect(keys).toEqual([keys[0], keys[0]]);
     expect(recorder.getStoredOp()).toBeNull();
   });
+
+  // intake-completion-drawer/REQ-038
+  it('opens IntakeCompletionDrawer on Complete, executes command_intake_mode(action=complete), and stays non-terminal on unmet_checks', async () => {
+    const recorder = createRecordingBackend((tool, args) => {
+      if (tool === 'command_intake_mode' && args.action === 'complete') {
+        return {
+          session_id: String(args.session_id),
+          status: 'active',
+          revision: 2,
+          exit_gate_passed: false,
+          passing_checks: [{ code: 'intent_recorded', label: 'Intent recorded' }],
+          unmet_checks: [{ code: 'awareness:watermark_not_advanced', label: 'Advance watermark' }],
+        };
+      }
+      return {};
+    });
+    configureIntakeSessionBackend(recorder.backend);
+
+    const active = startIntakeSession({
+      sessionId: 'sess-complete-block',
+      mode: 'awareness',
+      durationMinutes: 45,
+      decimalPacks: ['d330'],
+    });
+
+    render(<IntakeSessionPill />);
+    fireEvent.click(screen.getByTestId('intake-complete-button'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('completion-blocked-banner')).toBeInTheDocument();
+    });
+
+    expect(recorder.savedOps.some((op) => op.kind === 'complete' && op.sessionId === active.sessionId)).toBe(true);
+    expect(recorder.calls.filter((c) => c.tool === 'command_intake_mode' && c.args.action === 'complete')).toHaveLength(1);
+    expect(screen.getByTestId('completion-passing-check-intent_recorded')).toBeInTheDocument();
+    expect(screen.getByTestId('completion-unmet-check-awareness:watermark_not_advanced')).toBeInTheDocument();
+    expect(screen.getByTestId('completion-jump-awareness:watermark_not_advanced').getAttribute('href'))
+      .toContain('/information-intake?tab=awareness&session=sess-complete-block');
+    expect(getIntakeSessionById(active.sessionId)?.status).toBe('active');
+    expect(recorder.getStoredOp()).toBeNull();
+  });
+
+  // intake-completion-drawer/REQ-038
+  it('keeps IntakeCompletionDrawer mounted with passing checks after Complete passes', async () => {
+    const recorder = createRecordingBackend((tool, args) => {
+      if (tool === 'command_intake_mode' && args.action === 'complete') {
+        return {
+          session_id: String(args.session_id),
+          status: 'completed',
+          revision: 3,
+          exit_gate_passed: true,
+          passing_checks: [{ code: 'timebox_met', label: 'Timebox met' }],
+          unmet_checks: [],
+        };
+      }
+      return {};
+    });
+    configureIntakeSessionBackend(recorder.backend);
+
+    const active = startIntakeSession({
+      sessionId: 'sess-complete-pass',
+      mode: 'exploration',
+      durationMinutes: 90,
+      decimalPacks: ['d330'],
+    });
+
+    render(<IntakeSessionPill />);
+    fireEvent.click(screen.getByTestId('intake-complete-button'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('completion-exit-gate-badge')).toHaveTextContent('Exit contract passed');
+    });
+    expect(screen.getByTestId('completion-passing-check-timebox_met')).toBeInTheDocument();
+    expect(getIntakeSessionById(active.sessionId)?.status).toBe('completed');
+    expect(recorder.getStoredOp()).toBeNull();
+  });
 });
