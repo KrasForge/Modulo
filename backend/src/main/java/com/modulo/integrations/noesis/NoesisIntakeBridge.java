@@ -447,6 +447,7 @@ public class NoesisIntakeBridge {
       byte[] bytes = input.readNBytes(MAX_RESPONSE + 1);
       if (bytes.length > MAX_RESPONSE) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_RESPONSE_TOO_LARGE");
       if (response.statusCode() == 202) return json.createObjectNode();
+      if (response.statusCode() == 403) throw new BridgeException(HttpStatus.FORBIDDEN, "unauthorized");
       if (response.statusCode() != 200) throw new BridgeException(HttpStatus.BAD_GATEWAY, "NOESIS_HTTP_ERROR");
       response.headers().firstValue("mcp-session-id").ifPresent(lastSessionId::set);
       String text = new String(bytes, StandardCharsets.UTF_8);
@@ -523,6 +524,9 @@ public class NoesisIntakeBridge {
     }
     if (text.contains("budget_cap_exceeded")) {
       throw new BridgeException(HttpStatus.UNPROCESSABLE_ENTITY, "budget_cap_exceeded");
+    }
+    if (text.contains("unauthorized") || text.contains("403 forbidden")) {
+      throw new BridgeException(HttpStatus.FORBIDDEN, "unauthorized");
     }
   }
 
