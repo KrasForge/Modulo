@@ -257,7 +257,7 @@ class NoesisMtlsTest {
   void intakeBridgeAndReviewerInboxAuthenticateOverMtls() throws Exception {
     String userToken = "a".repeat(32);
     Path credentials = pki.resolve("intake-creds.json");
-    Files.writeString(credentials, "{\"1\":{\"token\":\"" + userToken + "\"}}");
+    Files.writeString(credentials, "{\"1\":{\"internal_eng\":{\"token\":\"" + userToken + "\"}}}");
     Files.setPosixFilePermissions(credentials,
         Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
 
