@@ -84,6 +84,8 @@ export function DeepWorkFocusAltitude({
     setRemainingSec(
       focusedTask ? Math.max(15 * 60, focusedTask.duration_min * 60) : ULTRADIAN_SECONDS,
     );
+  // Only another task restarts the clock; a change to this one's estimate must not.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedTask?.id]);
 
   useEffect(() => {

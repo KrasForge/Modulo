@@ -2,23 +2,23 @@
   "generatedBy": "frontend/scripts/inventoryAndroid.ts",
   "note": "Native and backend dependencies come from a static scan of each plugin module and two levels of its local imports.",
   "totals": {
-    "catalog": 271,
-    "runnable": 271,
+    "catalog": 471,
+    "runnable": 471,
     "contributions": {
-      "views": 311,
+      "views": 513,
       "notePanels": 20,
-      "noteFences": 9,
+      "noteFences": 11,
       "editorActions": 14,
-      "blueprintNodes": 16
+      "blueprintNodes": 139
     },
     "androidIssues": {
-      "P13": 213,
+      "P13": 368,
       "P14": 9,
-      "P15": 30,
+      "P15": 75,
       "P16": 0,
       "P17": 19
     },
-    "registeredKeys": 54,
+    "registeredKeys": 59,
     "disallowedStorageReferences": 0,
     "unownedDeclaredKeys": 0
   },
@@ -821,10 +821,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -860,6 +857,7 @@
         "file-picker"
       ],
       "backendEndpoints": [
+        "/api/career",
         "/api/workspaces/personal"
       ],
       "issues": {
@@ -876,7 +874,8 @@
       "dependencies": [],
       "contributions": {
         "views": [
-          "career-portfolio"
+          "career-portfolio",
+          "career-records"
         ],
         "notePanels": [],
         "noteFences": [],
@@ -886,12 +885,16 @@
       "module": "frontend/src/features/workspace/plugins/builtins/careerCvPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -919,10 +922,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -953,10 +953,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -974,7 +971,10 @@
           "simulations"
         ],
         "notePanels": [],
-        "noteFences": [],
+        "noteFences": [
+          "chora-sim-envelope",
+          "chora-receipt"
+        ],
         "editorActions": [],
         "blueprintNodes": []
       },
@@ -994,6 +994,806 @@
       "issues": {
         "storage": "P07",
         "android": "P15"
+      }
+    },
+    {
+      "id": "comms.calendar_scheduling_links",
+      "name": "Calendar Scheduling Links",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.calendar_scheduling_links"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.calendar_scheduling_links"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.contact_dedup_enrichment",
+      "name": "Contact Dedup Enrichment",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.contact_dedup_enrichment"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.contact_dedup_enrichment"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.correspondence_archive",
+      "name": "Correspondence Archive",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.correspondence_archive"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.correspondence_archive"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.discourse_forum_watcher",
+      "name": "Discourse Forum Watcher",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.discourse_forum_watcher"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.discourse_forum_watcher"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.email_jmap_imap_bridge",
+      "name": "Email JMAP IMAP Bridge",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.email_jmap_imap_bridge"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.email_jmap_imap_bridge"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.encrypted_drop_portal",
+      "name": "Encrypted Drop Portal",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.encrypted_drop_portal"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.encrypted_drop_portal"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.matrix_chat_bridge",
+      "name": "Matrix Chat Bridge",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.matrix_chat_bridge"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.matrix_chat_bridge"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.newsletter_digest_compiler",
+      "name": "Newsletter Digest Compiler",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.newsletter_digest_compiler"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.newsletter_digest_compiler"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.personal_crm_rolodex",
+      "name": "Personal CRM Rolodex",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.personal_crm_rolodex"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.personal_crm_rolodex"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.rss_atom_reader",
+      "name": "RSS Atom Reader",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.rss_atom_reader"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.rss_atom_reader"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.signal_telegram_ingest",
+      "name": "Signal Telegram Ingest",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.signal_telegram_ingest"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.signal_telegram_ingest"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.social_posse_syndicator",
+      "name": "Social Posse Syndicator",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.social_posse_syndicator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.social_posse_syndicator"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.survey_form_collector",
+      "name": "Survey Form Collector",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.survey_form_collector"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.survey_form_collector"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "comms.voice_transcription_memo",
+      "name": "Voice Transcription Memo",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "comms.voice_transcription_memo"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.comms.voice_transcription_memo"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.caldav_carddav_sync",
+      "name": "Caldav Carddav Sync",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.caldav_carddav_sync"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.caldav_carddav_sync"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.command_palette_omnibar",
+      "name": "Command Palette Omnibar",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.command_palette_omnibar"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.credentials_secret_broker",
+      "name": "Credentials Secret Broker",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.credentials_secret_broker"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.credentials_secret_broker"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.custom_entity_builder",
+      "name": "Custom Entity Builder",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.custom_entity_builder"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.custom_entity_builder"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.digital_estate_deadman",
+      "name": "Digital Estate Deadman",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.digital_estate_deadman"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.digital_estate_deadman"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.key_keyring_custody",
+      "name": "Key Keyring Custody",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.key_keyring_custody"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.legal_identity_dossier",
+      "name": "Legal Identity Dossier",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.legal_identity_dossier"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.mobile_offline_crdt_sync",
+      "name": "Mobile Offline CRDT Sync",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.mobile_offline_crdt_sync"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.plugin_pack_manager",
+      "name": "Plugin Pack Manager",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.plugin_pack_manager"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.self_audit_telemetry",
+      "name": "Self Audit Telemetry",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.self_audit_telemetry"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.storage_s3_webdav_git_ipfs",
+      "name": "Storage S3 Webdav GIT Ipfs",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.storage_s3_webdav_git_ipfs"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.storage_s3_webdav_git_ipfs"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.tlp_custody_firewall",
+      "name": "TLP Custody Firewall",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.tlp_custody_firewall"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.tlp_custody_firewall"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.universal_export_archiver",
+      "name": "Universal Export Archiver",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.universal_export_archiver"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.universal_export_archiver"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "core_ops.universal_importer_migrator",
+      "name": "Universal Importer Migrator",
+      "category": "settings",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "core_ops.universal_importer_migrator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.core_ops.universal_importer_migrator"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
       }
     },
     {
@@ -1542,6 +2342,350 @@
       }
     },
     {
+      "id": "data_science.bayesian_forecast_tracker",
+      "name": "Bayesian Forecast Tracker",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.bayesian_forecast_tracker"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.bayesian_forecast_tracker"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.benchmark_ab_evaluator",
+      "name": "Benchmark Ab Evaluator",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.benchmark_ab_evaluator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.benchmark_ab_evaluator"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.duckdb_sql_workbench",
+      "name": "Duckdb SQL Workbench",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.duckdb_sql_workbench"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.duckdb_sql_workbench"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.feature_embedding_atlas",
+      "name": "Feature Embedding Atlas",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.feature_embedding_atlas"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.local_model_eval_arena",
+      "name": "Local Model Eval Arena",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.local_model_eval_arena"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.optimization_solver_desk",
+      "name": "Optimization Solver Desk",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.optimization_solver_desk"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.optimization_solver_desk"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.parquet_etl_compactor",
+      "name": "Parquet Etl Compactor",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.parquet_etl_compactor"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.parquet_etl_compactor"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.reactive_notebook_studio",
+      "name": "Reactive Notebook Studio",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.reactive_notebook_studio"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.reactive_notebook_studio"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.symbolic_math_cas",
+      "name": "Symbolic Math Cas",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.symbolic_math_cas"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.symbolic_math_cas"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.synthetic_fixture_gen",
+      "name": "Synthetic Fixture Gen",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.synthetic_fixture_gen"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.synthetic_fixture_gen"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.tabular_profiler_cleaner",
+      "name": "Tabular Profiler Cleaner",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.tabular_profiler_cleaner"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.tabular_profiler_cleaner"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "data_science.timeseries_anomaly_lab",
+      "name": "Timeseries Anomaly Lab",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "data_science.timeseries_anomaly_lab"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.data_science.timeseries_anomaly_lab"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
       "id": "decision-journal",
       "name": "Decision Journal",
       "category": "productivity",
@@ -1760,12 +2904,16 @@
       "module": "frontend/src/packs/electronics/plugins/electronicsDashboardPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P07",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -1892,6 +3040,446 @@
       }
     },
     {
+      "id": "engineering.api_protocol_playground",
+      "name": "API Protocol Playground",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.api_protocol_playground"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.engineering.api_protocol_playground"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.basanos_audit_cockpit",
+      "name": "Basanos Audit Cockpit",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.basanos_audit_cockpit"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.basanos_cpg_explorer",
+      "name": "Basanos Cpg Explorer",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.basanos_cpg_explorer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.chora_sweep_dashboard",
+      "name": "Chora Sweep Dashboard",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.chora_sweep_dashboard"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.dependency_sbom_watch",
+      "name": "Dependency Sbom Watch",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.dependency_sbom_watch"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.engineering.dependency_sbom_watch"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.git_forge_projector",
+      "name": "GIT Forge Projector",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.git_forge_projector"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.engineering.git_forge_projector"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.glossa_lowering_diff",
+      "name": "Glossa Lowering Diff",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.glossa_lowering_diff"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.incident_postmortem_desk",
+      "name": "Incident Postmortem Desk",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.incident_postmortem_desk"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.engineering.incident_postmortem_desk"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.laplace_trace_viewer",
+      "name": "Laplace Trace Viewer",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.laplace_trace_viewer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.logos_proof_workbench",
+      "name": "Logos Proof Workbench",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.logos_proof_workbench"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.mev_opportunity_desk",
+      "name": "MEV Opportunity Desk",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.mev_opportunity_desk"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.morphe_eda_viewport",
+      "name": "Morphe EDA Viewport",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.morphe_eda_viewport"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.oikos_fleet_status",
+      "name": "Oikos Fleet Status",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.oikos_fleet_status"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.oikos_telemetry_lens",
+      "name": "Oikos Telemetry Lens",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.oikos_telemetry_lens"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.praxis_graph_monitor",
+      "name": "Praxis Graph Monitor",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.praxis_graph_monitor"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "engineering.techne_session_inspector",
+      "name": "Techne Session Inspector",
+      "category": "audit",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "engineering.techne_session_inspector"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
       "id": "euer-datev",
       "name": "Books (EÜR + DATEV)",
       "category": "business",
@@ -1987,10 +3575,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -2025,10 +3610,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -2059,10 +3641,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -2093,10 +3672,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -2154,6 +3730,404 @@
       "issues": {
         "storage": "P05",
         "android": "P15"
+      }
+    },
+    {
+      "id": "execution.clingo_cycle_planner",
+      "name": "Clingo Cycle Planner",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.clingo_cycle_planner"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.clingo_cycle_planner"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.decision_journal",
+      "name": "Decision Journal",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.decision_journal"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.decision_journal"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.deep_work_timer",
+      "name": "Deep Work Timer",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.deep_work_timer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.deep_work_timer"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.delegation_waiting_for",
+      "name": "Delegation Waiting For",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.delegation_waiting_for"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.delegation_waiting_for"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.gantt_critical_path",
+      "name": "Gantt Critical Path",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.gantt_critical_path"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.habit_ritual_tracker",
+      "name": "Habit Ritual Tracker",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.habit_ritual_tracker"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.habit_ritual_tracker"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.kanban_sprint_board",
+      "name": "Kanban Sprint Board",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.kanban_sprint_board"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.meeting_agenda_minutes",
+      "name": "Meeting Agenda Minutes",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.meeting_agenda_minutes"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.meeting_agenda_minutes"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.okr_goal_alignment",
+      "name": "OKR Goal Alignment",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.okr_goal_alignment"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.project_portfolio",
+      "name": "Project Portfolio",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.project_portfolio"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.review_retrospective",
+      "name": "Review Retrospective",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.review_retrospective"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.review_retrospective"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.risk_premortem_register",
+      "name": "Risk Premortem Register",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.risk_premortem_register"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.risk_premortem_register"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.task_ledger",
+      "name": "Task Ledger",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.task_ledger"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.task_ledger"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "execution.unified_calendar",
+      "name": "Unified Calendar",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "execution.unified_calendar"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.execution.unified_calendar"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
       }
     },
     {
@@ -2219,11 +4193,408 @@
         "file-picker"
       ],
       "backendEndpoints": [
-        "/api/banking"
+        "/api/banking",
+        "/api/ledger"
       ],
       "issues": {
         "storage": "P06",
         "android": "P15"
+      }
+    },
+    {
+      "id": "finance.bank_feed_ingestor",
+      "name": "Bank Feed Ingestor",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.bank_feed_ingestor"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.bank_feed_ingestor"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.budget_cashflow_envelope",
+      "name": "Budget Cashflow Envelope",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.budget_cashflow_envelope"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.double_entry_ledger",
+      "name": "Double Entry Ledger",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.double_entry_ledger"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.double_entry_ledger"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.invoicing_receivables",
+      "name": "Invoicing Receivables",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.invoicing_receivables"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.invoicing_receivables"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.multi_entity_intercompany",
+      "name": "Multi Entity Intercompany",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.multi_entity_intercompany"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.multi_entity_intercompany"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.onchain_watch_only",
+      "name": "Onchain Watch Only",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.onchain_watch_only"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.onchain_watch_only"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.portfolio_net_worth",
+      "name": "Portfolio Net Worth",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.portfolio_net_worth"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.price_fx_oracle_cache",
+      "name": "Price Fx Oracle Cache",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.price_fx_oracle_cache"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.price_fx_oracle_cache"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.real_estate_mortgage_calc",
+      "name": "Real Estate Mortgage Calc",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.real_estate_mortgage_calc"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.receipt_document_ocr",
+      "name": "Receipt Document OCR",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.receipt_document_ocr"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.receipt_document_ocr"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.scenario_monte_carlo",
+      "name": "Scenario Monte Carlo",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.scenario_monte_carlo"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.subscription_recurring_audit",
+      "name": "Subscription Recurring Audit",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.subscription_recurring_audit"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.tax_lot_jurisdiction_prep",
+      "name": "Tax Lot Jurisdiction Prep",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.tax_lot_jurisdiction_prep"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.tax_lot_jurisdiction_prep"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "finance.transaction_classifier",
+      "name": "Transaction Classifier",
+      "category": "finance",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "finance.transaction_classifier"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.finance.transaction_classifier"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
       }
     },
     {
@@ -2529,7 +4900,9 @@
       "runnable": true,
       "dependencies": [],
       "contributions": {
-        "views": [],
+        "views": [
+          "graph"
+        ],
         "notePanels": [],
         "noteFences": [],
         "editorActions": [],
@@ -2613,12 +4986,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2642,12 +5020,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2671,12 +5054,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2700,12 +5088,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2729,12 +5122,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2758,12 +5156,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2787,12 +5190,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2816,12 +5224,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2845,12 +5258,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2874,12 +5292,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2934,12 +5357,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2963,12 +5391,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -2992,12 +5425,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3021,12 +5459,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3050,12 +5493,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3079,12 +5527,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3108,12 +5561,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3137,12 +5595,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3195,12 +5658,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3224,12 +5692,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3253,12 +5726,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3282,12 +5760,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3311,12 +5794,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3340,12 +5828,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3369,12 +5862,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3398,12 +5896,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3427,12 +5930,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3456,12 +5964,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3485,12 +5998,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3514,12 +6032,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3543,12 +6066,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3602,12 +6130,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3631,12 +6164,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3660,12 +6198,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3689,12 +6232,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3718,12 +6266,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3747,12 +6300,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3776,12 +6334,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3845,7 +6408,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "clipboard"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
@@ -3873,12 +6438,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3902,12 +6472,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3931,12 +6506,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3960,12 +6540,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -3989,12 +6574,17 @@
       "module": "frontend/src/features/workspace/plugins/builtins/hobbyKitPlugin.tsx",
       "storage": [],
       "schemas": [],
-      "capabilities": [],
-      "nativeDependencies": [],
+      "capabilities": [
+        "files.pick"
+      ],
+      "nativeDependencies": [
+        "clipboard",
+        "file-picker"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
-        "android": "P13"
+        "android": "P15"
       }
     },
     {
@@ -4091,7 +6681,9 @@
       "schemas": [],
       "capabilities": [],
       "nativeDependencies": [],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/host"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -4121,7 +6713,9 @@
       "schemas": [],
       "capabilities": [],
       "nativeDependencies": [],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/host"
+      ],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -4165,9 +6759,343 @@
       ],
       "capabilities": [],
       "nativeDependencies": [],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/host"
+      ],
       "issues": {
         "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.audit_decision_ledger",
+      "name": "Audit Decision Ledger",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.audit_decision_ledger"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.basanos_severity_judge",
+      "name": "Basanos Severity Judge",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.basanos_severity_judge"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.change_capsule_approver",
+      "name": "Change Capsule Approver",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.change_capsule_approver"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.code_diff_arbitrator",
+      "name": "Code Diff Arbitrator",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.code_diff_arbitrator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.ed25519_signer_gate",
+      "name": "ED25519 Signer Gate",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.ed25519_signer_gate"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "gate.inbox.ed25519_signer_gate"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.epistemic_publish_gate",
+      "name": "Epistemic Publish Gate",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.epistemic_publish_gate"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.financial_commitment_gate",
+      "name": "Financial Commitment Gate",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.financial_commitment_gate"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "gate.inbox.financial_commitment_gate"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.mev_alpha_promoter",
+      "name": "MEV Alpha Promoter",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.mev_alpha_promoter"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "gate.inbox.mev_alpha_promote"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.morphe_layout_reviewer",
+      "name": "Morphe Layout Reviewer",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.morphe_layout_reviewer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.oikos_rollout_gate",
+      "name": "Oikos Rollout Gate",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.oikos_rollout_gate"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.outbound_comms_gate",
+      "name": "Outbound Comms Gate",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.outbound_comms_gate"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "gate.inbox.outbound_comms_gate"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "inbox.unified_triage_queue",
+      "name": "Unified Triage Queue",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "inbox.unified_triage_queue"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
         "android": "P13"
       }
     },
@@ -4296,7 +7224,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "clipboard"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
@@ -4396,6 +7326,570 @@
       }
     },
     {
+      "id": "knowledge.bibliography_manager",
+      "name": "Bibliography Manager",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.bibliography_manager"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.bibliography_manager"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.chora_graph_explorer",
+      "name": "Chora Graph Explorer",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.chora_graph_explorer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.claim_argument_mapper",
+      "name": "Claim Argument Mapper",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.claim_argument_mapper"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.concept_drill_generator",
+      "name": "Concept Drill Generator",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.concept_drill_generator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.concept_drill_generator"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.contradiction_belief_diff",
+      "name": "Contradiction Belief Diff",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.contradiction_belief_diff"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.dataset_datasheet_catalog",
+      "name": "Dataset Datasheet Catalog",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.dataset_datasheet_catalog"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.document_annotator",
+      "name": "Document Annotator",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.document_annotator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.neo4j_cypher_lens",
+      "name": "Neo4j Cypher Lens",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.neo4j_cypher_lens"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.neo4j_cypher_lens"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.noesis_research_bridge",
+      "name": "Noesis Research Bridge",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.noesis_research_bridge"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.noesis_research_bridge"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.ontology_taxonomy_registry",
+      "name": "Ontology Taxonomy Registry",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.ontology_taxonomy_registry"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.skill_competency_tree",
+      "name": "Skill Competency Tree",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.skill_competency_tree"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.spaced_repetition",
+      "name": "Spaced Repetition",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.spaced_repetition"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.spaced_repetition"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.translation_glossary",
+      "name": "Translation Glossary",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.translation_glossary"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.translation_glossary"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "knowledge.web_archive_wayback",
+      "name": "Web Archive Wayback",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "knowledge.web_archive_wayback"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.knowledge.web_archive_wayback"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "lab_bench.logic_serial_jtag_desk",
+      "name": "Logic Serial JTAG Desk",
+      "category": "hobby",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "lab_bench.logic_serial_jtag_desk"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.lab_bench.logic_serial_jtag_desk"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "lab_bench.mechatronics_fab_notebook",
+      "name": "Mechatronics Fab Notebook",
+      "category": "hobby",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "lab_bench.mechatronics_fab_notebook"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.lab_bench.mechatronics_fab_notebook"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "lab_bench.parts_bom_fab_manager",
+      "name": "Parts BOM Fab Manager",
+      "category": "hobby",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "lab_bench.parts_bom_fab_manager"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.lab_bench.parts_bom_fab_manager"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "lab_bench.scpi_power_instrument_rig",
+      "name": "SCPI Power Instrument Rig",
+      "category": "hobby",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "lab_bench.scpi_power_instrument_rig"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.lab_bench.scpi_power_instrument_rig"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "lab_bench.sdr_rf_spectrum_lens",
+      "name": "Sdr Rf Spectrum Lens",
+      "category": "hobby",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "lab_bench.sdr_rf_spectrum_lens"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "lab_bench.sidechannel_fault_rig",
+      "name": "Sidechannel Fault Rig",
+      "category": "hobby",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "lab_bench.sidechannel_fault_rig"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.lab_bench.sidechannel_fault_rig"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
       "id": "latex",
       "name": "LaTeX Math",
       "category": "render",
@@ -4442,6 +7936,286 @@
       "issues": {
         "storage": "P07",
         "android": "P14"
+      }
+    },
+    {
+      "id": "legal_gov.cap_table_equity_waterfall",
+      "name": "Cap Table Equity Waterfall",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.cap_table_equity_waterfall"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.civic_bureaucracy_dossier",
+      "name": "Civic Bureaucracy Dossier",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.civic_bureaucracy_dossier"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.legal_gov.civic_bureaucracy_dossier"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.contract_clause_lifecycle",
+      "name": "Contract Clause Lifecycle",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.contract_clause_lifecycle"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.legal_gov.contract_clause_lifecycle"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.corporate_minute_book",
+      "name": "Corporate Minute Book",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.corporate_minute_book"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.insurance_policy_claims",
+      "name": "Insurance Policy Claims",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.insurance_policy_claims"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.ip_patent_prior_art",
+      "name": "IP Patent Prior Art",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.ip_patent_prior_art"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.notary_timestamp_anchor",
+      "name": "Notary Timestamp Anchor",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.notary_timestamp_anchor"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.legal_gov.notary_timestamp_anchor"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.oss_license_compliance",
+      "name": "Oss License Compliance",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.oss_license_compliance"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.legal_gov.oss_license_compliance"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.redline_semantic_diff",
+      "name": "Redline Semantic Diff",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.redline_semantic_diff"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.legal_gov.redline_semantic_diff"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "legal_gov.regulatory_framework_mapper",
+      "name": "Regulatory Framework Mapper",
+      "category": "business",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "legal_gov.regulatory_framework_mapper"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
       }
     },
     {
@@ -6599,6 +10373,338 @@
       }
     },
     {
+      "id": "media.cad_3d_mesh_viewer",
+      "name": "CAD 3D Mesh Viewer",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.cad_3d_mesh_viewer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.cultural_backlog_log",
+      "name": "Cultural Backlog Log",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.cultural_backlog_log"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.diagram_chart_studio",
+      "name": "Diagram Chart Studio",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.diagram_chart_studio"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.media.diagram_chart_studio"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.digital_asset_dam",
+      "name": "Digital Asset DAM",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.digital_asset_dam"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.media.digital_asset_dam"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.ebook_comics_shelf",
+      "name": "Ebook Comics Shelf",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.ebook_comics_shelf"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.font_theme_design_tokens",
+      "name": "Font Theme Design Tokens",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.font_theme_design_tokens"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.music_synthesis_rack",
+      "name": "Music Synthesis Rack",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.music_synthesis_rack"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.podcast_audiobook_player",
+      "name": "Podcast Audiobook Player",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.podcast_audiobook_player"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.score_notation_engraver",
+      "name": "Score Notation Engraver",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.score_notation_engraver"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.media.score_notation_engraver"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.screen_session_recorder",
+      "name": "Screen Session Recorder",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.screen_session_recorder"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.slide_presentation_stage",
+      "name": "Slide Presentation Stage",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.slide_presentation_stage"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "media.transcode_ffmpeg_worker",
+      "name": "Transcode Ffmpeg Worker",
+      "category": "media",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "media.transcode_ffmpeg_worker"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.media.transcode_ffmpeg_worker"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
       "id": "mermaid",
       "name": "Mermaid Diagrams",
       "category": "render",
@@ -6972,6 +11078,11 @@
           "issue": "P08"
         },
         {
+          "key": "modulo-notes-inspector-open",
+          "disposition": "transfer",
+          "issue": "P08"
+        },
+        {
           "key": "modulo.offline-notes.v1:*",
           "disposition": "transfer",
           "issue": "P03"
@@ -7002,6 +11113,402 @@
       ],
       "issues": {
         "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.block_outliner",
+      "name": "Block Outliner",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.block_outliner"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.canvas_whiteboard",
+      "name": "Canvas Whiteboard",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.canvas_whiteboard"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.capture_clipper",
+      "name": "Capture Clipper",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.capture_clipper"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.capture_clipper"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.daily_journal",
+      "name": "Daily Journal",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.daily_journal"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.daily_journal"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.encrypted_share",
+      "name": "Encrypted Share",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.encrypted_share"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.encrypted_share"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.fulltext_hybrid_search",
+      "name": "Fulltext Hybrid Search",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.fulltext_hybrid_search"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.linter_hygiene",
+      "name": "Linter Hygiene",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.linter_hygiene"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.linter_hygiene"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.longform_manuscript",
+      "name": "Longform Manuscript",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.longform_manuscript"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.markdown_editor",
+      "name": "Markdown Editor",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.markdown_editor"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.static_publisher",
+      "name": "Static Publisher",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.static_publisher"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.static_publisher"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.structured_databases",
+      "name": "Structured Databases",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.structured_databases"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.structured_databases"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.template_engine",
+      "name": "Template Engine",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.template_engine"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.template_engine"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.typst_latex_typesetter",
+      "name": "Typst Latex Typesetter",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.typst_latex_typesetter"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.typst_latex_typesetter"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "notes.version_time_machine",
+      "name": "Version Time Machine",
+      "category": "knowledge",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "notes.version_time_machine"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.notes.version_time_machine"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
         "android": "P13"
       }
     },
@@ -7475,7 +11982,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "clipboard"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
@@ -7526,6 +12035,238 @@
       }
     },
     {
+      "id": "physical.asset_spatial_inventory",
+      "name": "Asset Spatial Inventory",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.asset_spatial_inventory"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.asset_spatial_inventory"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.geospatial_timeline_atlas",
+      "name": "Geospatial Timeline Atlas",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.geospatial_timeline_atlas"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.geospatial_timeline_atlas"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.home_iot_energy_bridge",
+      "name": "Home IOT Energy Bridge",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.home_iot_energy_bridge"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.home_iot_energy_bridge"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.logistics_consumables_stock",
+      "name": "Logistics Consumables Stock",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.logistics_consumables_stock"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.logistics_consumables_stock"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.maintenance_mobility_cmms",
+      "name": "Maintenance Mobility Cmms",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.maintenance_mobility_cmms"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.maintenance_mobility_cmms"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.network_lan_topology",
+      "name": "Network Lan Topology",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.network_lan_topology"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.network_lan_topology"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.travel_itinerary_dossier",
+      "name": "Travel Itinerary Dossier",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.travel_itinerary_dossier"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.travel_itinerary_dossier"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "physical.weather_environmental_feed",
+      "name": "Weather Environmental Feed",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "physical.weather_environmental_feed"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.physical.weather_environmental_feed"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
       "id": "places-library",
       "name": "Places Library",
       "category": "life",
@@ -7545,7 +12286,9 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "clipboard"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
@@ -7916,6 +12659,344 @@
       }
     },
     {
+      "id": "security_intel.attack_tree_modeler",
+      "name": "Attack Tree Modeler",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.attack_tree_modeler"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.binary_firmware_triage",
+      "name": "Binary Firmware Triage",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.binary_firmware_triage"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.bounty_program_radar",
+      "name": "Bounty Program Radar",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.bounty_program_radar"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.bounty_program_radar"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.crypto_ceremony_desk",
+      "name": "Crypto Ceremony Desk",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.crypto_ceremony_desk"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.crypto_ceremony_desk"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.cve_exploit_feed",
+      "name": "CVE Exploit Feed",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.cve_exploit_feed"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.cve_exploit_feed"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.disclosure_coordinator",
+      "name": "Disclosure Coordinator",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.disclosure_coordinator"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.disclosure_coordinator"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.engagement_enclave_mgr",
+      "name": "Engagement Enclave Mgr",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.engagement_enclave_mgr"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.ioc_stix_graph",
+      "name": "Ioc STIX Graph",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.ioc_stix_graph"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.ioc_stix_graph"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.onchain_incident_tracer",
+      "name": "Onchain Incident Tracer",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.onchain_incident_tracer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.privacy_opsec_auditor",
+      "name": "Privacy Opsec Auditor",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.privacy_opsec_auditor"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.privacy_opsec_auditor"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.redteam_campaign_log",
+      "name": "Redteam Campaign Log",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.redteam_campaign_log"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "security_intel.yara_sigma_rule_studio",
+      "name": "Yara Sigma Rule Studio",
+      "category": "security",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "security_intel.yara_sigma_rule_studio"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.security_intel.yara_sigma_rule_studio"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P07",
+        "android": "P13"
+      }
+    },
+    {
       "id": "security-dashboard",
       "name": "Security Command Center",
       "category": "security",
@@ -7944,10 +13025,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -7978,10 +13056,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -8012,10 +13087,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -8046,10 +13118,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -8353,7 +13422,10 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [],
+      "backendEndpoints": [
+        "/api/praxis",
+        "/api/praxis/processes"
+      ],
       "issues": {
         "storage": "P05",
         "android": "P13"
@@ -8663,6 +13735,396 @@
       }
     },
     {
+      "id": "vitality.cgm_metabolic_lens",
+      "name": "Cgm Metabolic Lens",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.cgm_metabolic_lens"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.culinary_recipe_prep",
+      "name": "Culinary Recipe Prep",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.culinary_recipe_prep"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.vitality.culinary_recipe_prep"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.emergency_ice_card",
+      "name": "Emergency Ice Card",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.emergency_ice_card"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.endurance_power_telemetry",
+      "name": "Endurance Power Telemetry",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.endurance_power_telemetry"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.ergonomics_break_guardian",
+      "name": "Ergonomics Break Guardian",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.ergonomics_break_guardian"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.vitality.ergonomics_break_guardian"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.lab_biomarker_vault",
+      "name": "Lab Biomarker Vault",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.lab_biomarker_vault"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.vitality.lab_biomarker_vault"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.medical_records_immunization",
+      "name": "Medical Records Immunization",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.medical_records_immunization"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.n_of_1_experiment_lab",
+      "name": "N Of 1 Experiment Lab",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.n_of_1_experiment_lab"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.nutrition_macro_micro",
+      "name": "Nutrition Macro Micro",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.nutrition_macro_micro"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.vitality.nutrition_macro_micro"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.protocol_supplement_stack",
+      "name": "Protocol Supplement Stack",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.protocol_supplement_stack"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.vitality.protocol_supplement_stack"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.sleep_circadian_analyzer",
+      "name": "Sleep Circadian Analyzer",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.sleep_circadian_analyzer"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.strength_conditioning_log",
+      "name": "Strength Conditioning Log",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.strength_conditioning_log"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.symptom_mood_affect",
+      "name": "Symptom Mood Affect",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.symptom_mood_affect"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "vitality.wearable_biometrics_sync",
+      "name": "Wearable Biometrics Sync",
+      "category": "life",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "vitality.wearable_biometrics_sync"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.vitality.wearable_biometrics_sync"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
       "id": "vuln-kb",
       "name": "Vulnerability Knowledge Base",
       "category": "audit",
@@ -8859,10 +14321,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -9012,10 +14471,416 @@
       "storage": [],
       "schemas": [],
       "capabilities": [],
-      "nativeDependencies": [],
+      "nativeDependencies": [
+        "clipboard"
+      ],
       "backendEndpoints": [],
       "issues": {
         "storage": "P06",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.batch_map_reduce",
+      "name": "Batch Map Reduce",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.batch_map_reduce"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.batch_map_reduce"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.cron_temporal_triggers",
+      "name": "Cron Temporal Triggers",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.cron_temporal_triggers"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.cron_temporal_triggers"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.eventbus_nats_router",
+      "name": "Eventbus NATS Router",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.eventbus_nats_router"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.eventbus_nats_router"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.filesystem_vault_watcher",
+      "name": "Filesystem Vault Watcher",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.filesystem_vault_watcher"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.filesystem_vault_watcher"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.http_graphql_client",
+      "name": "HTTP Graphql Client",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.http_graphql_client"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.http_graphql_client"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.json_jq_schema_transform",
+      "name": "Json Jq Schema Transform",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.json_jq_schema_transform"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.json_jq_schema_transform"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.local_llm_structured_op",
+      "name": "Local LLM Structured Op",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.local_llm_structured_op"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.local_llm_structured_op"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.notification_dispatcher",
+      "name": "Notification Dispatcher",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.notification_dispatcher"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.notification_dispatcher"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.rate_limiter_circuit_breaker",
+      "name": "Rate Limiter Circuit Breaker",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.rate_limiter_circuit_breaker"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.rate_limiter_circuit_breaker"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.state_machine_saga",
+      "name": "State Machine Saga",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.state_machine_saga"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.state_machine_saga"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.test_fixture_recorder",
+      "name": "Test Fixture Recorder",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.test_fixture_recorder"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.test_fixture_recorder"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.visual_dag_canvas",
+      "name": "Visual DAG Canvas",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.visual_dag_canvas"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": []
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.wasm_polyglot_runner",
+      "name": "WASM Polyglot Runner",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.wasm_polyglot_runner"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.wasm_polyglot_runner"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
+        "android": "P13"
+      }
+    },
+    {
+      "id": "workflows.webhook_ingress_gateway",
+      "name": "Webhook Ingress Gateway",
+      "category": "productivity",
+      "builtin": false,
+      "runnable": true,
+      "dependencies": [],
+      "contributions": {
+        "views": [
+          "workflows.webhook_ingress_gateway"
+        ],
+        "notePanels": [],
+        "noteFences": [],
+        "editorActions": [],
+        "blueprintNodes": [
+          "action.workflows.webhook_ingress_gateway"
+        ]
+      },
+      "module": "frontend/src/features/workspace/plugins/builtins/closedWorld200Plugins.tsx",
+      "storage": [],
+      "schemas": [],
+      "capabilities": [],
+      "nativeDependencies": [],
+      "backendEndpoints": [],
+      "issues": {
+        "storage": "P05",
         "android": "P13"
       }
     },
@@ -9246,10 +15111,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -9280,10 +15142,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -9314,10 +15173,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -9348,10 +15204,7 @@
       "nativeDependencies": [
         "file-download"
       ],
-      "backendEndpoints": [
-        "/api/notes",
-        "/api/workspaces/personal"
-      ],
+      "backendEndpoints": [],
       "issues": {
         "storage": "P07",
         "android": "P13"
@@ -10129,6 +15982,60 @@
       "note": "Display theme applies before sign-in, so it is a device preference in device storage, not account data."
     },
     {
+      "key": "modulo-notes-inspector-open",
+      "owner": "notes-editor",
+      "kind": "preference",
+      "disposition": "transfer",
+      "storage": "localStorage",
+      "scope": "device",
+      "issue": "P08",
+      "note": "Whether the note inspector is open on this device."
+    },
+    {
+      "key": "modulo.perspective.work_missions.v1",
+      "owner": "workspace",
+      "kind": "records",
+      "disposition": "transfer",
+      "storage": "localStorage",
+      "scope": "device",
+      "issue": "P08",
+      "note": "Work & Missions perspective; a device document under the same key."
+    },
+    {
+      "key": "modulo-askesis-draft-queue-v1",
+      "owner": "workspace",
+      "kind": "draft",
+      "disposition": "transfer",
+      "storage": "localStorage",
+      "scope": "device",
+      "issue": "P08",
+      "note": "Cards staged for Askesis; a device document under the same key."
+    },
+    {
+      "key": "modulo-noesis-intake-sessions-v1",
+      "owner": "workspace",
+      "kind": "recovery",
+      "disposition": "transient",
+      "storage": "sessionStorage",
+      "issue": "P08",
+      "note": "The browser copy lasted one session and is not imported; intake sessions are now a device document under the same key."
+    },
+    {
+      "key": "modulo-swe-specs-v1",
+      "owner": "workspace",
+      "kind": "records",
+      "disposition": "migrate",
+      "storage": "localStorage",
+      "scope": "workspace",
+      "destination": {
+        "namespace": "swe-specs",
+        "key": "specs",
+        "schemaId": "modulo.workspace.swe-specs",
+        "layout": "document"
+      },
+      "issue": "P08"
+    },
+    {
       "key": "modulo:audit-onboarding-events:v1",
       "owner": "audit-pack",
       "kind": "diagnostic",
@@ -10450,7 +16357,13 @@
     {
       "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
       "line": 121,
-      "api": "sessionStorage",
+      "api": "localStorage",
+      "allowed": true
+    },
+    {
+      "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
+      "line": 123,
+      "api": "localStorage",
       "allowed": true
     },
     {
@@ -10462,18 +16375,36 @@
     {
       "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
       "line": 127,
-      "api": "localStorage",
-      "allowed": true
-    },
-    {
-      "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
-      "line": 129,
       "api": "sessionStorage",
       "allowed": true
     },
     {
       "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
-      "line": 133,
+      "line": 130,
+      "api": "sessionStorage",
+      "allowed": true
+    },
+    {
+      "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
+      "line": 134,
+      "api": "localStorage",
+      "allowed": true
+    },
+    {
+      "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
+      "line": 136,
+      "api": "localStorage",
+      "allowed": true
+    },
+    {
+      "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
+      "line": 138,
+      "api": "sessionStorage",
+      "allowed": true
+    },
+    {
+      "file": "frontend/src/services/legacy/legacyKeyRegistry.ts",
+      "line": 142,
       "api": "sessionStorage",
       "allowed": true
     },
@@ -10488,6 +16419,21 @@
     {
       "file": "frontend/src/features/blueprint/localBlueprints.ts",
       "key": "modulo-local-blueprints",
+      "owned": true
+    },
+    {
+      "file": "frontend/src/features/knowledge/askesisInternalize.ts",
+      "key": "modulo-askesis-draft-queue-v1",
+      "owned": true
+    },
+    {
+      "file": "frontend/src/features/knowledge/useIntakeSession.ts",
+      "key": "modulo-noesis-intake-sessions-v1",
+      "owned": true
+    },
+    {
+      "file": "frontend/src/features/workspace/NotesView.tsx",
+      "key": "modulo-notes-inspector-open",
       "owned": true
     },
     {
@@ -10641,6 +16587,11 @@
       "owned": true
     },
     {
+      "file": "frontend/src/features/workspace/swe/sweSpecs.ts",
+      "key": "modulo-swe-specs-v1",
+      "owned": true
+    },
+    {
       "file": "frontend/src/features/workspace/timeTracking.ts",
       "key": "modulo-time-entries",
       "owned": true
@@ -10658,6 +16609,11 @@
     {
       "file": "frontend/src/features/workspace/wardrobe.ts",
       "key": "modulo-wardrobe-v1",
+      "owned": true
+    },
+    {
+      "file": "frontend/src/features/workspace/workMissions/workMissionsModel.ts",
+      "key": "modulo.perspective.work_missions.v1",
       "owned": true
     },
     {

@@ -19,6 +19,8 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <java.version>21</java.version>
+        <!-- Above the version of Spring Boot 3.5.16, which has critical CVEs. Remove when Boot manages 10.1.62 or later. -->
+        <tomcat.version>10.1.63</tomcat.version>
         <lombok.version>1.18.38</lombok.version>
         <jacoco.version>0.8.11</jacoco.version>
         <!-- JaCoCo Coverage Configuration -->

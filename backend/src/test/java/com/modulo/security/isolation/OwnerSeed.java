@@ -71,6 +71,13 @@ final class OwnerSeed {
     VALUES.put("public.swe_postmortems.repo", "KrasForge/Modulo");
     VALUES.put("public.swe_requirement_traces.repo", "KrasForge/Modulo");
     VALUES.put("public.swe_schedule_baselines.repo", "KrasForge/Modulo");
+    VALUES.put("public.swe_deployment_runs.repo", "KrasForge/Modulo");
+    VALUES.put("public.swe_deployment_runs.wave_handoff_mode", "manual_gate");
+    VALUES.put("public.swe_deployment_runs.status", "compiled");
+    VALUES.put("public.swe_deployment_runs.wave_plan_json", "[]");
+    VALUES.put("public.swe_deployment_cells.predicted_files_json", "[]");
+    VALUES.put("public.swe_deployment_cells.steering_notes_json", "[]");
+    VALUES.put("public.swe_deployment_cells.status", "queued");
     VALUES.put("public.work_missions.status", "active");
     VALUES.put("public.hw_systems.repo", "KrasForge/Modulo");
     VALUES.put("public.hw_systems.revision", "A");

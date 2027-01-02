@@ -9047,7 +9047,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 633,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Wearable Biometrics Sync",
@@ -9095,7 +9095,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 634,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Sleep Circadian Analyzer",
@@ -9114,7 +9114,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 635,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Strength Conditioning Log",
@@ -9133,7 +9133,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 636,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Endurance Power Telemetry",
@@ -9152,7 +9152,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 637,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Nutrition Macro Micro",
@@ -9200,7 +9200,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 638,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Culinary Recipe Prep",
@@ -9248,7 +9248,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 639,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Cgm Metabolic Lens",
@@ -9267,7 +9267,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 640,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Lab Biomarker Vault",
@@ -9315,7 +9315,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 641,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Protocol Supplement Stack",
@@ -9363,7 +9363,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 642,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open N Of 1 Experiment Lab",
@@ -9382,7 +9382,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 643,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Symptom Mood Affect",
@@ -9401,7 +9401,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 644,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Medical Records Immunization",
@@ -9420,7 +9420,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 645,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Ergonomics Break Guardian",
@@ -9468,7 +9468,7 @@ export const CONTRIBUTIONS: Record<string, Contributed> = {
     "order": 646,
     "mode": "health",
     "section": "Health",
-    "parentViewId": "health-tracker",
+    "parentViewId": "health-profile",
     "commands": [
      {
       "verb": "Open Emergency Ice Card",

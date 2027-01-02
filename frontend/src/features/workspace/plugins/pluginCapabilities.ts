@@ -1,4 +1,5 @@
 import type { Capability } from '../../../platform/capabilities';
+import { HOBBY_KITS } from '../hobbyKits';
 
 /**
  * Device and service capabilities each plugin's workflows need (#489). The
@@ -15,6 +16,8 @@ const AWARENESS: Capability[] = ['files.pick', 'files.save', 'links.external'];
 const LIFE_OS: Capability[] = ['files.pick', 'files.save', 'backup.archive'];
 
 export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>> = {
+  // Every hobby tab is the same view, whose records can take a file.
+  ...Object.fromEntries(HOBBY_KITS.map((kit) => [kit.id, PICK])),
   // CTI pack: STIX/MISP export downloads, STIX import picks a file, capsules download.
   'cti-dashboard': ['files.pick', 'files.save'],
   'cti-disclosures': SAVE,
@@ -114,6 +117,7 @@ export const PLUGIN_CAPABILITIES: Readonly<Record<string, readonly Capability[]>
   'writing-editorial': ['files.save'],
   'writing-manuscripts': ['files.save'],
   'writing-publishing': ['files.save'],
+  'electronics-dashboard': PICK,
   'electronics-lab': ['files.pick', 'files.save'],
   'electronics-parts': ['files.pick', 'files.save'],
   'electronics-projects': ['files.pick', 'files.save'],

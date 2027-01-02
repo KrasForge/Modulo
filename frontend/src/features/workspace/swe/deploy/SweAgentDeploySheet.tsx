@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   Alert,
@@ -74,8 +74,8 @@ export function SweAgentDeploySheet({
     setExcludedIds(new Set());
     if (preflight.cloud_pools_locked) {
       setPool('local_llama');
-    } else if (pool === 'local_llama' && preflight.recommended_pool !== 'local_llama') {
-      setPool(preflight.recommended_pool);
+    } else {
+      setPool((chosen) => (chosen === 'local_llama' ? preflight.recommended_pool : chosen));
     }
   }, [preflight]);
 
@@ -104,6 +104,8 @@ export function SweAgentDeploySheet({
       runBasanosReaudit,
     });
   };
+  const launchRef = useRef(triggerLaunch);
+  launchRef.current = triggerLaunch; // the shortcut launches what is selected now
 
   // Keyboard shortcuts inside open sheet: r = re-compile preflight, s = sign & deploy
   useEffect(() => {
@@ -117,12 +119,12 @@ export function SweAgentDeploySheet({
         onRefreshPreflight();
       } else if (event.key === 's' && preflight && selectedIds.length > 0 && !launching && !isDrift) {
         event.preventDefault();
-        triggerLaunch();
+        launchRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, preflight, preflighting, launching, isDrift, cloudLocked, pool, handoff, note, maxTurns, runBasanosReaudit, selectedIds.length, onRefreshPreflight]);
+  }, [open, preflight, preflighting, launching, isDrift, selectedIds.length, onRefreshPreflight]);
 
   const effectivePool: DeployPool = cloudLocked ? 'local_llama' : pool;
   const canLaunch = Boolean(preflight && selectedIds.length > 0 && !preflighting && !launching && !isDrift);

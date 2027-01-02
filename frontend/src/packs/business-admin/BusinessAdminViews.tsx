@@ -50,6 +50,7 @@ import { expenseGross, type ExpenseRecord } from '../../features/workspace/euer'
 import { entryAmountEur } from '../../features/workspace/timeTracking';
 import { useEuerStore, useTimeEntriesStore } from '../../features/workspace/usePluginDataStores';
 import {
+  ChoiceInline,
   HealthLine,
   HealthList,
   ListRow,
@@ -186,8 +187,7 @@ const OBLIGATION_PROGRESSION: readonly BusinessObligation['status'][] = [
   'Accepted',
 ];
 
-const SELECT_CLASS =
-  'h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary';
+const SELECT_CLASS = 'h-8 text-xs';
 
 function InspectorDeleteControl({
   itemId,
@@ -207,7 +207,7 @@ function InspectorDeleteControl({
   if (confirmId === itemId) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <div className="flex items-center gap-2 text-[11px]">
+        <div className="flex items-center gap-2 text-xxs">
           <button
             type="button"
             onClick={onDelete}
@@ -516,7 +516,7 @@ export function BusinessDirectoryView() {
         <div className="flex min-w-0 items-center gap-2.5">
           <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <h1 className="truncate text-sm font-semibold text-foreground">Client &amp; Vendor Directory</h1>
-          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
+          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-xxs tabular-nums text-muted-foreground sm:inline">
             {activeClientsCount} active clients · {activeVendorsCount} active vendors
           </span>
         </div>
@@ -587,31 +587,9 @@ export function BusinessDirectoryView() {
                   className="h-8 bg-background text-xs"
                 />
                 {tab === 'clients' ? (
-                  <select
-                    aria-label="New client status"
-                    value={newClientStatus}
-                    onChange={(e) => setNewClientStatus(e.target.value as BusinessClient['status'])}
-                    className={SELECT_CLASS}
-                  >
-                    {CLIENT_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="New client status" value={newClientStatus} onChange={(next) => setNewClientStatus(next as BusinessClient['status'])} options={CLIENT_STATUSES} className={SELECT_CLASS} />
                 ) : (
-                  <select
-                    aria-label="New vendor status"
-                    value={newVendorStatus}
-                    onChange={(e) => setNewVendorStatus(e.target.value as BusinessVendor['status'])}
-                    className={SELECT_CLASS}
-                  >
-                    {VENDOR_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="New vendor status" value={newVendorStatus} onChange={(next) => setNewVendorStatus(next as BusinessVendor['status'])} options={VENDOR_STATUSES} className={SELECT_CLASS} />
                 )}
                 <Button size="sm" className="h-8" disabled={!newName.trim()} onClick={addRecordInline}>
                   <Plus className="size-3.5" aria-hidden="true" />
@@ -727,7 +705,7 @@ export function BusinessDirectoryView() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="truncate text-sm font-semibold text-foreground">{client.name}</div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xxs text-muted-foreground">
                               <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] font-medium text-foreground">
                                 {client.type}
                               </span>
@@ -755,10 +733,10 @@ export function BusinessDirectoryView() {
                           <div className="truncate">
                             {[client.email, client.phone].filter(Boolean).join(' · ') || 'No contact details yet'}
                           </div>
-                          {client.address && <div className="truncate text-[11px]">{client.address}</div>}
+                          {client.address && <div className="truncate text-xxs">{client.address}</div>}
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+                        <div className="flex items-center justify-between border-t border-border/60 pt-2 text-xxs text-muted-foreground">
                           <span className="font-mono tabular-nums">
                             {engagementCount} engagement{engagementCount === 1 ? '' : 's'}
                           </span>
@@ -816,7 +794,7 @@ export function BusinessDirectoryView() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="truncate text-sm font-semibold text-foreground">{vendor.name}</div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xxs text-muted-foreground">
                             <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] font-medium text-foreground">
                               {vendor.category || 'Vendor'}
                             </span>
@@ -846,7 +824,7 @@ export function BusinessDirectoryView() {
 
                       <div className="space-y-0.5 text-xs text-muted-foreground">
                         <div className="truncate">{vendor.email || 'No contact email'}</div>
-                        <div className="truncate text-[11px]">
+                        <div className="truncate text-xxs">
                           {vendor.renewalDate ? `Renews ${vendor.renewalDate}` : 'No renewal date'}
                           {vendor.noticePeriod ? ` · Notice: ${vendor.noticePeriod}` : ''}
                         </div>
@@ -895,7 +873,7 @@ export function BusinessDirectoryView() {
                         type="button"
                         onClick={() => patchClient(activeClient.id, { status: st })}
                         className={cn(
-                          'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                          'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                           activeClient.status === st
                             ? clientStatusTone(st)
                             : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -919,7 +897,7 @@ export function BusinessDirectoryView() {
                         type="button"
                         onClick={() => patchClient(activeClient.id, { type: entityType })}
                         className={cn(
-                          'rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                          'rounded px-2.5 py-0.5 text-xxs font-medium transition-colors',
                           activeClient.type === entityType
                             ? 'bg-primary/15 text-primary'
                             : 'text-muted-foreground hover:text-foreground',
@@ -1044,7 +1022,7 @@ export function BusinessDirectoryView() {
                       type="button"
                       onClick={() => patchVendor(activeVendor.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeVendor.status === st
                           ? vendorStatusTone(st)
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -1362,36 +1340,36 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
       <section className="shrink-0 border-b border-border bg-surface/20 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Active Engagements</div>
+            <div className="text-xxs font-medium text-muted-foreground">Active Engagements</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
                 {activeEngagements.length}
               </span>
-              <span className="text-[11px] text-muted-foreground">of {data.engagements.length} tracked</span>
+              <span className="text-xxs text-muted-foreground">of {data.engagements.length} tracked</span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Active Engagement Value</div>
+            <div className="text-xxs font-medium text-muted-foreground">Active Engagement Value</div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
               {formatEur(activeEngagementValue)}
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Total Contract Value</div>
+            <div className="text-xxs font-medium text-muted-foreground">Total Contract Value</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
                 {formatEur(totalContractValue)}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xxs text-muted-foreground">
                 {signedAgreements.length} signed/accepted
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Commercial Attention</div>
+            <div className="text-xxs font-medium text-muted-foreground">Commercial Attention</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span
                 className={cn(
@@ -1401,7 +1379,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
               >
                 {missingNextActions + expiringAgreements}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xxs text-muted-foreground">
                 {missingNextActions} missing action · {expiringAgreements} expiring
               </span>
             </div>
@@ -1442,32 +1420,9 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                   className="h-8 bg-background text-xs"
                 />
                 {tab === 'agreements' && (
-                  <select
-                    aria-label="New agreement type"
-                    value={newAgreementType}
-                    onChange={(e) => setNewAgreementType(e.target.value as BusinessAgreement['type'])}
-                    className={SELECT_CLASS}
-                  >
-                    {AGREEMENT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="New agreement type" value={newAgreementType} onChange={(next) => setNewAgreementType(next as BusinessAgreement['type'])} options={AGREEMENT_TYPES} className={SELECT_CLASS} />
                 )}
-                <select
-                  aria-label="Link client"
-                  value={newClientId}
-                  onChange={(e) => setNewClientId(e.target.value)}
-                  className={SELECT_CLASS}
-                >
-                  <option value="">No client linked</option>
-                  {data.clients.map((client) => (
-                    <option key={client.id} value={client.id}>
-                      {client.name}
-                    </option>
-                  ))}
-                </select>
+                <ChoiceInline label="Link client" value={newClientId} onChange={(next) => setNewClientId(next)} options={data.clients.map((client) => ({ value: client.id, label: client.name }))} clearable clearLabel="No client linked" className={SELECT_CLASS} />
                 <Input
                   type="number"
                   min={0}
@@ -1594,7 +1549,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="truncate text-sm font-semibold text-foreground">{item.title}</div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xxs text-muted-foreground">
                               <span>{clientMap.get(item.clientId) ?? 'Unassigned client'}</span>
                               {item.valueEur !== undefined && (
                                 <span className="font-mono font-medium text-foreground">
@@ -1678,7 +1633,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="truncate text-sm font-semibold text-foreground">{item.title}</div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xxs text-muted-foreground">
                             <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] font-medium text-foreground">
                               {item.type}
                             </span>
@@ -1707,7 +1662,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      <div className="flex items-center justify-between gap-2 text-xxs text-muted-foreground">
                         <span className="font-mono">
                           {item.date || 'Undated'}
                           {item.expiresOn ? (
@@ -1775,7 +1730,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                         type="button"
                         onClick={() => patchEngagement(activeEngagement.id, { status: st })}
                         className={cn(
-                          'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                          'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                           activeEngagement.status === st
                             ? engagementStatusTone(st)
                             : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -1792,18 +1747,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                       Client
                     </span>
-                    <select
-                      value={activeEngagement.clientId}
-                      onChange={(e) => patchEngagement(activeEngagement.id, { clientId: e.target.value })}
-                      className={cn(SELECT_CLASS, 'w-full')}
-                    >
-                      <option value="">Unassigned</option>
-                      {data.clients.map((client) => (
-                        <option key={client.id} value={client.id}>
-                          {client.name}
-                        </option>
-                      ))}
-                    </select>
+                    <ChoiceInline label="Client" value={activeEngagement.clientId} onChange={(next) => patchEngagement(activeEngagement.id, { clientId: next })} options={data.clients.map((client) => ({ value: client.id, label: client.name }))} clearable clearLabel="Unassigned" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                   </label>
                   <label className="col-span-2 space-y-1">
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -1910,7 +1854,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                       type="button"
                       onClick={() => patchAgreement(activeAgreement.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeAgreement.status === st
                           ? agreementStatusTone(st)
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -1925,19 +1869,7 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</span>
-                  <select
-                    value={activeAgreement.type}
-                    onChange={(e) =>
-                      patchAgreement(activeAgreement.id, { type: e.target.value as BusinessAgreement['type'] })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    {AGREEMENT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Type" value={activeAgreement.type} onChange={(next) => patchAgreement(activeAgreement.id, { type: next as BusinessAgreement['type'] })} options={AGREEMENT_TYPES} className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -1979,60 +1911,21 @@ export function BusinessContractsView({ data: workspace, onOpenNote }: Workspace
                 </label>
                 <label className="col-span-2 space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Client</span>
-                  <select
-                    value={activeAgreement.clientId ?? ''}
-                    onChange={(e) =>
-                      patchAgreement(activeAgreement.id, { clientId: e.target.value || undefined })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    <option value="">No client</option>
-                    {data.clients.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Client" value={activeAgreement.clientId ?? ''} onChange={(next) => patchAgreement(activeAgreement.id, { clientId: next || undefined })} options={data.clients.map((client) => ({ value: client.id, label: client.name }))} clearable clearLabel="No client" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
                 <label className="col-span-2 space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Engagement
                   </span>
-                  <select
-                    value={activeAgreement.engagementId ?? ''}
-                    onChange={(e) =>
-                      patchAgreement(activeAgreement.id, { engagementId: e.target.value || undefined })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    <option value="">No engagement</option>
-                    {data.engagements.map((eng) => (
-                      <option key={eng.id} value={eng.id}>
-                        {eng.title}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Engagement" value={activeAgreement.engagementId ?? ''} onChange={(next) => patchAgreement(activeAgreement.id, { engagementId: next || undefined })} options={data.engagements.map((eng) => ({ value: eng.id, label: eng.title }))} clearable clearLabel="No engagement" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
                 <label className="col-span-2 space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Linked Source Note
                   </span>
-                  <select
-                    value={activeAgreement.noteId !== undefined ? String(activeAgreement.noteId) : ''}
-                    onChange={(e) =>
-                      patchAgreement(activeAgreement.id, {
-                        noteId: e.target.value ? Number(e.target.value) : undefined,
-                      })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    <option value="">No linked note</option>
-                    {notes.map((note) => (
-                      <option key={note.id} value={String(note.id)}>
-                        {note.title || `Note ${note.id}`}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Linked Source Note" value={activeAgreement.noteId !== undefined ? String(activeAgreement.noteId) : ''} onChange={(next) => patchAgreement(activeAgreement.id, {
+                        noteId: next ? Number(next) : undefined,
+                      })} options={notes.map((note) => ({ value: String(note.id), label: note.title || `Note ${note.id}` }))} clearable clearLabel="No linked note" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
               </div>
 
@@ -2222,11 +2115,11 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
           />
           <Receipt className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <h1 className="truncate text-sm font-semibold text-foreground">Billing &amp; Reconciliation</h1>
-          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
+          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-xxs tabular-nums text-muted-foreground sm:inline">
             {unmatchedItems.length} unmatched · {matchedOrReviewedCount} reconciled
           </span>
         </div>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xxs text-muted-foreground">
           {uncapturedExpenses.length + uncapturedInvoices.length} uncaptured source
           {uncapturedExpenses.length + uncapturedInvoices.length === 1 ? '' : 's'}
         </span>
@@ -2236,47 +2129,47 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
       <section className="shrink-0 border-b border-border bg-surface/20 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center justify-between text-xxs font-medium text-muted-foreground">
               <span>Outstanding Invoices</span>
               <span className="font-mono text-[10px]">{unpaidInvoices.length} unpaid</span>
             </div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
               {formatEur(outstandingEur)}
             </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
+            <div className="mt-0.5 text-xxs text-muted-foreground">
               {formatEur(totalInvoicedEur)} total across {allInvoices.length} invoice
               {allInvoices.length === 1 ? '' : 's'}
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center justify-between text-xxs font-medium text-muted-foreground">
               <span>Unbilled Time</span>
               <span className="font-mono text-[10px]">{unbilledEntries.length} entries</span>
             </div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
               {formatEur(unbilledEur)}
             </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
+            <div className="mt-0.5 text-xxs text-muted-foreground">
               {timeEntries.length} total logged time entr{timeEntries.length === 1 ? 'y' : 'ies'}
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center justify-between text-xxs font-medium text-muted-foreground">
               <span>Books Expenses</span>
               <span className="font-mono text-[10px]">{books.expenses.length} records</span>
             </div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
               {formatEur(totalExpensesEur)}
             </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
+            <div className="mt-0.5 text-xxs text-muted-foreground">
               {uncapturedExpenses.length} not yet queued
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center justify-between text-xxs font-medium text-muted-foreground">
               <span>Unmatched Queue</span>
               <span className="font-mono text-[10px]">
                 {matchedOrReviewedCount}/{data.reconciliation.length} done
@@ -2336,18 +2229,7 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
                   aria-label="New reconciliation reference"
                   className="h-8 bg-background font-mono text-xs"
                 />
-                <select
-                  aria-label="Reconciliation source type"
-                  value={newSourceType}
-                  onChange={(e) => setNewSourceType(e.target.value as ReconciliationItem['sourceType'])}
-                  className={SELECT_CLASS}
-                >
-                  {(['Bank', 'Expense', 'Invoice', 'Other'] as const).map((src) => (
-                    <option key={src} value={src}>
-                      {src}
-                    </option>
-                  ))}
-                </select>
+                <ChoiceInline label="Reconciliation source type" value={newSourceType} onChange={(next) => setNewSourceType(next as ReconciliationItem['sourceType'])} options={(['Bank', 'Expense', 'Invoice', 'Other'] as const)} className={SELECT_CLASS} />
                 <Input
                   type="number"
                   min={0}
@@ -2459,7 +2341,7 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
                             {item.counterparty || item.sourceRef}
                           </span>
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xxs text-muted-foreground">
                           <span className="font-mono">{item.date}</span>
                           <span className="font-mono">{item.sourceRef}</span>
                           {item.evidence && <span className="truncate">· Receipt: {item.evidence}</span>}
@@ -2496,7 +2378,7 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
             {(uncapturedExpenses.length > 0 || uncapturedInvoices.length > 0) && (
               <div className="overflow-hidden rounded-xl border border-border bg-surface/25">
                 <div className="flex items-center justify-between border-b border-border px-3.5 py-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xxs font-semibold uppercase tracking-wider text-muted-foreground">
                     Uncaptured Accounting Sources
                   </span>
                   <span className="font-mono text-[10px] text-muted-foreground">
@@ -2511,7 +2393,7 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
                     >
                       <div className="min-w-0">
                         <div className="truncate font-medium text-foreground">Expense · {exp.vendor}</div>
-                        <div className="font-mono text-[11px] text-muted-foreground">
+                        <div className="font-mono text-xxs text-muted-foreground">
                           {exp.date} · {formatEur(expenseGross(exp))}
                         </div>
                       </div>
@@ -2530,7 +2412,7 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
                         <div className="truncate font-medium text-foreground">
                           Invoice {inv.invoice.number} · {inv.invoice.clientName}
                         </div>
-                        <div className="font-mono text-[11px] text-muted-foreground">
+                        <div className="font-mono text-xxs text-muted-foreground">
                           {inv.invoice.date} · {formatEur(computeTotals(inv.invoice).gross)}
                         </div>
                       </div>
@@ -2582,7 +2464,7 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
                       type="button"
                       onClick={() => patchItem(activeItem.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeItem.status === st
                           ? reconciliationStatusTone(st)
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -2597,21 +2479,9 @@ export function BusinessReconciliationView({ data: workspace }: WorkspaceViewPro
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Source</span>
-                  <select
-                    value={activeItem.sourceType}
-                    onChange={(e) =>
-                      patchItem(activeItem.id, {
-                        sourceType: e.target.value as ReconciliationItem['sourceType'],
-                      })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    {(['Bank', 'Expense', 'Invoice', 'Other'] as const).map((src) => (
-                      <option key={src} value={src}>
-                        {src}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Source" value={activeItem.sourceType} onChange={(next) => patchItem(activeItem.id, {
+                        sourceType: next as ReconciliationItem['sourceType'],
+                      })} options={(['Bank', 'Expense', 'Invoice', 'Other'] as const)} className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -2824,7 +2694,7 @@ export function BusinessObligationsView() {
           />
           <Landmark className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <h1 className="truncate text-sm font-semibold text-foreground">Tax &amp; Legal Obligations</h1>
-          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
+          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-xxs tabular-nums text-muted-foreground sm:inline">
             {data.obligations.length} tracked · {counts.overdue} overdue
           </span>
         </div>
@@ -2832,7 +2702,7 @@ export function BusinessObligationsView() {
           <button
             type="button"
             onClick={() => setUrgencyFilter('all')}
-            className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            className="rounded-md border border-border bg-background px-2 py-0.5 text-xxs font-medium text-muted-foreground hover:text-foreground"
           >
             Clear urgency filter
           </button>
@@ -2891,12 +2761,12 @@ export function BusinessObligationsView() {
                     : 'border-border bg-background/80 hover:bg-surface/60',
                 )}
               >
-                <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                <div className="flex items-center justify-between text-xxs font-medium text-muted-foreground">
                   <span>{label}</span>
                   <Icon className={cn('size-3.5', tone)} aria-hidden="true" />
                 </div>
                 <div className={cn('mt-1 font-mono text-lg font-semibold tabular-nums', tone)}>{value}</div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">{detail}</div>
+                <div className="mt-0.5 text-xxs text-muted-foreground">{detail}</div>
               </button>
             );
           })}
@@ -2924,18 +2794,7 @@ export function BusinessObligationsView() {
                   aria-label="New obligation title"
                   className="h-8 bg-background text-xs"
                 />
-                <select
-                  aria-label="New obligation type"
-                  value={newType}
-                  onChange={(e) => setNewType(e.target.value as BusinessObligation['type'])}
-                  className={SELECT_CLASS}
-                >
-                  {OBLIGATION_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                <ChoiceInline label="New obligation type" value={newType} onChange={(next) => setNewType(next as BusinessObligation['type'])} options={OBLIGATION_TYPES} className={SELECT_CLASS} />
                 <Input
                   type="date"
                   value={newDueDate}
@@ -3056,7 +2915,7 @@ export function BusinessObligationsView() {
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xxs text-muted-foreground">
                             <span className="font-mono">Due {item.dueDate}</span>
                             {item.authority && <span>· {item.authority}</span>}
                             {blockLabel(item.blockId) && <span>· {blockLabel(item.blockId)}</span>}
@@ -3139,7 +2998,7 @@ export function BusinessObligationsView() {
                       type="button"
                       onClick={() => patchObligation(activeObligation.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeObligation.status === st
                           ? obligationStatusTone(st)
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -3154,21 +3013,9 @@ export function BusinessObligationsView() {
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</span>
-                  <select
-                    value={activeObligation.type}
-                    onChange={(e) =>
-                      patchObligation(activeObligation.id, {
-                        type: e.target.value as BusinessObligation['type'],
-                      })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    {OBLIGATION_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Type" value={activeObligation.type} onChange={(next) => patchObligation(activeObligation.id, {
+                        type: next as BusinessObligation['type'],
+                      })} options={OBLIGATION_TYPES} className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -3209,22 +3056,9 @@ export function BusinessObligationsView() {
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Day Block
                   </span>
-                  <select
-                    value={activeObligation.blockId ?? ''}
-                    onChange={(e) =>
-                      patchObligation(activeObligation.id, {
-                        blockId: (e.target.value || undefined) as BusinessObligation['blockId'],
-                      })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    <option value="">Unblocked</option>
-                    {DAY_BLOCKS.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.label}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Day Block" value={activeObligation.blockId ?? ''} onChange={(next) => patchObligation(activeObligation.id, {
+                        blockId: (next || undefined) as BusinessObligation['blockId'],
+                      })} options={DAY_BLOCKS.map((b) => ({ value: b.id, label: b.label }))} clearable clearLabel="Unblocked" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
                 <label className="col-span-2 space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -3380,7 +3214,7 @@ export function BusinessOperationsView() {
           />
           <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <h1 className="truncate text-sm font-semibold text-foreground">Correspondence &amp; Admin Ops</h1>
-          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
+          <span className="hidden rounded-full bg-surface-2 px-2 py-px font-mono text-xxs tabular-nums text-muted-foreground sm:inline">
             {openCount} open · {waitingCount} waiting · {resolvedCount} answered/filed
           </span>
         </div>
@@ -3409,15 +3243,15 @@ export function BusinessOperationsView() {
       <section className="shrink-0 border-b border-border bg-surface/20 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Open</div>
+            <div className="text-xxs font-medium text-muted-foreground">Open</div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-primary">{openCount}</div>
           </div>
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Waiting on Reply</div>
+            <div className="text-xxs font-medium text-muted-foreground">Waiting on Reply</div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-warning">{waitingCount}</div>
           </div>
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Overdue Response</div>
+            <div className="text-xxs font-medium text-muted-foreground">Overdue Response</div>
             <div
               className={cn(
                 'mt-1 font-mono text-lg font-semibold tabular-nums',
@@ -3428,7 +3262,7 @@ export function BusinessOperationsView() {
             </div>
           </div>
           <div className="rounded-xl border border-border bg-background/80 p-3">
-            <div className="text-[11px] font-medium text-muted-foreground">Answered / Filed</div>
+            <div className="text-xxs font-medium text-muted-foreground">Answered / Filed</div>
             <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-success">{resolvedCount}</div>
           </div>
         </div>
@@ -3455,29 +3289,8 @@ export function BusinessOperationsView() {
                   aria-label="New correspondence subject"
                   className="h-8 bg-background text-xs"
                 />
-                <select
-                  aria-label="Correspondence direction"
-                  value={newDirection}
-                  onChange={(e) => setNewDirection(e.target.value as BusinessCorrespondence['direction'])}
-                  className={SELECT_CLASS}
-                >
-                  <option value="Inbound">Inbound</option>
-                  <option value="Outbound">Outbound</option>
-                </select>
-                <select
-                  aria-label="Correspondence party type"
-                  value={newPartyType}
-                  onChange={(e) =>
-                    setNewPartyType(e.target.value as BusinessCorrespondence['counterpartyType'])
-                  }
-                  className={SELECT_CLASS}
-                >
-                  {(['Authority', 'Client', 'Vendor', 'Other'] as const).map((pt) => (
-                    <option key={pt} value={pt}>
-                      {pt}
-                    </option>
-                  ))}
-                </select>
+                <ChoiceInline label="Correspondence direction" value={newDirection} onChange={(next) => setNewDirection(next as BusinessCorrespondence['direction'])} options={[{ value: 'Inbound', label: 'Inbound' }, { value: 'Outbound', label: 'Outbound' }]} className={SELECT_CLASS} />
+                <ChoiceInline label="Correspondence party type" value={newPartyType} onChange={(next) => setNewPartyType(next as BusinessCorrespondence['counterpartyType'])} options={(['Authority', 'Client', 'Vendor', 'Other'] as const)} className={SELECT_CLASS} />
                 <Input
                   type="date"
                   value={newDueDate}
@@ -3589,7 +3402,7 @@ export function BusinessOperationsView() {
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xxs text-muted-foreground">
                             <span>{counterpartyName(item)}</span>
                             <span className="font-mono">· {item.date}</span>
                             {item.dueDate && (
@@ -3660,7 +3473,7 @@ export function BusinessOperationsView() {
                       type="button"
                       onClick={() => patchLetter(activeLetter.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeLetter.status === st
                           ? correspondenceStatusTone(st)
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -3684,7 +3497,7 @@ export function BusinessOperationsView() {
                       type="button"
                       onClick={() => patchLetter(activeLetter.id, { direction: dir })}
                       className={cn(
-                        'rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                        'rounded px-2.5 py-0.5 text-xxs font-medium transition-colors',
                         activeLetter.direction === dir
                           ? 'bg-primary/15 text-primary'
                           : 'text-muted-foreground hover:text-foreground',
@@ -3701,22 +3514,10 @@ export function BusinessOperationsView() {
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Party Type
                   </span>
-                  <select
-                    value={activeLetter.counterpartyType}
-                    onChange={(e) =>
-                      patchLetter(activeLetter.id, {
-                        counterpartyType: e.target.value as BusinessCorrespondence['counterpartyType'],
+                  <ChoiceInline label="Party Type" value={activeLetter.counterpartyType} onChange={(next) => patchLetter(activeLetter.id, {
+                        counterpartyType: next as BusinessCorrespondence['counterpartyType'],
                         counterpartyId: undefined,
-                      })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    {(['Authority', 'Client', 'Vendor', 'Other'] as const).map((pt) => (
-                      <option key={pt} value={pt}>
-                        {pt}
-                      </option>
-                    ))}
-                  </select>
+                      })} options={(['Authority', 'Client', 'Vendor', 'Other'] as const)} className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
 
                 {linkedCounterparties.length > 0 && (
@@ -3724,20 +3525,7 @@ export function BusinessOperationsView() {
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                       Linked {activeLetter.counterpartyType}
                     </span>
-                    <select
-                      value={activeLetter.counterpartyId ?? ''}
-                      onChange={(e) =>
-                        patchLetter(activeLetter.id, { counterpartyId: e.target.value || undefined })
-                      }
-                      className={cn(SELECT_CLASS, 'w-full')}
-                    >
-                      <option value="">Not linked</option>
-                      {linkedCounterparties.map((party) => (
-                        <option key={party.id} value={party.id}>
-                          {party.name}
-                        </option>
-                      ))}
-                    </select>
+                    <ChoiceInline label={`Linked ${activeLetter.counterpartyType}`} value={activeLetter.counterpartyId ?? ''} onChange={(next) => patchLetter(activeLetter.id, { counterpartyId: next || undefined })} options={linkedCounterparties.map((party) => ({ value: party.id, label: party.name }))} clearable clearLabel="Not linked" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                   </label>
                 )}
 
@@ -3766,22 +3554,9 @@ export function BusinessOperationsView() {
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Day Block
                   </span>
-                  <select
-                    value={activeLetter.blockId ?? ''}
-                    onChange={(e) =>
-                      patchLetter(activeLetter.id, {
-                        blockId: (e.target.value || undefined) as BusinessCorrespondence['blockId'],
-                      })
-                    }
-                    className={cn(SELECT_CLASS, 'w-full')}
-                  >
-                    <option value="">Unblocked</option>
-                    {DAY_BLOCKS.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.label}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Day Block" value={activeLetter.blockId ?? ''} onChange={(next) => patchLetter(activeLetter.id, {
+                        blockId: (next || undefined) as BusinessCorrespondence['blockId'],
+                      })} options={DAY_BLOCKS.map((b) => ({ value: b.id, label: b.label }))} clearable clearLabel="Unblocked" className={cn(SELECT_CLASS, 'w-full min-w-0')} />
                 </label>
               </div>
 

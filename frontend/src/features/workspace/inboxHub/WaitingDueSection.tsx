@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Bell, Check, Clock, Play, Plus } from 'lucide-react';
 import { Button, Input, cn } from '@/ui';
 import { dayKey } from '../noteDates';
@@ -34,7 +34,7 @@ export function WaitingDueSection({
   const today = dayKey(new Date());
   const q = searchQuery.trim().toLowerCase();
 
-  const matches = (text: string) => !q || text.toLowerCase().includes(q);
+  const matches = useCallback((text: string) => !q || text.toLowerCase().includes(q), [q]);
 
   const dueTasks = useMemo(
     () =>
@@ -48,7 +48,7 @@ export function WaitingDueSection({
             matches(`${t.title} ${t.context ?? ''}`),
         )
         .sort((a, b) => (a.deadline ?? a.doDate ?? '').localeCompare(b.deadline ?? b.doDate ?? '')),
-    [tasks, today, q],
+    [tasks, today, matches],
   );
 
   const waitingTasks = useMemo(
@@ -61,7 +61,7 @@ export function WaitingDueSection({
             matches(`${t.title} ${t.context ?? ''}`),
         )
         .sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')),
-    [tasks, q],
+    [tasks, matches],
   );
 
   const activeReminders = useMemo(
@@ -72,7 +72,7 @@ export function WaitingDueSection({
           r.status !== 'Archived' &&
           matches(`${r.title} ${r.notes ?? ''}`),
       ),
-    [remindersData, q],
+    [remindersData, matches],
   );
 
   function handleAdd(e: React.FormEvent) {

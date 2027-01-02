@@ -1175,7 +1175,7 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
                   onPointerDown={(e) => startResize(e, 'group', g.id, g.w, g.h)}
                   onPointerMove={moveResize}
                   onPointerUp={endResize}
-                  className="absolute bottom-1 right-1 size-4 cursor-nwse-resize rounded-br-xl border-b-2 border-r-2 border-muted-foreground/40 opacity-0 transition-opacity hover:border-primary group-hover/frame:opacity-100"
+                  className="absolute bottom-1 right-1 size-4 cursor-nwse-resize rounded-br-xl border-b-2 border-r-2 border-muted-foreground/40 opacity-0 transition-opacity hover:border-primary group-hover/frame:opacity-100 coarse:opacity-100"
                 />
               </div>
             );
@@ -1452,7 +1452,7 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
                   onPointerDown={(e) => startResize(e, 'note', c.noteId, w, h)}
                   onPointerMove={moveResize}
                   onPointerUp={endResize}
-                  className="absolute bottom-1 right-1 size-3.5 cursor-nwse-resize rounded-br border-b-2 border-r-2 border-muted-foreground/40 opacity-0 transition-opacity hover:border-primary group-hover/card:opacity-100"
+                  className="absolute bottom-1 right-1 size-3.5 cursor-nwse-resize rounded-br border-b-2 border-r-2 border-muted-foreground/40 opacity-0 transition-opacity hover:border-primary group-hover/card:opacity-100 coarse:opacity-100"
                 />
               </div>
             );
@@ -1560,7 +1560,7 @@ export function CanvasView({ notes, onOpenNote }: CanvasViewProps) {
                   onPointerDown={(e) => startResize(e, 'text', t.id, t.w, t.h)}
                   onPointerMove={moveResize}
                   onPointerUp={endResize}
-                  className="absolute bottom-1 right-1 size-3.5 cursor-nwse-resize rounded-br border-b-2 border-r-2 border-muted-foreground/40 opacity-0 transition-opacity hover:border-primary group-hover/card:opacity-100"
+                  className="absolute bottom-1 right-1 size-3.5 cursor-nwse-resize rounded-br border-b-2 border-r-2 border-muted-foreground/40 opacity-0 transition-opacity hover:border-primary group-hover/card:opacity-100 coarse:opacity-100"
                 />
               </div>
             );

@@ -650,9 +650,9 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
     >
       {laneBanner && <div className="shrink-0 border-b border-border px-4 py-2">{laneBanner}</div>}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
         {/* LEFT RAIL (`w-60`): Slim document list */}
-        <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/25">
+        <aside className="flex max-h-72 w-full shrink-0 flex-col border-b sm:max-h-none sm:w-60 sm:border-b-0 sm:border-r border-border bg-surface/25">
           <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
             <div className="flex min-w-0 items-center gap-2">
               <HeaderIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -825,7 +825,7 @@ export function SoftwareSpecsView({ kit, data, persist, laneBanner }: BespokeKit
         </aside>
 
         {/* MAIN DOCUMENT STUDIO */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 min-h-96 flex-1 flex-col overflow-hidden sm:min-h-0">
           {!activeSpec ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
               <HeaderIcon className="mb-3 size-7 text-muted-foreground" />

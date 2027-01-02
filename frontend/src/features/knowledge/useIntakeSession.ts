@@ -1,4 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { deviceDocuments } from '../../services/deviceDocuments';
+import { orderedDeviceWriter } from '../../services/deviceDocumentWriter';
 import {
   createIntakeSession,
   parkIntakeSession,
@@ -27,35 +29,43 @@ const EMPTY_STATE: IntakeSessionStoreState = {
   lastParkedAt: null,
 };
 
-let state: IntakeSessionStoreState = loadInitialState();
+let state: IntakeSessionStoreState = EMPTY_STATE;
+let loaded = false;
+let resetBeforeLoad = false;
 const listeners = new Set<() => void>();
+const storeSessions = orderedDeviceWriter(STORAGE_KEY);
 
-function loadInitialState(): IntakeSessionStoreState {
+/** Resolves once the sessions stored on this device have been added to those in memory. */
+export const intakeSessionsLoaded: Promise<void> = loadStoredSessions();
+
+async function loadStoredSessions(): Promise<void> {
+  let saved = EMPTY_STATE;
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return EMPTY_STATE;
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY_STATE;
-    const parsed = JSON.parse(raw) as Partial<IntakeSessionStoreState>;
-    if (!Array.isArray(parsed.sessions)) return EMPTY_STATE;
-    return {
-      activeSessionId: typeof parsed.activeSessionId === 'string' ? parsed.activeSessionId : null,
-      sessions: parsed.sessions,
-      lastParkedAt: typeof parsed.lastParkedAt === 'string' ? parsed.lastParkedAt : null,
-    };
+    const stored = await deviceDocuments().get<Partial<IntakeSessionStoreState>>(STORAGE_KEY);
+    if (stored && Array.isArray(stored.sessions)) {
+      saved = {
+        activeSessionId: typeof stored.activeSessionId === 'string' ? stored.activeSessionId : null,
+        sessions: stored.sessions,
+        lastParkedAt: typeof stored.lastParkedAt === 'string' ? stored.lastParkedAt : null,
+      };
+    }
   } catch {
-    return EMPTY_STATE;
+    // Unreadable device storage: start with what is in memory.
   }
+  loaded = true;
+  if (resetBeforeLoad) saved = EMPTY_STATE;
+  const inMemory = new Set(state.sessions.map((s) => s.sessionId));
+  if (!saved.sessions.length && !state.sessions.length && !resetBeforeLoad) return;
+  persistState({
+    activeSessionId: state.activeSessionId ?? saved.activeSessionId,
+    sessions: [...state.sessions, ...saved.sessions.filter((s) => !inMemory.has(s.sessionId))],
+    lastParkedAt: state.lastParkedAt ?? saved.lastParkedAt,
+  });
 }
 
 function persistState(next: IntakeSessionStoreState) {
   state = next;
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    }
-  } catch {
-    // Ignore storage quota / private mode failures.
-  }
+  if (loaded) void storeSessions(next);
   for (const listener of listeners) listener();
 }
 
@@ -168,15 +178,8 @@ export function tickActiveIntakeSession(elapsedSeconds: number): void {
 }
 
 export function resetIntakeSessionStore(): void {
-  state = EMPTY_STATE;
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage failures.
-  }
-  for (const listener of listeners) listener();
+  if (!loaded) resetBeforeLoad = true;
+  persistState(EMPTY_STATE);
 }
 
 export function useIntakeSession() {
