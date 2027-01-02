@@ -58,6 +58,12 @@
                 clash at runtime with Spring Boot 3.x's org.apache.groovy 4.0.x. Pin them
                 to 5.3.2 so the whole rest-assured family uses Groovy 4 consistently.
             -->
+            <!-- Testcontainers needs 2.20; older test libraries ask for 2.11. -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>2.20.0</version>
+            </dependency>
             <dependency>
                 <groupId>io.rest-assured</groupId>
                 <artifactId>json-path</artifactId>
