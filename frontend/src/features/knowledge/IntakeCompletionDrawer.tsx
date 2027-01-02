@@ -620,7 +620,7 @@ export function IntakeCompletionDrawer({
             <SheetTitle className="text-base">{heading}</SheetTitle>
             {evaluation && (
               <Badge
-                variant={evaluation.exitGatePassed ? 'default' : 'destructive'}
+                variant={evaluation.exitGatePassed ? 'success' : 'destructive'}
                 data-testid="completion-exit-gate-badge"
                 className="text-[11px]"
               >
@@ -736,7 +736,7 @@ export function IntakeCompletionDrawer({
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="default"
+                                variant="primary"
                                 className="h-7 gap-1 px-2 text-[11px]"
                                 disabled={loading || remediatingId !== null}
                                 data-testid={`completion-inline-remediate-${check.code}`}
@@ -804,7 +804,7 @@ export function IntakeCompletionDrawer({
             <Button
               type="button"
               size="sm"
-              variant="default"
+              variant="primary"
               disabled={loading || remediatingId !== null}
               data-testid="completion-retry-button"
               onClick={() => void runComplete(sessionId, enclave)}
