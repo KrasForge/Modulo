@@ -1,7 +1,10 @@
 // One Noesis session form per Knowledge stage (Decision Support, Problem-Solving, Creation, …), so each
 // stage's sidebar section holds its own tool instead of all forms living inside Information Intake.
 // The forms share Information Intake's namespace and its last session, which they link back to.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { Button } from '@/ui';
+import { IntakeCompletionDrawer } from '../../../knowledge/IntakeCompletionDrawer';
 import { usePluginState } from '../usePluginState';
 import { ToolPage } from '../../workspaceTools/ToolPage';
 import { intakeCall, intakePreflight } from './noesisIntakeApi';
@@ -16,7 +19,7 @@ import { NOESIS_STAGE_VIEWS, type NoesisStage } from './noesisStages';
 import { HandOffMenu } from '../../FlowControls';
 import { handoffText, useIncomingHandoff } from '../../useIncomingHandoff';
 import { COLLECTION_STAGE, STAGE_ENTRY, type Handoff, type Stage } from '../../knowledgeFlow';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const FLOW_STAGE: Record<NoesisStage, Stage> = { decision: 'Decision Support', problem: 'Problem-Solving', playbooks: 'Externalization', practice: 'Internalization', creation: 'Creation', maintenance: 'Maintenance', iteration: 'Iteration' };
 
@@ -38,12 +41,16 @@ function originOf(handoff: Handoff) {
 
 export function NoesisStageView({ stage }: { stage: NoesisStage }) {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const definition = NOESIS_STAGE_VIEWS.find((item) => item.stage === stage)!;
   const preferences = usePluginState<Preferences>('information-intake', 'preferences', { namespace: 'research' }, 'modulo.intake.preferences');
   const namespace = preferences.value.namespace;
   const [available, setAvailable] = useState<boolean>();
   const [reason, setReason] = useState<string>();
   const [session, setSession] = useState<Session>();
+  const [completionOpen, setCompletionOpen] = useState(false);
+  const sessionRef = useRef<Session | undefined>(session);
+  sessionRef.current = session;
 
   useEffect(() => {
     let active = true; setAvailable(undefined);
@@ -82,7 +89,20 @@ export function NoesisStageView({ stage }: { stage: NoesisStage }) {
   };
 
   return <ToolPage title={definition.label} icon={definition.icon} description={`${definition.description} · namespace ${namespace}`}
-    actions={<HandOffMenu from={FLOW_STAGE[stage]} origin={definition.label} variant="outline" item={{ title: intent || definition.label, note: intent, kind: stage === 'problem' ? 'problem' : 'topic' }} />}
+    actions={<div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!ok || !session || session.status === 'completed'}
+        data-testid={`noesis-stage-complete-${stage}`}
+        onClick={() => setCompletionOpen(true)}
+      >
+        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+        Complete
+      </Button>
+      <HandOffMenu from={FLOW_STAGE[stage]} origin={definition.label} variant="outline" item={{ title: intent || definition.label, note: intent, kind: stage === 'problem' ? 'problem' : 'topic' }} />
+    </div>}
     notice={available === false ? <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">Noesis is unavailable{reason ? `: ${reason}` : ''}. The form stays read-only until it is back.</p> : undefined}>
     {incoming.handoff && <section aria-label="Incoming" className="space-y-1 rounded-lg border border-primary/40 bg-card p-3 text-sm">
       <p><span className="text-xs font-semibold uppercase tracking-wide text-primary">From {incoming.handoff.from}</span> · {incoming.handoff.url ? <a href={incoming.handoff.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{incoming.handoff.title}</a> : <span className="font-medium">{incoming.handoff.title}</span>}</p>
@@ -93,5 +113,66 @@ export function NoesisStageView({ stage }: { stage: NoesisStage }) {
       </div>
     </section>}
     <div className="rounded-lg border border-border bg-card p-4 text-sm">{forms[stage]}</div>
+    <IntakeCompletionDrawer
+      open={completionOpen}
+      onOpenChange={setCompletionOpen}
+      sessionId={session?.session_id ?? null}
+      enclave={namespace}
+      mode={session?.mode}
+      expectedRevision={session?.revision}
+      title={definition.label}
+      onExecuteComplete={async ({ sessionId, enclave, expectedRevision, requestKey }) => (
+        intakeCall<Record<string, unknown>>('command_intake_mode', {
+          namespace: enclave,
+          session_id: sessionId,
+          command_key: requestKey,
+          request_key: requestKey,
+          expected_revision: sessionRef.current?.revision ?? expectedRevision ?? 1,
+          action: 'complete',
+          payload: null,
+        })
+      )}
+      onInlineRemediate={async (_check, action) => {
+        if (!action.tool || !session) return;
+        await intakeCall<Record<string, unknown>>(action.tool, {
+          namespace,
+          session_id: session.session_id,
+          expected_revision: session.revision,
+          ...(action.args ?? {}),
+        });
+        const refreshed = await intakeCall<Session>('inspect_intake_mode', {
+          namespace,
+          session_id: session.session_id,
+        }).catch(() => undefined);
+        if (refreshed) {
+          sessionRef.current = refreshed;
+          setSession(refreshed);
+        }
+      }}
+      onJump={(href) => navigate(href)}
+      onCompleted={(evaluation) => {
+        setSession((prev) => (prev && prev.session_id === evaluation.sessionId
+          ? { ...prev, status: 'completed', revision: evaluation.revision ?? prev.revision + 1 }
+          : prev));
+      }}
+      onBlocked={(evaluation) => {
+        if (evaluation.revision !== undefined) {
+          if (sessionRef.current && sessionRef.current.session_id === evaluation.sessionId) {
+            sessionRef.current = {
+              ...sessionRef.current,
+              status: sessionRef.current.status === 'completed' ? 'active' : sessionRef.current.status,
+              revision: evaluation.revision,
+            };
+          }
+          setSession((prev) => (prev && prev.session_id === evaluation.sessionId
+            ? {
+              ...prev,
+              status: prev.status === 'completed' ? 'active' : prev.status,
+              revision: evaluation.revision ?? prev.revision,
+            }
+            : prev));
+        }
+      }}
+    />
   </ToolPage>;
 }

@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetIntakeSessionStore } from '../../../knowledge/useIntakeSession';
+import {
+  configureIntakeSessionBackend,
+  getActiveIntakeSession,
+  getPreflightBlockers,
+  resetIntakeSessionStore,
+  type IntakeToolName,
+  type PendingIntakeOp,
+} from '../../../knowledge/useIntakeSession';
 import { NO_CONTEXTS, park, start, type FocusContexts, type Place } from '../../contexts/focusContexts';
 import type { ContextActions } from '../../contexts/useFocusContexts';
 import type { Mission } from '../../missions/missionsApi';
@@ -93,6 +100,7 @@ function makeContexts(state: FocusContexts = NO_CONTEXTS) {
 }
 
 beforeEach(() => {
+  configureIntakeSessionBackend(null);
   resetIntakeSessionStore();
 });
 
@@ -253,5 +261,99 @@ describe('slashCommands', () => {
 
     run('/sim-system praxis_queue --depth deep');
     expect(navigate).toHaveBeenLastCalledWith('missions?mission=systems-modeler&ask=praxis_queue&depth=deep');
+  });
+
+  // crash-safe-session-pill/REQ-032
+  it('wires /intake <prompt> to persist pendingIntakeOp before calling route -> preflight -> start', async () => {
+    const events: string[] = [];
+    const savedOps: PendingIntakeOp[] = [];
+    let storedOp: PendingIntakeOp | null = null;
+    let version = 0;
+
+    configureIntakeSessionBackend({
+      async loadPendingOp() { return { op: storedOp, version }; },
+      async savePendingOp(op, expectedVersion) {
+        if (expectedVersion !== version) throw new Error('VERSION_CONFLICT');
+        events.push('savePendingOp');
+        savedOps.push(op);
+        storedOp = op;
+        version += 1;
+        return version;
+      },
+      async clearPendingOp(expectedVersion) {
+        events.push('clearPendingOp');
+        storedOp = null;
+        version = expectedVersion + 1;
+        return version;
+      },
+      async callTool<T extends Record<string, unknown>>(tool: IntakeToolName, args: Record<string, unknown>): Promise<T> {
+        events.push(tool);
+        if (tool === 'route_intake_mode') return { mode: 'awareness', workflow: '/brief', decimal_packs: ['d330'] } as unknown as T;
+        if (tool === 'preflight_intake_mode') return { ready: true, blockers: [] } as unknown as T;
+        return {
+          session_id: 'srv-slash-1',
+          mode: args.mode,
+          status: 'active',
+          duration_minutes: 15,
+          hard_cap_minutes: 15,
+          remaining_seconds: 900,
+          revision: 1,
+        } as unknown as T;
+      },
+      getActiveEnclave() { return 'research'; },
+    });
+
+    const navigate = vi.fn();
+    const notify = vi.fn();
+    const { contexts } = makeContexts(NO_CONTEXTS);
+    const commands = slashCommands({ contexts, lens: 'standard', navigate, notify }, TECHNE_CATALOG);
+    const intake = commands.find((c) => c.verb === '/intake')!;
+    intake.run('morning brief on d330 inflation watches');
+
+    await vi.waitFor(() => expect(getActiveIntakeSession()?.sessionId).toBe('srv-slash-1'));
+    expect(events.slice(0, 4)).toEqual([
+      'savePendingOp',
+      'route_intake_mode',
+      'preflight_intake_mode',
+      'start_intake_mode',
+    ]);
+    expect(savedOps[0].prompt).toBe('morning brief on d330 inflation watches');
+    expect(savedOps[0].enclave).toBe('research');
+    expect(savedOps[0].request_key).toBeTruthy();
+    configureIntakeSessionBackend(null);
+  });
+
+  // crash-safe-session-pill/REQ-033
+  it('blocks /intake and notifies when preflight_intake_mode returns ready=false', async () => {
+    let storedOp: PendingIntakeOp | null = null;
+    let version = 0;
+
+    configureIntakeSessionBackend({
+      async loadPendingOp() { return { op: storedOp, version }; },
+      async savePendingOp(op) { storedOp = op; version += 1; return version; },
+      async clearPendingOp(expectedVersion) { storedOp = null; version = expectedVersion + 1; return version; },
+      async callTool<T extends Record<string, unknown>>(tool: IntakeToolName): Promise<T> {
+        if (tool === 'route_intake_mode') return { mode: 'awareness', workflow: '/brief', decimal_packs: ['d330'] } as unknown as T;
+        if (tool === 'preflight_intake_mode') {
+          return {
+            ready: false,
+            blockers: [{ code: 'missing_scope', detail: 'needs intake:start' }],
+          } as unknown as T;
+        }
+        throw new Error('start_intake_mode must not be called');
+      },
+      getActiveEnclave() { return 'research'; },
+    });
+
+    const navigate = vi.fn();
+    const notify = vi.fn();
+    const { contexts } = makeContexts(NO_CONTEXTS);
+    const commands = slashCommands({ contexts, lens: 'standard', navigate, notify }, TECHNE_CATALOG);
+    commands.find((c) => c.verb === '/intake')!.run('morning brief on d330 inflation watches');
+
+    await vi.waitFor(() => expect(getPreflightBlockers()).not.toBeNull());
+    expect(getActiveIntakeSession()).toBeNull();
+    expect(notify).toHaveBeenLastCalledWith('Intake preflight blocked: Awareness', 'needs intake:start');
+    configureIntakeSessionBackend(null);
   });
 });
