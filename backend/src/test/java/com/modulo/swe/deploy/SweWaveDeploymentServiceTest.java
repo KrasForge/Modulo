@@ -2,14 +2,20 @@ package com.modulo.swe.deploy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.modulo.integrations.praxis.PraxisException;
 import com.modulo.integrations.praxis.PraxisIdentity;
 import com.modulo.integrations.praxis.PraxisProperties;
 import com.modulo.integrations.praxis.PraxisRuns;
@@ -432,6 +438,168 @@ class SweWaveDeploymentServiceTest {
     assertThat(cellStatus(cellId)).isEqualTo("pr_ready");
     hook.onFailed(1L, procId, failed);                // too late: the cell has its pull request
     assertThat(cellStatus(cellId)).isEqualTo("pr_ready");
+  }
+
+  /** One automatic run through every stall it has to get over without a click, up to its end. */
+  @Test
+  void anAutomaticRunRepairsItselfUntilItIsFinished() {
+    PraxisRuns praxis = mock(PraxisRuns.class);
+    SweWaveDeploymentService live = live(praxis);
+    savePkg(ENG, "8.1", "Repairs itself", "src/a/one.ts", 70, true);
+    UUID run = launch("auto_on_green");
+    UUID cell = jdbc.queryForObject("select cell_id from swe_deployment_cells where deployment_id=?", UUID.class, run);
+    var user = PraxisIdentity.of(1L);
+    PraxisSubmissions subs = new PraxisSubmissions(jdbc);
+    for (String id : List.of("p-auto-1", "p-auto-2", "p-auto-3")) subs.record(1L, id, "swe-wave:" + run + ":" + cell + ":" + id, "x", "harness", false);
+    when(praxis.start(any(), anyString(), eq(user))).thenReturn(process("p-auto-1", ""), process("p-auto-2", ""), process("p-auto-3", ""));
+
+    // It never started.
+    live.advanceFinishedWaves();
+    assertThat(processOf(cell)).as("a dispatch may still be under way").isNull();
+    age(cell, 6);
+    live.advanceFinishedWaves();
+    assertThat(processOf(cell)).isEqualTo("p-auto-1");
+
+    // It failed while nobody listened; Praxis retries it, after a pause.
+    when(praxis.inspect("p-auto-1", user)).thenReturn(process("p-auto-1", "failed"));
+    age(cell, 1);
+    live.advanceFinishedWaves();
+    assertThat(cellStatus(cell)).isEqualTo("failed");
+    live.advanceFinishedWaves();
+    verify(praxis, never()).control(any(), any(), any(), any());
+    age(cell, 6);
+    live.advanceFinishedWaves();
+    verify(praxis).control("p-auto-1", "a-1", "retry", user);
+    assertThat(cellStatus(cell)).isEqualTo("running");
+    assertThat(runStatus(run)).isEqualTo("running");
+
+    // It failed again and Praxis refuses: a new process.
+    when(praxis.control("p-auto-1", "a-1", "retry", user)).thenThrow(new PraxisException(409, "control_rejected"));
+    age(cell, 1);
+    live.advanceFinishedWaves();
+    age(cell, 16);
+    live.advanceFinishedWaves();
+    assertThat(processOf(cell)).isEqualTo("p-auto-2");
+
+    // Done, but without a pull request: once more.
+    when(praxis.inspect("p-auto-2", user)).thenReturn(process("p-auto-2", "completed"));
+    age(cell, 1);
+    live.advanceFinishedWaves();
+    assertThat(cellStatus(cell)).isEqualTo("pr_ready");
+    String branch = jdbc.queryForObject("select worktree_branch from swe_deployment_cells where cell_id=?", String.class, cell);
+    answers.put("/repos/" + REPO + "/pulls?state=all&sort=created&direction=desc&per_page=10&head="
+        + java.net.URLEncoder.encode("KrasForge:" + SweWaveDeploymentService.pushedBranch(branch), StandardCharsets.UTF_8), "[]");
+    age(cell, 11);
+    live.advanceFinishedWaves();
+    assertThat(cellStatus(cell)).isEqualTo("failed");
+    age(cell, 31);
+    live.advanceFinishedWaves();
+    assertThat(processOf(cell)).isEqualTo("p-auto-3");
+
+    // The completion is missed as well, and it was the last wave.
+    ObjectNode done = process("p-auto-3", "completed");
+    done.putObject("result").putObject("outcome").put("stdout", "https://github.com/KrasForge/Example/pull/301");
+    when(praxis.inspect("p-auto-3", user)).thenReturn(done);
+    age(cell, 1);
+    live.advanceFinishedWaves();
+    assertThat(cellStatus(cell)).isEqualTo("pr_ready");
+    assertThat(runStatus(run)).isEqualTo("completed");
+  }
+
+  @Test
+  void automaticRetriesEndAndNeverOverruleTheUser() {
+    PraxisRuns praxis = mock(PraxisRuns.class);
+    SweWaveDeploymentService live = live(praxis);
+    savePkg(ENG, "8.2", "Keeps failing", "src/a/one.ts", 70, true);
+    UUID run = launch("manual_gate");
+    UUID cell = jdbc.queryForObject("select cell_id from swe_deployment_cells where deployment_id=?", UUID.class, run);
+    var user = PraxisIdentity.of(1L);
+    when(praxis.inspect("p-user", user)).thenReturn(process("p-user", "failed"));
+    jdbc.update("update swe_deployment_cells set status='failed', praxis_process_id='p-user' where cell_id=?", cell);
+
+    age(cell, 600);
+    live.advanceFinishedWaves();                      // a manual run waits for its user
+    verify(praxis, never()).control(any(), any(), any(), any());
+    deploy.setHandoff(1L, ENG, run, "auto_on_green");
+
+    for (String chosen : List.of("paused", "aborted")) {
+      jdbc.update("update swe_deployment_cells set status=? where cell_id=?", chosen, cell);
+      age(cell, 600);
+      live.advanceFinishedWaves();
+      assertThat(cellStatus(cell)).isEqualTo(chosen);
+    }
+    jdbc.update("update swe_deployment_cells set status='failed' where cell_id=?", cell);
+    when(praxis.inspect("p-user", user)).thenReturn(process("p-user", "cancelled"));
+    live.advanceFinishedWaves();
+    when(praxis.inspect("p-user", user)).thenThrow(new PraxisException(503, "praxis_unreachable"));
+    live.advanceFinishedWaves();                      // does not use up an attempt
+    verify(praxis, never()).control(any(), any(), any(), any());
+
+    reset(praxis);
+    when(praxis.configured()).thenReturn(true);
+    when(praxis.inspect("p-user", user)).thenReturn(process("p-user", "failed"));
+    for (int sweep = 0; sweep < 10; sweep++) {
+      live.advanceFinishedWaves();
+      jdbc.update("update swe_deployment_cells set status='failed' where cell_id=?", cell);
+      age(cell, 600);
+    }
+    verify(praxis, times(SweWaveDeploymentService.RETRY_AFTER.size())).control("p-user", "a-1", "retry", user);
+    assertThat(jdbc.queryForObject("select count(*) from swe_deployment_cells, jsonb_array_elements(steering_notes_json) n "
+        + "where cell_id=? and n->>'action'='gave_up'", Integer.class, cell)).isEqualTo(1);
+
+    live.steerCell(1L, user, run, cell, new SteerRequest(ENG, "retry_verify", "cause fixed"));
+    assertThat(SweWaveDeploymentService.automaticRetries(live.listDeployments(1L, ENG, REPO).findPath("cells").get(0))).isZero();
+  }
+
+  @Test
+  void anAutomaticRunGoesOnWhenItsQuotaIsBack() {
+    PraxisRuns praxis = mock(PraxisRuns.class);
+    SweWaveDeploymentService live = live(praxis);
+    savePkg(ENG, "8.3", "Waits for quota", "src/a/one.ts", 70, true);
+    UUID run = launch("auto_on_green");
+    UUID cell = jdbc.queryForObject("select cell_id from swe_deployment_cells where deployment_id=?", UUID.class, run);
+    jdbc.update("update swe_deployment_cells set status='quota_parked', started_at=null where cell_id=?", cell);
+    when(praxis.start(any(), anyString(), any())).thenReturn(process("p-quota", ""));
+    ObjectNode low = json.createObjectNode();
+    low.putArray("pools").addObject().put("id", "ultra_gemini").put("remaining_pct", 5);
+    assertThat(SweWaveDeploymentService.isCloudQuotaAtOrBelowFloor(low, "gemini")).isTrue();
+    quotaSnapshot.set(low);
+    live.advanceFinishedWaves();
+    assertThat(cellStatus(cell)).isEqualTo("quota_parked");
+
+    quotaSnapshot.set(json.createObjectNode());
+    live.advanceFinishedWaves();
+    assertThat(cellStatus(cell)).isEqualTo("running");
+    assertThat(processOf(cell)).isEqualTo("p-quota");
+  }
+
+  private SweWaveDeploymentService live(PraxisRuns praxis) {
+    when(praxis.configured()).thenReturn(true);
+    var tx = new DataSourceTransactionManager(source);
+    String at = "http://127.0.0.1:" + server.getAddress().getPort();
+    SweWaveDeploymentService live = new SweWaveDeploymentService(
+        jdbc, tx, new SweGitHub(at, at, json), json, praxis, ignored -> quotaSnapshot.get());
+    live.setCellHook(new SweWaveCellFinishHook(new PraxisSubmissions(jdbc), jdbc, tx, json));
+    return live;
+  }
+
+  private UUID launch(String handoff) {
+    JsonNode pre = deploy.preflight(1L, null, new PreflightRequest(ENG, REPO, null, null, 4));
+    return UUID.fromString(deploy.launch(1L, null, new LaunchRequest(ENG, REPO, null, null, 4,
+        pre.path("capsule_sha256").asText(), pre.path("base_commit_sha").asText(), "gemini", handoff, null))
+        .path("deployment_id").asText());
+  }
+
+  private ObjectNode process(String id, String state) {
+    return json.createObjectNode().put("process_id", id).put("attempt_id", "a-1").put("state", state);
+  }
+
+  private void age(UUID cell, int minutes) {
+    jdbc.update("update swe_deployment_cells set updated_at=clock_timestamp() - ? * interval '1 minute' where cell_id=?", minutes, cell);
+  }
+
+  private String processOf(UUID cell) {
+    return jdbc.queryForObject("select praxis_process_id from swe_deployment_cells where cell_id=?", String.class, cell);
   }
 
   private String cellStatus(UUID cellId) {

@@ -116,7 +116,7 @@ public class SweWaveCellFinishHook implements PraxisFinishHook {
     records.inside(enclave, () -> {
       jdbc.queryForObject("select set_config('app.current_owner', '*', true)", String.class);
       if (SweWaveDeploymentService.markCellFailed(jdbc, records, ownerId, enclave, deploymentId, cellId, processId,
-          "agent_failed", reason.isBlank() ? state : reason)) {
+          SweWaveDeploymentService.WAITING, "agent_failed", reason.isBlank() ? state : reason)) {
         log.warn("Wave cell {} (deployment {}, process {}) ended as {}: {}", cellId, deploymentId, processId, state, reason);
       }
       return null;
