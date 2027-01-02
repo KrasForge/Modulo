@@ -1,6 +1,19 @@
-import { useMemo, useState } from 'react';
-import { ArrowUpRight, FileCheck2, Sunset } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, CircleParking, Compass, FileCheck2, Sunset } from 'lucide-react';
 import { Button, Checkbox, Input, Textarea, cn } from '@/ui';
+import {
+  extractDecimalPacks,
+  formatRemainingMinutes,
+  type IntakeSession,
+} from '../../knowledge/intakeModes';
+import { parkActiveIntakeSession, useIntakeSession } from '../../knowledge/useIntakeSession';
+import {
+  buildUphillWorkspaceLinks,
+  isUphillItem,
+  selectParkedMissionSessions,
+  startUphillDiscoverySession,
+  type StartUphillDiscoveryResult,
+} from '../uphillDiscovery';
 import {
   serializeMissionMarkdown,
   type EnclaveProjectedView,
@@ -45,6 +58,8 @@ export interface MissionDossierAltitudeProps {
   onAttemptTickSystemGate: (gateId: string) => void;
   onOpenCockpit: (viewId: string) => void;
   onRunDailyShutdownRitual: (missionId: string, distilledDecision?: string) => void;
+  onStartUphillDiscovery?: (mission: MissionEntityV1, result: StartUphillDiscoveryResult) => void;
+  onResumeParkedResearch?: (session: IntakeSession) => void;
 }
 
 export function MissionDossierAltitude({
@@ -63,7 +78,10 @@ export function MissionDossierAltitude({
   onAttemptTickSystemGate,
   onOpenCockpit,
   onRunDailyShutdownRitual,
+  onStartUphillDiscovery,
+  onResumeParkedResearch,
 }: MissionDossierAltitudeProps) {
+  const intake = useIntakeSession();
   const allMissions = useMemo(
     () => [...projected.visibleActiveMissions, ...projected.stagedMissions],
     [projected.visibleActiveMissions, projected.stagedMissions],
@@ -92,6 +110,27 @@ export function MissionDossierAltitude({
   const [wfDue, setWfDue] = useState('2027-01-10');
 
   const [distillText, setDistillText] = useState('');
+  const [discoveryState, setDiscoveryState] = useState<'idle' | 'starting' | 'linked' | 'error'>('idle');
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [restoredNotice, setRestoredNotice] = useState<IntakeSession | null>(null);
+
+  useEffect(() => {
+    if (!mission) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || !event.shiftKey || event.code !== 'KeyS') return;
+      const active = intake.session;
+      if (
+        active &&
+        active.status === 'active' &&
+        active.workspaceLinks?.some((link) => link.kind === 'mission' && link.id === mission.mission_id)
+      ) {
+        event.preventDefault();
+        parkActiveIntakeSession();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mission, intake.session]);
 
   if (!mission) {
     return (
@@ -107,6 +146,57 @@ export function MissionDossierAltitude({
   const mHuman = projected.humanTasks.filter((t) => t.mission_id === mission.mission_id);
   const mGates = projected.systemGates.filter((g) => g.mission_id === mission.mission_id);
   const yamlPreview = serializeMissionMarkdown(mission);
+  const missionHillPct = typeof mission.hill_position_pct === 'number'
+    ? mission.hill_position_pct
+    : (() => {
+        const total = mHuman.length + mGates.length;
+        if (total === 0) return 0;
+        const done =
+          mHuman.filter((t) => t.completed).length +
+          mGates.filter((g) => g.state === 'VERIFIED_RECEIPT').length;
+        return Math.round((done / total) * 100);
+      })();
+  const isMissionUphill = isUphillItem(missionHillPct);
+  const parkedSessions = selectParkedMissionSessions(intake.sessions, mission.mission_id);
+  const visibleRestored =
+    restoredNotice &&
+    restoredNotice.workspaceLinks?.some((link) => link.kind === 'mission' && link.id === mission.mission_id)
+      ? restoredNotice
+      : null;
+
+  const handleRunUphillDiscovery = async () => {
+    setDiscoveryState('starting');
+    setDiscoveryError(null);
+    try {
+      const workspaceLinks = buildUphillWorkspaceLinks({
+        workspaceId: 'personal',
+        missionId: mission.mission_id,
+        missionVersion: mission.revision ?? 1,
+      });
+      const extracted = extractDecimalPacks(mission.charter_markdown);
+      const result = await startUphillDiscoverySession({
+        namespace: mission.custody_tier,
+        mode: 'Problem-Solving',
+        intent: `Uphill discovery for mission ${mission.title}`,
+        workspaceLinks,
+        decimalPacks: extracted.length > 0 ? extracted : ['d330'],
+        trail: mission.wikilinks.length > 0 ? [...mission.wikilinks] : undefined,
+        enclaveCustody: mission.custody_tier,
+      });
+      setDiscoveryState('linked');
+      onStartUphillDiscovery?.(mission, result);
+    } catch (error) {
+      setDiscoveryState('error');
+      setDiscoveryError(error instanceof Error ? error.message : 'Unable to start discovery session.');
+    }
+  };
+
+  const handleResumeParked = (parked: IntakeSession) => {
+    const resumed = intake.resumeById(parked.sessionId);
+    if (!resumed) return;
+    setRestoredNotice(resumed);
+    onResumeParkedResearch?.(resumed);
+  };
 
   return (
     <div
@@ -143,17 +233,67 @@ export function MissionDossierAltitude({
             </p>
           </div>
 
-          <Button
-            size="sm"
-            variant="outline"
-            data-testid="sync-mission-vault-note-btn"
-            className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 text-xs shadow-none"
-            onClick={() => onSyncMissionToVaultNote(mission)}
-          >
-            <FileCheck2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            <span>Save to Notes</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {parkedSessions.map((parked) => (
+              <button
+                key={parked.sessionId}
+                type="button"
+                data-testid={`resume-parked-research-chip-${parked.sessionId}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                onClick={() => handleResumeParked(parked)}
+              >
+                <CircleParking className="size-3.5" aria-hidden="true" />
+                <span>Resume Parked Research ({formatRemainingMinutes(parked.remainingSeconds)})</span>
+              </button>
+            ))}
+            {isMissionUphill && (
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="run-uphill-discovery-mission-btn"
+                className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 text-xs shadow-none"
+                disabled={discoveryState === 'starting'}
+                title={discoveryError ?? `Start a linked Noesis discovery session for ${mission.title}`}
+                onClick={() => void handleRunUphillDiscovery()}
+              >
+                <Compass className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                <span>{discoveryState === 'linked' ? 'Discovery linked' : 'Run Uphill Discovery'}</span>
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="sync-mission-vault-note-btn"
+              className="h-8 gap-1.5 rounded-lg border-border/80 bg-surface/60 text-xs shadow-none"
+              onClick={() => onSyncMissionToVaultNote(mission)}
+            >
+              <FileCheck2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span>Save to Notes</span>
+            </Button>
+          </div>
         </div>
+
+        {discoveryState === 'error' && discoveryError && (
+          <div
+            role="alert"
+            data-testid="uphill-discovery-error"
+            className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            {discoveryError}
+          </div>
+        )}
+
+        {visibleRestored && (
+          <div
+            role="status"
+            data-testid="restored-research-status"
+            className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground"
+          >
+            Resumed parked research · Packs: {visibleRestored.decimalPacks.join(', ')} · Trail:{' '}
+            {visibleRestored.trail?.length ?? 0} steps · Enclave:{' '}
+            {visibleRestored.enclaveCustody ?? intake.enclave}
+          </div>
+        )}
 
         {/* Calm 2-Column Layout */}
         <div className="grid gap-6 lg:grid-cols-2">

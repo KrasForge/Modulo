@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Compass, Plus } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Button, cn, Input, Progress } from '@/ui';
 import { EmptyPanel, Panel } from '../viewkit';
 import { NoSource } from '../workbench/Workbench';
@@ -12,6 +12,7 @@ import { useSource } from './useSource';
 import type { Swe } from './useSwe';
 import { SweScheduleCcpmView } from './SweScheduleCcpmView';
 import { useSweDeployContext } from './deploy/SweDeployContext';
+import { buildUphillWorkspaceLinks, isUphillItem, startUphillDiscoverySession } from '../uphillDiscovery';
 import { STAGE_NAMES, sweApi, type ModuleGraph, type SwePackage } from './sweApi';
 
 type Lens = 'tree' | 'map' | 'wsjf' | 'dsm' | 'schedule';
@@ -19,9 +20,44 @@ interface Picking { selected: string | null; pick: (id: string | null) => void }
 
 function Branch({ swe, node, depth, selected, pick }: Picking & { swe: Swe; node: Node; depth: number }) {
   const [open, setOpen] = useState(true);
+  const [discoveryState, setDiscoveryState] = useState<'idle' | 'starting' | 'linked' | 'error'>('idle');
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const deploy = useSweDeployContext();
   const { item, children } = node, heading = children.length > 0;
   const activeCell = !heading ? deploy?.cellForPackage(item.package_id) ?? null : null;
+  const uphill = !heading && !item.milestone && isUphillItem(item.hill_position_pct);
+
+  const runUphillDiscovery = async () => {
+    setDiscoveryState('starting');
+    setDiscoveryError(null);
+    try {
+      const workspaceLinks = buildUphillWorkspaceLinks({
+        workspaceId: 'personal',
+        packageId: item.package_id,
+        packageVersion: item.revision,
+        missionId: item.mission_id,
+        rtmKey: item.acceptance_ears_json[0]?.id ?? null,
+      });
+      await startUphillDiscoverySession({
+        namespace: swe.scope.enclave,
+        mode: 'Problem-Solving',
+        intent: `Resolve uphill discovery for ${item.wbs_code} ${item.title}`,
+        workspaceLinks,
+        enclaveCustody: swe.scope.enclave,
+        pendingLink: {
+          packageId: item.package_id,
+          scope: swe.scope,
+          pkg: item,
+          existingRtmKey: item.acceptance_ears_json[0]?.id,
+        },
+      });
+      setDiscoveryState('linked');
+    } catch (error) {
+      setDiscoveryState('error');
+      setDiscoveryError(error instanceof Error ? error.message : 'Unable to start discovery session.');
+    }
+  };
+
   return (
     <li>
       <div className={cn('flex items-center gap-2 py-1.5 pr-2 text-xs hover:bg-muted/40', selected === item.package_id && 'bg-primary/10')} style={{ paddingLeft: `${depth * 1.25 + 0.5}rem` }}>
@@ -31,6 +67,26 @@ function Branch({ swe, node, depth, selected, pick }: Picking & { swe: Swe; node
         {activeCell && (
           <Badge variant={activeCell.cell.status === 'pr_ready' ? 'default' : 'outline'} className="shrink-0 gap-1 text-[11px]">
             ◈ {activeCell.cell.status === 'pr_ready' ? 'Arbitration (#048)' : activeCell.cell.status.replace('_', ' ')}
+          </Badge>
+        )}
+        {uphill && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-6 shrink-0 gap-1 px-2 text-[11px]"
+            data-testid={`run-uphill-discovery-${item.package_id}`}
+            disabled={discoveryState === 'starting'}
+            title={discoveryError ?? `Start a linked Noesis discovery session for ${item.wbs_code}`}
+            onClick={() => void runUphillDiscovery()}
+          >
+            <Compass className="size-3" aria-hidden="true" />
+            <span>{discoveryState === 'linked' ? 'Discovery linked' : 'Run Uphill Discovery'}</span>
+          </Button>
+        )}
+        {discoveryState === 'error' && discoveryError && (
+          <Badge variant="destructive" role="alert" className="shrink-0 text-[11px]">
+            {discoveryError}
           </Badge>
         )}
         {heading ? <span className="w-28 shrink-0"><Progress value={(node.merged / node.leaves) * 100} aria-label={`${node.merged} of ${node.leaves} done`} className="h-1.5" /></span> : !item.milestone && <Badge variant="outline">WSJF {wsjf(item).toFixed(1)}</Badge>}

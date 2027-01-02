@@ -1235,7 +1235,10 @@ export function parkActiveIntakeSession(): IntakeSession | null {
   const active = getActiveIntakeSession();
   if (!active) return null;
   const now = new Date();
-  const parked = parkIntakeSession(active, now);
+  const parkedBase = parkIntakeSession(active, now);
+  const parked: IntakeSession = active.enclaveCustody
+    ? parkedBase
+    : { ...parkedBase, enclaveCustody: state.enclave };
   updateState({
     ...state,
     activeSessionId: active.sessionId,
@@ -1243,6 +1246,28 @@ export function parkActiveIntakeSession(): IntakeSession | null {
     lastParkedAt: now.toISOString(),
   }, true);
   return parked;
+}
+
+export function getParkedIntakeSessions(): IntakeSession[] {
+  return state.sessions.filter((s) => s.status === 'parked');
+}
+
+export function resumeIntakeSessionById(sessionId: string): IntakeSession | null {
+  const target = state.sessions.find((s) => s.sessionId === sessionId);
+  if (!target || (target.status !== 'parked' && target.status !== 'paused')) return null;
+  const now = new Date();
+  const resumed = resumeIntakeSession(target, now);
+  updateState({
+    ...state,
+    activeSessionId: resumed.sessionId,
+    enclave: resumed.enclaveCustody ?? state.enclave,
+    sessions: state.sessions.map((s) => {
+      if (s.sessionId === resumed.sessionId) return resumed;
+      return s.status === 'active' ? pauseIntakeSession(s, now) : s;
+    }),
+    lastTickAt: now.toISOString(),
+  }, true);
+  return resumed;
 }
 
 export function completeActiveIntakeSession(): void {
@@ -1346,6 +1371,7 @@ export function useIntakeSession() {
     ) => submitIntakeCommand('promote', { ...options, targetMode }),
     park: parkActiveIntakeSession,
     parkAsync: (options?: SubmitIntakeCommandOptions) => submitIntakeCommand('park', options),
+    resumeById: resumeIntakeSessionById,
     complete: completeActiveIntakeSession,
     replayPending: replayPendingIntakeOp,
     dismissPending: dismissPendingIntakeOp,

@@ -14,6 +14,15 @@ import { exploreRoute } from '../../explore';
 import { findByDoi, sourceFromWork } from '../../scholarly';
 import { attachmentUrl, putAttachment } from '../../attachmentBlobs';
 import type { Hypothesis, ProblemStepLike } from '../../batchThreeInsights';
+import type { Raid, Scope, SwePackage } from '../../swe/sweApi';
+import {
+  attachReceiptAndAdvancePackage,
+  clearPendingUphillLink,
+  getPendingUphillLink,
+  isAdvancingSessionMode,
+  type UphillAdvancementResult,
+  type UphillWorkspaceLink,
+} from '../../uphillDiscovery';
 import {
   DEFAULT_RATING, PROBLEM_TYPES, RECURRING, ROOT_CAUSES, URGENCY, blankMeta, fixNote, formatMinutes, helpRequest, isOpen, metaFromRecord, metaId, metaToRecord,
   nextHypothesis, problemType, stuckState, type Evidence, type ProblemMeta, type ProblemOrigin, type StartChoices,
@@ -50,15 +59,26 @@ function useProblemMeta(sessionId: string) {
 }
 
 // ── The session workspace ──────────────────────────────────────────────────
-export interface SessionLike { session_id: string; status: string; created_at_ms?: number; inputs: { symptom?: string; environment?: string; urgency?: string; success_check?: string } }
+export interface SessionLike {
+  session_id: string; status: string; mode?: string; revision?: number; created_at_ms?: number;
+  receipt_digest?: string; receipt_sha256?: string; workspace_links?: UphillWorkspaceLink[];
+  inputs: { symptom?: string; environment?: string; urgency?: string; success_check?: string };
+}
 interface Props {
   session: SessionLike; log: Hypothesis[]; busy: boolean; canComplete: boolean;
   /** Set right after this Modulo started the session: type, time box and where it came from. */
   initial?: { choices: StartChoices; origin?: ProblemOrigin };
+  sweScope?: Scope;
+  swePackage?: SwePackage;
+  existingRaid?: Raid;
+  existingRtmKey?: string;
+  onReceiptAttached?: (result: UphillAdvancementResult) => void;
   onComplete: () => Promise<boolean>; onPause: () => Promise<void>; renderStep: (step: ProblemStepLike, extra: ReactNode) => ReactNode;
 }
 
-export function ProblemSessionExtras({ session, log, busy, canComplete, initial, onComplete, onPause, renderStep }: Props) {
+export function ProblemSessionExtras({
+  session, log, busy, canComplete, initial, sweScope, swePackage, existingRaid, existingRtmKey, onReceiptAttached, onComplete, onPause, renderStep,
+}: Props) {
   const { meta: stored, update } = useProblemMeta(session.session_id);
   const startedAt = stored?.startedAt || (session.created_at_ms ? new Date(session.created_at_ms).toISOString() : '');
   const meta: ProblemMeta = stored ?? { ...blankMeta(session.session_id, session.inputs.symptom ?? '', session.inputs.environment ?? ''), startedAt,
@@ -82,6 +102,55 @@ export function ProblemSessionExtras({ session, log, busy, canComplete, initial,
   const next = nextHypothesis(log, meta.ratings);
   const resolved = session.status === 'completed';
   const type = problemType(meta.type);
+  const [receiptResult, setReceiptResult] = useState<UphillAdvancementResult | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  const attachedSessionRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!resolved) return;
+    if (attachedSessionRef.current === session.session_id) return;
+    const sessionMode = session.mode ?? 'problem_solving';
+    if (!isAdvancingSessionMode(sessionMode)) return;
+    const wbsLink = session.workspace_links?.find((link) => link.kind === 'wbs_package');
+    if (!wbsLink) return;
+    const pending = getPendingUphillLink(wbsLink.id);
+    const scope = sweScope ?? pending?.scope;
+    const pkg = swePackage ?? pending?.pkg;
+    if (!scope || !pkg) return;
+
+    attachedSessionRef.current = session.session_id;
+    void attachReceiptAndAdvancePackage({
+      scope,
+      pkg,
+      session: {
+        session_id: session.session_id,
+        mode: sessionMode,
+        status: session.status,
+        revision: session.revision,
+        receipt_digest: session.receipt_digest,
+        receipt_sha256: session.receipt_sha256,
+        workspace_links: session.workspace_links,
+      },
+      existingRaid: existingRaid ?? pending?.existingRaid,
+      existingRtmKey: existingRtmKey ?? pending?.existingRtmKey,
+    }).then((result) => {
+      if (!mountedRef.current) return;
+      setReceiptResult(result);
+      if (result.advanced) {
+        clearPendingUphillLink(wbsLink.id);
+      }
+      onReceiptAttached?.(result);
+    }).catch((error: unknown) => {
+      if (!mountedRef.current) return;
+      attachedSessionRef.current = null;
+      setReceiptError(error instanceof Error ? error.message : 'Unable to attach receipt digest to RAID/RTM.');
+    });
+  }, [resolved, session, sweScope, swePackage, existingRaid, existingRtmKey, onReceiptAttached]);
 
   return <div className="space-y-3">
     {meta.restated && <p className="text-sm"><strong>Restated:</strong> {meta.restated}</p>}
@@ -135,7 +204,7 @@ export function ProblemSessionExtras({ session, log, busy, canComplete, initial,
     {!resolved && (resolving ? <ResolveForm meta={meta} busy={busy} onCancel={() => setResolving(false)}
       onResolve={async (patch) => { update({ ...patch, resolvedAt: new Date().toISOString() }); if (!(await onComplete())) update({ resolvedAt: undefined }); else setResolving(false); }} />
       : <Button size="sm" disabled={busy || !canComplete} onClick={() => setResolving(true)}>Resolve verified problem</Button>)}
-    {resolved && <ResolvedPanel meta={meta} log={log} symptom={session.inputs.symptom ?? ''} />}
+    {resolved && <ResolvedPanel meta={meta} log={log} symptom={session.inputs.symptom ?? ''} receiptResult={receiptResult} receiptError={receiptError} />}
   </div>;
 }
 
@@ -282,7 +351,9 @@ function ResolveForm({ meta, busy, onResolve, onCancel }: { meta: ProblemMeta; b
 }
 
 /** After resolving: the root cause, and the way back to the work the problem interrupted. */
-function ResolvedPanel({ meta, log, symptom }: { meta: ProblemMeta; log: Hypothesis[]; symptom: string }) {
+function ResolvedPanel({ meta, log, symptom, receiptResult, receiptError }: {
+  meta: ProblemMeta; log: Hypothesis[]; symptom: string; receiptResult?: UphillAdvancementResult | null; receiptError?: string | null;
+}) {
   const navigate = useNavigate();
   const flow = useHandoffs();
   const collection = meta.origin?.ref?.match(/^([a-z0-9-]+):(.+)$/)?.[1] ?? '';
@@ -303,6 +374,16 @@ function ResolvedPanel({ meta, log, symptom }: { meta: ProblemMeta; log: Hypothe
     <p className="font-medium text-success">Resolved{meta.rootCause ? ` · root cause: ${meta.rootCause}` : ''}</p>
     {meta.rootWhy && <p className="text-xs">{meta.rootWhy}</p>}
     {meta.whys?.length ? <ol className="list-decimal pl-5 text-xs text-muted-foreground">{meta.whys.map((item, index) => <li key={index}>{item}</li>)}</ol> : null}
+    {receiptResult?.advanced && (
+      <p data-testid="uphill-receipt-status" className="text-xs font-medium text-foreground">
+        Receipt attached to RAID/RTM: <code>{receiptResult.receiptDigest}</code> · Hill Crest {receiptResult.hillPositionPct}%
+      </p>
+    )}
+    {receiptError && (
+      <p role="alert" data-testid="uphill-receipt-error" className="text-xs text-destructive">
+        {receiptError}
+      </p>
+    )}
     {meta.origin && <div className="flex flex-wrap items-center gap-2 pt-1">
       <Button size="sm" variant="outline" disabled={done} onClick={back}><Undo2 />Back to {meta.origin.label.slice(0, 60)}</Button>
       <span className="text-xs text-muted-foreground">{collection ? 'The fix is noted on that record.' : 'This problem interrupted it.'}</span></div>}
