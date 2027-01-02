@@ -40,7 +40,7 @@ public record PluginManifestV2(@JsonProperty(value = "plugin_api", required = tr
   private static final List<String> BUILTIN_SETTINGS_TABS = List.of("plugins", "integrations", "workspace-admin", "security");
   private static final Set<String> VIEWS = Set.of("table", "split", "chora_canvas"), KINDS = Set.of("engineering", "creative");
   private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}"),
-      SCOPE = Pattern.compile("notes\\.(?:read|write)|entities\\.read|(?:state|workspace|session):(?:\\*|[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127})|api:/api/[A-Za-z0-9_/-]+"),
+      SCOPE = Pattern.compile("notes\\.(?:read|write)|entities\\.read|agents\\.start|(?:state|workspace|session):(?:\\*|[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127})|api:/api/[A-Za-z0-9_/-]+"),
       HOST = Pattern.compile("(?:[a-z0-9-]+\\.)+[a-z]{2,}"), METRON_VIEW = Pattern.compile("[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)?"),
       NOT_FROM_MEDIA = Pattern.compile("(?:api:/api/(?:integrations/noesis|knowledge|drills)|state:information-intake|state:flashcards).*");
   /** Permissions of v1 and the scope that covers each. The others are not for plugins with a manifest. */

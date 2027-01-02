@@ -8,6 +8,9 @@ import {
 } from 'react';
 import { BriefcaseBusiness, RotateCcw, X } from 'lucide-react';
 import { Button, Input, Textarea } from '@/ui';
+import { deviceDocuments } from '../../../services/deviceDocuments';
+import { orderedDeviceWriter } from '../../../services/deviceDocumentWriter';
+import { claimLegacyDeviceValue } from '../../../services/legacy/legacyDeviceTransfer';
 import { webSocketService } from '../../../services/websocket';
 import { praxisApi } from '../../praxis/praxisApi';
 import { inboxCards } from '../../approvals/inboxCards';
@@ -73,15 +76,13 @@ import type { ExtractedReferenceSpan } from './FocusReferencePane';
 const TYPING_SELECTOR =
   'input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="searchbox"], [role="spinbutton"]';
 
-function loadInitialPerspectiveState(seed?: WorkMissionsStateV1): WorkMissionsStateV1 {
-  if (seed) return seed;
-  try {
-    const raw = localStorage.getItem(WORK_MISSIONS_LOCAL_KEY);
-    if (raw) return validateWorkMissionsState(JSON.parse(raw));
-  } catch {
-    // fall back to canonical default state
-  }
-  return createDefaultWorkMissionsState();
+const storeWorkMissions = orderedDeviceWriter(WORK_MISSIONS_LOCAL_KEY);
+
+async function loadWorkMissions(): Promise<WorkMissionsStateV1 | undefined> {
+  const documents = deviceDocuments();
+  const saved = await documents.get<unknown>(WORK_MISSIONS_LOCAL_KEY)
+    ?? await claimLegacyDeviceValue(WORK_MISSIONS_LOCAL_KEY, WORK_MISSIONS_LOCAL_KEY, documents, (raw) => validateWorkMissionsState(JSON.parse(raw)));
+  return saved === undefined ? undefined : validateWorkMissionsState(saved);
 }
 
 export interface WorkMissionsPerspectiveProps {
@@ -120,24 +121,41 @@ export function WorkMissionsPerspective({
 }: WorkMissionsPerspectiveProps) {
   const isPhone = usePhoneLayout();
   const [state, setStateRaw] = useState<WorkMissionsStateV1>(() =>
-    loadInitialPerspectiveState(initialState),
+    initialState ?? createDefaultWorkMissionsState(),
   );
+
+  // Changes made before the stored state is read are replayed on top of it, never written over it.
+  const loaded = useRef(Boolean(initialState));
+  const early = useRef<Array<(prev: WorkMissionsStateV1) => WorkMissionsStateV1>>([]);
 
   const persistState = useCallback(
     (next: WorkMissionsStateV1) => {
-      if (!initialState) {
-        try {
-          localStorage.setItem(WORK_MISSIONS_LOCAL_KEY, JSON.stringify(next));
-        } catch {
-          // ignore storage quota errors
-        }
-      }
+      if (!initialState && loaded.current) void storeWorkMissions(next);
     },
     [initialState],
   );
 
+  useEffect(() => {
+    if (loaded.current) return;
+    let active = true;
+    void loadWorkMissions()
+      .catch(() => undefined) // unreadable: keep the default state
+      .then((saved) => {
+        if (!active) return;
+        const changes = early.current;
+        early.current = [];
+        loaded.current = true;
+        if (!saved && !changes.length) return;
+        const next = changes.reduce((state, change) => change(state), saved ?? createDefaultWorkMissionsState());
+        setStateRaw(next);
+        if (changes.length) persistState(next);
+      });
+    return () => { active = false; };
+  }, [persistState]);
+
   const updateState = useCallback(
     (updater: (prev: WorkMissionsStateV1) => WorkMissionsStateV1) => {
+      if (!loaded.current) early.current.push(updater);
       setStateRaw((prev) => {
         const next = updater(prev);
         persistState(next);
@@ -149,12 +167,14 @@ export function WorkMissionsPerspective({
 
   // Universal 10-second Ctrl/Cmd+Z Undo stack (`UI-INV-05`, PR #165)
   const undoStack = useUndoStack<WorkMissionsStateV1>((snapshot) => {
+    if (!loaded.current) early.current.push(() => snapshot);
     setStateRaw(snapshot);
     persistState(snapshot);
   });
 
   const commitReversible = useCallback(
     (label: string, updater: (prev: WorkMissionsStateV1) => WorkMissionsStateV1) => {
+      if (!loaded.current) early.current.push(updater);
       setStateRaw((prev) => {
         const next = updater(prev);
         if (next !== prev) {

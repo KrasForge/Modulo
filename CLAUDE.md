@@ -8,7 +8,7 @@ For anything deeper, start at [docs/quickstart.md](docs/quickstart.md).
 
 | Layer | Tech |
 |---|---|
-| Backend | Spring Boot 3.5 (Jakarta EE 10, Hibernate 6), Java 21, Maven (`backend/`, package `com.modulo`) |
+| Backend | Spring Boot 4.1 (Jakarta EE 11, Hibernate 7), Java 21, Maven (`backend/`, package `com.modulo`) |
 | Frontend | React 18 + TypeScript, Vite 6, Vitest, Playwright (`frontend/`) |
 | Data | PostgreSQL with Flyway migrations (`backend/src/main/resources/db/postgresql/`) |
 | Auth | Any OpenID Connect provider (code + PKCE), Spring Security, owner-scoped resources |

@@ -37,12 +37,40 @@ server (`online`).
 | `caldav-sync` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
 | `calendar-view` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `canvas-board` | 1 view | CRUD | — | file-download (share sheet / SAF create) | canvas-board | queue | P07 | P14 |
-| `career-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `career-opportunities` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/workspaces/personal | queue | P07 | P15 |
-| `career-portfolio` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `career-profiles` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `career-projects` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `chora-simulations` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | /api/praxis, /api/praxis/processes | queue | P07 | P15 |
+| `career-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `career-opportunities` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/career, /api/workspaces/personal | queue | P07 | P15 |
+| `career-portfolio` | 2 views | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
+| `career-profiles` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `career-projects` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `chora-simulations` | 1 view, 2 fences | CRUD (notes/state) | render | file-picker (Storage Access Framework) | /api/praxis, /api/praxis/processes | queue | P07 | P15 |
+| `comms.calendar_scheduling_links` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.contact_dedup_enrichment` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.correspondence_archive` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.discourse_forum_watcher` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.email_jmap_imap_bridge` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.encrypted_drop_portal` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.matrix_chat_bridge` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.newsletter_digest_compiler` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.personal_crm_rolodex` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.rss_atom_reader` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.signal_telegram_ingest` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.social_posse_syndicator` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.survey_form_collector` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `comms.voice_transcription_memo` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `core_ops.caldav_carddav_sync` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.command_palette_omnibar` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `core_ops.credentials_secret_broker` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.custom_entity_builder` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.digital_estate_deadman` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.key_keyring_custody` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `core_ops.legal_identity_dossier` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `core_ops.mobile_offline_crdt_sync` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `core_ops.plugin_pack_manager` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `core_ops.self_audit_telemetry` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `core_ops.storage_s3_webdav_git_ipfs` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.tlp_custody_firewall` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.universal_export_archiver` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `core_ops.universal_importer_migrator` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
 | `cti-actors` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-campaigns` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `cti-dashboard` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/cti | queue | P07 | P15 |
@@ -60,91 +88,189 @@ server (`online`).
 | `cti-watches` | 1 view | CRUD (notes/state) | — | — | /api/cti | queue | P07 | P13 |
 | `daily-briefing` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |
 | `daily-notes` | 1 view | CRUD (notes/state) | 1 editor | — | server state | queue | P05 | P13 |
+| `data_science.bayesian_forecast_tracker` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.benchmark_ab_evaluator` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.duckdb_sql_workbench` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.feature_embedding_atlas` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `data_science.local_model_eval_arena` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `data_science.optimization_solver_desk` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.parquet_etl_compactor` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.reactive_notebook_studio` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.symbolic_math_cas` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.synthetic_fixture_gen` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.tabular_profiler_cleaner` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `data_science.timeseries_anomaly_lab` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
 | `decision-journal` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P05 | P13 |
 | `education-assignments` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `education-core` | 1 view | CRUD | — | — | education | queue | P07 | P13 |
 | `education-curriculum` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `education-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `education-study` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `electronics-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `electronics-dashboard` | 1 view | CRUD (notes/state) | — | file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
 | `electronics-lab` | 2 views | CRUD | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | electronics | queue | P07 | P15 |
 | `electronics-parts` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
 | `electronics-projects` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | queue | P07 | P15 |
+| `engineering.api_protocol_playground` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `engineering.basanos_audit_cockpit` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.basanos_cpg_explorer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.chora_sweep_dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.dependency_sbom_watch` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `engineering.git_forge_projector` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `engineering.glossa_lowering_diff` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.incident_postmortem_desk` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `engineering.laplace_trace_viewer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.logos_proof_workbench` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.mev_opportunity_desk` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.morphe_eda_viewport` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.oikos_fleet_status` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.oikos_telemetry_lens` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.praxis_graph_monitor` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `engineering.techne_session_inspector` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `euer-datev` | 1 view | CRUD | — | file-download (share sheet / SAF create) | euer-datev | queue | P07 | P13 |
-| `evidence-claims` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `evidence-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `evidence-library` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `evidence-reproducibility` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
+| `evidence-claims` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `evidence-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `evidence-library` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `evidence-reproducibility` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `executable-runbooks` | 1 view | CRUD (notes/state) | 1 editor | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
+| `execution.clingo_cycle_planner` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.decision_journal` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.deep_work_timer` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.delegation_waiting_for` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.gantt_critical_path` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `execution.habit_ritual_tracker` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.kanban_sprint_board` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `execution.meeting_agenda_minutes` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.okr_goal_alignment` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `execution.project_portfolio` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `execution.review_retrospective` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.risk_premortem_register` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.task_ledger` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `execution.unified_calendar` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
 | `feeds-reading-inbox` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
-| `finance-subscriptions` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking | queue | P06 | P15 |
+| `finance-subscriptions` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P06 | P15 |
+| `finance.bank_feed_ingestor` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.budget_cashflow_envelope` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `finance.double_entry_ledger` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.invoicing_receivables` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.multi_entity_intercompany` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.onchain_watch_only` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.portfolio_net_worth` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `finance.price_fx_oracle_cache` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.real_estate_mortgage_calc` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `finance.receipt_document_ocr` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.scenario_monte_carlo` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `finance.subscription_recurring_audit` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `finance.tax_lot_jurisdiction_prep` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `finance.transaction_classifier` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
 | `findings-tracker` | 1 view, 1 fence | CRUD (notes/state) | 1 editor, render | — | server state | queue | P07 | P13 |
 | `flashcards-spaced-repetition` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | foundation-settings | online | P07 | P17 |
 | `focus` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | focus | online | P05 | P13 |
 | `github-sync` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | github-sync | online | P07 | P13 |
 | `gobd-vault` | 1 view, 1 note panel | CRUD | 1 editor | — | gobd-vault | queue | P07 | P13 |
 | `graph-stats` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
-| `graph-view` | none | CRUD | — | — | graph-views | queue | P07 | P14 |
+| `graph-view` | 1 view | CRUD | — | — | graph-views | queue | P07 | P14 |
 | `health-tracker` | 6 views | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-alt-fashion` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-among-us` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-applied-math` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-art-appreciation` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-arthouse` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-audio-dsp` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-charta` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-cooking` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-critical-theory` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-darkroom` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `hobby-alt-fashion` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-among-us` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-applied-math` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-art-appreciation` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-arthouse` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-audio-dsp` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-charta` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-cooking` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-critical-theory` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-darkroom` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
 | `hobby-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-debating` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-design` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-drawing` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-fermentation` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-film-photography` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-film-theory` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-french` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-full-stack` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `hobby-debating` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-design` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-drawing` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-fermentation` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-film-photography` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-film-theory` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-french` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-full-stack` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
 | `hobby-fun` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-go` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-gongfu-tea` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-guitar` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-hardware-design` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-jazz-piano` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-league` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-lets-plays` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-low-level` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-mandarin` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-minecraft` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-music-theory` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-native-languages` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-pokemon` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `hobby-go` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-gongfu-tea` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-guitar` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-hardware-design` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-jazz-piano` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-league` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-lets-plays` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-low-level` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-mandarin` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-minecraft` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-music-theory` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-native-languages` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-pokemon` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
 | `hobby-practice` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-production` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-psychoanalysis` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-rock-bands` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-rpg-maker` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-running` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-security-research` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-social-science` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `hobby-production` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-psychoanalysis` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-rock-bands` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-rpg-maker` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-running` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-security-research` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-social-science` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
 | `hobby-stack` | 1 view | CRUD | — | — | hobbies | queue | P06 | P13 |
-| `hobby-studio` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-urbex` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-video-essays` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-weightlifting` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-yugioh` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
-| `hobby-zines` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `hobby-studio` | 1 view | CRUD (notes/state) | — | clipboard (clipboard) | server state | queue | P06 | P13 |
+| `hobby-urbex` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-video-essays` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-weightlifting` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-yugioh` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
+| `hobby-zines` | 1 view | CRUD (notes/state) | — | clipboard (clipboard), file-picker (Storage Access Framework) | server state | queue | P06 | P15 |
 | `home-inventory` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create) | server state | queue | P06 | P13 |
 | `home-maintenance` | 6 views | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create) | server state | queue | P06 | P13 |
-| `homelab-assets` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
-| `homelab-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `homelab-assets` | 1 view | CRUD (notes/state) | — | — | /api/host | queue | P07 | P13 |
+| `homelab-dashboard` | 1 view | CRUD (notes/state) | — | — | /api/host | queue | P07 | P13 |
 | `homelab-operations` | 1 view | CRUD | — | — | homelab | queue | P07 | P13 |
+| `inbox.audit_decision_ledger` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.basanos_severity_judge` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.change_capsule_approver` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.code_diff_arbitrator` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.ed25519_signer_gate` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `inbox.epistemic_publish_gate` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.financial_commitment_gate` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `inbox.mev_alpha_promoter` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `inbox.morphe_layout_reviewer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.oikos_rollout_gate` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `inbox.outbound_comms_gate` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `inbox.unified_triage_queue` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `information-intake` | 12 views, 1 note panel | CRUD | — | — | information-intake | online | P07 | P13 |
 | `ipfs-attach` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
-| `journal-reflection` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `journal-reflection` | 1 view | CRUD (notes/state) | — | clipboard (clipboard) | server state | queue | P06 | P13 |
 | `kanban` | 1 view | CRUD | — | — | kanban | queue | P07 | P14 |
 | `knowledge-flow` | 9 views, 2 note panels | CRUD (notes/state) | — | clipboard (clipboard), desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-download (share sheet / SAF create) | /api/plugin-state/grants, /api/plugin-state/workloads, /api/workspaces/personal | online | P07 | P17 |
+| `knowledge.bibliography_manager` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `knowledge.chora_graph_explorer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.claim_argument_mapper` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.concept_drill_generator` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `knowledge.contradiction_belief_diff` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.dataset_datasheet_catalog` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.document_annotator` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.neo4j_cypher_lens` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `knowledge.noesis_research_bridge` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `knowledge.ontology_taxonomy_registry` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.skill_competency_tree` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `knowledge.spaced_repetition` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `knowledge.translation_glossary` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `knowledge.web_archive_wayback` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `lab_bench.logic_serial_jtag_desk` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `lab_bench.mechatronics_fab_notebook` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `lab_bench.parts_bom_fab_manager` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `lab_bench.scpi_power_instrument_rig` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `lab_bench.sdr_rf_spectrum_lens` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `lab_bench.sidechannel_fault_rig` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
 | `latex` | 2 fences | read | 1 editor, render | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
+| `legal_gov.cap_table_equity_waterfall` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `legal_gov.civic_bureaucracy_dossier` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `legal_gov.contract_clause_lifecycle` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `legal_gov.corporate_minute_book` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `legal_gov.insurance_policy_claims` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `legal_gov.ip_patent_prior_art` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `legal_gov.notary_timestamp_anchor` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `legal_gov.oss_license_compliance` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `legal_gov.redline_semantic_diff` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `legal_gov.regulatory_framework_mapper` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
 | `life-os-dashboard` | 1 view | CRUD | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | life-os | online | P06 | P17 |
 | `life-os-explorer` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
 | `life-os-portability` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P07 | P17 |
@@ -213,6 +339,18 @@ server (`online`).
 | `media-visual-art` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-web-series` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `media-youtube-videos` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.cad_3d_mesh_viewer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.cultural_backlog_log` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.diagram_chart_studio` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `media.digital_asset_dam` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `media.ebook_comics_shelf` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.font_theme_design_tokens` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.music_synthesis_rack` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.podcast_audiobook_player` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.score_notation_engraver` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `media.screen_session_recorder` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.slide_presentation_stage` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `media.transcode_ffmpeg_worker` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
 | `mermaid` | 1 fence | read | 1 editor, render | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
 | `metadata-artwork-resolver` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P06 | P17 |
 | `music-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
@@ -222,6 +360,20 @@ server (`online`).
 | `newsletter-inbox` | 1 view | CRUD (notes/state) | — | external-links (Custom Tabs), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/newsletters/gmail, /api/notes, /api/workspaces/personal | online | P07 | P15 |
 | `noesis-brief` | none | read | 3 workflow | — | server state | queue | P07 | P13 |
 | `notes-editor` | 1 view, 3 note panels, 1 fence | CRUD | 1 editor, 7 workflow, render | file-download (share sheet / SAF create) | note-tree, notes, note-revisions | queue | P05 | P13 |
+| `notes.block_outliner` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `notes.canvas_whiteboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `notes.capture_clipper` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.daily_journal` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.encrypted_share` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.fulltext_hybrid_search` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `notes.linter_hygiene` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.longform_manuscript` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `notes.markdown_editor` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `notes.static_publisher` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.structured_databases` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.template_engine` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.typst_latex_typesetter` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `notes.version_time_machine` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
 | `notion-database` | 1 fence | CRUD | 1 editor, render | — | notion-database | queue | P07 | P14 |
 | `obsidian-outline` | 1 note panel | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `paperless` | 1 view, 1 note panel | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
@@ -235,9 +387,17 @@ server (`online`).
 | `para-tasks` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
 | `pdf-export` | 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P14 |
 | `pdf-toolkit` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | server state | online | P05 | P17 |
-| `personal-crm` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `personal-crm` | 1 view | CRUD (notes/state) | — | clipboard (clipboard) | server state | queue | P06 | P13 |
 | `personal-sops` | 1 view | CRUD | — | — | personal-sops | queue | P05 | P13 |
-| `places-library` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `physical.asset_spatial_inventory` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.geospatial_timeline_atlas` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.home_iot_energy_bridge` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.logistics_consumables_stock` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.maintenance_mobility_cmms` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.network_lan_topology` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.travel_itinerary_dossier` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `physical.weather_environmental_feed` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `places-library` | 1 view | CRUD (notes/state) | — | clipboard (clipboard) | server state | queue | P06 | P13 |
 | `praxis-tasks` | 1 view | CRUD (notes/state) | — | — | /api/praxis, /api/praxis/processes | queue | P07 | P13 |
 | `project-workspaces` | 1 view, 1 note panel | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `reading-annotations` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P07 | P17 |
@@ -247,10 +407,22 @@ server (`online`).
 | `routines-habits` | 1 view | CRUD | — | — | routines | queue | P05 | P13 |
 | `saved-searches` | 1 view | CRUD | — | — | saved-searches | queue | P05 | P13 |
 | `scheduled-digest` | none | read | 1 workflow | — | server state | queue | P07 | P13 |
-| `security-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `security-incidents` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `security-inventory` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `security-resilience` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
+| `security_intel.attack_tree_modeler` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `security_intel.binary_firmware_triage` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `security_intel.bounty_program_radar` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security_intel.crypto_ceremony_desk` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security_intel.cve_exploit_feed` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security_intel.disclosure_coordinator` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security_intel.engagement_enclave_mgr` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `security_intel.ioc_stix_graph` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security_intel.onchain_incident_tracer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `security_intel.privacy_opsec_auditor` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security_intel.redteam_campaign_log` | 1 view | CRUD (notes/state) | — | — | server state | queue | P07 | P13 |
+| `security_intel.yara_sigma_rule_studio` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P07 | P13 |
+| `security-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `security-incidents` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `security-inventory` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `security-resilience` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `semantic-search` | 1 view, 1 note panel | CRUD (notes/state) | — | clipboard (clipboard), file-download (share sheet / SAF create) | /api/ipfs/notes, /api/knowledge, /api/knowledge/ask | online | P07 | P13 |
 | `skill-tree` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
 | `style-studio` | 1 view | CRUD | — | — | wardrobe | queue | P06 | P13 |
@@ -267,22 +439,50 @@ server (`online`).
 | `ttrpg-world` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `universal-attachments` | 1 view | CRUD (notes/state) | — | desktop-native-services (server/remote service (P17)), external-links (Custom Tabs), file-picker (Storage Access Framework), notifications (POST_NOTIFICATIONS) | /api/workspaces/personal | online | P05 | P17 |
 | `universal-inbox` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
+| `vitality.cgm_metabolic_lens` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.culinary_recipe_prep` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `vitality.emergency_ice_card` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.endurance_power_telemetry` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.ergonomics_break_guardian` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `vitality.lab_biomarker_vault` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `vitality.medical_records_immunization` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.n_of_1_experiment_lab` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.nutrition_macro_micro` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `vitality.protocol_supplement_stack` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
+| `vitality.sleep_circadian_analyzer` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.strength_conditioning_log` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.symptom_mood_affect` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `vitality.wearable_biometrics_sync` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P06 | P13 |
 | `vuln-kb` | 1 view, 1 note panel | CRUD (notes/state) | 1 editor | — | server state | queue | P07 | P13 |
 | `wardrobe-closet` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `wardrobe-dashboard` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
 | `wealth-balance-sheet` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
 | `wealth-cashflow` | 5 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
-| `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
+| `wealth-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `wealth-investments-goals` | 2 views | CRUD (notes/state) | — | file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/banking, /api/ledger | queue | P07 | P15 |
 | `web3-id` | 1 view | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | web3-id | online | P07 | P13 |
 | `webhook-trigger` | none | read | 2 workflow | — | server state | queue | P07 | P13 |
-| `wishlist-purchases` | 1 view | CRUD (notes/state) | — | — | server state | queue | P06 | P13 |
+| `wishlist-purchases` | 1 view | CRUD (notes/state) | — | clipboard (clipboard) | server state | queue | P06 | P13 |
+| `workflows.batch_map_reduce` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.cron_temporal_triggers` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.eventbus_nats_router` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.filesystem_vault_watcher` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.http_graphql_client` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.json_jq_schema_transform` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.local_llm_structured_op` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.notification_dispatcher` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.rate_limiter_circuit_breaker` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.state_machine_saga` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.test_fixture_recorder` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.visual_dag_canvas` | 1 view | CRUD (notes/state) | — | — | server state | queue | P05 | P13 |
+| `workflows.wasm_polyglot_runner` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
+| `workflows.webhook_ingress_gateway` | 1 view | CRUD (notes/state) | 1 workflow | — | server state | queue | P05 | P13 |
 | `workout-planner` | 1 view | CRUD | — | — | workout-planner | queue | P05 | P13 |
 | `workspace-briefings` | 2 views | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `workspace-capsules` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
 | `workspace-time-machine` | 1 view | CRUD (notes/state) | — | camera-or-media (CAMERA), file-download (share sheet / SAF create), file-picker (Storage Access Framework) | /api/attachments, /api/attachments/note, /api/attachments/upload | queue | P05 | P15 |
-| `writing-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `writing-editorial` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `writing-manuscripts` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
-| `writing-publishing` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | /api/notes, /api/workspaces/personal | queue | P07 | P13 |
+| `writing-dashboard` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `writing-editorial` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `writing-manuscripts` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
+| `writing-publishing` | 1 view | CRUD (notes/state) | — | file-download (share sheet / SAF create) | server state | queue | P07 | P13 |
 | `zeiterfassung` | 1 view, 1 note panel | CRUD | — | clipboard (clipboard), file-download (share sheet / SAF create) | zeiterfassung | queue | P05 | P13 |

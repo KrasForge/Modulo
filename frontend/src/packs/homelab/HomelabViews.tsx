@@ -24,6 +24,7 @@ import { hostTone, useHostStatus, type HostStatus } from '../../features/workspa
 import {
   CardGrid,
   Choice,
+  ChoiceInline,
   ConfirmDelete,
   DashboardEmpty,
   DashboardGrid,
@@ -917,18 +918,7 @@ export function HomelabOperationsView() {
                     aria-label="New service or host name"
                     className="h-8 bg-background text-xs"
                   />
-                  <select
-                    aria-label="New asset type"
-                    value={newAssetType}
-                    onChange={(e) => setNewAssetType(e.target.value as HomelabAsset['type'])}
-                    className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    {HOMELAB_ASSET_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="New asset type" value={newAssetType} onChange={(next) => setNewAssetType(next as HomelabAsset['type'])} options={HOMELAB_ASSET_TYPES} className="h-8 text-xs" />
                   <Input
                     value={newAssetAddress}
                     onChange={(e) => setNewAssetAddress(e.target.value)}
@@ -959,19 +949,7 @@ export function HomelabOperationsView() {
               {/* Filter & View Switcher Strip */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Filter by status"
-                    value={assetStatusFilter}
-                    onChange={(e) => setAssetStatusFilter(e.target.value)}
-                    className="h-8 rounded-md border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="all">All statuses</option>
-                    {HOMELAB_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Filter by status" value={assetStatusFilter} onChange={(next) => setAssetStatusFilter(next)} options={[{ value: 'all', label: 'All statuses' }, ...HOMELAB_STATUSES.map((option) => ({ value: option, label: option }))]} className="h-8 text-xs" />
 
                   <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
                     <button
@@ -1126,7 +1104,7 @@ export function HomelabOperationsView() {
                                         <span className={cn('size-1.5 shrink-0 rounded-full', assetStatusDot(child.status))} />
                                         <span className="truncate font-medium text-foreground">{child.name}</span>
                                       </div>
-                                      <div className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                                      <div className="mt-0.5 truncate font-mono text-xxs text-muted-foreground">
                                         {[child.type, child.address].filter(Boolean).join(' · ')}
                                       </div>
                                     </div>
@@ -1151,7 +1129,7 @@ export function HomelabOperationsView() {
                                         }}
                                         title="Click to cycle status"
                                         className={cn(
-                                          'rounded border px-1.5 py-0.5 text-[11px] font-medium',
+                                          'rounded border px-1.5 py-0.5 text-xxs font-medium',
                                           assetStatusPill(child.status),
                                         )}
                                       >
@@ -1207,7 +1185,7 @@ export function HomelabOperationsView() {
                               <span>{asset.type}</span>
                               {asset.environment && <span>· {asset.environment}</span>}
                               {asset.criticality === 'High' && (
-                                <span className="rounded bg-warning/15 px-1 text-[11px] font-medium text-warning">
+                                <span className="rounded bg-warning/15 px-1 text-xxs font-medium text-warning">
                                   High
                                 </span>
                               )}
@@ -1222,7 +1200,7 @@ export function HomelabOperationsView() {
                             }}
                             title="Click to cycle status"
                             className={cn(
-                              'shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80',
+                              'shrink-0 rounded-md border px-2 py-0.5 text-xxs font-medium transition-opacity hover:opacity-80',
                               assetStatusPill(asset.status),
                             )}
                           >
@@ -1273,31 +1251,8 @@ export function HomelabOperationsView() {
                     aria-label="New change or incident title"
                     className="h-8 bg-background text-xs"
                   />
-                  <select
-                    aria-label="Log entry type"
-                    value={newRunType}
-                    onChange={(e) => setNewRunType(e.target.value as HomelabRun['type'])}
-                    className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    {HOMELAB_RUN_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Target host or service"
-                    value={newRunAssetId}
-                    onChange={(e) => setNewRunAssetId(e.target.value)}
-                    className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="">General infrastructure</option>
-                    {data.assets.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Log entry type" value={newRunType} onChange={(next) => setNewRunType(next as HomelabRun['type'])} options={HOMELAB_RUN_TYPES} className="h-8 text-xs" />
+                  <ChoiceInline label="Target host or service" value={newRunAssetId} onChange={(next) => setNewRunAssetId(next)} options={data.assets.map((a) => ({ value: a.id, label: a.name }))} clearable clearLabel="General infrastructure" className="h-8 text-xs" />
                   <Button size="sm" className="h-8" disabled={!newRunTitle.trim()} onClick={() => addRunInline()}>
                     <Plus className="size-3.5" />
                     Log
@@ -1390,7 +1345,7 @@ export function HomelabOperationsView() {
                             >
                               {run.title}
                             </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xxs text-muted-foreground">
                               <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] font-medium text-foreground">
                                 {run.type}
                               </span>
@@ -1426,7 +1381,7 @@ export function HomelabOperationsView() {
                     <DatabaseBackup className="size-4 text-primary" />
                     <span>Backup Health Probes</span>
                   </div>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xxs text-muted-foreground">
                     {healthyBackups}/{backups.length} healthy
                   </span>
                 </div>
@@ -1508,7 +1463,7 @@ export function HomelabOperationsView() {
                       <div key={run.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                         <div className="min-w-0">
                           <div className="font-medium text-foreground">{run.title}</div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xxs text-muted-foreground">
                             {run.type} · {assetName(run.assetId)} · {run.date}
                             {run.outcome ? ` · ${run.outcome}` : ''}
                           </div>
@@ -1543,7 +1498,7 @@ export function HomelabOperationsView() {
                   </span>
                   <div className="flex items-center gap-1">
                   {confirmDelete === activeRun.id ? (
-                    <div className="flex items-center gap-1.5 text-[11px]">
+                    <div className="flex items-center gap-1.5 text-xxs">
                       <button
                         type="button"
                         onClick={() => deleteRun(activeRun.id)}
@@ -1597,7 +1552,7 @@ export function HomelabOperationsView() {
                         type="button"
                         onClick={() => patchRun(activeRun.id, { status: st })}
                         className={cn(
-                          'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                          'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                           activeRun.status === st
                             ? runStatusPill(st)
                             : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -1612,17 +1567,7 @@ export function HomelabOperationsView() {
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <label className="space-y-1">
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</span>
-                    <select
-                      value={activeRun.type}
-                      onChange={(e) => patchRun(activeRun.id, { type: e.target.value as HomelabRun['type'] })}
-                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
-                    >
-                      {HOMELAB_RUN_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
+                    <ChoiceInline label="Type" value={activeRun.type} onChange={(next) => patchRun(activeRun.id, { type: next as HomelabRun['type'] })} options={HOMELAB_RUN_TYPES} className="h-8 w-full min-w-0 text-xs" />
                   </label>
                   <label className="space-y-1">
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Date</span>
@@ -1637,18 +1582,7 @@ export function HomelabOperationsView() {
                     <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                       Host / Service
                     </span>
-                    <select
-                      value={activeRun.assetId ?? ''}
-                      onChange={(e) => patchRun(activeRun.id, { assetId: e.target.value || undefined })}
-                      className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
-                    >
-                      <option value="">General infrastructure</option>
-                      {data.assets.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
+                    <ChoiceInline label="Host / Service" value={activeRun.assetId ?? ''} onChange={(next) => patchRun(activeRun.id, { assetId: next || undefined })} options={data.assets.map((a) => ({ value: a.id, label: a.name }))} clearable clearLabel="General infrastructure" className="h-8 w-full min-w-0 text-xs" />
                   </label>
                 </div>
 
@@ -1691,7 +1625,7 @@ export function HomelabOperationsView() {
                   </span>
                   <div className="flex items-center gap-1">
                   {confirmDelete === activeAsset.id ? (
-                    <div className="flex items-center gap-1.5 text-[11px]">
+                    <div className="flex items-center gap-1.5 text-xxs">
                       <button
                         type="button"
                         onClick={() => deleteAsset(activeAsset.id)}
@@ -1745,7 +1679,7 @@ export function HomelabOperationsView() {
                       type="button"
                       onClick={() => patchAsset(activeAsset.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-1 text-xxs font-medium transition-colors',
                         activeAsset.status === st
                           ? assetStatusPill(st)
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -1769,7 +1703,7 @@ export function HomelabOperationsView() {
                       type="button"
                       onClick={() => patchAsset(activeAsset.id, { criticality: crit })}
                       className={cn(
-                        'rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                        'rounded px-2.5 py-0.5 text-xxs font-medium transition-colors',
                         activeAsset.criticality === crit
                           ? crit === 'High'
                             ? 'bg-warning/15 text-warning'
@@ -1786,17 +1720,7 @@ export function HomelabOperationsView() {
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Type</span>
-                  <select
-                    value={activeAsset.type}
-                    onChange={(e) => patchAsset(activeAsset.id, { type: e.target.value as HomelabAsset['type'] })}
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
-                  >
-                    {HOMELAB_ASSET_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Type" value={activeAsset.type} onChange={(next) => patchAsset(activeAsset.id, { type: next as HomelabAsset['type'] })} options={HOMELAB_ASSET_TYPES} className="h-8 w-full min-w-0 text-xs" />
                 </label>
                 <label className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -1847,20 +1771,8 @@ export function HomelabOperationsView() {
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     Runs on Host
                   </span>
-                  <select
-                    value={activeAsset.hostId ?? ''}
-                    onChange={(e) => patchAsset(activeAsset.id, { hostId: e.target.value || undefined })}
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none"
-                  >
-                    <option value="">Top level</option>
-                    {data.assets
-                      .filter((candidate) => candidate.id !== activeAsset.id)
-                      .map((candidate) => (
-                        <option key={candidate.id} value={candidate.id}>
-                          {candidate.name}
-                        </option>
-                      ))}
-                  </select>
+                  <ChoiceInline label="Runs on Host" value={activeAsset.hostId ?? ''} onChange={(next) => patchAsset(activeAsset.id, { hostId: next || undefined })} options={data.assets
+                      .filter((candidate) => candidate.id !== activeAsset.id).map((candidate) => ({ value: candidate.id, label: candidate.name }))} clearable clearLabel="Top level" className="h-8 w-full min-w-0 text-xs" />
                 </label>
               </div>
 

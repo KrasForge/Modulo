@@ -1,5 +1,6 @@
 package com.modulo.integrations.techne;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -21,7 +22,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /** The catalogue in the resources was printed by {@code techne playbook list}. */
 class MissionControllerTest {
@@ -61,7 +61,7 @@ class MissionControllerTest {
   private MockMvc with(MissionCatalogue catalogue) {
     var identity = mock(PraxisIdentity.class);
     when(identity.current()).thenReturn(USER);
-    return MockMvcBuilders.standaloneSetup(new MissionController(catalogue, new Missions(catalogue, runs, json), identity))
+    return StandaloneMvc.of(new MissionController(catalogue, new Missions(catalogue, runs, json), identity))
         .setControllerAdvice(new MissionController.Errors()).build();
   }
 

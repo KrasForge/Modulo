@@ -28,7 +28,7 @@ public final class SchemaMigrationTool {
             .applySetting("hibernate.connection.password", password)
             .applySetting("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect")
             .applySetting("hibernate.physical_naming_strategy", "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy")
-            .applySetting("hibernate.implicit_naming_strategy", "org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy")
+            .applySetting("hibernate.implicit_naming_strategy", "org.springframework.boot.hibernate.SpringImplicitNamingStrategy")
             // Same as spring.jpa.properties in application.properties: keep Hibernate 5's
             // "timestamp" (without time zone) mapping for Instant.
             .applySetting("hibernate.type.preferred_instant_jdbc_type", "TIMESTAMP")

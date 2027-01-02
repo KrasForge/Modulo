@@ -81,7 +81,7 @@ function NoteTasksPanel({ note }: NotePanelProps) {
                 type="button"
                 aria-label={`Delete task ${t.title}`}
                 onClick={() => remove(t.id)}
-                className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+                className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100 coarse:opacity-100"
               >
                 <Trash2 className="size-3" aria-hidden="true" />
               </button>

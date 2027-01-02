@@ -1,5 +1,6 @@
 package com.modulo.state;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -221,7 +222,7 @@ class PluginStateContractTest {
   void callbackHttpContractUsesBothTokensAndReturnsMachineReadableDenials() throws Exception {
     var grant = grant("state.read", "state.write");
     var http =
-        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
+        StandaloneMvc.of(
                 new ExternalPluginStateController(store, grants))
             .defaultRequest(
                 org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/")

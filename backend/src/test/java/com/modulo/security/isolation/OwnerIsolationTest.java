@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.*;
@@ -33,7 +33,7 @@ import org.testcontainers.utility.DockerImageName;
  * application on PostgreSQL and calls every mapped endpoint.
  */
 @SpringBootTest
-@AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
+@AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @ActiveProfiles("docker")
 @Import(OwnerIsolationTest.Tokens.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -299,6 +299,7 @@ class OwnerIsolationTest {
       Map.entry("PUT /api/swe-governance/packages/", "{'title':'x','wbs_code':'9'}"),
       Map.entry("PUT /api/swe-governance/links/", "{'predecessor_id':'b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b0b0','successor_id':'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'}"),
       Map.entry("POST /api/swe-governance/packages/{id}/move", "{'to':'framing'}"),
+      Map.entry("POST /api/swe-governance/deployments/{deploymentId}/cells/{cellId}/steer", "{'enclave':'internal_eng','action':'pause'}"),
       Map.entry("PUT /api/hw-governance/systems/", "{'name':'x'}"),
       Map.entry("PUT /api/cti/taxii/collections/", "{'title':'x','revision':0,'tlpCeiling':'amber','enabled':true}"),
       Map.entry("POST /api/praxis/processes/{id}/control", "{'operation':'cancel'}"),
@@ -477,7 +478,8 @@ class OwnerIsolationTest {
       // These check both first. The endpoints that would ask GitHub keep names that they refuse.
       boolean swe = pattern.startsWith("/api/swe-governance/") && (pattern.contains("{") || pattern.endsWith("/board"));
       boolean hardware = pattern.startsWith("/api/hw-governance/");
-      String known = (swe || hardware) && "enclave".equals(name) ? "internal_eng" : swe && "repo".equals(name) ? "KrasForge/Modulo" : null;
+      String known = (swe || hardware) && "enclave".equals(name) ? "internal_eng" : swe && "repo".equals(name) ? "KrasForge/Modulo"
+          : pattern.endsWith("/deployments/{deploymentId}/handoff") && "mode".equals(name) ? "auto_on_green" : null;
       if (name != null) request.param(name, known != null ? known : String.valueOf(identifier(parameter.getParameterType())));
     }
     if (!upload && method != HttpMethod.GET) request.contentType(MediaType.APPLICATION_JSON).content(BODIES.entrySet().stream()

@@ -20,6 +20,7 @@ import {
 import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
 import {
   Choice,
+  ChoiceInline,
   ConfirmDelete,
   EmptyPanel,
   Fact,
@@ -364,16 +365,7 @@ export function ElectronicsProjectsView() {
                 className="h-7 bg-background pl-7 text-xs"
               />
             </div>
-            <select
-              aria-label="Project status scope"
-              value={scope}
-              onChange={(e) => setScope(e.target.value as 'active' | 'done' | 'all')}
-              className="h-7 rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus:border-primary"
-            >
-              <option value="active">Active</option>
-              <option value="done">Done</option>
-              <option value="all">All</option>
-            </select>
+            <ChoiceInline label="Project status scope" value={scope} onChange={(next) => setScope(next as 'active' | 'done' | 'all')} options={[{ value: 'active', label: 'Active' }, { value: 'done', label: 'Done' }, { value: 'all', label: 'All' }]} className="h-7 text-xs" />
           </div>
         </div>
 
@@ -407,16 +399,16 @@ export function ElectronicsProjectsView() {
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="truncate text-xs font-medium">{item.title}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      <span className="shrink-0 font-mono text-xxs text-muted-foreground">
                         r{item.revision}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-1.5 text-xxs text-muted-foreground">
                       <span className="truncate">{item.status}</span>
                       <span>·</span>
                       <span className="truncate">{item.type}</span>
                       {blocked > 0 && (
-                        <span className="ml-auto font-mono text-[11px] text-warning">
+                        <span className="ml-auto font-mono text-xxs text-warning">
                           {blocked} BOM
                         </span>
                       )}
@@ -547,7 +539,7 @@ export function ElectronicsProjectsView() {
                             {isPast ? (
                               <Check className="size-3" />
                             ) : (
-                              <span className="font-mono text-[11px] opacity-70">{idx + 1}</span>
+                              <span className="font-mono text-xxs opacity-70">{idx + 1}</span>
                             )}
                             <span>{stage}</span>
                           </button>
@@ -799,7 +791,7 @@ export function ElectronicsProjectsView() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <span className="truncate font-medium text-foreground">{entry.title}</span>
-                              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                              <span className="rounded bg-surface-2 px-1.5 py-0.5 text-xxs text-muted-foreground">
                                 {entry.type}
                               </span>
                             </div>
@@ -846,38 +838,12 @@ export function ElectronicsProjectsView() {
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="space-y-1">
                   <span className="text-xs text-muted-foreground">Type</span>
-                  <select
-                    aria-label="Project type"
-                    value={selected.type}
-                    onChange={(e) =>
-                      patchProject(selected.id, { type: e.target.value as ElectronicsProject['type'] })
-                    }
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    {ELECTRONICS_PROJECT_TYPES.map((tp) => (
-                      <option key={tp} value={tp}>
-                        {tp}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Project type" value={selected.type} onChange={(next) => patchProject(selected.id, { type: next as ElectronicsProject['type'] })} options={ELECTRONICS_PROJECT_TYPES} className="h-8 w-full min-w-0 text-xs" />
                 </label>
 
                 <label className="space-y-1">
                   <span className="text-xs text-muted-foreground">Stage</span>
-                  <select
-                    aria-label="Project stage"
-                    value={selected.status}
-                    onChange={(e) =>
-                      patchProject(selected.id, { status: e.target.value as ElectronicsProject['status'] })
-                    }
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-                  >
-                    {ELECTRONICS_PROJECT_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                  <ChoiceInline label="Project stage" value={selected.status} onChange={(next) => patchProject(selected.id, { status: next as ElectronicsProject['status'] })} options={ELECTRONICS_PROJECT_STATUSES} className="h-8 w-full min-w-0 text-xs" />
                 </label>
               </div>
 
@@ -1704,36 +1670,8 @@ export function ElectronicsLabView() {
             disabled={data.projects.length === 0}
             className="h-8 min-w-48 flex-1 bg-background text-xs"
           />
-          <select
-            aria-label="Bench entry type"
-            value={qlType}
-            disabled={data.projects.length === 0}
-            onChange={(e) => setQlType(e.target.value as LabEntry['type'])}
-            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-          >
-            {LAB_ENTRY_TYPES.map((tp) => (
-              <option key={tp} value={tp}>
-                {tp}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Bench entry project"
-            value={effectiveQuickProjectId}
-            disabled={data.projects.length === 0}
-            onChange={(e) => setQlProjectId(e.target.value)}
-            className="h-8 max-w-44 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-          >
-            {data.projects.length === 0 ? (
-              <option value="">No projects</option>
-            ) : (
-              data.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))
-            )}
-          </select>
+          <ChoiceInline label="Bench entry type" value={qlType} onChange={(next) => setQlType(next as LabEntry['type'])} options={LAB_ENTRY_TYPES} disabled={data.projects.length === 0} className="h-8 text-xs" />
+          <ChoiceInline label="Bench entry project" value={effectiveQuickProjectId} onChange={setQlProjectId} options={data.projects.map((p) => ({ value: p.id, label: p.title }))} placeholder="No projects" disabled={data.projects.length === 0} className="h-8 max-w-44 text-xs" />
           <Button
             type="submit"
             size="sm"
@@ -1758,19 +1696,7 @@ export function ElectronicsLabView() {
             />
           </div>
           {data.projects.length > 0 && (
-            <select
-              aria-label="Filter by project"
-              value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
-              className="h-8 max-w-48 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-            >
-              <option value="">All projects</option>
-              {data.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
+            <ChoiceInline label="Filter by project" value={projectFilter} onChange={(next) => setProjectFilter(next)} options={data.projects.map((p) => ({ value: p.id, label: p.title }))} clearable clearLabel="All projects" className="h-8 max-w-48 text-xs" />
           )}
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {filtered.length} run{filtered.length === 1 ? '' : 's'}
@@ -1836,7 +1762,7 @@ export function ElectronicsLabView() {
                           >
                             {item.title}
                           </span>
-                          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-xxs text-muted-foreground">
                             {item.type}
                           </span>
                         </div>
@@ -1929,7 +1855,7 @@ export function ElectronicsLabView() {
             <div className="space-y-3.5">
               {/* Inline Title */}
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Title</span>
+                <span className="text-xxs text-muted-foreground">Title</span>
                 <Input
                   value={selected.title}
                   onChange={(e) => patchEntry(selected.id, { title: e.target.value })}
@@ -1939,7 +1865,7 @@ export function ElectronicsLabView() {
 
               {/* Status Pills */}
               <div className="space-y-1">
-                <span className="text-[11px] text-muted-foreground">Status</span>
+                <span className="text-xxs text-muted-foreground">Status</span>
                 <div className="flex flex-wrap gap-1">
                   {LAB_STATUSES.map((st) => (
                     <button
@@ -1947,7 +1873,7 @@ export function ElectronicsLabView() {
                       type="button"
                       onClick={() => patchEntry(selected.id, { status: st })}
                       className={cn(
-                        'rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                        'rounded-md border px-2 py-0.5 text-xxs font-medium transition-colors',
                         selected.status === st
                           ? st === 'Failed'
                             ? 'border-destructive bg-destructive/15 text-destructive'
@@ -1966,42 +1892,20 @@ export function ElectronicsLabView() {
               {/* Type & Project */}
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Type</span>
-                  <select
-                    aria-label="Entry type"
-                    value={selected.type}
-                    onChange={(e) => patchEntry(selected.id, { type: e.target.value as LabEntry['type'] })}
-                    className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  >
-                    {LAB_ENTRY_TYPES.map((tp) => (
-                      <option key={tp} value={tp}>
-                        {tp}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="text-xxs text-muted-foreground">Type</span>
+                  <ChoiceInline label="Entry type" value={selected.type} onChange={(next) => patchEntry(selected.id, { type: next as LabEntry['type'] })} options={LAB_ENTRY_TYPES} className="h-7 w-full min-w-0 text-xs" />
                 </label>
 
                 <label className="space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Project</span>
-                  <select
-                    aria-label="Entry project"
-                    value={selected.projectId}
-                    onChange={(e) => patchEntry(selected.id, { projectId: e.target.value })}
-                    className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  >
-                    {data.projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="text-xxs text-muted-foreground">Project</span>
+                  <ChoiceInline label="Entry project" value={selected.projectId} onChange={(next) => patchEntry(selected.id, { projectId: next })} options={data.projects.map((p) => ({ value: p.id, label: p.title }))} className="h-7 w-full min-w-0 text-xs" />
                 </label>
               </div>
 
               {/* Date, Minutes, Day block */}
               <div className="grid grid-cols-3 gap-2">
                 <label className="col-span-2 space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Date</span>
+                  <span className="text-xxs text-muted-foreground">Date</span>
                   <Input
                     type="date"
                     value={selected.date}
@@ -2010,7 +1914,7 @@ export function ElectronicsLabView() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Minutes</span>
+                  <span className="text-xxs text-muted-foreground">Minutes</span>
                   <Input
                     type="number"
                     min={0}
@@ -2022,22 +1926,8 @@ export function ElectronicsLabView() {
               </div>
 
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Day block</span>
-                <select
-                  aria-label="Day block"
-                  value={selected.blockId ?? ''}
-                  onChange={(e) =>
-                    patchEntry(selected.id, { blockId: (e.target.value || undefined) as LabEntry['blockId'] })
-                  }
-                  className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="">Unblocked</option>
-                  {DAY_BLOCKS.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
+                <span className="text-xxs text-muted-foreground">Day block</span>
+                <ChoiceInline label="Day block" value={selected.blockId ?? ''} onChange={(next) => patchEntry(selected.id, { blockId: (next || undefined) as LabEntry['blockId'] })} options={DAY_BLOCKS.map((b) => ({ value: b.id, label: b.label }))} clearable clearLabel="Unblocked" className="h-7 w-full min-w-0 text-xs" />
               </label>
 
               {/* Expected vs Observed */}
@@ -2046,7 +1936,7 @@ export function ElectronicsLabView() {
                   Expected vs. Observed
                 </span>
                 <label className="block space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Expected</span>
+                  <span className="text-xxs text-muted-foreground">Expected</span>
                   <Input
                     value={selected.expected}
                     onChange={(e) => patchEntry(selected.id, { expected: e.target.value })}
@@ -2055,7 +1945,7 @@ export function ElectronicsLabView() {
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-[11px] text-muted-foreground">Observed</span>
+                  <span className="text-xxs text-muted-foreground">Observed</span>
                   <Input
                     value={selected.observed}
                     onChange={(e) => patchEntry(selected.id, { observed: e.target.value })}
@@ -2071,7 +1961,7 @@ export function ElectronicsLabView() {
 
               {/* Findings / Measurements */}
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Findings / Measurements</span>
+                <span className="text-xxs text-muted-foreground">Findings / Measurements</span>
                 <Textarea
                   rows={5}
                   value={selected.notes}
@@ -2084,7 +1974,7 @@ export function ElectronicsLabView() {
               {/* Linked Project Next Action */}
               {linkedProject && (
                 <label className="block space-y-1">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xxs text-muted-foreground">
                     Next Action ({linkedProject.title})
                   </span>
                   <Input
@@ -2107,13 +1997,13 @@ export function ElectronicsLabView() {
               <div className="border-t border-border pt-3">
                 {confirmDeleteId === selected.id ? (
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
-                    <span className="text-[11px] font-medium text-destructive">Delete this bench entry?</span>
+                    <span className="text-xxs font-medium text-destructive">Delete this bench entry?</span>
                     <div className="flex items-center gap-1">
                       <Button
                         type="button"
                         size="sm"
                         variant="destructive"
-                        className="h-6 px-2 text-[11px]"
+                        className="h-6 px-2 text-xxs"
                         onClick={() => removeEntry(selected.id)}
                       >
                         Confirm
@@ -2122,7 +2012,7 @@ export function ElectronicsLabView() {
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-6 px-2 text-[11px]"
+                        className="h-6 px-2 text-xxs"
                         onClick={() => setConfirmDeleteId(null)}
                       >
                         Cancel
@@ -2134,7 +2024,7 @@ export function ElectronicsLabView() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-7 w-full gap-1.5 text-[11px] text-destructive hover:text-destructive"
+                    className="h-7 w-full gap-1.5 text-xxs text-destructive hover:text-destructive"
                     onClick={() => setConfirmDeleteId(selected.id)}
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />

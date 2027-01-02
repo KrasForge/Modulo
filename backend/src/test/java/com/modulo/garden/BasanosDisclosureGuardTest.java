@@ -1,5 +1,6 @@
 package com.modulo.garden;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,7 +29,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * ADR-0015 (`BASANOS-250`) TLP-capped disclosure sabotage-gate tests proving {@code TLP:RED}
@@ -54,7 +54,7 @@ class BasanosDisclosureGuardTest {
             mock(AuditEventService.class),
             new BasanosDecisionVerifier(json),
             guard);
-    mvc = MockMvcBuilders.standaloneSetup(controller).build();
+    mvc = StandaloneMvc.of(controller).build();
   }
 
   @ParameterizedTest

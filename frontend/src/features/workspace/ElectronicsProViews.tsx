@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { parseFpgaReport } from './engineering/engineeringParsers';
 import { Badge, Button, Checkbox, Input, Progress, Textarea, cn } from '@/ui';
-import { Choice, EmptyPanel, Field, Panel, ViewShell } from './viewkit';
+import { Choice, ChoiceInline, EmptyPanel, Field, Panel, ViewShell } from './viewkit';
 import { isoDate } from './planner';
 import { useSearchParams } from 'react-router-dom';
 import { StockPanel } from './stock/StockPanel';
@@ -192,7 +192,7 @@ function BoardStudioPanel({
                     )}
                   >
                     <span className="font-semibold">Rev {item.revision}</span>
-                    <span className={cn('text-[11px]', item.status === 'Superseded' && 'line-through')}>
+                    <span className={cn('text-xxs', item.status === 'Superseded' && 'line-through')}>
                       {item.status}
                     </span>
                   </button>
@@ -379,27 +379,12 @@ function BoardStudioPanel({
                     <span className={cn('min-w-0 flex-1', item.fixedIn && 'text-muted-foreground line-through')}>
                       {item.text}
                     </span>
-                    <select
-                      aria-label={`Fixed in revision for ${item.text}`}
-                      value={item.fixedIn ?? ''}
-                      onChange={(e) =>
-                        patch({
+                    <ChoiceInline label={`Fixed in revision for ${item.text}`} value={item.fixedIn ?? ''} onChange={(next) => patch({
                           errata: selected.errata.map((entry) =>
-                            entry.id === item.id ? { ...entry, fixedIn: e.target.value || undefined } : entry,
+                            entry.id === item.id ? { ...entry, fixedIn: next || undefined } : entry,
                           ),
-                        })
-                      }
-                      className="h-6 rounded border border-border bg-surface/60 px-1.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    >
-                      <option value="">Not fixed</option>
-                      {revisions
-                        .filter((rev) => rev.id !== selected.id)
-                        .map((rev) => (
-                          <option key={rev.id} value={rev.revision}>
-                            Fixed in Rev {rev.revision}
-                          </option>
-                        ))}
-                    </select>
+                        })} options={revisions
+                        .filter((rev) => rev.id !== selected.id).map((rev) => ({ value: rev.revision, label: `Fixed in Rev ${rev.revision}` }))} clearable clearLabel="Not fixed" className="h-6 text-xxs" />
                     <button
                       type="button"
                       aria-label={`Remove erratum: ${item.text}`}
@@ -499,40 +484,17 @@ function BoardStudioPanel({
         <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4">
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">Fab house</span>
-            <select
-              aria-label="Fab house"
-              value={selected.fab}
-              onChange={(e) => patch({ fab: e.target.value as BoardRevision['fab'] })}
-              className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-            >
-              {FAB_HOUSES.map((fab) => (
-                <option key={fab} value={fab}>
-                  {fab}
-                </option>
-              ))}
-            </select>
+            <ChoiceInline label="Fab house" value={selected.fab} onChange={(next) => patch({ fab: next as BoardRevision['fab'] })} options={FAB_HOUSES} className="h-8 w-full min-w-0 text-xs" />
           </label>
 
           {/* Linked Project + Revision */}
           <div className="grid grid-cols-3 gap-2">
             <label className="col-span-2 space-y-1">
-              <span className="text-[11px] text-muted-foreground">Linked Project</span>
-              <select
-                aria-label="Linked project"
-                value={selected.projectId ?? ''}
-                onChange={(e) => patch({ projectId: e.target.value || undefined })}
-                className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="">None</option>
-                {data.projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
+              <span className="text-xxs text-muted-foreground">Linked Project</span>
+              <ChoiceInline label="Linked project" value={selected.projectId ?? ''} onChange={(next) => patch({ projectId: next || undefined })} options={data.projects.map((p) => ({ value: p.id, label: p.title }))} clearable clearLabel="None" className="h-7 w-full min-w-0 text-xs" />
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Rev</span>
+              <span className="text-xxs text-muted-foreground">Rev</span>
               <Input
                 value={selected.revision}
                 onChange={(e) => patch({ revision: e.target.value || selected.revision })}
@@ -544,7 +506,7 @@ function BoardStudioPanel({
           {/* Qty & Cost */}
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Quantity (pcs)</span>
+              <span className="text-xxs text-muted-foreground">Quantity (pcs)</span>
               <Input
                 inputMode="numeric"
                 value={String(selected.quantity)}
@@ -553,7 +515,7 @@ function BoardStudioPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Cost incl. ship (€)</span>
+              <span className="text-xxs text-muted-foreground">Cost incl. ship (€)</span>
               <Input
                 inputMode="decimal"
                 value={numText(selected.cost)}
@@ -567,7 +529,7 @@ function BoardStudioPanel({
           {/* Dates */}
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Ordered on</span>
+              <span className="text-xxs text-muted-foreground">Ordered on</span>
               <Input
                 type="date"
                 value={selected.orderedOn ?? ''}
@@ -576,7 +538,7 @@ function BoardStudioPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Received on</span>
+              <span className="text-xxs text-muted-foreground">Received on</span>
               <Input
                 type="date"
                 value={selected.receivedOn ?? ''}
@@ -589,7 +551,7 @@ function BoardStudioPanel({
           {/* Order Ref & Tracking */}
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Order Ref</span>
+              <span className="text-xxs text-muted-foreground">Order Ref</span>
               <Input
                 value={selected.orderReference ?? ''}
                 onChange={(e) => patch({ orderReference: e.target.value || undefined })}
@@ -598,7 +560,7 @@ function BoardStudioPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Tracking</span>
+              <span className="text-xxs text-muted-foreground">Tracking</span>
               <Input
                 value={selected.tracking ?? ''}
                 onChange={(e) => patch({ tracking: e.target.value || undefined })}
@@ -610,7 +572,7 @@ function BoardStudioPanel({
 
           {/* KiCad Commit & Links */}
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">KiCad Commit</span>
+            <span className="text-xxs text-muted-foreground">KiCad Commit</span>
             <Input
               value={selected.commit ?? ''}
               onChange={(e) => patch({ commit: e.target.value || undefined })}
@@ -620,13 +582,13 @@ function BoardStudioPanel({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">Repository URL</span>
+            <span className="text-xxs text-muted-foreground">Repository URL</span>
             <div className="flex items-center gap-1">
               <Input
                 value={selected.repository ?? ''}
                 onChange={(e) => patch({ repository: e.target.value || undefined })}
                 placeholder="https://…"
-                className="h-7 flex-1 bg-background font-mono text-[11px]"
+                className="h-7 flex-1 bg-background font-mono text-xxs"
               />
               {repoHref && (
                 <a
@@ -643,13 +605,13 @@ function BoardStudioPanel({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">Gerbers (URL or Path)</span>
+            <span className="text-xxs text-muted-foreground">Gerbers (URL or Path)</span>
             <div className="flex items-center gap-1">
               <Input
                 value={selected.gerbers ?? ''}
                 onChange={(e) => patch({ gerbers: e.target.value || undefined })}
                 placeholder="fab/rev-a-gerbers.zip"
-                className="h-7 flex-1 bg-background font-mono text-[11px]"
+                className="h-7 flex-1 bg-background font-mono text-xxs"
               />
               {gerbersHref && (
                 <a
@@ -667,24 +629,13 @@ function BoardStudioPanel({
 
           {/* Status override (incl. Superseded) */}
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">Status</span>
-            <select
-              aria-label="Revision status"
-              value={selected.status}
-              onChange={(e) => patch({ status: e.target.value as BoardRevision['status'] })}
-              className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              {BOARD_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
+            <span className="text-xxs text-muted-foreground">Status</span>
+            <ChoiceInline label="Revision status" value={selected.status} onChange={(next) => patch({ status: next as BoardRevision['status'] })} options={BOARD_STATUSES} className="h-7 w-full min-w-0 text-xs" />
           </label>
 
           {/* Notes */}
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">Stackup &amp; Assembly Notes</span>
+            <span className="text-xxs text-muted-foreground">Stackup &amp; Assembly Notes</span>
             <Textarea
               rows={4}
               value={selected.notes}
@@ -698,13 +649,13 @@ function BoardStudioPanel({
           <div className="border-t border-border pt-3">
             {confirmDeleteRevId === selected.id ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
-                <span className="text-[11px] font-medium text-destructive">Delete Rev {selected.revision}?</span>
+                <span className="text-xxs font-medium text-destructive">Delete Rev {selected.revision}?</span>
                 <div className="flex items-center gap-1">
                   <Button
                     type="button"
                     size="sm"
                     variant="destructive"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xxs"
                     onClick={deleteRevision}
                   >
                     Confirm
@@ -713,7 +664,7 @@ function BoardStudioPanel({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xxs"
                     onClick={() => setConfirmDeleteRevId(null)}
                   >
                     Cancel
@@ -725,7 +676,7 @@ function BoardStudioPanel({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 w-full gap-1.5 text-[11px] text-destructive hover:text-destructive"
+                className="h-7 w-full gap-1.5 text-xxs text-destructive hover:text-destructive"
                 onClick={() => setConfirmDeleteRevId(selected.id)}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
@@ -814,7 +765,7 @@ export function PcbRevisionsView() {
           </div>
 
           {inFlight.length > 0 && (
-            <div className="flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-[11px] text-primary">
+            <div className="flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xxs text-primary">
               <Truck className="size-3 shrink-0" aria-hidden="true" />
               <span>{inFlight.length} board{inFlight.length === 1 ? '' : 's'} in transit</span>
             </div>
@@ -1348,18 +1299,7 @@ function DesignStudioPanel({
                 }}
                 className="h-8 bg-background font-mono text-xs tabular-nums"
               />
-              <select
-                aria-label="Simulation status"
-                value={build.simulation}
-                onChange={(e) => setBuild({ ...build, simulation: e.target.value as FpgaBuild['simulation'] })}
-                className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-2 lg:col-span-2"
-              >
-                {SIMULATION_STATES.map((st) => (
-                  <option key={st} value={st}>
-                    Sim: {st}
-                  </option>
-                ))}
-              </select>
+              <ChoiceInline label="Simulation status" value={build.simulation} onChange={(next) => setBuild({ ...build, simulation: next as FpgaBuild['simulation'] })} options={SIMULATION_STATES.map((st) => ({ value: st, label: `Sim: ${st}` }))} className="h-8 text-xs sm:col-span-2 lg:col-span-2" />
               <Button type="submit" size="sm" disabled={!build.date} className="h-8 gap-1 text-xs">
                 <Plus className="size-3.5" aria-hidden="true" />
                 Log
@@ -1496,8 +1436,8 @@ function DesignStudioPanel({
                       const met = timingMet(design, item);
                       return (
                         <tr key={item.id} className="hover:bg-surface/60">
-                          <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">{item.date}</td>
-                          <td className="px-3 py-2 font-mono text-[11px]">{item.commit || '—'}</td>
+                          <td className="px-3 py-2 font-mono text-xxs text-muted-foreground">{item.date}</td>
+                          <td className="px-3 py-2 font-mono text-xxs">{item.commit || '—'}</td>
                           {RESOURCES.map((resource) => (
                             <td key={resource.key} className="px-3 py-2 font-mono tabular-nums">
                               {item[resource.key] ?? '—'}
@@ -1583,7 +1523,7 @@ function DesignStudioPanel({
 
         <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4">
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">Design Name</span>
+            <span className="text-xxs text-muted-foreground">Design Name</span>
             <Input
               value={design.name}
               onChange={(e) => patchDesign({ name: e.target.value })}
@@ -1593,7 +1533,7 @@ function DesignStudioPanel({
 
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">FPGA Device</span>
+              <span className="text-xxs text-muted-foreground">FPGA Device</span>
               <Input
                 value={design.device}
                 onChange={(e) => patchDesign({ device: e.target.value })}
@@ -1602,7 +1542,7 @@ function DesignStudioPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-muted-foreground">Target MHz</span>
+              <span className="text-xxs text-muted-foreground">Target MHz</span>
               <Input
                 inputMode="decimal"
                 value={numText(design.targetMhz)}
@@ -1615,35 +1555,12 @@ function DesignStudioPanel({
 
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">Toolchain</span>
-            <select
-              aria-label="FPGA toolchain"
-              value={design.toolchain}
-              onChange={(e) => patchDesign({ toolchain: e.target.value as FpgaDesign['toolchain'] })}
-              className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
-            >
-              {FPGA_TOOLCHAINS.map((tc) => (
-                <option key={tc} value={tc}>
-                  {tc}
-                </option>
-              ))}
-            </select>
+            <ChoiceInline label="FPGA toolchain" value={design.toolchain} onChange={(next) => patchDesign({ toolchain: next as FpgaDesign['toolchain'] })} options={FPGA_TOOLCHAINS} className="h-8 w-full min-w-0 text-xs" />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">Linked Project</span>
-            <select
-              aria-label="Linked project"
-              value={design.projectId ?? ''}
-              onChange={(e) => patchDesign({ projectId: e.target.value || undefined })}
-              className="h-7 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="">None</option>
-              {data.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
+            <span className="text-xxs text-muted-foreground">Linked Project</span>
+            <ChoiceInline label="Linked project" value={design.projectId ?? ''} onChange={(next) => patchDesign({ projectId: next || undefined })} options={data.projects.map((p) => ({ value: p.id, label: p.title }))} clearable clearLabel="None" className="h-7 w-full min-w-0 text-xs" />
           </label>
 
           {/* Device Capacity (live updates SVG gauges!) */}
@@ -1671,7 +1588,7 @@ function DesignStudioPanel({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-muted-foreground">RTL &amp; Constraint Notes</span>
+            <span className="text-xxs text-muted-foreground">RTL &amp; Constraint Notes</span>
             <Textarea
               rows={4}
               value={design.notes}
@@ -1685,7 +1602,7 @@ function DesignStudioPanel({
           <div className="border-t border-border pt-3">
             {confirmDeleteDesign ? (
               <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5">
-                <p className="text-[11px] font-medium text-destructive">
+                <p className="text-xxs font-medium text-destructive">
                   Delete &ldquo;{design.name}&rdquo; and its {builds.length} builds?
                 </p>
                 <div className="flex items-center gap-1.5">
@@ -1693,7 +1610,7 @@ function DesignStudioPanel({
                     type="button"
                     size="sm"
                     variant="destructive"
-                    className="h-6 flex-1 text-[11px]"
+                    className="h-6 flex-1 text-xxs"
                     onClick={() => {
                       persist((current) => removeDesign(current, design.id));
                       setConfirmDeleteDesign(false);
@@ -1706,7 +1623,7 @@ function DesignStudioPanel({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-6 text-[11px]"
+                    className="h-6 text-xxs"
                     onClick={() => setConfirmDeleteDesign(false)}
                   >
                     Cancel
@@ -1718,7 +1635,7 @@ function DesignStudioPanel({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 w-full gap-1.5 text-[11px] text-destructive hover:text-destructive"
+                className="h-7 w-full gap-1.5 text-xxs text-destructive hover:text-destructive"
                 onClick={() => setConfirmDeleteDesign(true)}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
@@ -1806,7 +1723,7 @@ export function FpgaBuildsView() {
             onChange={(e) => setNewDevice(e.target.value)}
             placeholder="Device (e.g. XC7A35T, ICE40UP5K)"
             aria-label="New FPGA device"
-            className="h-7 bg-background font-mono text-[11px]"
+            className="h-7 bg-background font-mono text-xxs"
           />
         </form>
 

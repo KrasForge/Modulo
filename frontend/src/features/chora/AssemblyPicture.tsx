@@ -83,7 +83,8 @@ function buildMvp(aspect: number, yaw: number, pitch: number, distance: number, 
   let zx = eyeX - center.x, zy = eyeY - center.y, zz = eyeZ - center.z;
   const zLen = Math.hypot(zx, zy, zz) || 1;
   zx /= zLen; zy /= zLen; zz /= zLen;
-  let xx = zz, xy = 0, xz = -zx;
+  const xy = 0;
+  let xx = zz, xz = -zx;
   const xLen = Math.hypot(xx, xy, xz) || 1;
   xx /= xLen; xz /= xLen;
   const yx = zy * xz - zz * xy;

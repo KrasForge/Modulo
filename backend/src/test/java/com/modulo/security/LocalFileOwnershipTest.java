@@ -1,5 +1,6 @@
 package com.modulo.security;
 
+import com.modulo.testsupport.StandaloneMvc;
 import com.modulo.attachment.Attachment;
 import com.modulo.attachment.AttachmentRepository;
 import com.modulo.note.Note;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.*;
 import java.util.Optional;
 import static org.mockito.Mockito.*;
@@ -28,7 +28,7 @@ class LocalFileOwnershipTest {
         var users = mock(AuthenticatedUserService.class); when(users.requireUserId()).thenReturn(1L);
         var controller = new LocalFileController(notes, attachments, new com.modulo.attachment.AttachmentStore(directory.toString()));
         ReflectionTestUtils.setField(controller, "users", users);
-        http = MockMvcBuilders.standaloneSetup(controller).build();
+        http = StandaloneMvc.of(controller).build();
         note = new Note("private", "body"); note.setId(10L); note.setUserId(1L);
         Files.createDirectories(directory.resolve("10"));
         Files.writeString(directory.resolve("10/file.txt"), "private bytes");

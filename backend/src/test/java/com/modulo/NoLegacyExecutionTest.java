@@ -46,6 +46,9 @@ class NoLegacyExecutionTest {
     var sources = new TreeMap<>(sources());
     // The one address with that name is the contract of Noesis.
     sources.computeIfPresent("com/modulo/knowledge/NoesisEmbeddings.java", (name, text) -> text.replace("/api/v1/embeddings", ""));
+    // These two name providers only to decide what restricted data may reach; neither calls a model.
+    sources.computeIfPresent("com/modulo/integrations/noesis/NoesisIntakeBridge.java", (name, text) -> text.replace("\"openai\", \"anthropic\", ", ""));
+    sources.computeIfPresent("com/modulo/life/PersonalVaultCustodyGuard.java", (name, text) -> text.replace("\"ollama_local\"", ""));
     assertThat(sources).hasSizeGreaterThan(250);
     assertThat(containing(sources, MODEL)).isEmpty();
     assertThat(MODEL.matcher(Files.readString(Path.of("pom.xml"))).find()).isFalse();

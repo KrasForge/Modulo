@@ -542,9 +542,9 @@ export function MusicProductionStudioView({ kit, data, persist, laneBanner, navi
     >
       {laneBanner && <div className="shrink-0 border-b border-border px-4 py-2">{laneBanner}</div>}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
         {/* LEFT PANE: Mix / Production Sessions Tree */}
-        <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface/30">
+        <aside className="flex max-h-72 w-full shrink-0 flex-col border-b sm:max-h-none sm:w-64 sm:border-b-0 sm:border-r border-border bg-surface/30">
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
             <div className="flex min-w-0 items-center gap-2">
               <AudioWaveform className="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -674,7 +674,7 @@ export function MusicProductionStudioView({ kit, data, persist, laneBanner, navi
         </aside>
 
         {/* CENTER STUDIO CANVAS */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 min-h-96 flex-1 flex-col overflow-hidden sm:min-h-0">
           {!activeSession ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
               <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-border bg-surface/60 text-primary">

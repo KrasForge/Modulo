@@ -2,9 +2,9 @@ package com.modulo.note;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -28,9 +28,9 @@ class ConflictResolutionControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private ConflictResolutionService conflictResolutionService;
-    @MockBean
+    @MockitoBean
     private WebSocketNotificationService webSocketNotificationService;
 
     private static final String CHECK_BODY = "{\"noteId\":1,\"expectedVersion\":2,\"title\":\"T\"," +

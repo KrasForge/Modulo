@@ -58,7 +58,7 @@ class ResourceOwnershipTest {
             emf.setJpaPropertyMap(Map.of("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect", "hibernate.hbm2ddl.auto", "none",
                 // Boot 3's defaults, as used by the application and SchemaMigrationTool.
                 "hibernate.physical_naming_strategy", "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy",
-                "hibernate.implicit_naming_strategy", "org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy",
+                "hibernate.implicit_naming_strategy", "org.springframework.boot.hibernate.SpringImplicitNamingStrategy",
                 "hibernate.type.preferred_instant_jdbc_type", "TIMESTAMP"));
             return emf;
         }

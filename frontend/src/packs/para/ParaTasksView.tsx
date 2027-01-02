@@ -869,7 +869,7 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
                               aria-label={`Focus on ${task.title}`}
                               title="Start focus session"
                               onClick={() => setFocusTarget({ taskId: task.id, title: task.title, projectId: task.projectId })}
-                              className="hidden rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-primary group-hover:opacity-100 focus-visible:opacity-100 sm:inline-flex"
+                              className="hidden rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-primary group-hover:opacity-100 focus-visible:opacity-100 sm:inline-flex coarse:inline-flex coarse:opacity-100"
                             >
                               <Timer className="size-3.5" aria-hidden="true" />
                             </button>
@@ -881,7 +881,7 @@ export function ParaTasksView(props?: Partial<WorkspaceViewProps>) {
                               aria-label={`Schedule ${task.title} for today`}
                               title="Do today"
                               onClick={() => patch(task.id, { doDate: today })}
-                              className="hidden rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-primary group-hover:opacity-100 focus-visible:opacity-100 sm:inline-flex"
+                              className="hidden rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-primary group-hover:opacity-100 focus-visible:opacity-100 sm:inline-flex coarse:inline-flex coarse:opacity-100"
                             >
                               <Sun className="size-3.5" aria-hidden="true" />
                             </button>

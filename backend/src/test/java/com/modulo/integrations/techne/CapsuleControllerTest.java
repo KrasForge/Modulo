@@ -1,5 +1,6 @@
 package com.modulo.integrations.techne;
 
+import com.modulo.testsupport.StandaloneMvc;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -12,7 +13,6 @@ import com.modulo.user.User;
 import java.util.Map;
 import org.junit.jupiter.api.*;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class CapsuleControllerTest {
   private final ObjectMapper json = new ObjectMapper();
@@ -23,7 +23,7 @@ class CapsuleControllerTest {
     user.setOidcSubject(subject);
     var users = mock(AuthenticatedUserService.class);
     when(users.requireUser()).thenReturn(user);
-    return MockMvcBuilders.standaloneSetup(new CapsuleController(techne, "owner", users)).build();
+    return StandaloneMvc.of(new CapsuleController(techne, "owner", users)).build();
   }
 
   @Test void theOwnerParksAndNobodyElse() throws Exception {

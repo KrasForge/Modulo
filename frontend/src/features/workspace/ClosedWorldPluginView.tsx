@@ -34,7 +34,7 @@ export function ClosedWorldPluginView({ definition, workspace }: ClosedWorldPlug
                 <Icon className="size-3.5" />
               </span>
               <h2 className="text-sm font-semibold tracking-tight text-foreground">{definition.name}</h2>
-              <Badge variant="outline" className="font-mono text-xxs">
+              <Badge variant="outline" className="max-w-full whitespace-normal break-all font-mono text-xxs">
                 {definition.id}
               </Badge>
               <Badge
@@ -44,8 +44,8 @@ export function ClosedWorldPluginView({ definition, workspace }: ClosedWorldPlug
                 <ShieldCheck className="mr-1 size-3" />
                 {definition.custody.default_tlp}
               </Badge>
-              <Badge variant="secondary" className="font-mono text-xxs">
-                <Cpu className="mr-1 size-3" />
+              <Badge variant="secondary" className="max-w-full whitespace-normal break-all font-mono text-xxs">
+                <Cpu className="mr-1 size-3 shrink-0" />
                 {runtimeLabel(definition)}
               </Badge>
               {definition.custody.requires_ed25519_signature && (

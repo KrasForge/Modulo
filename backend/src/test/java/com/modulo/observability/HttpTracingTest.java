@@ -66,7 +66,7 @@ class HttpTracingTest {
     assertThat(good.getKind()).isEqualTo(SpanKind.CLIENT);
     assertThat(good.getParentSpanId()).isEqualTo(parent.getSpanContext().getSpanId());
     assertThat(received.get(0).getFirst("traceparent"))
-        .isEqualTo("00-" + parent.getSpanContext().getTraceId() + "-" + good.getSpanId() + "-01");
+        .isEqualTo("00-" + parent.getSpanContext().getTraceId() + "-" + good.getSpanId() + "-" + parent.getSpanContext().getTraceFlags().asHex());
     assertThat(received.get(0).getFirst("Authorization")).isEqualTo("Bearer private-token");
     assertThat(bodies.get(0)).isEqualTo("private body");
     assertThat(good.toString()).doesNotContain("private");

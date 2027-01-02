@@ -1003,7 +1003,7 @@ function ScheduleList({
                     {/* 15m resize & nudge hover controls */}
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100"
+                      className="hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100 coarse:flex coarse:opacity-100"
                     >
                       <button
                         type="button"
@@ -1035,7 +1035,7 @@ function ScheduleList({
                         e.stopPropagation();
                         onStartDeepWorkFocus(task.id);
                       }}
-                      className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-surface-2 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                      className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-surface-2 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100 coarse:opacity-100"
                     >
                       <Timer className="size-3.5" aria-hidden="true" />
                     </button>

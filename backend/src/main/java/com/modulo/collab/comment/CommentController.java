@@ -106,7 +106,7 @@ public class CommentController {
         }
         commentRepository.delete(found.get());
         messaging.convertAndSend("/topic/notes/" + noteId + "/comments",
-            Map.of("deleted", true, "id", commentId, "noteId", noteId));
+            (Object) Map.of("deleted", true, "id", commentId, "noteId", noteId));
         return ResponseEntity.noContent().build();
     }
 
